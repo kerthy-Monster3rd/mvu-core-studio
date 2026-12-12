@@ -1,0 +1,345 @@
+name: Sync Audit Snapshot to Drive
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - '**'
+      - '!st-release'
+      - '!gh-pages'
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    if: github.ref_name != github.event.repository.default_branch
+    concurrency:
+      group: ci-${{ github.ref }}
+      cancel-in-progress: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install & Run CI
+        env:
+          INSTALL_CMD: "npm ci"
+          CI_CMD: "npm run check"
+          ALLOW_EMPTY_CI: "false"
+        run: |
+          node <<'EOF'
+          const fs = require("fs"), path = require("path"), { spawnSync } = require("child_process");
+          const E = process.env, tmp = E.RUNNER_TEMP || "/tmp";
+          const runCmd = (label, cmd) => {
+            const r = spawnSync("bash", ["-e", "-o", "pipefail", "-c", cmd], {
+              env: E, encoding: "utf8", maxBuffer: 20 * 1024 * 1024, timeout: 780000
+            });
+            const code = (r.error || r.signal) ? 1 : (r.status ?? 1);
+            const parts = [
+              r.stdout || "",
+              r.stderr ? "\n[STDERR]\n" + r.stderr : "",
+              r.signal ? "\n[SIGNAL] " + r.signal : "",
+              r.error ? "\n[ERR] " + r.error.message : ""
+            ].join("").trim() || "(no output)";
+            return { code, out: `${label}: ${cmd}\nEXIT: ${code} ${code !== 0 ? "[CI_FAILED]" : "[PASS]"}\n\n${parts}` };
+          };
+
+          let ciFail = 0, ciStatus = "SKIPPED", logs = [];
+          const installCmd = (E.INSTALL_CMD || "").trim();
+          const ciCmd = (E.CI_CMD || "").trim();
+          const allowEmptyCi = E.ALLOW_EMPTY_CI === "true";
+
+          if (installCmd) {
+            const ir = runCmd("INSTALL", installCmd);
+            logs.push(ir.out);
+            if (ir.code !== 0) { ciFail = 1; ciStatus = "FAIL"; }
+          }
+          if (!ciFail) {
+            if (ciCmd) {
+              const cr = runCmd("CMD", ciCmd);
+              logs.push(cr.out);
+              ciFail = cr.code !== 0 ? 1 : 0;
+              ciStatus = ciFail ? "FAIL" : "PASS";
+            } else if (allowEmptyCi) {
+              logs.push("[SKIPPED: CI_CMD 未配置，已由 ALLOW_EMPTY_CI=true 显式放行]");
+            } else {
+              ciFail = 1;
+              ciStatus = "FAIL";
+              logs.push("[CI_FAILED: CI_CMD 未配置且 ALLOW_EMPTY_CI!=true]");
+            }
+          }
+
+          fs.writeFileSync(
+            path.join(tmp, "ci_meta.json"),
+            JSON.stringify({ ciFail, ciStatus, ciOut: logs.join("\n\n---\n\n") })
+          );
+          process.exit(ciFail);
+          EOF
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: ci-meta
+          path: ${{ runner.temp }}/ci_meta.json
+          if-no-files-found: ignore
+          retention-days: 1
+
+  sync:
+    needs: ci
+    if: ${{ !cancelled() && needs.ci.result != 'cancelled' }}
+    concurrency:
+      group: sync-audit-drive
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Fetch Base Branch Ref
+        env:
+          BASE_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          git fetch --no-tags origin "+refs/heads/${BASE_BRANCH}:refs/remotes/origin/${BASE_BRANCH}"
+      - uses: actions/download-artifact@v4
+        if: needs.ci.result != 'skipped'
+        continue-on-error: true
+        with:
+          name: ci-meta
+          path: ${{ runner.temp }}
+      - name: Pack & Sync snapshot
+        env:
+          WEBHOOK_URL: ${{ secrets.GDRIVE_WEBHOOK_URL }}
+          SYNC_SECRET: ${{ secrets.GDRIVE_SYNC_SECRET }}
+          CI_JOB_RESULT: ${{ needs.ci.result }}
+          REPO_NAME: ${{ github.event.repository.name }}
+          BASE_BRANCH: ${{ github.event.repository.default_branch }}
+          BRANCH_NAME: ${{ github.ref_name }}
+          COMMIT_SHA: ${{ github.sha }}
+          RUN_NUMBER: ${{ github.run_number }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          BRANCH_SPLIT: "true"
+        run: |
+          node <<'EOF'
+          const fs = require("fs"), path = require("path"), crypto = require("crypto"), { execFileSync } = require("child_process");
+          const E = process.env, tmp = E.RUNNER_TEMP || "/tmp", sha = E.COMMIT_SHA;
+
+          const git = (a, o) => execFileSync("git", ["-c", "core.quotePath=false", ...a], { encoding: "utf8", ...o });
+          const safeGit = (a, o) => {
+            try { return { text: git(a, o), err: false }; }
+            catch (e) { return { text: `[DIFF_TRUNCATED: git ${a[0]} failed: ${e.message}]`, err: true }; }
+          };
+          const esc = s => String(s || "(none)").replace(/(^|\n)( {0,3}~{5,})/g, "$1\\$2");
+          const blk = (t, b, l = "text") => `## ${t}\n~~~~~${l}\n${esc(b)}\n~~~~~\n\n`;
+          const capDiff = (s, limit = 307200) => s.length > limit
+            ? { text: s.slice(0, limit) + "\n[DIFF_TRUNCATED]", truncated: true }
+            : { text: s, truncated: false };
+          const capLog = (s, head = 50000, tail = 200000) => s.length > (head + tail + 6000)
+            ? s.slice(0, head) + "\n\n... [CI_LOG_TRUNCATED] ...\n\n" + s.slice(-tail)
+            : s;
+
+          const WHITELIST = ["GEMINI.md", "CONTRACTS.md", "package.json"];
+
+          const EXCL_LOCKFILES = [
+            ":(exclude,icase)package-lock.json", ":(exclude,icase)*/package-lock.json",
+            ":(exclude,icase)yarn.lock", ":(exclude,icase)*/yarn.lock",
+            ":(exclude,icase)pnpm-lock.yaml", ":(exclude,icase)*/pnpm-lock.yaml",
+            ":(exclude,icase)*.lock"
+          ];
+          const LOCKFILE_RE = /(^|\/)(package-lock\.json|yarn\.lock|pnpm-lock\.yaml)$|\.lock$/i;
+          const MANIFEST_RE = /(^|\/)(package\.json|Cargo\.toml|pyproject\.toml|Pipfile|Gemfile|composer\.json|pubspec\.yaml)$/i;
+
+          const EXCL_FORBIDDEN_STATIC = [
+            ":(exclude,icase)node_modules/", ":(exclude,icase)*/node_modules/",
+            ":(exclude,icase)dist/", ":(exclude,icase)*/dist/",
+            ":(exclude,icase)scratch/", ":(exclude,icase)*/scratch/",
+            ":(exclude,icase).npmrc", ":(exclude,icase)*/.npmrc",
+            ":(exclude,icase)*.min.*", ":(exclude,icase)*.map",
+            ":(exclude,icase)*.pem", ":(exclude,icase)*.key",
+            ":(exclude,icase)*.p12", ":(exclude,icase)*.pfx"
+          ];
+          const EXCL_ENV_FALLBACK = [
+            ":(exclude,icase).env", ":(exclude,icase)*/.env",
+            ":(exclude,icase).env.*", ":(exclude,icase)*/.env.*"
+          ];
+
+          const ENV_FILE_RE = /(^|\/)\.env(\..+)?$/i;
+          const ENV_EXAMPLE_RE = /(^|\/)\.env\.(example|sample|template)$/i;
+          const FORBIDDEN_RE = /(^|\/)(node_modules|dist|scratch)\/|\.min\.[^/]+$|\.map$|(^|\/)\.env(\..+)?$|\.(pem|key|p12|pfx)$/i;
+
+          const GOVERNANCE_RE = /(^|\/)(\.github\/(workflows\/|actions\/|CODEOWNERS$)|CODEOWNERS$|docs\/CODEOWNERS$|\.agents\/|scripts\/|tsconfig(\.[^/]+)?\.json$|package\.json$|vite\.config\.[^/]+$|vitest\.config\.[^/]+$|\.gitignore$|\.npmrc$|packages\/host-st\/public\/manifest\.json$|GEMINI\.md$|AGENTS\.md$|CONTRACTS\.md$)/i;
+
+          const big = { maxBuffer: 20 * 1024 * 1024 }, base = `origin/${E.BASE_BRANCH}`;
+
+          let baseSha = "(unknown)", mainSha = "(unknown)";
+          try { baseSha = git(["merge-base", base, sha]).trim().slice(0, 7); } catch {}
+          try { mainSha = git(["rev-parse", base]).trim().slice(0, 7); } catch {}
+          const isFeat = E.BRANCH_NAME !== E.BASE_BRANCH;
+          const staleTag = isFeat && (baseSha === "(unknown)" || mainSha === "(unknown)" || baseSha !== mainSha) ? " [STALE_BASE]" : "";
+
+          let ciFail = 0, ciStatus = isFeat ? "SKIPPED" : "N/A", ciOut = "";
+          const metaPath = path.join(tmp, "ci_meta.json");
+          if (isFeat) {
+            if (fs.existsSync(metaPath)) {
+              try {
+                const m = JSON.parse(fs.readFileSync(metaPath, "utf8"));
+                if (!["PASS", "FAIL", "SKIPPED"].includes(m.ciStatus)) throw new Error("bad ciStatus");
+                ciStatus = m.ciStatus;
+                ciFail = m.ciStatus === "FAIL" || m.ciFail ? 1 : 0;
+                ciOut = String(m.ciOut ?? "");
+                if (ciFail) ciStatus = "FAIL";
+              } catch { ciFail = 1; ciStatus = "FAIL"; ciOut = "[CI_FAILED: invalid ci_meta.json]"; }
+            } else { ciFail = 1; ciStatus = "FAIL"; ciOut = "[CI_FAILED: missing ci_meta.json]"; }
+            if (E.CI_JOB_RESULT !== "success" && E.CI_JOB_RESULT !== "skipped") {
+              ciFail = 1; ciStatus = "FAIL";
+              if (!ciOut.includes("[CI_FAILED]")) ciOut = `[CI_FAILED: ci job ${E.CI_JOB_RESULT}]\n\n${ciOut}`;
+            }
+          }
+
+          const nowIso = new Date().toISOString();
+          const sentAtMs = Date.now();
+          const runNumber = Number(E.RUN_NUMBER || 0);
+          const runAttempt = Number(E.RUN_ATTEMPT || 1);
+          const docRef = isFeat ? base : sha;
+          const readDoc = p => { try { return git(["show", `${docRef}:${p.replace(/^\.\//, "")}`], big); } catch { return "[MISSING_ON_BASE]"; } };
+          const docsHdr = `# Audit Snapshot (DOCS)\n- Repo: ${E.REPO_NAME}\n- Branch: ${E.BASE_BRANCH}\n- Commit: ${isFeat ? mainSha : sha.slice(0, 7)}\n- Run: #${runNumber}.${runAttempt}\n- CI: N/A\n- Synced: ${nowIso}\n\n`;
+          const docs = WHITELIST.map(p => blk(`FILE: ${p}`, capDiff(readDoc(p)).text, "markdown")).join("");
+          const files = [{ name: `${E.REPO_NAME}__DOCS.md`, content: docsHdr + (docs || "(Empty whitelist)") }];
+
+          const slugify = s => {
+            const raw = String(s || "branch");
+            const hash = crypto.createHash("sha256").update(raw).digest("hex").slice(0, 6);
+            const clean = raw.replace(/[^a-zA-Z0-9._-]+/g, "_").replace(/\.\.+/g, "_").slice(0, 57) || "branch";
+            return `${clean}_${hash}`;
+          };
+          const diffFileName = (isFeat && E.BRANCH_SPLIT === "true")
+            ? `${E.REPO_NAME}__DIFF__${slugify(E.BRANCH_NAME)}.md`
+            : `${E.REPO_NAME}__DIFF.md`;
+
+          let summaryMd = "";
+          if (isFeat) {
+            const changedRes = safeGit(["diff", "--name-status", `${base}...${sha}`], big);
+            const commitsRes = safeGit(["log", "--format=%h %p %s", `${base}..${sha}`], big);
+            const statRes = safeGit(["diff", "--stat", `${base}...${sha}`], big);
+
+            const changedEntries = changedRes.err ? [] : changedRes.text.split("\n")
+              .map(line => line.trim().split("\t"))
+              .filter(parts => parts.length >= 2)
+              .map(parts => ({ status: parts[0], paths: parts.slice(1) }));
+
+            const exclEnv = changedRes.err
+              ? EXCL_ENV_FALLBACK
+              : [...new Set(
+                  changedEntries
+                    .filter(e => e.paths.some(p => ENV_FILE_RE.test(p) && !ENV_EXAMPLE_RE.test(p)))
+                    .flatMap(e => e.paths)
+                )].map(p => `:(exclude,literal)${p}`);
+
+            const exclAll = [".", ...EXCL_LOCKFILES, ...EXCL_FORBIDDEN_STATIC, ...exclEnv];
+            const fullDiffRes = safeGit(["diff", `${base}...${sha}`, "--", ...exclAll], big);
+
+            const hasForbidden = changedEntries.some(e =>
+              !e.status.startsWith("D") &&
+              e.paths.some(p => !ENV_EXAMPLE_RE.test(p) && FORBIDDEN_RE.test(p))
+            );
+            const hasLockfileChange = changedEntries.some(e => e.paths.some(p => LOCKFILE_RE.test(p)));
+            const hasManifestChange = changedEntries.some(e => e.paths.some(p => MANIFEST_RE.test(p)));
+            const hasGovernance = changedEntries.some(e => e.paths.some(p => GOVERNANCE_RE.test(p)));
+
+            const cappedDiff = capDiff(fullDiffRes.text);
+            const anyTrunc = changedRes.err || commitsRes.err || statRes.err || fullDiffRes.err || cappedDiff.truncated;
+
+            const tags = [
+              staleTag.trim(),
+              hasForbidden ? "[FORBIDDEN_PATH]" : "",
+              (hasLockfileChange && !hasManifestChange) ? "[UNAPPROVED_LOCKFILE]" : "",
+              anyTrunc ? "[DIFF_TRUNCATED]" : "",
+              hasGovernance ? "[GOVERNANCE_TOUCHED]" : ""
+            ].filter(Boolean).join(" ");
+
+            const hdr = `# Audit Snapshot (DIFF)\n- Repo: ${E.REPO_NAME}\n- Branch: ${E.BRANCH_NAME}\n- Base: ${baseSha} (Main: ${mainSha})${tags ? " " + tags : ""}\n- Commit: ${sha.slice(0, 7)}\n- Run: #${runNumber}.${runAttempt}\n- CI: ${ciStatus}\n- Synced: ${nowIso}\n\n`;
+            files.unshift({
+              name: diffFileName,
+              content: hdr
+                + blk("CI Check", capLog(ciOut))
+                + blk("Commits", capDiff(commitsRes.text).text)
+                + blk("Changed Files", capDiff(changedRes.text).text)
+                + blk("Diff Stat", capDiff(statRes.text).text)
+                + blk("Full Diff", cappedDiff.text, "diff")
+            });
+
+            summaryMd = hdr
+              + blk("Changed Files", capDiff(changedRes.text, 40000).text)
+              + blk("Diff Stat", capDiff(statRes.text, 40000).text)
+              + blk("Commits", capDiff(commitsRes.text, 20000).text)
+              + blk("CI Check (Mobile Summary)", capLog(ciOut, 8000, 32000));
+          } else {
+            const idleContent = `# Audit Snapshot (DIFF)\n- Repo: ${E.REPO_NAME}\n- Status: IDLE (Synced on ${E.BASE_BRANCH}@${sha.slice(0, 7)})\n- Run: #${runNumber}.${runAttempt}\n- Synced: ${nowIso}\n`;
+            files.push({ name: `${E.REPO_NAME}__DIFF.md`, content: idleContent });
+            summaryMd = idleContent;
+          }
+
+          if (E.GITHUB_STEP_SUMMARY) {
+            try { fs.appendFileSync(E.GITHUB_STEP_SUMMARY, summaryMd + "\n"); } catch {}
+          }
+
+          const sleep = ms => new Promise(res => setTimeout(res, ms));
+          async function postWithRetry() {
+            if (!E.WEBHOOK_URL && !E.SYNC_SECRET) {
+              console.log(`::notice::Drive sync skipped (GDRIVE_WEBHOOK_URL and GDRIVE_SYNC_SECRET not configured); audit summary written to GITHUB_STEP_SUMMARY. | CI: ${ciStatus}`);
+              return;
+            }
+            if (!E.WEBHOOK_URL || !E.SYNC_SECRET) {
+              throw new Error("Incomplete Drive sync config: set both GDRIVE_WEBHOOK_URL and GDRIVE_SYNC_SECRET (or leave both unset to use GITHUB_STEP_SUMMARY only)");
+            }
+            const payload = JSON.stringify({
+              repo: E.REPO_NAME,
+              secret: E.SYNC_SECRET,
+              runNumber,
+              runAttempt,
+              sentAtMs,
+              files
+            });
+            const delays = [5000, 15000];
+            for (let attempt = 0; attempt <= delays.length; attempt++) {
+              try {
+                const r = await fetch(E.WEBHOOK_URL, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: payload,
+                  redirect: "follow",
+                  signal: AbortSignal.timeout(45000)
+                });
+                const text = await r.text();
+                if (r.status === 429 || r.status >= 500) {
+                  throw Object.assign(new Error(`HTTP ${r.status}: ${text.slice(0, 200)}`), { retryable: true });
+                }
+                let d;
+                try { d = JSON.parse(text); }
+                catch { throw Object.assign(new Error(`Non-JSON HTTP ${r.status}: ${text.slice(0, 200)}`), { retryable: r.status === 200 || r.status === 429 || r.status >= 500 }); }
+                if (!d.ok) {
+                  const busy = /busy|timeout|rate|limit/i.test(String(d.error || ""));
+                  throw Object.assign(new Error("GAS: " + d.error), { retryable: busy });
+                }
+                if (d.count === 0 && (d.skipped || 0) > 0) {
+                  console.log(`::warning::GAS skipped all ${d.skipped} file(s) as stale (run #${runNumber}.${runAttempt}); check Drive snapshot freshness.`);
+                }
+                console.log(`Synced files: ${d.count} | Skipped stale: ${d.skipped || 0} | Evicted: ${d.evicted || 0} | CI: ${ciStatus}`);
+                return;
+              } catch (e) {
+                const isNetErr = e && (e.name === "TimeoutError" || e.name === "AbortError" || e.name === "TypeError" || e.retryable);
+                if (!isNetErr || attempt === delays.length) throw e;
+                console.warn(`Sync attempt ${attempt + 1} failed (${e.message}), retrying in ${delays[attempt]}ms...`);
+                await sleep(delays[attempt]);
+              }
+            }
+          }
+
+          postWithRetry()
+            .then(() => {
+              if (ciFail) console.log("::warning::CI failed; audit snapshot synced successfully.");
+            })
+            .catch(e => { console.error(e); process.exit(1); });
+          EOF

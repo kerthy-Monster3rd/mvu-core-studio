@@ -1,0 +1,10 @@
+{
+  "display_name": "MVU Core Studio",
+  "loading_order": 50,
+  "requires": [],
+  "optional": [],
+  "js": "index.js",
+  "author": "kerthy-Monster3rd",
+  "version": "0.0.1",
+  "homePage": "https://github.com/kerthy-Monster3rd/mvu-core-studio"
+}

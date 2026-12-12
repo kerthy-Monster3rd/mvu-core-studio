@@ -1,0 +1,17 @@
+{
+  "name": "@mvu/ui",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./.tsc-out/index.d.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "dependencies": {
+    "@mvu/protocol": "*",
+    "@mvu/kernel": "*",
+    "@mvu/subapi": "*"
+  }
+}

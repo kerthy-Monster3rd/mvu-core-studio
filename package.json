@@ -1,0 +1,28 @@
+{
+  "name": "mvu-core-studio",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "packages/plugins/*"
+  ],
+  "scripts": {
+    "build": "npm run build -w @mvu/host-mock && npm run build -w @mvu/host-st",
+    "typecheck": "tsc --build && tsc --noEmit -p tsconfig.test.json",
+    "test": "vitest run",
+    "check:boundaries": "node scripts/check-boundaries.mjs",
+    "check:host-st": "node scripts/verify-host-st.mjs",
+    "check": "tsc --build && tsc --noEmit -p tsconfig.test.json && vitest run && node scripts/check-boundaries.mjs && npm run build && node scripts/verify-host-st.mjs"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "typescript": "^5.7.3",
+    "vite": "^6.1.0",
+    "vitest": "^3.0.5"
+  }
+}
