@@ -88,6 +88,11 @@ export const SNAPSHOT_WARN_BYTES = 8 * 1024;
 export const SNAPSHOT_MAX_BYTES = 16 * 1024;
 export const EXTENSION_SETTINGS_KEY = "mvu_core_studio" as const;
 
+export const DEFAULT_PLUGIN_CIRCUIT_BREAKER_THRESHOLD = 3;
+export const DEFAULT_SWIPE_DEBOUNCE_MS = 600;
+export const DEFAULT_WAL_MAX_ENTRIES_PER_CHAT = 3;
+export const DEFAULT_WAL_LOCALSTORAGE_LRU_CAP = 6;
+
 export type GenerateMode =
   | "normal"
   | "swipe"
@@ -119,18 +124,32 @@ export interface SessionStateEnvelope {
   readonly namespaces: Readonly<Record<string, unknown>>;
 }
 
+export interface SwipeSlotRecord {
+  readonly swipeUid: string;
+  readonly mirroredTurnUid: string;
+  readonly sendDate: string;
+  readonly content: string;
+  readonly contentFingerprint: string;
+  readonly status: FloorStatus;
+  readonly state: SessionStateEnvelope | null;
+}
+
 export interface FloorRecord {
   readonly turnUid: string;
   readonly role: FloorRole;
   readonly status: FloorStatus;
   readonly content: string;
   readonly state: SessionStateEnvelope | null;
+  readonly activeSwipeUid?: string;
+  readonly sendDate?: string;
+  readonly swipes?: readonly SwipeSlotRecord[];
 }
 
 export interface WorldDomainSnapshot {
   readonly worldId: string;
   readonly characterId: string;
   readonly loreEntries: readonly string[];
+  readonly metadata?: Readonly<Record<string, unknown>>;
 }
 
 export interface StageCue {
@@ -138,6 +157,8 @@ export interface StageCue {
   readonly actors: readonly string[];
   readonly deltas: Readonly<Record<string, number | string | boolean>>;
   readonly tone: "neutral" | "positive" | "warning" | "critical";
+  readonly tags?: readonly string[];
+  readonly payload?: Readonly<Record<string, unknown>>;
 }
 
 export interface StageRenderer {
@@ -166,12 +187,30 @@ export interface MvuPlugin<TState = unknown, TDelta = unknown> {
   ) => readonly StageCue[];
 }
 
+export type PluginHealthStatus = "healthy" | "degraded" | "circuit_open";
+
+export interface PluginCircuitState {
+  readonly pluginId: string;
+  readonly consecutiveFailures: number;
+  readonly threshold: number;
+  readonly status: PluginHealthStatus;
+  readonly lastError?: string;
+  readonly trippedAtMs?: number;
+}
+
+export type SnapshotEncodeFailureReason =
+  | "NON_SERIALIZABLE"
+  | "EXCEEDED_HARD_LIMIT"
+  | "INVALID_ENVELOPE";
+
 export interface SnapshotEncodeResult {
   readonly ok: boolean;
   readonly payload: string;
   readonly byteLength: number;
   readonly warning: boolean;
   readonly exceededHardLimit: boolean;
+  readonly reason?: SnapshotEncodeFailureReason;
+  readonly detail?: string;
 }
 
 export interface SnapshotStorageCodec {
@@ -179,6 +218,67 @@ export interface SnapshotStorageCodec {
   encode(envelope: SessionStateEnvelope): SnapshotEncodeResult;
   decode(raw: unknown): SessionStateEnvelope | null;
 }
+
+export type TokenInvalidationReason =
+  | "CHAT_EPOCH_MISMATCH"
+  | "GENERATION_SUPERSEDED"
+  | "SIGNAL_ABORTED";
+
+export interface ConcurrencyToken {
+  readonly chatEpoch: number;
+  readonly generationToken: number;
+  readonly floorTurnUid: string;
+  readonly swipeUid: string;
+  readonly signal: AbortSignalLike;
+}
+
+export type TokenValidationResult =
+  | { readonly valid: true }
+  | { readonly valid: false; readonly reason: TokenInvalidationReason };
+
+export interface WalEntry {
+  readonly chatId: string;
+  readonly sendDate: string;
+  readonly normalizedContentFingerprint: string;
+  readonly envelope: SessionStateEnvelope;
+  readonly savedAtMs: number;
+}
+
+export interface HostMessageSwipeSnapshot {
+  readonly content: string;
+  readonly sendDate?: string;
+  readonly existingEnvelope: SessionStateEnvelope | null;
+}
+
+export interface HostMessageSnapshot {
+  readonly messageIndex: number;
+  readonly role: FloorRole;
+  readonly sendDate: string;
+  readonly content: string;
+  readonly activeSwipeIndex: number;
+  readonly swipes?: readonly HostMessageSwipeSnapshot[];
+  readonly existingEnvelope: SessionStateEnvelope | null;
+}
+
+export type WalDiscardReason =
+  | "CHAT_ID_MISMATCH"
+  | "INVALID_ENVELOPE"
+  | "NO_MATCHING_ASSISTANT_FLOOR"
+  | "EXISTING_STATE_NEWER_OR_EQUAL";
+
+export type WalRecoveryDecision =
+  | {
+      readonly action: "recover";
+      readonly messageIndex: number;
+      readonly matchedSwipeIndex: number;
+      readonly matchedVia: "active" | "swipe_scan";
+      readonly entry: WalEntry;
+    }
+  | {
+      readonly action: "discard";
+      readonly reason: WalDiscardReason;
+      readonly entry: WalEntry;
+    };
 
 export interface SubApiRequest {
   readonly systemPrompt: string;
