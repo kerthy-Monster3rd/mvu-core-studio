@@ -1,0 +1,22 @@
+{
+  "name": "@mvu/host-st",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./.tsc-out/index.d.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@mvu/protocol": "*",
+    "@mvu/kernel": "*",
+    "@mvu/subapi": "*",
+    "@mvu/plugin-core-stats-ref": "*",
+    "@mvu/ui": "*"
+  }
+}
