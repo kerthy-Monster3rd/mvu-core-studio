@@ -8,17 +8,38 @@ import type {
 import { createLogicalAbortController } from "@mvu/protocol";
 import { createCoreStatsRefPlugin } from "@mvu/plugin-core-stats-ref";
 import { mountMvuShadowShell } from "@mvu/ui";
+import {
+  createMockScenarioController,
+  createScriptedMockResponder
+} from "./scenario.js";
+
+export type {
+  MockTurnOutcome,
+  MockScenarioControllerOptions,
+  MockScenarioController
+} from "./scenario.js";
+export {
+  createScriptedMockResponder,
+  createMockScenarioController
+} from "./scenario.js";
 
 export interface MockHostState {
   readonly promptContexts: ReadonlyMap<string, string>;
   readonly saveCount: number;
 }
 
-export function createMockHostAdapter(): HostAdapter & { getSnapshot(): MockHostState } {
+export interface CreateMockHostAdapterOptions {
+  readonly responder?: (req: SubApiRequest) => Promise<SubApiResponse>;
+  readonly scheduler?: SchedulerLike;
+}
+
+export function createMockHostAdapter(
+  options: CreateMockHostAdapterOptions = {}
+): HostAdapter & { getSnapshot(): MockHostState } {
   const promptContexts = new Map<string, string>();
   let saveCount = 0;
 
-  const scheduler: SchedulerLike = {
+  const scheduler: SchedulerLike = options.scheduler ?? {
     now: () => Date.now(),
     setTimeout: (cb, ms) => globalThis.setTimeout(cb, ms),
     clearTimeout: handle => {
@@ -27,6 +48,8 @@ export function createMockHostAdapter(): HostAdapter & { getSnapshot(): MockHost
       }
     }
   };
+
+  const responder = options.responder ?? createScriptedMockResponder();
 
   return {
     hostId: "host-mock",
@@ -39,13 +62,7 @@ export function createMockHostAdapter(): HostAdapter & { getSnapshot(): MockHost
       }
     },
     async requestSubApi(req: SubApiRequest): Promise<SubApiResponse> {
-      if (req.signal.aborted) {
-        throw new Error("Mock sub-API request aborted");
-      }
-      return {
-        rawText: JSON.stringify({ deltas: { "core-stats-ref": { hpDelta: 0 } } }),
-        channel: "mock"
-      };
+      return responder(req);
     },
     async saveChat(): Promise<void> {
       saveCount++;
@@ -71,29 +88,34 @@ export function bootHostMock(): (() => void) | null {
   }
   const adapter = createMockHostAdapter();
   const plugin = createCoreStatsRefPlugin();
-  const initialStats = plugin.initialState();
+  const scenario = createMockScenarioController({
+    host: adapter
+  });
+  scenario.registerPlugin(plugin);
+  const initialSummary = scenario.getActiveSummary();
   const shell = mountMvuShadowShell(document.body, {
-    hostLabel: "Host Mock · GitHub Pages 手机预览",
+    hostLabel: "Host Mock · M2 副 API 离线预览",
     initialExpanded: true,
-    stageSummary: plugin.formatSummary(initialStats),
+    stageSummary: initialSummary,
     initialMessages: [
       {
         id: "welcome-1",
         role: "system",
-        text: "M0 离线预览已就绪：全样式隔离于 ShadowRoot，零 rem 单位，支持 360–430px 竖屏零溢出。"
+        text: "M2 离线预览已就绪：已接入副 API 清洗管道 + 内核提交。可输入关键词 heavy / heal / [think_noise] / [break_json] 测试。"
       },
       {
         id: "welcome-2",
         role: "assistant",
-        text: `1 号参考插件 (${plugin.id} v${plugin.version}) 已挂载：${plugin.formatSummary(initialStats)}`
+        text: `1 号参考插件 (${plugin.id} v${plugin.version}) 已挂载：${initialSummary}`
       }
     ],
     onSend: text => {
-      adapter.setPromptContext("mvu_core_studio", `Last action: ${text}`);
+      void scenario.submitAssistantTurn(text);
     }
   });
 
   return () => {
+    scenario.dispose();
     shell.dispose();
     adapter.dispose();
   };
