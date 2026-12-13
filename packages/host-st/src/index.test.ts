@@ -372,4 +372,69 @@ describe("@mvu/host-st", () => {
 
     runtime.dispose();
   });
+
+  it("registers V2 default plugin pack + Atlas CustomView and injects ContextAssembler 3-layer prompt", async () => {
+    const chat: StRawMessage[] = [
+      {
+        is_user: false,
+        mes: "你在雾港码头遇见了老船长。",
+        send_date: "2026-12-13T11:00:00Z",
+        extra: {}
+      }
+    ];
+    const harness = createMockStHarness(chat);
+    harness.setNextSubApiReply(
+      JSON.stringify({
+        deltas: {
+          "mvu-base": { env: { location: "雾港码头" } },
+          "atlas": { location: "雾港码头" },
+          "memory-codex": {
+            entries: [{ title: "雾港初遇", summary: "遇见老船长", keywords: ["雾港码头"], importance: 2 }]
+          }
+        }
+      })
+    );
+
+    const runtime = createHostStRuntime(harness.getContext, {
+      debounceMs: 0,
+      registerV2DefaultPack: true
+    });
+
+    const ids = runtime.getRegisteredPluginIds();
+    expect(ids).toContain("mvu-base");
+    expect(ids).toContain("d20-combat");
+    expect(ids).toContain("items-economy");
+    expect(ids).toContain("atlas");
+    expect(ids).toContain("memory-codex");
+    expect(runtime.customViewRegistry.listAll().some(v => v.pluginId === "atlas")).toBe(true);
+
+    const outcome = await runtime.syncAssistantFloor(0);
+    expect(outcome?.status).toBe("committed");
+
+    // Dispatch 0-token action (buy_item) and enter dynamic realm
+    const actionRes = runtime.dispatchAction("items-economy", "buy_item", {
+      itemName: "航海图",
+      unitPrice: 15,
+      qty: 1
+    });
+    expect(actionRes.ok).toBe(true);
+    expect(runtime.getStagedDraft()?.pendingFacts).toHaveLength(1);
+
+    const realm = runtime.createDynamicRealm("迷雾海副本", "海雾中禁止鸣笛");
+    expect(runtime.getActiveRealm()?.realmId).toBe(realm.realmId);
+
+    // Next normal generation injects ContextAssembler 3-layer prompt (realm rules + summaries + pending facts)
+    harness.emit("generation_started", "normal", {}, false);
+    const injected = harness.promptCalls.at(-1)?.value ?? "";
+    expect(injected).toContain("海雾中禁止鸣笛");
+    expect(injected).toContain("雾港码头");
+
+    // CHAT_CHANGED clears prompt, discards staged draft, and exits dynamic realm
+    harness.switchChat("st-chat-clean", []);
+    expect(harness.promptCalls.at(-1)).toEqual({ key: "mvu_core_studio", value: "" });
+    expect(runtime.getStagedDraft()).toBeNull();
+    expect(runtime.getActiveRealm()).toBeNull();
+
+    runtime.dispose();
+  });
 });

@@ -12,7 +12,10 @@ import type {
 } from "@mvu/protocol";
 import { cleanAndValidateSubApiReply } from "./cleaner.js";
 import { createSubApiDiagnosticsBuffer } from "./diagnostics.js";
-import { buildSubApiPrompt } from "./promptBuilder.js";
+import {
+  buildSubApiPrompt,
+  filterExtractableSubApiPlugins
+} from "./promptBuilder.js";
 import type {
   SubApiDiagnosticEntry,
   SubApiExecutionInput,
@@ -24,6 +27,7 @@ import type {
 export const SUBAPI_DEFAULT_TIMEOUT_MS = 35_000;
 export const SUBAPI_DEFAULT_MAX_RETRIES = 2;
 export const SUBAPI_DEFAULT_RETRY_BASE_DELAY_MS = 300;
+export const SUBAPI_RECOMMENDED_REPAIR_ATTEMPTS = 1;
 
 export function isSignalAborted(signal: AbortSignalLike): boolean {
   return signal.aborted;
@@ -130,6 +134,7 @@ export function createSubApiOrchestrator(
   const debounceMs = options.debounceMs ?? DEFAULT_SWIPE_DEBOUNCE_MS;
   const maxRetries = Math.max(0, options.maxRetries ?? SUBAPI_DEFAULT_MAX_RETRIES);
   const retryBaseDelayMs = Math.max(10, options.retryBaseDelayMs ?? SUBAPI_DEFAULT_RETRY_BASE_DELAY_MS);
+  const defaultMaxRepairAttempts = Math.max(0, Math.min(2, options.maxRepairAttempts ?? 0));
   const diagnostics = options.diagnostics ?? createSubApiDiagnosticsBuffer();
   const validateToken = options.validateToken;
 
@@ -235,16 +240,19 @@ export function createSubApiOrchestrator(
     extraSignal?: AbortSignalLike
   ): Promise<SubApiOrchestratorResult> {
     const startedAt = scheduler.now();
+    const { extractable } = filterExtractableSubApiPlugins(input.plugins);
 
-    if (input.plugins.length === 0) {
+    if (extractable.length === 0) {
       return {
         ok: true,
         deltas: {},
         stage: "noop",
         attempts: 0,
+        repairAttemptsUsed: 0,
         elapsedMs: 0,
         channel: "noop",
-        skippedNoPlugins: true
+        skippedNoPlugins: true,
+        optionalPluginErrors: []
       };
     }
 
@@ -259,6 +267,7 @@ export function createSubApiOrchestrator(
         floorStatusSuggestion: "sync_failed",
         retryable: false,
         attempts: 0,
+        repairAttemptsUsed: 0,
         elapsedMs: scheduler.now() - startedAt,
         diagnostic: diag
       };
@@ -273,6 +282,7 @@ export function createSubApiOrchestrator(
         floorStatusSuggestion: "stale",
         retryable: false,
         attempts: 0,
+        repairAttemptsUsed: 0,
         elapsedMs: scheduler.now() - startedAt
       };
     }
@@ -285,6 +295,7 @@ export function createSubApiOrchestrator(
         floorStatusSuggestion: "stale",
         retryable: false,
         attempts: 0,
+        repairAttemptsUsed: 0,
         elapsedMs: scheduler.now() - startedAt
       };
     }
@@ -295,18 +306,34 @@ export function createSubApiOrchestrator(
     input.token?.signal.addEventListener("abort", onTokenAbort);
     extraSignal?.addEventListener("abort", onExtraAbort);
 
-    const prompt = buildSubApiPrompt({
-      ancestorSummary: input.ancestorSummary,
-      latestStory: input.latestStory,
-      plugins: input.plugins,
-      ...(input.provider ? { provider: input.provider } : {}),
-      ...(input.maxAncestorSummaryChars !== undefined
-        ? { maxAncestorSummaryChars: input.maxAncestorSummaryChars }
-        : {}),
-      ...(input.maxStoryChars !== undefined ? { maxStoryChars: input.maxStoryChars } : {})
-    });
+    const maxRepairAttempts = Math.max(
+      0,
+      Math.min(2, input.maxRepairAttempts ?? defaultMaxRepairAttempts)
+    );
 
+    const buildPromptForAttempt = (repairFeedback?: string) =>
+      buildSubApiPrompt({
+        ancestorSummary: input.ancestorSummary,
+        latestStory: input.latestStory,
+        plugins: extractable,
+        ...(input.provider ? { provider: input.provider } : {}),
+        ...(input.maxAncestorSummaryChars !== undefined
+          ? { maxAncestorSummaryChars: input.maxAncestorSummaryChars }
+          : {}),
+        ...(input.maxStoryChars !== undefined ? { maxStoryChars: input.maxStoryChars } : {}),
+        ...(input.userInput !== undefined ? { userInput: input.userInput } : {}),
+        ...(input.overrideHint !== undefined ? { overrideHint: input.overrideHint } : {}),
+        ...(input.extraNote !== undefined ? { extraNote: input.extraNote } : {}),
+        ...(input.tailLockPrompt !== undefined ? { tailLockPrompt: input.tailLockPrompt } : {}),
+        ...(input.customPrompts ? { customPrompts: input.customPrompts } : {}),
+        ...(repairFeedback !== undefined ? { repairFeedback } : {})
+      });
+
+    let prompt = buildPromptForAttempt();
     let attempts = 0;
+    let networkRetriesUsed = 0;
+    let repairAttemptsUsed = 0;
+
     try {
       while (true) {
         const preCheck = checkToken(input.token);
@@ -318,6 +345,7 @@ export function createSubApiOrchestrator(
             floorStatusSuggestion: "stale",
             retryable: false,
             attempts,
+            repairAttemptsUsed,
             elapsedMs: scheduler.now() - startedAt
           };
         }
@@ -329,6 +357,7 @@ export function createSubApiOrchestrator(
             floorStatusSuggestion: "stale",
             retryable: false,
             attempts,
+            repairAttemptsUsed,
             elapsedMs: scheduler.now() - startedAt
           };
         }
@@ -353,6 +382,7 @@ export function createSubApiOrchestrator(
               floorStatusSuggestion: "sync_failed",
               retryable: true,
               attempts,
+              repairAttemptsUsed,
               elapsedMs: elapsed,
               diagnostic: diag
             };
@@ -368,6 +398,7 @@ export function createSubApiOrchestrator(
               floorStatusSuggestion: "stale",
               retryable: false,
               attempts,
+              repairAttemptsUsed,
               elapsedMs: scheduler.now() - startedAt
             };
           }
@@ -379,14 +410,20 @@ export function createSubApiOrchestrator(
               floorStatusSuggestion: "stale",
               retryable: false,
               attempts,
+              repairAttemptsUsed,
               elapsedMs: scheduler.now() - startedAt
             };
           }
 
-          // Stage 1-4 cleaning + schema validation (NO automatic retry on schema failure)
-          const cleaned = cleanAndValidateSubApiReply(outcome.response.rawText, input.plugins);
+          // Stage 1-4 cleaning + critical/optional schema validation
+          const cleaned = cleanAndValidateSubApiReply(outcome.response.rawText, extractable);
           const elapsed = scheduler.now() - startedAt;
           if (!cleaned.ok) {
+            if (repairAttemptsUsed < maxRepairAttempts) {
+              repairAttemptsUsed++;
+              prompt = buildPromptForAttempt(cleaned.reason);
+              continue;
+            }
             const diag = recordDiag(
               input,
               "schema_invalid",
@@ -402,6 +439,7 @@ export function createSubApiOrchestrator(
               floorStatusSuggestion: "sync_failed",
               retryable: true,
               attempts,
+              repairAttemptsUsed,
               elapsedMs: elapsed,
               diagnostic: diag
             };
@@ -412,8 +450,10 @@ export function createSubApiOrchestrator(
             deltas: cleaned.deltas,
             stage: cleaned.stage,
             attempts,
+            repairAttemptsUsed,
             elapsedMs: elapsed,
-            channel: outcome.response.channel
+            channel: outcome.response.channel,
+            optionalPluginErrors: cleaned.optionalPluginErrors
           };
         } catch (err) {
           const postErrTokenCheck = checkToken(input.token);
@@ -425,6 +465,7 @@ export function createSubApiOrchestrator(
               floorStatusSuggestion: "stale",
               retryable: false,
               attempts,
+              repairAttemptsUsed,
               elapsedMs: scheduler.now() - startedAt
             };
           }
@@ -436,6 +477,7 @@ export function createSubApiOrchestrator(
               floorStatusSuggestion: "stale",
               retryable: false,
               attempts,
+              repairAttemptsUsed,
               elapsedMs: scheduler.now() - startedAt
             };
           }
@@ -449,13 +491,15 @@ export function createSubApiOrchestrator(
               floorStatusSuggestion: "stale",
               retryable: false,
               attempts,
+              repairAttemptsUsed,
               elapsedMs: scheduler.now() - startedAt
             };
           }
 
-          const canRetry = classified.retryable && attempts <= maxRetries;
+          const canRetry = classified.retryable && networkRetriesUsed < maxRetries;
           if (canRetry) {
-            const backoffMs = retryBaseDelayMs * Math.pow(2, attempts - 1);
+            networkRetriesUsed++;
+            const backoffMs = retryBaseDelayMs * Math.pow(2, networkRetriesUsed - 1);
             const slept = await sleepWithAbort(scheduler, backoffMs, combinedController.signal);
             if (!slept) {
               return {
@@ -465,6 +509,7 @@ export function createSubApiOrchestrator(
                 floorStatusSuggestion: "stale",
                 retryable: false,
                 attempts,
+                repairAttemptsUsed,
                 elapsedMs: scheduler.now() - startedAt
               };
             }
@@ -487,6 +532,7 @@ export function createSubApiOrchestrator(
             floorStatusSuggestion: "sync_failed",
             retryable: true,
             attempts,
+            repairAttemptsUsed,
             elapsedMs: elapsed,
             diagnostic: diag
           };
@@ -513,6 +559,7 @@ export function createSubApiOrchestrator(
         floorStatusSuggestion: "stale",
         retryable: false,
         attempts: 0,
+        repairAttemptsUsed: 0,
         elapsedMs: 0
       });
     }
@@ -538,6 +585,7 @@ export function createSubApiOrchestrator(
           floorStatusSuggestion: "stale",
           retryable: false,
           attempts: 0,
+          repairAttemptsUsed: 0,
           elapsedMs: 0
         });
       }

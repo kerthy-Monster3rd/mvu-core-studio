@@ -1,10 +1,13 @@
 export type {
   SubApiProvider,
+  SubApiCustomPromptSlot,
+  SubApiCustomPromptEntry,
   SubApiPluginTarget,
   SubApiContextBudgetInput,
   BuiltSubApiPrompt,
   CleaningStage,
   SubApiParseFailureCode,
+  SubApiOptionalPluginError,
   SubApiCleaningResult,
   SubApiFailureKind,
   SubApiDiagnosticEntry,
@@ -27,9 +30,11 @@ export {
   cleanAndValidateSubApiReply
 } from "./cleaner.js";
 
+export type { FilteredSubApiPlugins } from "./promptBuilder.js";
 export {
   DEFAULT_MAX_ANCESTOR_SUMMARY_CHARS,
   DEFAULT_MAX_STORY_CHARS,
+  filterExtractableSubApiPlugins,
   buildSubApiPrompt
 } from "./promptBuilder.js";
 
@@ -48,6 +53,7 @@ export {
   SUBAPI_DEFAULT_TIMEOUT_MS,
   SUBAPI_DEFAULT_MAX_RETRIES,
   SUBAPI_DEFAULT_RETRY_BASE_DELAY_MS,
+  SUBAPI_RECOMMENDED_REPAIR_ATTEMPTS,
   isSignalAborted,
   classifySubApiError,
   createSubApiOrchestrator

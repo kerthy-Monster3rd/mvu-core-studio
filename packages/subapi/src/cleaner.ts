@@ -142,7 +142,11 @@ function tryValidateCandidate(
   candidate: string,
   pluginMap: ReadonlyMap<string, SubApiPluginTarget>
 ):
-  | { readonly ok: true; readonly deltas: Readonly<Record<string, unknown>> }
+  | {
+      readonly ok: true;
+      readonly deltas: Readonly<Record<string, unknown>>;
+      readonly optionalPluginErrors: readonly { readonly pluginId: string; readonly reason: string }[];
+    }
   | {
       readonly ok: false;
       readonly code: "ENVELOPE_INVALID" | "PLUGIN_SCHEMA_INVALID";
@@ -162,6 +166,8 @@ function tryValidateCandidate(
   }
 
   const validatedDeltas: Record<string, unknown> = {};
+  const optionalPluginErrors: { readonly pluginId: string; readonly reason: string }[] = [];
+
   for (const [pluginId, rawDelta] of Object.entries(envelopeCheck.data.deltas)) {
     const plugin = pluginMap.get(pluginId);
     if (!plugin) {
@@ -170,6 +176,13 @@ function tryValidateCandidate(
     }
     const pluginCheck = plugin.extractionSpec.validate(rawDelta);
     if (!pluginCheck.ok) {
+      if (plugin.manifest?.criticality === "optional") {
+        optionalPluginErrors.push({
+          pluginId,
+          reason: `Optional plugin '${pluginId}' delta invalid: ${pluginCheck.reason}`
+        });
+        continue;
+      }
       return {
         ok: false,
         code: "PLUGIN_SCHEMA_INVALID",
@@ -179,7 +192,7 @@ function tryValidateCandidate(
     validatedDeltas[pluginId] = pluginCheck.value;
   }
 
-  return { ok: true, deltas: validatedDeltas };
+  return { ok: true, deltas: validatedDeltas, optionalPluginErrors };
 }
 
 /**
@@ -188,7 +201,8 @@ function tryValidateCandidate(
  * 2. Extract JSON fence blocks and try back-to-front Parse + Envelope + Plugin Schema.
  * 3. If no valid fence candidate, run left-to-right single-pass lexical scanner for
  *    top-level balanced `{...}` slices and try back-to-front Parse + Envelope + Plugin Schema.
- * 4. Atomic single-floor semantics: any active plugin delta failing schema rejects that candidate.
+ * 4. Critical vs Optional semantics: critical plugin schema failures reject the candidate
+ *    atomically; optional plugin schema failures are isolated into optionalPluginErrors.
  */
 export function cleanAndValidateSubApiReply(
   rawText: string,
@@ -240,7 +254,8 @@ export function cleanAndValidateSubApiReply(
             stage,
             matchedSlice: candidate,
             deltas: checked.deltas,
-            candidateCount: totalCandidates
+            candidateCount: totalCandidates,
+            optionalPluginErrors: checked.optionalPluginErrors
           }
         };
       }

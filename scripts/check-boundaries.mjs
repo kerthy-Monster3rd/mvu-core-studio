@@ -37,6 +37,27 @@ function resolvePackageMeta(filePath) {
       isNonDom: true
     };
   }
+  if (parts[0] === "views" && parts.length >= 2) {
+    const viewDir = path.join(PACKAGES_DIR, "views", parts[1]);
+    let pkgName = `@mvu/view-${parts[1]}`;
+    const pkgJsonPath = path.join(viewDir, "package.json");
+    try {
+      if (fs.existsSync(pkgJsonPath)) {
+        const parsed = JSON.parse(fs.readFileSync(pkgJsonPath, "utf8"));
+        if (typeof parsed?.name === "string" && parsed.name.startsWith("@mvu/")) {
+          pkgName = parsed.name;
+        }
+      }
+    } catch {
+      // Fallback to directory-derived package name
+    }
+    return {
+      pkgName,
+      pkgRoot: viewDir,
+      layer: "view",
+      isNonDom: false
+    };
+  }
   const top = parts[0];
   const pkgRoot = path.join(PACKAGES_DIR, top);
   const nonDomSet = new Set(["protocol", "kernel", "subapi"]);
@@ -58,6 +79,7 @@ function isAllowedWorkspaceImport(meta, targetPkg) {
     case "plugin":
       return targetPkg === "@mvu/protocol";
     case "ui":
+    case "view":
       return (
         targetPkg === "@mvu/protocol" ||
         targetPkg === "@mvu/kernel" ||
@@ -265,7 +287,7 @@ function checkComments(filePath, content, sf) {
 }
 
 function checkCssFile(filePath, meta) {
-  if (meta.layer !== "ui") return;
+  if (meta.layer !== "ui" && meta.layer !== "view") return;
   const raw = fs.readFileSync(filePath, "utf8");
   const stripped = raw.replace(/\/\*[\s\S]*?\*\//g, match => match.replace(/[^\n]/g, " "));
   const lines = stripped.split("\n");
@@ -558,9 +580,9 @@ function checkTsFile(filePath, meta) {
       );
     }
 
-    // 9. Zero `rem` in packages/ui/src/ string/template literals
+    // 9. Zero `rem` in packages/ui/src/ and packages/views/*/src/ string/template literals
     if (
-      meta.layer === "ui" &&
+      (meta.layer === "ui" || meta.layer === "view") &&
       !isTestFile &&
       (ts.isStringLiteral(node) ||
         ts.isNoSubstitutionTemplateLiteral(node) ||

@@ -3,13 +3,30 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
-import type { FloorStatus, PluginCircuitState, StageCue } from "@mvu/protocol";
+import type {
+  CustomViewBridge,
+  CustomViewRenderer,
+  DeclarativePanelSpec,
+  FloorStatus,
+  PluginCircuitState,
+  RealmStateSlot,
+  StageCue,
+  StagedDraftState
+} from "@mvu/protocol";
 import type { SubApiDiagnosticEntry } from "@mvu/subapi";
 import shellCss from "./shell.css?inline";
+import { CustomViewHost } from "./CustomViewHost.js";
+import type { DeclarativeActionDispatcher } from "./DeclarativePanelRenderer.js";
 import { detectCoarsePointer, shouldSubmitOnEnter } from "./inputPolicy.js";
 import { NeutralCardStage } from "./NeutralCardStage.js";
-import { SafeMarkdown, createSafeMarkdownCache } from "./safeMarkdown.js";
+import { createSafeMarkdownCache } from "./safeMarkdown.js";
+import { StagedDraftBar } from "./StagedDraftBar.js";
 import { StatusDrawer } from "./StatusDrawer.js";
+import type { UiModuleToggleItem } from "./StatusDrawer.js";
+import { RichMessageContent } from "./StructuredTagCards.js";
+import type { ParsedCharacterData } from "./structuredTags.js";
+import { resolveUiThemeId } from "./themes.js";
+import type { MvuUiThemeId } from "./themes.js";
 
 export const DEFAULT_VISIBLE_MESSAGE_WINDOW = 24;
 
@@ -41,6 +58,23 @@ export interface MvuShadowShellProps {
   readonly onResetCircuit?: (pluginId: string) => void;
   readonly onClearDiagnostics?: () => void;
   readonly onExpandChange?: (expanded: boolean) => void;
+  // STEP-04 V2 extensions (all optional for 100% V1 backwards compatibility)
+  readonly theme?: MvuUiThemeId;
+  readonly onThemeChange?: (theme: MvuUiThemeId) => void;
+  readonly enableStructuredCards?: boolean;
+  readonly declarativePanels?: readonly DeclarativePanelSpec[];
+  readonly onDispatchAction?: DeclarativeActionDispatcher;
+  readonly customViews?: readonly CustomViewRenderer[];
+  readonly createCustomViewBridge?: (renderer: CustomViewRenderer) => CustomViewBridge;
+  readonly modules?: readonly UiModuleToggleItem[];
+  readonly onToggleModule?: (pluginId: string, enabled: boolean) => void;
+  readonly realms?: readonly RealmStateSlot[];
+  readonly activeRealmId?: string | null;
+  readonly onSwitchRealm?: (realmId: string) => void;
+  readonly onCreateRealm?: (name: string) => void;
+  readonly stagedDraft?: StagedDraftState | null;
+  readonly onDiscardStagedDraft?: () => void;
+  readonly onSaveCharacter?: (raw: string, parsed: ParsedCharacterData) => void;
 }
 
 export interface MountedShadowShell {
@@ -83,6 +117,7 @@ function MvuShellView(props: InternalShellViewProps) {
   const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
   const [showAllMessages, setShowAllMessages] = useState<boolean>(false);
   const [externalKeyboardEnterSend, setExternalKeyboardEnterSend] = useState<boolean>(false);
+  const [localTheme, setLocalTheme] = useState<MvuUiThemeId>(resolveUiThemeId(props.theme));
   const [draft, setDraft] = useState<string>("");
   const [localMessages, setLocalMessages] = useState<readonly ShellMessage[]>(
     props.initialMessages ?? [
@@ -97,11 +132,20 @@ function MvuShellView(props: InternalShellViewProps) {
   const mdCache = useMemo(() => createSafeMarkdownCache(), []);
   const overlayRef = useRef<HTMLDivElement | null>(null);
 
+  const activeTheme: MvuUiThemeId = props.theme ? resolveUiThemeId(props.theme) : localTheme;
+  const handleThemeChange = (nextTheme: MvuUiThemeId) => {
+    setLocalTheme(nextTheme);
+    props.onThemeChange?.(nextTheme);
+  };
+
   const activeMessages = props.messages ?? localMessages;
   const windowSize = Math.max(4, props.visibleWindowSize ?? DEFAULT_VISIBLE_MESSAGE_WINDOW);
   const hiddenCount = showAllMessages ? 0 : Math.max(0, activeMessages.length - windowSize);
   const visibleMessages =
     hiddenCount > 0 ? activeMessages.slice(activeMessages.length - windowSize) : activeMessages;
+
+  const stageCustomViews = (props.customViews ?? []).filter(v => v.slot === "stage");
+  const drawerCustomViews = (props.customViews ?? []).filter(v => v.slot === "drawer_tab");
 
   const syncStatus: FloorStatus = props.syncStatus ?? "idle";
   const syncBadge = formatSyncBadge(syncStatus);
@@ -204,6 +248,7 @@ function MvuShellView(props: InternalShellViewProps) {
         type="button"
         className="mvu-fab"
         data-mvu-fab="true"
+        data-mvu-theme={activeTheme}
         aria-label="Open MVU Core Studio"
         onClick={() => toggleExpanded(true)}
       >
@@ -214,7 +259,12 @@ function MvuShellView(props: InternalShellViewProps) {
   }
 
   return (
-    <div ref={overlayRef} className="mvu-overlay" data-mvu-overlay="true">
+    <div
+      ref={overlayRef}
+      className="mvu-overlay"
+      data-mvu-overlay="true"
+      data-mvu-theme={activeTheme}
+    >
       <header className="mvu-header">
         <div className="mvu-title-group">
           <div className="mvu-title-row">
@@ -265,6 +315,18 @@ function MvuShellView(props: InternalShellViewProps) {
         {...(props.budgetWarning !== undefined ? { budgetWarning: props.budgetWarning } : {})}
         {...(props.walNotice !== undefined ? { walNotice: props.walNotice } : {})}
       />
+
+      {stageCustomViews.length > 0 && props.createCustomViewBridge ? (
+        <div className="mvu-stage-cviews" data-mvu-stage-custom-views="true">
+          {stageCustomViews.map(view => (
+            <CustomViewHost
+              key={view.id}
+              renderer={view}
+              bridge={props.createCustomViewBridge!(view)}
+            />
+          ))}
+        </div>
+      ) : null}
 
       <main className="mvu-feed" data-mvu-feed="true">
         {hiddenCount > 0 ? (
@@ -318,11 +380,25 @@ function MvuShellView(props: InternalShellViewProps) {
                   </span>
                 ) : null}
               </div>
-              <SafeMarkdown text={msg.text} cache={mdCache} />
+              <RichMessageContent
+                text={msg.text}
+                cache={mdCache}
+                {...(props.enableStructuredCards !== undefined
+                  ? { enableStructuredCards: props.enableStructuredCards }
+                  : {})}
+                {...(props.onSaveCharacter ? { onSaveCharacter: props.onSaveCharacter } : {})}
+              />
             </article>
           );
         })}
       </main>
+
+      {props.stagedDraft ? (
+        <StagedDraftBar
+          stagedDraft={props.stagedDraft}
+          {...(props.onDiscardStagedDraft ? { onDiscard: props.onDiscardStagedDraft } : {})}
+        />
+      ) : null}
 
       <footer className="mvu-composer">
         {props.onSwipe ? (
@@ -365,6 +441,20 @@ function MvuShellView(props: InternalShellViewProps) {
         {...(props.walNotice !== undefined ? { walNotice: props.walNotice } : {})}
         externalKeyboardEnterSend={externalKeyboardEnterSend}
         onToggleExternalKeyboardEnterSend={setExternalKeyboardEnterSend}
+        {...(props.declarativePanels ? { declarativePanels: props.declarativePanels } : {})}
+        {...(props.onDispatchAction ? { onDispatchAction: props.onDispatchAction } : {})}
+        {...(props.modules ? { modules: props.modules } : {})}
+        {...(props.onToggleModule ? { onToggleModule: props.onToggleModule } : {})}
+        {...(props.realms ? { realms: props.realms } : {})}
+        {...(props.activeRealmId !== undefined ? { activeRealmId: props.activeRealmId } : {})}
+        {...(props.onSwitchRealm ? { onSwitchRealm: props.onSwitchRealm } : {})}
+        {...(props.onCreateRealm ? { onCreateRealm: props.onCreateRealm } : {})}
+        theme={activeTheme}
+        onThemeChange={handleThemeChange}
+        {...(drawerCustomViews.length > 0 ? { drawerCustomViews } : {})}
+        {...(props.createCustomViewBridge
+          ? { createCustomViewBridge: props.createCustomViewBridge }
+          : {})}
       />
     </div>
   );
