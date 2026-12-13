@@ -2,16 +2,18 @@ import type {
   AbortControllerLike,
   AbortSignalLike,
   BeforeGenerateEvent,
-  GenerateMode
+  GenerateMode,
+  HostMessageSnapshot
 } from "@mvu/protocol";
 import {
   EXTENSION_SETTINGS_KEY,
   createLogicalAbortController
 } from "@mvu/protocol";
 import { shouldSkipBeforeGenerate } from "@mvu/kernel";
+import type { WalRecoveryPlan } from "@mvu/kernel";
 import { createCoreStatsRefPlugin } from "@mvu/plugin-core-stats-ref";
-import { mountMvuShadowShell } from "@mvu/ui";
-import type { MountedShadowShell } from "@mvu/ui";
+import { createBrowserWalStore, mountMvuShadowShell } from "@mvu/ui";
+import type { BrowserWalStore, MountedShadowShell } from "@mvu/ui";
 
 export interface StEventSource {
   on(event: string, listener: (...args: unknown[]) => void): void;
@@ -69,9 +71,14 @@ export interface GenerationProbeRecord {
 
 export interface HostStRuntime {
   readonly promptKey: string;
+  readonly walStore: BrowserWalStore;
   readonly getRecordedGenerations: () => readonly GenerationProbeRecord[];
   readonly setPromptContext: (value: string) => void;
   readonly runWithQuietReentrancyGuard: <T>(task: () => Promise<T>) => Promise<T>;
+  readonly recoverChatWal: (
+    chatId: string,
+    hostMessages: readonly HostMessageSnapshot[]
+  ) => Promise<WalRecoveryPlan>;
   readonly dispose: () => void;
 }
 
@@ -133,14 +140,18 @@ export function createHostStRuntime(ctx: StContext, mountTarget?: HTMLElement): 
   let quietReentrancyDepth = 0;
   let disposed = false;
 
+  const walStore = createBrowserWalStore();
   const plugin = createCoreStatsRefPlugin();
   const initialSummary = plugin.formatSummary(plugin.initialState());
 
   const shell: MountedShadowShell | null = mountTarget
     ? mountMvuShadowShell(mountTarget, {
-        hostLabel: "SillyTavern Bridge (M0)",
+        hostLabel: "SillyTavern · MVU Core Studio (M3)",
         initialExpanded: false,
-        stageSummary: initialSummary
+        stageSummary: initialSummary,
+        pluginSummaries: { [plugin.id]: initialSummary },
+        syncStatus: "idle",
+        walNotice: `WAL 就绪 (${walStore.getBackend()})`
       })
     : null;
 
@@ -171,10 +182,17 @@ export function createHostStRuntime(ctx: StContext, mountTarget?: HTMLElement): 
     if (skippedByGuard) {
       return;
     }
+    shell?.update({ syncStatus: "streaming" });
   };
 
   const onChatChanged = (): void => {
     setPromptContext("");
+    shell?.update({
+      syncStatus: "idle",
+      stageSummary: initialSummary,
+      stageCues: [],
+      walNotice: `切聊已清空注入 (${walStore.getBackend()})`
+    });
   };
 
   const eventTypes = resolveEventTypes(ctx);
@@ -195,31 +213,18 @@ export function createHostStRuntime(ctx: StContext, mountTarget?: HTMLElement): 
     }
   };
 
-  const onProbeEvent = (ev: Event): void => {
-    if (!(ev instanceof CustomEvent)) return;
-    const detail: unknown = ev.detail;
-    if (typeof detail !== "object" || detail === null) return;
-    const action = "action" in detail && typeof detail.action === "string" ? detail.action : "";
-    const value = "value" in detail && typeof detail.value === "string" ? detail.value : "";
-    if (action === "setPrompt") {
-      setPromptContext(value);
+  const recoverChatWal = async (
+    chatId: string,
+    hostMessages: readonly HostMessageSnapshot[]
+  ): Promise<WalRecoveryPlan> => {
+    const plan = await walStore.recoverForChat(chatId, hostMessages);
+    if (plan.recoveries.length > 0) {
+      shell?.update({
+        walNotice: `WAL 已补写恢复 ${plan.recoveries.length} 条状态`
+      });
     }
-    if (action === "getSnapshot") {
-      document.dispatchEvent(
-        new CustomEvent("mvu-core-studio:probe-response", {
-          detail: {
-            promptKey,
-            disposed,
-            recordedGenerations: [...recordedGenerations]
-          }
-        })
-      );
-    }
+    return plan;
   };
-
-  if (typeof document !== "undefined") {
-    document.addEventListener("mvu-core-studio:probe-request", onProbeEvent);
-  }
 
   const dispose = (): void => {
     if (disposed) return;
@@ -234,17 +239,17 @@ export function createHostStRuntime(ctx: StContext, mountTarget?: HTMLElement): 
         ctx.eventSource.off(chatChangedEvent, onChatChanged);
       }
     }
-    if (typeof document !== "undefined") {
-      document.removeEventListener("mvu-core-studio:probe-request", onProbeEvent);
-    }
+    walStore.dispose();
     shell?.dispose();
   };
 
   return {
     promptKey,
+    walStore,
     getRecordedGenerations: () => [...recordedGenerations],
     setPromptContext,
     runWithQuietReentrancyGuard,
+    recoverChatWal,
     dispose
   };
 }
