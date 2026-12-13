@@ -1,12 +1,35 @@
 {
   "files": [],
   "references": [
-    { "path": "./packages/protocol" },
-    { "path": "./packages/kernel" },
-    { "path": "./packages/subapi" },
-    { "path": "./packages/plugins/core-stats-ref" },
-    { "path": "./packages/ui" },
-    { "path": "./packages/host-mock" },
-    { "path": "./packages/host-st" }
+    {
+      "path": "./packages/protocol"
+    },
+    {
+      "path": "./packages/kernel"
+    },
+    {
+      "path": "./packages/subapi"
+    },
+    {
+      "path": "./packages/plugins/core-stats-ref"
+    },
+    {
+      "path": "./packages/ui"
+    },
+    {
+      "path": "./packages/host-mock"
+    },
+    {
+      "path": "./packages/host-st"
+    },
+    {
+      "path": "./packages/plugins/mvu-base"
+    },
+    {
+      "path": "./packages/plugins/d20-combat"
+    },
+    {
+      "path": "./packages/plugins/items-economy"
+    }
   ]
 }
