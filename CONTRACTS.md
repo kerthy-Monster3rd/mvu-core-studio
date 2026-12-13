@@ -172,3 +172,48 @@ ST `1.19.1` 实测事件签名：`eventSource.emit("generation_started", type, {
   - 发布 `v0.0.2`（`a634f79`，修改 `manifest.json`/`index.js` 并删除 `legacy-v1.txt`）；
   - 模拟用户 ST 扩展目录执行 `git pull --ff-only` 返回码 **`0`**（`Fast-forward`，`delete mode 100644 legacy-v1.txt`），最终仅余 `index.js, manifest.json`，旧文件零残留，提交历史严格线性无 `force-push`。
 
+---
+
+## 7. V2 协议与确定性微内核契约（`STEP-01` 冻结）
+
+> V2 契约 100% 向后兼容 V1 `MvuPlugin`（如 `@mvu/plugin-core-stats-ref` 零改动即可运行）。所有 V2 接口均定义于 `@mvu/protocol` 且保持严格零 DOM（`ES2022` + `types: []`）。
+
+### 7.1 `MvuPluginV2` 与模块 Manifest 归一化
+- `MvuPluginV2<TState, TDelta>` 继承 `MvuPlugin<TState, TDelta>`，增补可选字段：
+  - `manifest?: MvuModuleManifest`（`scope`: `"hub" | "realm" | "global"`、`criticality`: `"critical" | "optional"`、`extractionMode`: `"subapi" | "hybrid" | "none"`、`toggleable?: boolean`、`defaultEnabled?: boolean`、`order?: number`、`customViewSlots?: readonly CustomViewSlot[]`）；
+  - `gmPrompt?: string`（仅模块处于激活态时注入主 AI 静态缓存前缀，严禁混入副 API 抽取语法）；
+  - `reduceV2?(prevState, delta, ctx): TState | PluginMutationOutput<TState>`；
+  - `handleAction?(prevState, actionType, params, ctx): PluginMutationOutput<TState>`；
+  - `handleEvent?(prevState, event, ctx): PluginMutationOutput<TState>`；
+  - `buildCodexEntries?(state, ctx): readonly DynamicCodexEntry[]`；
+  - `buildDeclarativePanel?(state, ctx): DeclarativePanelSpec | null`。
+- **V1 缺省归一化规则**：未声明 `manifest` 的插件归一化为 `{ scope: "global", criticality: "critical", extractionMode: "subapi", toggleable: true, defaultEnabled: true, order: 100, customViewSlots: [] }`。
+
+### 7.2 原子事务 `dispatchAction`、8 跳级联事件与逻辑时钟
+- **原子草稿铁律**：每次 `dispatchAction` 与 `commitTurn`（含其触发的所有级联 `DomainEvent`）均在临时草稿 `draftNamespaces` 与临时 `logicalClock` 上执行；任意一步返回 `{ rejected: true, reason }`、超过 `MAX_DOMAIN_EVENT_HOPS = 8` 跳上限、产出非 JSON 可序列化状态或抛出异常时，整笔草稿**原子丢弃、0 副作用回滚**。
+- **确定性事件路由**：`DomainEvent` 指定 `targetPluginId` 时精确投递；未指定时按 `pluginId` 字典序广播给除发送源 `sourcePluginId` 外的全部激活且实现 `handleEvent` 的插件。
+- **标准逻辑时钟**：通过 `clock.tick`（`CLOCK_TICK_EVENT_TYPE`）推进 `LogicalClockState`（`turn` / `elapsedHours` / `elapsedMinutes`），随楼层 `TurnMeta.logicalClock` 持久化并天然随 Swipe / 删楼回滚。
+
+### 7.3 回合前暂存层（`StagedDraftState`）与不可变楼层隔离
+- 已提交的 `Floor N` 快照永久不可变；玩家在 `Floor N` 之后、发送下一条消息之前执行的所有本地 0-Token `dispatchAction` 写入独立 `StagedDraftState`（锚定 `baseTurnUid` + `baseSwipeUid`，记录 `actionSeq`、`draftNamespaces`、`pendingFacts`、`logicalClock`）。
+- 发送新消息触发 `commitTurn` 时，若 `StagedDraft` 与当前 `ancestorState` 的 `(turnUid, swipeUid)` 匹配，则自动以 `draftNamespaces` 为归约基线融合副 API 增量并清空暂存；若玩家撤销、改文或切换 Swipe，仅丢弃暂存，绝不污染 `Floor N`。
+
+### 7.4 `Hub` / 动态 `Realm` 作用域与热启停
+- `RealmManager` 管理模块热开关（`toggleable === false` 拒绝关闭）与当前 `RealmStateSlot`（`null` 表示处于 `hub`，非空表示处于动态副本 `realm`）。
+- **激活判定**：模块仅在 `enabled === true` 且满足作用域规则（`global` 常驻；`hub` 仅在无激活副本时生效；`realm` 仅在激活副本内生效，且受副本 `enabledModuleIds` / `disabledModuleIds` 覆写）时处于激活态。
+- **热关闭 0 Token 铁律**：未激活或熔断的模块在 `ContextAssembler` Layer A/B/C 贡献严格 0 字节，并自动从 `getSubApiExtractablePluginIds()` 中排除；`extractionMode === "none"` 模块同样 0 副 API Token。
+
+### 7.5 三层 `ContextAssembler`、`HistoryDenoiser` 与深度 0 预掷骰池
+- **Layer A（静态缓存前缀）**：按 `(manifest.order ASC, pluginId ASC)` 确定性拼接当前激活模块的 `gmPrompt`（及当前副本 `rulesPrompt`），字节级稳定吃满 Prompt Cache。
+- **Layer B（历史去噪 + 动态 Codex 按需召回）**：
+  - `HistoryDenoiser` 按距尾深度 `depthFromTail >= minDepth` 剥离/折叠旧楼层演出标签（默认 `<think>` 深度 0、`<director_notes>` 深度 2、`<fight>`/`<character>`/`<time>` 深度 4）；
+  - 汇总静态世界书与激活插件产出的 `DynamicCodexEntry`，按 `alwaysOn` 或关键词匹配过滤后依 `priority DESC`（同优先级按 `id ASC`）在 `maxCodexBytes` 预算内召回，未命中条目贡献 0 字节。
+- **Layer C（深度 0 实时尾锚）**：拼接当前激活模块 `formatSummary`、本回合 `StagedDraft.pendingFacts`（已执行确定性操作事实）与可选的确定性预掷骰池（`PreRolledDicePool`，基于 `turnUid + swipeUid` 驱动纯 TS Mulberry32 PRNG 生成 `d20` / `d100` / 伤害骰 / 无重复 MBTI 候选）。
+
+### 7.6 零 DOM 声明式面板、重度视图槽与冷资产引用
+- `DeclarativePanelSpec` 描述零 DOM 的统计条、键值、标签、文本、动作行与条目列表，由上层 `@mvu/ui` 统一渲染并桥接 `dispatchAction`。
+- `CustomViewRenderer` 在 L0 仅定义 DOM 无关的 `CustomViewMountTarget = unknown` 与 `CustomViewBridge`（只读快照 + `dispatchAction` + 订阅），由 L3 `@mvu/ui` 负责 Shadow DOM 挂载与类型收窄。
+- `ColdBlobRef`（`{ __coldBlob: true, hash, byteLength, mimeType, ... }`）作为第二梯队冷资产内容寻址引用占位符，保证热快照体积可控。
+- `TurnMeta` 增补可选 V2 元字段（`activeRealmId?`、`enabledModuleIds?`、`logicalClock?`），`SnapshotStorageCodec` 仅在存在时校验透传，V1 快照保持 100% 字节级兼容。
+
+

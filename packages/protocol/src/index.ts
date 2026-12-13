@@ -117,6 +117,9 @@ export interface TurnMeta {
   readonly status: FloorStatus;
   readonly updatedAtMs: number;
   readonly schemaVersions: Readonly<Record<string, number>>;
+  readonly activeRealmId?: string;
+  readonly enabledModuleIds?: readonly string[];
+  readonly logicalClock?: import("./v2.js").LogicalClockState;
 }
 
 export interface SessionStateEnvelope {
@@ -367,3 +370,6 @@ export interface HostAdapter {
   readonly scheduler: SchedulerLike;
   dispose(): void;
 }
+
+export * from "./v2.js";
+

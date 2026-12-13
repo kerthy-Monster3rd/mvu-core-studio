@@ -72,10 +72,45 @@ export type {
   CommitTurnInput,
   CommitFailureReason,
   CommitTurnResult,
+  DispatchFailureCode,
+  DispatchActionInput,
+  DispatchActionResult,
+  TickClockInput,
+  EngineAssembleContextInput,
   KernelEngineOptions,
   KernelEngine
 } from "./engine.js";
 export { createKernelEngine } from "./engine.js";
+
+export type { PreRolledDicePoolInput, PreRolledDicePool } from "./rng.js";
+export {
+  createDeterministicRng,
+  generatePreRolledDicePool,
+  formatPreRolledDicePool
+} from "./rng.js";
+
+export type { ModuleToggleResult, RealmManager } from "./realm.js";
+export { resolveModuleManifest, createRealmManager } from "./realm.js";
+
+export type { CommitDraftStepInput, StagedDraftManager } from "./stagedDraft.js";
+export { DEFAULT_LOGICAL_CLOCK, createStagedDraftManager } from "./stagedDraft.js";
+
+export type { HistoryDenoiseRule, DenoisableMessage } from "./denoiser.js";
+export {
+  DEFAULT_HISTORY_DENOISE_RULES,
+  denoiseHistoryMessage,
+  denoiseHistoryMessages
+} from "./denoiser.js";
+
+export type {
+  LayerAModulePrompt,
+  ContextAssemblerInput,
+  AssembledLayerA,
+  AssembledLayerB,
+  AssembledLayerC,
+  AssembledContext
+} from "./contextAssembler.js";
+export { DEFAULT_MAX_CODEX_BYTES, assembleContext } from "./contextAssembler.js";
 
 export type { WalRecoveryPlan } from "./wal.js";
 export {

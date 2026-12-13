@@ -1,0 +1,309 @@
+import type { MvuPlugin, StageCue, WorldDomainSnapshot } from "./index.js";
+
+export const MAX_DOMAIN_EVENT_HOPS = 8 as const;
+export const CLOCK_TICK_EVENT_TYPE = "clock.tick" as const;
+export const DEFAULT_MODULE_ORDER = 100 as const;
+export const CUSTOM_VIEW_SOCKET_VERSION = 1 as const;
+
+export type ModuleScope = "hub" | "realm" | "global";
+export type ModuleCriticality = "critical" | "optional";
+export type ModuleExtractionMode = "subapi" | "hybrid" | "none";
+export type CustomViewSlot = "stage" | "drawer_tab";
+
+export interface MvuModuleManifest {
+  readonly scope?: ModuleScope;
+  readonly criticality?: ModuleCriticality;
+  readonly extractionMode?: ModuleExtractionMode;
+  readonly toggleable?: boolean;
+  readonly defaultEnabled?: boolean;
+  readonly order?: number;
+  readonly displayName?: string;
+  readonly description?: string;
+  readonly customViewSlots?: readonly CustomViewSlot[];
+}
+
+export interface ResolvedModuleManifest {
+  readonly scope: ModuleScope;
+  readonly criticality: ModuleCriticality;
+  readonly extractionMode: ModuleExtractionMode;
+  readonly toggleable: boolean;
+  readonly defaultEnabled: boolean;
+  readonly order: number;
+  readonly displayName?: string;
+  readonly description?: string;
+  readonly customViewSlots: readonly CustomViewSlot[];
+}
+
+export interface LogicalClockState {
+  readonly turn: number;
+  readonly elapsedHours: number;
+  readonly elapsedMinutes: number;
+}
+
+export interface ClockTickPayload {
+  readonly turnsDelta?: number;
+  readonly hoursDelta?: number;
+  readonly minutesDelta?: number;
+  readonly reason?: string;
+}
+
+export interface DeterministicRng {
+  nextFloat(): number;
+  nextInt(min: number, max: number): number;
+  rollDice(count: number, sides: number): readonly number[];
+  pick<T>(items: readonly T[]): T;
+}
+
+export interface DomainEventInput {
+  readonly type: string;
+  readonly targetPluginId?: string;
+  readonly payload: Readonly<Record<string, unknown>>;
+}
+
+export interface DomainEvent extends DomainEventInput {
+  readonly eventId: string;
+  readonly sourcePluginId: string;
+  readonly hop: number;
+}
+
+export interface ActionFactInput {
+  readonly summary: string;
+  readonly tags?: readonly string[];
+  readonly payload?: Readonly<Record<string, unknown>>;
+}
+
+export interface ActionFact {
+  readonly factId: string;
+  readonly seq: number;
+  readonly pluginId: string;
+  readonly actionType: string;
+  readonly summary: string;
+  readonly tags?: readonly string[];
+  readonly payload?: Readonly<Record<string, unknown>>;
+  readonly createdAtMs: number;
+}
+
+export type PluginMutationOutput<TState = unknown> =
+  | {
+      readonly rejected: true;
+      readonly reason: string;
+    }
+  | {
+      readonly rejected?: false;
+      readonly nextState: TState;
+      readonly events?: readonly DomainEventInput[];
+      readonly actionFacts?: readonly ActionFactInput[];
+      readonly cues?: readonly StageCue[];
+    };
+
+export interface RealmStateSlot {
+  readonly realmId: string;
+  readonly name: string;
+  readonly kind: "hub" | "realm";
+  readonly createdAtMs: number;
+  readonly enabledModuleIds?: readonly string[];
+  readonly disabledModuleIds?: readonly string[];
+  readonly rulesPrompt?: string;
+  readonly metadata?: Readonly<Record<string, unknown>>;
+}
+
+export interface PluginReadContext {
+  readonly world: WorldDomainSnapshot;
+  readonly activeRealm: RealmStateSlot | null;
+  readonly logicalClock: LogicalClockState;
+  readonly readNamespace: (pluginId: string) => unknown;
+}
+
+export interface PluginExecutionContext extends PluginReadContext {
+  readonly turnUid: string;
+  readonly swipeUid: string;
+  readonly actionSeq: number;
+  readonly rng: DeterministicRng;
+}
+
+export interface StagedDraftState {
+  readonly baseTurnUid: string;
+  readonly baseSwipeUid: string;
+  readonly actionSeq: number;
+  readonly updatedAtMs: number;
+  readonly activeRealmId: string | null;
+  readonly logicalClock: LogicalClockState;
+  readonly draftNamespaces: Readonly<Record<string, unknown>>;
+  readonly pendingFacts: readonly ActionFact[];
+}
+
+export interface DynamicCodexEntry {
+  readonly id: string;
+  readonly pluginId: string;
+  readonly scope: ModuleScope;
+  readonly realmId?: string;
+  readonly keys: readonly string[];
+  readonly alwaysOn?: boolean;
+  readonly priority: number;
+  readonly content: string;
+  readonly tags?: readonly string[];
+}
+
+export type DeclarativeActionTone = "default" | "primary" | "warning" | "danger";
+
+export interface DeclarativeActionBinding {
+  readonly label: string;
+  readonly actionType: string;
+  readonly params?: Readonly<Record<string, unknown>>;
+  readonly tone?: DeclarativeActionTone;
+  readonly disabled?: boolean;
+  readonly confirmText?: string;
+}
+
+export interface DeclarativeListItem {
+  readonly id: string;
+  readonly label: string;
+  readonly detail?: string;
+  readonly action?: DeclarativeActionBinding;
+}
+
+export type DeclarativePanelWidget =
+  | {
+      readonly kind: "stat_bar";
+      readonly label: string;
+      readonly value: number;
+      readonly max: number;
+      readonly unit?: string;
+      readonly tone?: DeclarativeActionTone;
+    }
+  | {
+      readonly kind: "key_value";
+      readonly label: string;
+      readonly value: string;
+    }
+  | {
+      readonly kind: "tag_list";
+      readonly label?: string;
+      readonly tags: readonly string[];
+    }
+  | {
+      readonly kind: "text";
+      readonly content: string;
+    }
+  | {
+      readonly kind: "action_row";
+      readonly actions: readonly DeclarativeActionBinding[];
+    }
+  | {
+      readonly kind: "item_list";
+      readonly title?: string;
+      readonly items: readonly DeclarativeListItem[];
+    }
+  | {
+      readonly kind: "divider";
+    };
+
+export interface DeclarativePanelSection {
+  readonly id: string;
+  readonly title?: string;
+  readonly widgets: readonly DeclarativePanelWidget[];
+}
+
+export interface DeclarativePanelSpec {
+  readonly panelId: string;
+  readonly pluginId: string;
+  readonly title: string;
+  readonly subtitle?: string;
+  readonly order?: number;
+  readonly badge?: string;
+  readonly sections: readonly DeclarativePanelSection[];
+}
+
+/**
+ * DOM-agnostic mount container placeholder for L0 protocol.
+ * L3 UI hosts (@mvu/ui) narrow this to a real Shadow DOM element at runtime.
+ */
+export type CustomViewMountTarget = unknown;
+
+export interface CustomViewDispatchResult {
+  readonly ok: boolean;
+  readonly reason?: string;
+}
+
+export interface CustomViewBridge {
+  readonly pluginId: string;
+  readonly slot: CustomViewSlot;
+  getSnapshot(): Readonly<Record<string, unknown>>;
+  getPluginState(): unknown;
+  dispatchAction(
+    actionType: string,
+    params?: Readonly<Record<string, unknown>>
+  ): CustomViewDispatchResult;
+  subscribe(listener: () => void): () => void;
+}
+
+export interface CustomViewRenderer {
+  readonly id: string;
+  readonly pluginId: string;
+  readonly slot: CustomViewSlot;
+  readonly title: string;
+  readonly socketVersion?: typeof CUSTOM_VIEW_SOCKET_VERSION;
+  mount(container: CustomViewMountTarget, bridge: CustomViewBridge): void | (() => void);
+  unmount?: () => void;
+}
+
+export interface ColdBlobRef {
+  readonly __coldBlob: true;
+  readonly hash: string;
+  readonly byteLength: number;
+  readonly mimeType: string;
+  readonly label?: string;
+  readonly fallbackSummary?: string;
+}
+
+export function isColdBlobRef(value: unknown): value is ColdBlobRef {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return false;
+  }
+  const rec = value as Record<string, unknown>;
+  return (
+    rec.__coldBlob === true &&
+    typeof rec.hash === "string" &&
+    rec.hash.trim().length > 0 &&
+    typeof rec.byteLength === "number" &&
+    Number.isInteger(rec.byteLength) &&
+    rec.byteLength >= 0 &&
+    typeof rec.mimeType === "string" &&
+    rec.mimeType.trim().length > 0 &&
+    (rec.label === undefined || typeof rec.label === "string") &&
+    (rec.fallbackSummary === undefined || typeof rec.fallbackSummary === "string")
+  );
+}
+
+/**
+ * V2 unified plugin contract, 100% backwards-compatible with V1 MvuPlugin.
+ */
+export interface MvuPluginV2<TState = unknown, TDelta = unknown>
+  extends MvuPlugin<TState, TDelta> {
+  readonly manifest?: MvuModuleManifest;
+  readonly gmPrompt?: string;
+  readonly reduceV2?: (
+    prevState: TState,
+    delta: TDelta,
+    ctx: PluginExecutionContext
+  ) => TState | PluginMutationOutput<TState>;
+  readonly handleAction?: (
+    prevState: TState,
+    actionType: string,
+    params: Readonly<Record<string, unknown>>,
+    ctx: PluginExecutionContext
+  ) => PluginMutationOutput<TState>;
+  readonly handleEvent?: (
+    prevState: TState,
+    event: DomainEvent,
+    ctx: PluginExecutionContext
+  ) => PluginMutationOutput<TState>;
+  readonly buildCodexEntries?: (
+    state: TState,
+    ctx: PluginReadContext
+  ) => readonly DynamicCodexEntry[];
+  readonly buildDeclarativePanel?: (
+    state: TState,
+    ctx: PluginReadContext
+  ) => DeclarativePanelSpec | null;
+}
