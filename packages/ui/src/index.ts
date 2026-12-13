@@ -16,11 +16,90 @@ export type {
   SafeMarkdownProps
 } from "./safeMarkdown.js";
 
+export {
+  MVU_UI_THEMES,
+  MVU_UI_THEME_LIST,
+  resolveUiThemeId
+} from "./themes.js";
+export type { MvuUiThemeId, MvuUiThemeSpec } from "./themes.js";
+
+export {
+  stripMdKeyPrefix,
+  stripWrapBold,
+  stripBrackets,
+  parsePipeSegments,
+  classifyRollOutcome,
+  detectAtmosphereFromTime,
+  parseFightTag,
+  parseCharacterTag,
+  parseTimeTag,
+  parseDirectorNotesTag,
+  segmentStructuredMessage
+} from "./structuredTags.js";
+export type {
+  RollOutcome,
+  TimeAtmosphere,
+  FightCardMode,
+  FightActionEntry,
+  FightStatusEntry,
+  FightCheckEntry,
+  ParsedFightData,
+  CharacterDetailEntry,
+  ParsedCharacterData,
+  ParsedTimeData,
+  ParsedDirectorNotesData,
+  StructuredMessageSegment
+} from "./structuredTags.js";
+
+export {
+  FightTagCard,
+  CharacterTagCard,
+  TimeTagCard,
+  DirectorNotesCard,
+  RichMessageContent
+} from "./StructuredTagCards.js";
+export type {
+  FightTagCardProps,
+  CharacterTagCardProps,
+  TimeTagCardProps,
+  DirectorNotesCardProps,
+  RichMessageContentProps
+} from "./StructuredTagCards.js";
+
+export {
+  DeclarativePanelRenderer,
+  DeclarativePanelList,
+  sortDeclarativePanels
+} from "./DeclarativePanelRenderer.js";
+export type {
+  DeclarativeActionDispatcher,
+  DeclarativePanelRendererProps,
+  DeclarativePanelListProps
+} from "./DeclarativePanelRenderer.js";
+
+export {
+  createCustomViewRegistry,
+  createCustomViewBridge,
+  CustomViewHost
+} from "./CustomViewHost.js";
+export type {
+  CustomViewRegistry,
+  CreateStaticCustomViewBridgeOptions,
+  CustomViewHostProps
+} from "./CustomViewHost.js";
+
+export { StagedDraftBar } from "./StagedDraftBar.js";
+export type { StagedDraftBarProps } from "./StagedDraftBar.js";
+
 export { NeutralCardStage } from "./NeutralCardStage.js";
 export type { NeutralCardStageProps } from "./NeutralCardStage.js";
 
 export { StatusDrawer } from "./StatusDrawer.js";
-export type { StatusDrawerProps } from "./StatusDrawer.js";
+export type {
+  StatusDrawerProps,
+  StatusDrawerTabId,
+  UiModuleToggleItem
+} from "./StatusDrawer.js";
 
 export {
   WAL_IDB_DB_NAME,
@@ -54,3 +133,30 @@ export type {
   NeutralCardStageRendererHandle,
   StageRendererRegistry
 } from "./stageRenderer.js";
+
+export {
+  COLD_BLOB_IDB_DB_NAME,
+  COLD_BLOB_IDB_STORE_NAME,
+  MVU_PORTABLE_SAVE_FORMAT,
+  MVU_PORTABLE_SAVE_SCHEMA_VERSION,
+  computeColdBlobHash,
+  collectColdBlobRefs,
+  createBrowserColdBlobStore,
+  exportPortableSave,
+  importPortableSave
+} from "./coldBlobStore.js";
+export type {
+  ColdBlobStorageBackend,
+  ColdBlobRecord,
+  PutColdBlobOptions,
+  ColdBlobReadResult,
+  BrowserColdBlobStoreOptions,
+  BrowserColdBlobStore,
+  PortableSaveChatMessage,
+  PortableSaveColdBlobEntry,
+  PortableSavePackageBody,
+  PortableSavePackage,
+  ExportPortableSaveInput,
+  ExportPortableSaveResult,
+  ImportPortableSaveResult
+} from "./coldBlobStore.js";

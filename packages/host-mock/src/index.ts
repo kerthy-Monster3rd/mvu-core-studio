@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
 import type {
   AbortControllerLike,
+  CustomViewRenderer,
   FloorStatus,
   HostAdapter,
   HostMessageSnapshot,
@@ -24,19 +25,58 @@ import {
   isPlainObject
 } from "@mvu/kernel";
 import { createCoreStatsRefPlugin } from "@mvu/plugin-core-stats-ref";
+import { createMvuBasePlugin } from "@mvu/plugin-mvu-base";
+import { createD20CombatPlugin } from "@mvu/plugin-d20-combat";
+import { createItemsEconomyPlugin } from "@mvu/plugin-items-economy";
+import { createAtlasPlugin } from "@mvu/plugin-atlas";
+import { createMemoryCodexPlugin } from "@mvu/plugin-memory-codex";
+import { createAtlasCanvasViewRenderer } from "@mvu/view-atlas";
 import {
   NEUTRAL_CARD_STAGE_RENDERER_ID,
+  createBrowserColdBlobStore,
   createBrowserWalStore,
+  createCustomViewBridge,
+  createCustomViewRegistry,
   createNeutralCardStageRenderer,
   createStageRendererRegistry,
+  exportPortableSave,
+  importPortableSave,
   mountMvuShadowShell
 } from "@mvu/ui";
 import type { ShellMessage } from "@mvu/ui";
 import {
+  createMemoryLlmSessionStore,
+  createOpenAiCompatiblePrimaryTransport,
+  createOpenAiCompatibleSubApiTransport,
+  validateLlmEndpointUrl
+} from "./llmTransport.js";
+import type {
+  FetchLike,
+  MemoryLlmSessionStore,
+  OpenAiChatMessage,
+  OpenAiEndpointConfig,
+  PrimaryLlmRequest,
+  PrimaryLlmResponse,
+  StandaloneLlmMode,
+  StandaloneLlmPublicConfig,
+  StandaloneLlmSessionUpdate,
+  ValidateLlmUrlResult
+} from "./llmTransport.js";
+import {
+  STAGED_DRAFT_STORAGE_PREFIX,
+  createStagedDraftPersistenceStore
+} from "./stagedDraftStorage.js";
+import type { StagedDraftPersistenceStore } from "./stagedDraftStorage.js";
+import {
   createMockScenarioController,
   createScriptedMockResponder
 } from "./scenario.js";
-import type { MockScenarioController } from "./scenario.js";
+import type {
+  MockScenarioController,
+  MockScenarioControllerOptions,
+  MockTurnOutcome,
+  PrimaryTurnOutcome
+} from "./scenario.js";
 import {
   runPluginConformanceSuite
 } from "./pluginConformance.js";
@@ -67,10 +107,34 @@ import type {
 } from "./SimulatedTavernApp.js";
 
 export type {
+  FetchLike,
+  MemoryLlmSessionStore,
+  OpenAiChatMessage,
+  OpenAiEndpointConfig,
+  PrimaryLlmRequest,
+  PrimaryLlmResponse,
+  StandaloneLlmMode,
+  StandaloneLlmPublicConfig,
+  StandaloneLlmSessionUpdate,
+  ValidateLlmUrlResult
+};
+export {
+  validateLlmEndpointUrl,
+  createOpenAiCompatiblePrimaryTransport,
+  createOpenAiCompatibleSubApiTransport,
+  createMemoryLlmSessionStore
+};
+export type { StagedDraftPersistenceStore };
+export {
+  STAGED_DRAFT_STORAGE_PREFIX,
+  createStagedDraftPersistenceStore
+};
+export type {
   MockTurnOutcome,
+  PrimaryTurnOutcome,
   MockScenarioControllerOptions,
   MockScenarioController
-} from "./scenario.js";
+};
 export {
   createScriptedMockResponder,
   createMockScenarioController
@@ -187,8 +251,26 @@ export function bootHostMock(): (() => void) | null {
   let cueTimeline: readonly CueTimelineEntry[] = [];
   let activeStageId: string = NEUTRAL_CARD_STAGE_RENDERER_ID;
 
+  const llmSessionStore = createMemoryLlmSessionStore();
+  const openAiPrimaryTransport = createOpenAiCompatiblePrimaryTransport(() =>
+    llmSessionStore.getPrimaryEndpoint()
+  );
+  const openAiSubApiTransport = createOpenAiCompatibleSubApiTransport(() =>
+    llmSessionStore.getSubApiEndpoint()
+  );
+  const coldBlobStore = createBrowserColdBlobStore();
+  const stagedDraftStore = createStagedDraftPersistenceStore();
+  const customViewRegistry = createCustomViewRegistry();
+  customViewRegistry.register(createAtlasCanvasViewRenderer());
+
+  let portableSaveNotice: string | null = `ColdBlob 就绪 (${coldBlobStore.getBackend()})`;
+  let exportedSaveJson = "";
+
   const baseResponder = createScriptedMockResponder();
   const chaosResponder = async (req: SubApiRequest): Promise<SubApiResponse> => {
+    if (llmSessionStore.getPublicConfig().mode === "openai_compatible") {
+      return openAiSubApiTransport(req);
+    }
     if (chaosMode === "slow_500ms") {
       await new Promise<void>(resolve => {
         globalThis.setTimeout(resolve, 500);
@@ -243,6 +325,12 @@ export function bootHostMock(): (() => void) | null {
   const questDemoPlugin = createQuestLogDemoPlugin({
     shouldThrow: () => questFaultEnabled
   });
+  const mvuBasePlugin = createMvuBasePlugin();
+  const d20CombatPlugin = createD20CombatPlugin();
+  const itemsEconomyPlugin = createItemsEconomyPlugin();
+  const atlasPlugin = createAtlasPlugin();
+  const memoryCodexPlugin = createMemoryCodexPlugin();
+
   const stageRegistry = createStageRendererRegistry(createNeutralCardStageRenderer());
   const cueTimelineRenderer = createCueTimelineStageRenderer(entries => {
     cueTimeline = entries;
@@ -263,6 +351,19 @@ export function bootHostMock(): (() => void) | null {
     });
     if (enabledPlugins.coreStats) scenario.registerPlugin(coreStatsPlugin);
     if (enabledPlugins.questLog) scenario.registerPlugin(questDemoPlugin);
+    scenario.registerPlugin(mvuBasePlugin);
+    scenario.registerPlugin(d20CombatPlugin);
+    scenario.registerPlugin(itemsEconomyPlugin);
+    scenario.registerPlugin(atlasPlugin);
+    scenario.registerPlugin(memoryCodexPlugin);
+
+    // Attempt StagedDraft refresh recovery for this chatId
+    stagedDraftStore.restoreIntoManager(
+      id,
+      scenario.getKernelEngine().getStagedDraftManager(),
+      "turn_0",
+      "swipe_turn_0_0"
+    );
 
     const session: SimulatedChatSession = {
       id,
@@ -273,7 +374,7 @@ export function bootHostMock(): (() => void) | null {
         {
           id: `${id}-welcome`,
           role: "system",
-          text: `**${title}** 已就绪。可直接输入剧情，或点左上角「返回酒馆」体验多聊切换、Swipe/删楼/改文、副 API 混沌开关与插件契约自检。`
+          text: `**${title}** 已就绪。可直接输入剧情，或点左上角「返回酒馆」体验多聊切换、OpenAI 兼容直连、动态副本、拓扑地图与 .mvusave.json 便携存档。`
         }
       ],
       lastCues: [],
@@ -321,6 +422,25 @@ export function bootHostMock(): (() => void) | null {
     }
   };
 
+  const createShellCustomViewBridge = (renderer: CustomViewRenderer) =>
+    createCustomViewBridge({
+      pluginId: renderer.pluginId,
+      slot: renderer.slot,
+      getSnapshot: () => {
+        const session = getActiveSession();
+        const draft = session.scenario.getStagedDraft();
+        if (draft) return draft.draftNamespaces;
+        return session.scenario.getLatestCommittedEnvelope()?.namespaces ?? {};
+      },
+      dispatchAction: (pluginId, actionType, params) => {
+        const session = getActiveSession();
+        const res = session.scenario.dispatchAction(pluginId, actionType, params);
+        stagedDraftStore.save(session.id, session.scenario.serializeStagedDraft());
+        syncAllViews();
+        return res.ok ? { ok: true } : { ok: false, reason: res.reason ?? res.failureCode ?? "DISPATCH_FAILED" };
+      }
+    });
+
   const syncAllViews = () => {
     const session = getActiveSession();
     const summary = session.scenario.getActiveSummary();
@@ -332,10 +452,12 @@ export function bootHostMock(): (() => void) | null {
       floorCount: s.scenario.getFloors().length
     }));
 
-    const pluginSummaries: Record<string, string> = {};
-    if (enabledPlugins.coreStats || enabledPlugins.questLog) {
-      pluginSummaries["active"] = summary;
-    }
+    const pluginSummaries = session.scenario.getPluginSummaries();
+    const declarativePanels = session.scenario.buildDeclarativePanels();
+    const v2Modules = session.scenario.getModuleToggleItems();
+    const realms = session.scenario.listRealms();
+    const activeRealmId = session.scenario.getActiveRealm()?.realmId ?? null;
+    const stagedDraft = session.scenario.getStagedDraft();
 
     shell.update({
       messages: [...session.uiMessages],
@@ -344,7 +466,15 @@ export function bootHostMock(): (() => void) | null {
       syncStatus: session.syncStatus,
       pluginSummaries,
       diagnostics: session.scenario.getDiagnostics(),
-      walNotice
+      walNotice,
+      enableStructuredCards: true,
+      declarativePanels,
+      customViews: customViewRegistry.listAll(),
+      createCustomViewBridge: createShellCustomViewBridge,
+      modules: v2Modules,
+      realms,
+      activeRealmId,
+      stagedDraft
     });
 
     const viewState: SimulatedTavernViewState = {
@@ -357,14 +487,21 @@ export function bootHostMock(): (() => void) | null {
       chaosMode,
       enabledPlugins: { ...enabledPlugins },
       questPluginFaultEnabled: questFaultEnabled,
-      circuitStates: [],
+      circuitStates: Object.values(session.scenario.getKernelEngine().getCircuitStates()),
       activeStageId,
       cueTimeline,
       lastCues: session.lastCues,
       diagnostics: session.scenario.getDiagnostics(),
       walNotice,
       conformanceReports,
-      importNotice
+      importNotice,
+      llmConfig: llmSessionStore.getPublicConfig(),
+      v2Modules,
+      realms,
+      activeRealmId,
+      stagedDraft,
+      portableSaveNotice,
+      exportedSaveJson
     };
 
     appRoot.render(createElement(SimulatedTavernApp, { state: viewState, actions }));
@@ -378,6 +515,52 @@ export function bootHostMock(): (() => void) | null {
     ];
     session.syncStatus = "syncing_state";
     syncAllViews();
+
+    const llmMode = llmSessionStore.getPublicConfig().mode;
+    if (llmMode === "openai_compatible") {
+      const recentMessages: OpenAiChatMessage[] = session.uiMessages
+        .slice(-8)
+        .filter(m => m.role === "user" || m.role === "assistant")
+        .map(m => ({
+          role: m.role === "user" ? "user" : "assistant",
+          content: m.text
+        }));
+
+      void session.scenario
+        .submitPrimaryUserTurn(text, openAiPrimaryTransport, { recentMessages })
+        .then(async ({ assistantText, outcome }) => {
+          session.syncStatus = outcome.status;
+          session.lastCues = outcome.cues;
+          session.uiMessages = [
+            ...session.uiMessages,
+            {
+              id: `a-${outcome.turnUid}-${outcome.swipeUid}`,
+              role: "assistant",
+              turnUid: outcome.turnUid,
+              status: outcome.status,
+              text: assistantText
+            }
+          ];
+          if (outcome.status === "committed") {
+            stagedDraftStore.clear(session.id);
+            await persistLatestWal(session);
+          }
+          syncAllViews();
+        })
+        .catch(err => {
+          session.syncStatus = "sync_failed";
+          session.uiMessages = [
+            ...session.uiMessages,
+            {
+              id: `err-${Date.now()}`,
+              role: "system",
+              text: `**直连 LLM 请求失败**：${err instanceof Error ? err.message : String(err)}`
+            }
+          ];
+          syncAllViews();
+        });
+      return;
+    }
 
     void session.scenario.submitAssistantTurn(text).then(async outcome => {
       session.syncStatus = outcome.status;
@@ -397,6 +580,7 @@ export function bootHostMock(): (() => void) | null {
         }
       ];
       if (outcome.status === "committed") {
+        stagedDraftStore.clear(session.id);
         await persistLatestWal(session);
       }
       syncAllViews();
@@ -460,13 +644,16 @@ export function bootHostMock(): (() => void) | null {
   };
 
   const shell = mountMvuShadowShell(document.body, {
-    hostLabel: "Host Mock · 手机 RPG 全屏壳",
+    hostLabel: "Host Mock · 独立端手机 RPG 全屏壳",
     initialExpanded: false,
     messages: initialA.uiMessages,
     stageSummary: initialA.scenario.getActiveSummary(),
     syncStatus: initialA.syncStatus,
     diagnostics: [],
     walNotice,
+    enableStructuredCards: true,
+    customViews: customViewRegistry.listAll(),
+    createCustomViewBridge: createShellCustomViewBridge,
     onSend: handleSendTurn,
     onSwipe: () => {
       const session = getActiveSession();
@@ -481,6 +668,36 @@ export function bootHostMock(): (() => void) | null {
     },
     onClearDiagnostics: () => {
       getActiveSession().scenario.clearDiagnostics();
+      syncAllViews();
+    },
+    onDispatchAction: (pluginId, actionType, params) => {
+      const session = getActiveSession();
+      session.scenario.dispatchAction(pluginId, actionType, params);
+      stagedDraftStore.save(session.id, session.scenario.serializeStagedDraft());
+      syncAllViews();
+    },
+    onToggleModule: (pluginId, enabled) => {
+      getActiveSession().scenario.setModuleEnabled(pluginId, enabled);
+      syncAllViews();
+    },
+    onSwitchRealm: realmId => {
+      const session = getActiveSession();
+      const target = session.scenario.listRealms().find(r => r.realmId === realmId);
+      if (target) {
+        session.scenario.enterRealm(target);
+      } else {
+        session.scenario.exitRealm();
+      }
+      syncAllViews();
+    },
+    onCreateRealm: name => {
+      getActiveSession().scenario.createDynamicRealm(name);
+      syncAllViews();
+    },
+    onDiscardStagedDraft: () => {
+      const session = getActiveSession();
+      session.scenario.discardStagedDraft();
+      stagedDraftStore.clear(session.id);
       syncAllViews();
     }
   });
@@ -618,17 +835,88 @@ export function bootHostMock(): (() => void) | null {
         walNotice = `模拟杀后台刷新：补写恢复 ${plan.recoveries.length} 条，安全丢弃 ${plan.discards.length} 条`;
         syncAllViews();
       });
+    },
+    onUpdateLlmConfig: patch => {
+      llmSessionStore.update(patch);
+      syncAllViews();
+    },
+    onClearLlmKeys: () => {
+      llmSessionStore.clearSessionKeys();
+      syncAllViews();
+    },
+    onToggleV2Module: (pluginId, enabled) => {
+      getActiveSession().scenario.setModuleEnabled(pluginId, enabled);
+      syncAllViews();
+    },
+    onCreateDynamicRealm: (name, rulesPrompt) => {
+      getActiveSession().scenario.createDynamicRealm(
+        name,
+        rulesPrompt !== undefined ? { rulesPrompt } : undefined
+      );
+      syncAllViews();
+    },
+    onSwitchRealm: realmId => {
+      const session = getActiveSession();
+      if (realmId === null) {
+        session.scenario.exitRealm();
+      } else {
+        const target = session.scenario.listRealms().find(r => r.realmId === realmId);
+        if (target) {
+          session.scenario.enterRealm(target);
+        }
+      }
+      syncAllViews();
+    },
+    onExportPortableSave: () => {
+      const session = getActiveSession();
+      void exportPortableSave(
+        {
+          chatId: session.id,
+          title: session.title,
+          worldDomain: activeWorld,
+          floors: session.scenario.getFloors(),
+          messages: session.uiMessages,
+          moduleToggles: session.scenario.getModuleToggles(),
+          realms: session.scenario.listRealms(),
+          activeRealmId: session.scenario.getActiveRealm()?.realmId ?? null,
+          stagedDraft: session.scenario.getStagedDraft()
+        },
+        coldBlobStore
+      ).then(res => {
+        exportedSaveJson = res.json;
+        portableSaveNotice = `已导出 .mvusave.json (${(res.byteLength / 1024).toFixed(1)} KB, 冷分片=${res.embeddedBlobCount}, 缺失=${res.missingBlobHashes.length})`;
+        syncAllViews();
+      });
+    },
+    onImportPortableSave: rawJson => {
+      void importPortableSave(rawJson, coldBlobStore).then(res => {
+        if (!res.ok) {
+          portableSaveNotice = `导入失败 (${res.reason}): ${res.detail}`;
+          syncAllViews();
+          return;
+        }
+        const session = getActiveSession();
+        activeWorld = res.data.worldDomain;
+        session.scenario.restoreFromPortableSave(res.data);
+        session.uiMessages = res.data.messages.map(m => ({ ...m }));
+        stagedDraftStore.save(session.id, session.scenario.serializeStagedDraft());
+        portableSaveNotice = `导入成功：恢复 ${res.data.floors.length} 楼 + ${res.restoredBlobCount} 冷分片` +
+          (res.warnings.length > 0 ? `（降级警告 ${res.warnings.length} 条）` : "");
+        syncAllViews();
+      });
     }
   };
 
   syncAllViews();
 
   return () => {
+    llmSessionStore.clearSessionKeys();
     for (const s of sessions.values()) {
       s.scenario.dispose();
       s.adapter.dispose();
     }
     sessions.clear();
+    coldBlobStore.dispose();
     walStore.dispose();
     shell.dispose();
     appRoot.unmount();

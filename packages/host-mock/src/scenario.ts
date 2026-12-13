@@ -1,10 +1,13 @@
 import type {
+  DeclarativePanelSpec,
   FloorRecord,
   GenerateMode,
   HostAdapter,
-  MvuPlugin,
+  MvuPluginV2,
+  RealmStateSlot,
   SessionStateEnvelope,
   StageCue,
+  StagedDraftState,
   SubApiRequest,
   SubApiResponse,
   WorldDomainSnapshot
@@ -15,12 +18,19 @@ import {
   buildPromptContextPlan,
   createAssistantFloorRecord,
   createConcurrencyTokenManager,
+  createDeterministicUid,
   createKernelEngine,
   deleteFloorAndMarkDownstreamStale,
   editFloorContent,
   findAncestorCommittedFloor,
   registerNewSwipe,
   switchActiveSwipe
+} from "@mvu/kernel";
+import type {
+  AssembledContext,
+  DispatchActionResult,
+  KernelEngine,
+  ModuleToggleResult
 } from "@mvu/kernel";
 import {
   createSubApiDiagnosticsBuffer,
@@ -36,7 +46,16 @@ import {
   createNeutralCardStageRenderer,
   createStageRendererRegistry
 } from "@mvu/ui";
-import type { StageRendererRegistry } from "@mvu/ui";
+import type {
+  PortableSavePackage,
+  StageRendererRegistry,
+  UiModuleToggleItem
+} from "@mvu/ui";
+import type {
+  OpenAiChatMessage,
+  PrimaryLlmRequest,
+  PrimaryLlmResponse
+} from "./llmTransport.js";
 
 export interface MockTurnOutcome {
   readonly turnUid: string;
@@ -45,6 +64,12 @@ export interface MockTurnOutcome {
   readonly summary: string;
   readonly cues: readonly StageCue[];
   readonly subApiResult: SubApiOrchestratorResult;
+}
+
+export interface PrimaryTurnOutcome {
+  readonly assistantText: string;
+  readonly assembledPrompt: string;
+  readonly outcome: MockTurnOutcome;
 }
 
 export interface MockScenarioControllerOptions {
@@ -59,11 +84,40 @@ export interface MockScenarioControllerOptions {
 
 export interface MockScenarioController {
   readonly stageRendererRegistry: StageRendererRegistry;
+  getKernelEngine(): KernelEngine;
   getWorldDomain(): WorldDomainSnapshot;
-  registerPlugin<TState, TDelta>(plugin: MvuPlugin<TState, TDelta>): void;
+  registerPlugin<TState, TDelta>(plugin: MvuPluginV2<TState, TDelta>): void;
   unregisterPlugin(pluginId: string): boolean;
   getFloors(): readonly FloorRecord[];
+  getLatestCommittedEnvelope(): SessionStateEnvelope | null;
   getActiveSummary(): string;
+  getPluginSummaries(): Readonly<Record<string, string>>;
+  getModuleToggleItems(): readonly UiModuleToggleItem[];
+  getModuleToggles(): Readonly<Record<string, boolean>>;
+  setModuleEnabled(pluginId: string, enabled: boolean): ModuleToggleResult;
+  createDynamicRealm(
+    name: string,
+    options?: {
+      readonly rulesPrompt?: string;
+      readonly enabledModuleIds?: readonly string[];
+      readonly disabledModuleIds?: readonly string[];
+    }
+  ): RealmStateSlot;
+  enterRealm(realm: RealmStateSlot): RealmStateSlot;
+  exitRealm(): void;
+  listRealms(): readonly RealmStateSlot[];
+  getActiveRealm(): RealmStateSlot | null;
+  dispatchAction(
+    pluginId: string,
+    actionType: string,
+    params?: Readonly<Record<string, unknown>>
+  ): DispatchActionResult;
+  getStagedDraft(): StagedDraftState | null;
+  discardStagedDraft(): boolean;
+  serializeStagedDraft(): string | null;
+  restoreStagedDraft(raw: unknown): StagedDraftState | null;
+  buildDeclarativePanels(): readonly DeclarativePanelSpec[];
+  assemblePromptContext(queryText?: string): AssembledContext;
   getDiagnostics(): readonly SubApiDiagnosticEntry[];
   clearDiagnostics(): void;
   preparePromptContext(mode: GenerateMode, targetFloorIndex?: number): string;
@@ -71,6 +125,15 @@ export interface MockScenarioController {
     storyText: string,
     options?: { readonly turnUid?: string; readonly sendDate?: string; readonly debounced?: boolean }
   ): Promise<MockTurnOutcome>;
+  submitPrimaryUserTurn(
+    userText: string,
+    primaryTransport: (req: PrimaryLlmRequest) => Promise<PrimaryLlmResponse>,
+    options?: {
+      readonly recentMessages?: readonly OpenAiChatMessage[];
+      readonly sendDate?: string;
+      readonly debounced?: boolean;
+    }
+  ): Promise<PrimaryTurnOutcome>;
   swipeAssistantFloor(
     turnUid: string,
     newStoryText: string,
@@ -81,6 +144,7 @@ export interface MockScenarioController {
   recomputeFloor(turnUid: string): Promise<MockTurnOutcome>;
   deleteFloor(turnUid: string): void;
   retryFailedFloor(turnUid: string): Promise<MockTurnOutcome>;
+  restoreFromPortableSave(save: PortableSavePackage): void;
   dispose(): void;
 }
 
@@ -245,10 +309,13 @@ export function createMockScenarioController(
 
     floors[floorIndex] = applySwipeStateUpdate(floor, swipeUid, "syncing_state", floor.state);
 
+    const extractableIds = new Set(engine.getSubApiExtractablePluginIds());
+    const activeSubApiTargets = [...pluginTargets.values()].filter(t => extractableIds.has(t.id));
+
     const execInput = {
       ancestorSummary,
       latestStory: floor.content,
-      plugins: [...pluginTargets.values()],
+      plugins: activeSubApiTargets,
       token,
       provider
     };
@@ -349,14 +416,72 @@ export function createMockScenarioController(
     };
   }
 
+  function getLatestCommittedContext(): {
+    readonly envelope: SessionStateEnvelope | null;
+    readonly baseTurnUid: string;
+    readonly baseSwipeUid: string;
+  } {
+    const latestCommitted = findAncestorCommittedFloor(floors, "normal", floors.length);
+    if (latestCommitted.ancestorState) {
+      return {
+        envelope: latestCommitted.ancestorState,
+        baseTurnUid: latestCommitted.ancestorState.meta.turnUid,
+        baseSwipeUid: latestCommitted.ancestorState.meta.swipeUid
+      };
+    }
+    return {
+      envelope: null,
+      baseTurnUid: "turn_0",
+      baseSwipeUid: "swipe_turn_0_0"
+    };
+  }
+
+  function assemblePromptContext(queryText?: string): AssembledContext {
+    const latest = getLatestCommittedContext();
+    const recentMessages = floors.slice(-6).map(f => ({
+      role: f.role,
+      content: f.content
+    }));
+    return engine.assembleContext({
+      baseEnvelope: latest.envelope,
+      turnUid: latest.baseTurnUid,
+      swipeUid: latest.baseSwipeUid,
+      recentMessages,
+      ...(queryText !== undefined ? { queryText } : {}),
+      includeDicePool: true
+    });
+  }
+
+  async function submitAssistantTurnInternal(
+    storyText: string,
+    opts?: { readonly turnUid?: string; readonly sendDate?: string; readonly debounced?: boolean }
+  ): Promise<MockTurnOutcome> {
+    turnSeq++;
+    const turnUid = opts?.turnUid ?? `turn_${turnSeq}`;
+    const initialSwipeUid = `swipe_${turnUid}_0`;
+    const sendDate = opts?.sendDate ?? `2026-12-13T00:00:${String(turnSeq).padStart(2, "0")}Z`;
+    const record = createAssistantFloorRecord({
+      turnUid,
+      initialSwipeUid,
+      sendDate,
+      content: storyText
+    });
+    floors = [...floors, record];
+    return syncFloorAtIndex(floors.length - 1, opts?.debounced ?? false);
+  }
+
   return {
     stageRendererRegistry,
+
+    getKernelEngine(): KernelEngine {
+      return engine;
+    },
 
     getWorldDomain(): WorldDomainSnapshot {
       return engine.getWorldDomain();
     },
 
-    registerPlugin<TState, TDelta>(plugin: MvuPlugin<TState, TDelta>): void {
+    registerPlugin<TState, TDelta>(plugin: MvuPluginV2<TState, TDelta>): void {
       engine.registerPlugin(plugin);
       pluginTargets.set(plugin.id, {
         id: plugin.id,
@@ -373,10 +498,119 @@ export function createMockScenarioController(
       return [...floors];
     },
 
+    getLatestCommittedEnvelope(): SessionStateEnvelope | null {
+      return getLatestCommittedContext().envelope;
+    },
+
     getActiveSummary(): string {
       const latestCommitted = findAncestorCommittedFloor(floors, "normal", floors.length);
       return formatEnvelopeSummary(latestCommitted.ancestorState);
     },
+
+    getPluginSummaries(): Readonly<Record<string, string>> {
+      const latestCommitted = findAncestorCommittedFloor(floors, "normal", floors.length);
+      return engine.formatSummaries(latestCommitted.ancestorState);
+    },
+
+    getModuleToggleItems(): readonly UiModuleToggleItem[] {
+      const rm = engine.getRealmManager();
+      return engine.listPluginIds().map(pluginId => {
+        const manifest = engine.getPluginManifest(pluginId);
+        return {
+          pluginId,
+          displayName: manifest?.displayName ?? pluginId,
+          ...(manifest?.description !== undefined ? { description: manifest.description } : {}),
+          scope: manifest?.scope ?? "global",
+          criticality: manifest?.criticality ?? "critical",
+          extractionMode: manifest?.extractionMode ?? "subapi",
+          toggleable: manifest?.toggleable ?? true,
+          enabled: rm.isModuleEnabledFlag(pluginId)
+        };
+      });
+    },
+
+    getModuleToggles(): Readonly<Record<string, boolean>> {
+      return engine.getRealmManager().getToggleSnapshot();
+    },
+
+    setModuleEnabled(pluginId: string, enabled: boolean): ModuleToggleResult {
+      return engine.setModuleEnabled(pluginId, enabled);
+    },
+
+    createDynamicRealm(name, opts): RealmStateSlot {
+      const trimmed = name.trim() || `动态副本-${engine.getRealmManager().listRealms().length + 1}`;
+      const realmId = createDeterministicUid(
+        "realm",
+        `${trimmed}|${host.scheduler.now()}|${engine.getRealmManager().listRealms().length}`
+      );
+      const slot: RealmStateSlot = {
+        realmId,
+        name: trimmed,
+        kind: "realm",
+        createdAtMs: host.scheduler.now(),
+        ...(opts?.rulesPrompt !== undefined ? { rulesPrompt: opts.rulesPrompt } : {}),
+        ...(opts?.enabledModuleIds !== undefined
+          ? { enabledModuleIds: [...opts.enabledModuleIds] }
+          : {}),
+        ...(opts?.disabledModuleIds !== undefined
+          ? { disabledModuleIds: [...opts.disabledModuleIds] }
+          : {})
+      };
+      return engine.enterRealm(slot);
+    },
+
+    enterRealm(realm: RealmStateSlot): RealmStateSlot {
+      return engine.enterRealm(realm);
+    },
+
+    exitRealm(): void {
+      engine.exitRealm();
+    },
+
+    listRealms(): readonly RealmStateSlot[] {
+      return engine.getRealmManager().listRealms();
+    },
+
+    getActiveRealm(): RealmStateSlot | null {
+      return engine.getActiveRealm();
+    },
+
+    dispatchAction(pluginId, actionType, params): DispatchActionResult {
+      const latest = getLatestCommittedContext();
+      return engine.dispatchAction({
+        pluginId,
+        actionType,
+        ...(params !== undefined ? { params } : {}),
+        baseEnvelope: latest.envelope,
+        baseTurnUid: latest.baseTurnUid,
+        baseSwipeUid: latest.baseSwipeUid,
+        nowMs: host.scheduler.now(),
+        persistToStagedDraft: true
+      });
+    },
+
+    getStagedDraft(): StagedDraftState | null {
+      return engine.getStagedDraftManager().getDraft();
+    },
+
+    discardStagedDraft(): boolean {
+      return engine.getStagedDraftManager().discard();
+    },
+
+    serializeStagedDraft(): string | null {
+      return engine.getStagedDraftManager().serialize();
+    },
+
+    restoreStagedDraft(raw: unknown): StagedDraftState | null {
+      return engine.getStagedDraftManager().restore(raw);
+    },
+
+    buildDeclarativePanels(): readonly DeclarativePanelSpec[] {
+      const latest = getLatestCommittedContext();
+      return engine.buildDeclarativePanels(latest.envelope);
+    },
+
+    assemblePromptContext,
 
     getDiagnostics(): readonly SubApiDiagnosticEntry[] {
       return orchestrator.getDiagnostics();
@@ -388,19 +622,34 @@ export function createMockScenarioController(
 
     preparePromptContext,
 
-    async submitAssistantTurn(storyText, opts) {
-      turnSeq++;
-      const turnUid = opts?.turnUid ?? `turn_${turnSeq}`;
-      const initialSwipeUid = `swipe_${turnUid}_0`;
-      const sendDate = opts?.sendDate ?? `2026-12-13T00:00:${String(turnSeq).padStart(2, "0")}Z`;
-      const record = createAssistantFloorRecord({
-        turnUid,
-        initialSwipeUid,
-        sendDate,
-        content: storyText
+    submitAssistantTurn: submitAssistantTurnInternal,
+
+    async submitPrimaryUserTurn(userText, primaryTransport, opts): Promise<PrimaryTurnOutcome> {
+      const assembled = assemblePromptContext(userText);
+      const history: OpenAiChatMessage[] = opts?.recentMessages
+        ? [...opts.recentMessages]
+        : floors.slice(-8).map(f => ({
+            role: f.role,
+            content: f.content
+          }));
+      const messages: OpenAiChatMessage[] = [
+        ...history,
+        { role: "user", content: userText }
+      ];
+      host.setPromptContext(EXTENSION_SETTINGS_KEY, assembled.combinedPrompt);
+      const primaryRes = await primaryTransport({
+        systemPrompt: assembled.combinedPrompt,
+        messages
       });
-      floors = [...floors, record];
-      return syncFloorAtIndex(floors.length - 1, opts?.debounced ?? false);
+      const outcome = await submitAssistantTurnInternal(primaryRes.content, {
+        ...(opts?.sendDate !== undefined ? { sendDate: opts.sendDate } : {}),
+        ...(opts?.debounced !== undefined ? { debounced: opts.debounced } : {})
+      });
+      return {
+        assistantText: primaryRes.content,
+        assembledPrompt: assembled.combinedPrompt,
+        outcome
+      };
     },
 
     async swipeAssistantFloor(turnUid, newStoryText, opts) {
@@ -460,6 +709,32 @@ export function createMockScenarioController(
         throw new Error(`Floor ${turnUid} not found`);
       }
       return syncFloorAtIndex(idx, false);
+    },
+
+    restoreFromPortableSave(save: PortableSavePackage): void {
+      floors = [...save.floors];
+      turnSeq = Math.max(turnSeq, save.floors.length);
+      engine.getRealmManager().restoreToggles(save.moduleToggles);
+      engine.exitRealm();
+      for (const realm of save.realms) {
+        engine.enterRealm(realm);
+      }
+      if (save.activeRealmId === null) {
+        engine.exitRealm();
+      } else {
+        const target = save.realms.find(r => r.realmId === save.activeRealmId);
+        if (target) {
+          engine.enterRealm(target);
+        } else {
+          engine.exitRealm();
+        }
+      }
+      if (save.stagedDraft) {
+        engine.getStagedDraftManager().restore(save.stagedDraft);
+      } else {
+        engine.getStagedDraftManager().discard();
+      }
+      preparePromptContext("normal", floors.length);
     },
 
     dispose(): void {
