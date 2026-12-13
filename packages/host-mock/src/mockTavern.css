@@ -1,0 +1,227 @@
+.mvu-sim-root {
+  --sim-bg: #0b1020;
+  --sim-panel: #131a2e;
+  --sim-card: #1a233b;
+  --sim-border: #2a3759;
+  --sim-text: #e6edf7;
+  --sim-muted: #93a4c3;
+  --sim-accent: #5fa8ff;
+  --sim-ok: #38c976;
+  --sim-warn: #f0b429;
+  --sim-danger: #f25c66;
+
+  box-sizing: border-box;
+  min-height: 100vh;
+  width: 100%;
+  max-width: 100vw;
+  overflow-x: hidden;
+  background: var(--sim-bg);
+  color: var(--sim-text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  padding: 12px 12px 84px 12px;
+}
+
+.mvu-sim-root *,
+.mvu-sim-root *::before,
+.mvu-sim-root *::after {
+  box-sizing: border-box;
+}
+
+.mvu-sim-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--sim-panel);
+  border: 1px solid var(--sim-border);
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+
+.mvu-sim-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.mvu-sim-subtitle {
+  margin: 2px 0 0 0;
+  font-size: 12px;
+  color: var(--sim-muted);
+}
+
+.mvu-sim-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.mvu-sim-btn {
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--sim-border);
+  background: var(--sim-card);
+  color: var(--sim-text);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.mvu-sim-btn:hover {
+  border-color: var(--sim-accent);
+}
+
+.mvu-sim-btn-primary {
+  background: var(--sim-accent);
+  color: #081224;
+  border-color: var(--sim-accent);
+  font-weight: 600;
+}
+
+.mvu-sim-btn-danger {
+  border-color: var(--sim-danger);
+  color: #ffb8bd;
+}
+
+.mvu-sim-btn-active {
+  border-color: var(--sim-ok);
+  background: #173428;
+  color: #b7f5cf;
+}
+
+.mvu-sim-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+@media (min-width: 860px) {
+  .mvu-sim-grid {
+    grid-template-columns: 1.3fr 1fr;
+    align-items: start;
+  }
+}
+
+.mvu-sim-panel {
+  background: var(--sim-panel);
+  border: 1px solid var(--sim-border);
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+
+.mvu-sim-panel-title {
+  margin: 0 0 8px 0;
+  font-size: 14px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mvu-sim-codebox {
+  background: #0a0f1c;
+  border: 1px solid var(--sim-border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  color: #bfe0ff;
+  white-space: pre-wrap;
+  word-break: break-word;
+  margin: 6px 0 0 0;
+}
+
+.mvu-sim-floor {
+  background: var(--sim-card);
+  border: 1px solid var(--sim-border);
+  border-radius: 10px;
+  padding: 10px;
+  margin-bottom: 10px;
+}
+
+.mvu-sim-floor-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  font-size: 12px;
+  color: var(--sim-muted);
+}
+
+.mvu-sim-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: #233050;
+  color: var(--sim-text);
+}
+
+.mvu-sim-badge-ok {
+  background: #173a29;
+  color: #8af0b4;
+}
+
+.mvu-sim-badge-warn {
+  background: #3f3011;
+  color: #ffd675;
+}
+
+.mvu-sim-badge-err {
+  background: #421820;
+  color: #ff9ba2;
+}
+
+.mvu-sim-floor-body {
+  margin: 0 0 8px 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 13px;
+}
+
+.mvu-sim-input,
+.mvu-sim-textarea {
+  width: 100%;
+  background: #0a0f1c;
+  color: var(--sim-text);
+  border: 1px solid var(--sim-border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 13px;
+  font-family: inherit;
+}
+
+.mvu-sim-textarea {
+  min-height: 68px;
+  resize: vertical;
+}
+
+.mvu-sim-check-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: #0f1629;
+  margin-top: 6px;
+  font-size: 12px;
+}
+
+.mvu-sim-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  font-size: 13px;
+  cursor: pointer;
+}
