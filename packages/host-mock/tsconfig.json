@@ -18,6 +18,9 @@
     { "path": "../plugins/items-economy" },
     { "path": "../plugins/atlas" },
     { "path": "../plugins/memory-codex" },
+    { "path": "../plugins/stress-pawnshop" },
+    { "path": "../plugins/stress-crafting" },
+    { "path": "../plugins/stress-anomalies" },
     { "path": "../views/atlas-canvas" },
     { "path": "../ui" }
   ]
