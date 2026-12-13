@@ -3,11 +3,18 @@ import { useState } from "react";
 import type {
   FloorRecord,
   PluginCircuitState,
+  RealmStateSlot,
   StageCue,
+  StagedDraftState,
   WorldDomainSnapshot
 } from "@mvu/protocol";
 import type { SubApiDiagnosticEntry } from "@mvu/subapi";
+import type { UiModuleToggleItem } from "@mvu/ui";
 import mockTavernCss from "./mockTavern.css?inline";
+import type {
+  StandaloneLlmPublicConfig,
+  StandaloneLlmSessionUpdate
+} from "./llmTransport.js";
 import type { PluginConformanceReport } from "./pluginConformance.js";
 import type { CueTimelineEntry } from "./mockTestPlugins.js";
 
@@ -40,6 +47,14 @@ export interface SimulatedTavernViewState {
   readonly walNotice: string | null;
   readonly conformanceReports: readonly PluginConformanceReport[];
   readonly importNotice: string | null;
+  // STEP-06 standalone parity fields
+  readonly llmConfig?: StandaloneLlmPublicConfig;
+  readonly v2Modules?: readonly UiModuleToggleItem[];
+  readonly realms?: readonly RealmStateSlot[];
+  readonly activeRealmId?: string | null;
+  readonly stagedDraft?: StagedDraftState | null;
+  readonly portableSaveNotice?: string | null;
+  readonly exportedSaveJson?: string;
 }
 
 export interface SimulatedTavernActions {
@@ -60,6 +75,14 @@ export interface SimulatedTavernActions {
   readonly onLoadBuiltinWorld: () => void;
   readonly onImportCustomJson: (rawCardJson: string, rawWorldbookJson: string) => void;
   readonly onSimulateReloadWal: () => void;
+  // STEP-06 standalone parity actions
+  readonly onUpdateLlmConfig?: (patch: StandaloneLlmSessionUpdate) => void;
+  readonly onClearLlmKeys?: () => void;
+  readonly onToggleV2Module?: (pluginId: string, enabled: boolean) => void;
+  readonly onCreateDynamicRealm?: (name: string, rulesPrompt?: string) => void;
+  readonly onSwitchRealm?: (realmId: string | null) => void;
+  readonly onExportPortableSave?: () => void;
+  readonly onImportPortableSave?: (rawJson: string) => void;
 }
 
 export interface SimulatedTavernAppProps {
@@ -80,6 +103,9 @@ export function SimulatedTavernApp({ state, actions }: SimulatedTavernAppProps) 
   const [editText, setEditText] = useState("");
   const [cardJson, setCardJson] = useState("");
   const [wbJson, setWbJson] = useState("");
+  const [realmNameInput, setRealmNameInput] = useState("");
+  const [sessionApiKeyInput, setSessionApiKeyInput] = useState("");
+  const [importSaveJson, setImportSaveJson] = useState("");
 
   const handleSend = () => {
     const trimmed = draft.trim();
@@ -513,6 +539,161 @@ export function SimulatedTavernApp({ state, actions }: SimulatedTavernAppProps) 
               </button>
             </div>
           </section>
+
+          {state.llmConfig ? (
+            <section className="mvu-sim-panel" data-testid="standalone-parity-panel">
+              <h2 className="mvu-sim-panel-title">
+                <span>6. 独立端平权直连 · 动态副本 · .mvusave.json 便携存档</span>
+              </h2>
+              <div style={{ display: "grid", gap: "8px" }}>
+                <div className="mvu-sim-row">
+                  <label className="mvu-sim-subtitle">
+                    传输模式：
+                    <select
+                      className="mvu-sim-select"
+                      value={state.llmConfig.mode}
+                      onChange={e =>
+                        actions.onUpdateLlmConfig?.({
+                          mode: e.target.value === "openai_compatible" ? "openai_compatible" : "offline_mock"
+                        })
+                      }
+                    >
+                      <option value="offline_mock">离线模拟剧本 (Offline Mock)</option>
+                      <option value="openai_compatible">OpenAI 兼容直连 / 本地代理</option>
+                    </select>
+                  </label>
+                  <span className="mvu-sim-badge">
+                    {state.llmConfig.hasPrimaryKey ? "内存 Key 已装载（刷新即清）" : "无 Key（本地代理）"}
+                  </span>
+                </div>
+
+                {state.llmConfig.mode === "openai_compatible" ? (
+                  <div style={{ display: "grid", gap: "6px" }}>
+                    <input
+                      className="mvu-sim-input"
+                      placeholder="OpenAI Base URL (如 http://localhost:11434/v1)"
+                      value={state.llmConfig.primaryBaseUrl}
+                      onChange={e =>
+                        actions.onUpdateLlmConfig?.({ primaryBaseUrl: e.target.value })
+                      }
+                    />
+                    <input
+                      className="mvu-sim-input"
+                      placeholder="模型名 (如 gpt-4o-mini / qwen2.5)"
+                      value={state.llmConfig.primaryModel}
+                      onChange={e =>
+                        actions.onUpdateLlmConfig?.({ primaryModel: e.target.value })
+                      }
+                    />
+                    <div className="mvu-sim-row">
+                      <input
+                        type="password"
+                        className="mvu-sim-input"
+                        placeholder="会话 API Key（严格仅存内存，刷新即清，不落盘）"
+                        value={sessionApiKeyInput}
+                        onChange={e => {
+                          setSessionApiKeyInput(e.target.value);
+                          actions.onUpdateLlmConfig?.({ primarySessionApiKey: e.target.value });
+                        }}
+                      />
+                      <button
+                        type="button"
+                        className="mvu-sim-btn"
+                        onClick={() => {
+                          setSessionApiKeyInput("");
+                          actions.onClearLlmKeys?.();
+                        }}
+                      >
+                        清除内存 Key
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
+
+                <div className="mvu-sim-row">
+                  <input
+                    className="mvu-sim-input"
+                    placeholder="动态副本名称（如：黑雾怪谈）"
+                    value={realmNameInput}
+                    onChange={e => setRealmNameInput(e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    className="mvu-sim-btn"
+                    onClick={() => {
+                      const trimmed = realmNameInput.trim() || "AI 原创动态副本";
+                      actions.onCreateDynamicRealm?.(trimmed);
+                      setRealmNameInput("");
+                    }}
+                  >
+                    + 新建 AI 动态副本
+                  </button>
+                  {state.activeRealmId ? (
+                    <button
+                      type="button"
+                      className="mvu-sim-btn"
+                      onClick={() => actions.onSwitchRealm?.(null)}
+                    >
+                      返回主世界大本营
+                    </button>
+                  ) : null}
+                </div>
+
+                {state.v2Modules && state.v2Modules.length > 0 ? (
+                  <div className="mvu-sim-row" style={{ flexWrap: "wrap" }}>
+                    {state.v2Modules.map(mod => (
+                      <label key={mod.pluginId} className="mvu-sim-badge">
+                        <input
+                          type="checkbox"
+                          checked={mod.enabled}
+                          disabled={!mod.toggleable}
+                          onChange={e =>
+                            actions.onToggleV2Module?.(mod.pluginId, e.target.checked)
+                          }
+                        />{" "}
+                        {mod.displayName ?? mod.pluginId} ({mod.enabled ? "已启用" : "休眠"})
+                      </label>
+                    ))}
+                  </div>
+                ) : null}
+
+                <div className="mvu-sim-row">
+                  <button
+                    type="button"
+                    className="mvu-sim-btn mvu-sim-btn-primary"
+                    onClick={() => actions.onExportPortableSave?.()}
+                  >
+                    导出 .mvusave.json
+                  </button>
+                  {state.portableSaveNotice ? (
+                    <span className="mvu-sim-badge">{state.portableSaveNotice}</span>
+                  ) : null}
+                </div>
+
+                {state.exportedSaveJson ? (
+                  <textarea
+                    className="mvu-sim-textarea"
+                    readOnly
+                    value={state.exportedSaveJson}
+                  />
+                ) : null}
+
+                <textarea
+                  className="mvu-sim-textarea"
+                  placeholder="粘贴 .mvusave.json 存档内容后点击导入"
+                  value={importSaveJson}
+                  onChange={e => setImportSaveJson(e.target.value)}
+                />
+                <button
+                  type="button"
+                  className="mvu-sim-btn"
+                  onClick={() => actions.onImportPortableSave?.(importSaveJson)}
+                >
+                  导入 .mvusave.json 便携存档
+                </button>
+              </div>
+            </section>
+          ) : null}
         </div>
       </div>
     </div>

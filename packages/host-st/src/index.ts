@@ -1,14 +1,18 @@
 import type {
   BeforeGenerateEvent,
+  CustomViewRenderer,
+  DeclarativePanelSpec,
   FloorRecord,
   FloorStatus,
   GenerateMode,
   HostMessageSnapshot,
-  MvuPlugin,
+  MvuPluginV2,
   PluginCircuitState,
+  RealmStateSlot,
   SchedulerLike,
   SessionStateEnvelope,
   StageCue,
+  StagedDraftState,
   StageRenderer,
   WorldDomainSnapshot
 } from "@mvu/protocol";
@@ -20,6 +24,7 @@ import {
   applySwipeStateUpdate,
   buildPromptContextPlan,
   createConcurrencyTokenManager,
+  createDeterministicUid,
   createFullSnapshotCodec,
   createKernelEngine,
   createWalEntry,
@@ -28,7 +33,12 @@ import {
   findAncestorCommittedFloor,
   shouldSkipBeforeGenerate
 } from "@mvu/kernel";
-import type { WalRecoveryPlan } from "@mvu/kernel";
+import type {
+  AssembledContext,
+  DispatchActionResult,
+  ModuleToggleResult,
+  WalRecoveryPlan
+} from "@mvu/kernel";
 import {
   createSubApiDiagnosticsBuffer,
   createSubApiOrchestrator
@@ -39,17 +49,27 @@ import type {
   SubApiPluginTarget
 } from "@mvu/subapi";
 import { createCoreStatsRefPlugin } from "@mvu/plugin-core-stats-ref";
+import { createMvuBasePlugin } from "@mvu/plugin-mvu-base";
+import { createD20CombatPlugin } from "@mvu/plugin-d20-combat";
+import { createItemsEconomyPlugin } from "@mvu/plugin-items-economy";
+import { createAtlasPlugin } from "@mvu/plugin-atlas";
+import { createMemoryCodexPlugin } from "@mvu/plugin-memory-codex";
+import { createAtlasCanvasViewRenderer } from "@mvu/view-atlas";
 import {
   createBrowserWalStore,
+  createCustomViewBridge,
+  createCustomViewRegistry,
   createNeutralCardStageRenderer,
   createStageRendererRegistry,
   mountMvuShadowShell
 } from "@mvu/ui";
 import type {
   BrowserWalStore,
+  CustomViewRegistry,
   MountedShadowShell,
   ShellMessage,
-  StageRendererRegistry
+  StageRendererRegistry,
+  UiModuleToggleItem
 } from "@mvu/ui";
 import {
   createNativeAbortControllerAdapter,
@@ -114,17 +134,40 @@ export interface HostStRuntimeOptions {
   readonly timeoutMs?: number;
   readonly maxRetries?: number;
   readonly registerDefaultPlugin?: boolean;
+  /** When true, mounts V2 built-in plugins (mvu-base/d20-combat/items-economy/atlas/memory-codex) & Atlas Canvas View. */
+  readonly registerV2DefaultPack?: boolean;
 }
 
 export interface HostStRuntime {
   readonly promptKey: string;
   readonly walStore: BrowserWalStore;
   readonly stageRendererRegistry: StageRendererRegistry;
-  readonly registerPlugin: <TState, TDelta>(plugin: MvuPlugin<TState, TDelta>) => void;
+  readonly customViewRegistry: CustomViewRegistry;
+  readonly registerPlugin: <TState, TDelta>(plugin: MvuPluginV2<TState, TDelta>) => void;
   readonly unregisterPlugin: (pluginId: string) => boolean;
   readonly getRegisteredPluginIds: () => readonly string[];
+  readonly registerCustomView: (renderer: CustomViewRenderer) => void;
   readonly registerStageRenderer: (renderer: StageRenderer) => void;
   readonly setActiveStageRenderer: (id: string) => boolean;
+  readonly setModuleEnabled: (pluginId: string, enabled: boolean) => ModuleToggleResult;
+  readonly getModuleToggleItems: () => readonly UiModuleToggleItem[];
+  readonly enterRealm: (realm: RealmStateSlot) => RealmStateSlot;
+  readonly createDynamicRealm: (name: string, rulesPrompt?: string) => RealmStateSlot;
+  readonly exitRealm: () => void;
+  readonly listRealms: () => readonly RealmStateSlot[];
+  readonly getActiveRealm: () => RealmStateSlot | null;
+  readonly dispatchAction: (
+    pluginId: string,
+    actionType: string,
+    params?: Readonly<Record<string, unknown>>
+  ) => DispatchActionResult;
+  readonly getStagedDraft: () => StagedDraftState | null;
+  readonly discardStagedDraft: () => boolean;
+  readonly buildDeclarativePanels: () => readonly DeclarativePanelSpec[];
+  readonly assemblePromptContext: (
+    mode?: GenerateMode,
+    queryText?: string
+  ) => AssembledContext | null;
   readonly getFloors: () => readonly FloorRecord[];
   readonly getActiveSummary: () => string;
   readonly getCircuitStates: () => readonly PluginCircuitState[];
@@ -218,6 +261,7 @@ export function createHostStRuntime(
   const diagnostics = createSubApiDiagnosticsBuffer();
   const walStore = createBrowserWalStore();
   const stageRendererRegistry = createStageRendererRegistry(createNeutralCardStageRenderer());
+  const customViewRegistry = createCustomViewRegistry();
 
   const pluginTargets = new Map<string, SubApiPluginTarget>();
   const recordedGenerations: GenerationProbeRecord[] = [];
@@ -279,6 +323,26 @@ export function createHostStRuntime(
     return parts.length > 0 ? parts.join(" | ") : "未挂载规则插件（内核空转就绪）";
   };
 
+  const getLatestCommittedContext = (): {
+    readonly envelope: SessionStateEnvelope | null;
+    readonly baseTurnUid: string;
+    readonly baseSwipeUid: string;
+  } => {
+    const latest = findAncestorCommittedFloor(floors, "normal", floors.length);
+    if (latest.ancestorState) {
+      return {
+        envelope: latest.ancestorState,
+        baseTurnUid: latest.ancestorState.meta.turnUid,
+        baseSwipeUid: latest.ancestorState.meta.swipeUid
+      };
+    }
+    return {
+      envelope: null,
+      baseTurnUid: "turn_0",
+      baseSwipeUid: "swipe_turn_0_0"
+    };
+  };
+
   const getActiveSummary = (): string => {
     const latest = findAncestorCommittedFloor(floors, "normal", floors.length);
     return formatEnvelopeSummary(latest.ancestorState);
@@ -291,6 +355,92 @@ export function createHostStRuntime(
 
   const getCircuitStateList = (): readonly PluginCircuitState[] =>
     Object.values(kernel.getCircuitStates());
+
+  const getModuleToggleItems = (): readonly UiModuleToggleItem[] => {
+    const rm = kernel.getRealmManager();
+    return kernel.listPluginIds().map(pluginId => {
+      const manifest = kernel.getPluginManifest(pluginId);
+      return {
+        pluginId,
+        displayName: manifest?.displayName ?? pluginId,
+        ...(manifest?.description !== undefined ? { description: manifest.description } : {}),
+        scope: manifest?.scope ?? "global",
+        criticality: manifest?.criticality ?? "critical",
+        extractionMode: manifest?.extractionMode ?? "subapi",
+        toggleable: manifest?.toggleable ?? true,
+        enabled: rm.isModuleEnabledFlag(pluginId)
+      };
+    });
+  };
+
+  const buildDeclarativePanels = (): readonly DeclarativePanelSpec[] => {
+    const latest = getLatestCommittedContext();
+    return kernel.buildDeclarativePanels(latest.envelope);
+  };
+
+  const dispatchAction = (
+    pluginId: string,
+    actionType: string,
+    params?: Readonly<Record<string, unknown>>
+  ): DispatchActionResult => {
+    const latest = getLatestCommittedContext();
+    const res = kernel.dispatchAction({
+      pluginId,
+      actionType,
+      ...(params !== undefined ? { params } : {}),
+      baseEnvelope: latest.envelope,
+      baseTurnUid: latest.baseTurnUid,
+      baseSwipeUid: latest.baseSwipeUid,
+      nowMs: scheduler.now(),
+      persistToStagedDraft: true
+    });
+    if (res.ok) {
+      refreshShellAndStage();
+    }
+    return res;
+  };
+
+  const createShellCustomViewBridge = (renderer: CustomViewRenderer) =>
+    createCustomViewBridge({
+      pluginId: renderer.pluginId,
+      slot: renderer.slot,
+      getSnapshot: () => {
+        const draft = kernel.getStagedDraftManager().getDraft();
+        if (draft) return draft.draftNamespaces;
+        return getLatestCommittedContext().envelope?.namespaces ?? {};
+      },
+      dispatchAction: (pluginId, actionType, params) => {
+        const res = dispatchAction(pluginId, actionType, params);
+        return res.ok
+          ? { ok: true }
+          : { ok: false, reason: res.reason ?? res.failureCode ?? "DISPATCH_FAILED" };
+      }
+    });
+
+  const assemblePromptContext = (
+    mode: GenerateMode = "normal",
+    queryText?: string
+  ): AssembledContext | null => {
+    const plan = buildPromptContextPlan(floors, mode, floors.length);
+    const hasDraft = kernel.getStagedDraftManager().getDraft() !== null;
+    if ((plan.clearPrompt && !hasDraft) || kernel.getActivePluginIds().length === 0) {
+      return null;
+    }
+    const baseTurnUid = plan.ancestorState?.meta.turnUid ?? "turn_0";
+    const baseSwipeUid = plan.ancestorState?.meta.swipeUid ?? "swipe_turn_0_0";
+    const recentMessages = floors.slice(-6).map(f => ({
+      role: f.role,
+      content: f.content
+    }));
+    return kernel.assembleContext({
+      baseEnvelope: plan.ancestorState,
+      turnUid: baseTurnUid,
+      swipeUid: baseSwipeUid,
+      recentMessages,
+      ...(queryText !== undefined ? { queryText } : {}),
+      includeDicePool: true
+    });
+  };
 
   let shell: MountedShadowShell | null = null;
 
@@ -312,7 +462,15 @@ export function createHostStRuntime(
       pluginSummaries: getPluginSummariesMap(),
       circuitStates: getCircuitStateList(),
       diagnostics: diagnostics.list(),
-      walNotice
+      walNotice,
+      enableStructuredCards: true,
+      declarativePanels: buildDeclarativePanels(),
+      customViews: customViewRegistry.listAll(),
+      createCustomViewBridge: createShellCustomViewBridge,
+      modules: getModuleToggleItems(),
+      realms: kernel.getRealmManager().listRealms(),
+      activeRealmId: kernel.getActiveRealm()?.realmId ?? null,
+      stagedDraft: kernel.getStagedDraftManager().getDraft()
     });
   };
 
@@ -349,7 +507,7 @@ export function createHostStRuntime(
     }
   };
 
-  const registerPlugin = <TState, TDelta>(plugin: MvuPlugin<TState, TDelta>): void => {
+  const registerPlugin = <TState, TDelta>(plugin: MvuPluginV2<TState, TDelta>): void => {
     kernel.registerPlugin(plugin);
     pluginTargets.set(plugin.id, {
       id: plugin.id,
@@ -367,8 +525,21 @@ export function createHostStRuntime(
     return removed;
   };
 
+  const registerCustomView = (renderer: CustomViewRenderer): void => {
+    customViewRegistry.register(renderer);
+    refreshShellAndStage();
+  };
+
   if (opts.registerDefaultPlugin !== false) {
     registerPlugin(createCoreStatsRefPlugin());
+  }
+  if (opts.registerV2DefaultPack === true) {
+    registerPlugin(createMvuBasePlugin());
+    registerPlugin(createD20CombatPlugin());
+    registerPlugin(createItemsEconomyPlugin());
+    registerPlugin(createAtlasPlugin());
+    registerPlugin(createMemoryCodexPlugin());
+    registerCustomView(createAtlasCanvasViewRenderer());
   }
 
   const syncAssistantFloor = async (
@@ -405,10 +576,13 @@ export function createHostStRuntime(
       swipeUid
     });
 
+    const extractableIds = new Set(kernel.getSubApiExtractablePluginIds());
+    const activeTargets = [...pluginTargets.values()].filter(t => extractableIds.has(t.id));
+
     const execInput = {
       ancestorSummary,
       latestStory: targetFloor.content,
-      plugins: [...pluginTargets.values()],
+      plugins: activeTargets,
       token
     };
 
@@ -590,14 +764,12 @@ export function createHostStRuntime(
       return;
     }
 
-    // 5-mode ancestor lookup & extension prompt injection (clears to "" on zero-state)
-    const plan = buildPromptContextPlan(floors, mode, floors.length);
-    if (plan.clearPrompt || kernel.listPluginIds().length === 0) {
+    // 5-mode ancestor lookup & ContextAssembler 3-layer extension prompt injection (clears to "" on zero-state)
+    const assembled = assemblePromptContext(mode);
+    if (!assembled || assembled.combinedPrompt.trim().length === 0) {
       setPromptContext("");
     } else {
-      const formatted = kernel.formatSummaries(plan.ancestorState);
-      const lines = Object.entries(formatted).map(([id, text]) => `[${id}] ${text}`);
-      setPromptContext(lines.join("\n"));
+      setPromptContext(assembled.combinedPrompt);
     }
 
     if (mode !== "impersonate") {
@@ -667,10 +839,30 @@ export function createHostStRuntime(
     refreshShellAndStage();
   };
 
+  const createDynamicRealm = (name: string, rulesPrompt?: string): RealmStateSlot => {
+    const trimmed = name.trim() || `动态副本-${kernel.getRealmManager().listRealms().length + 1}`;
+    const realmId = createDeterministicUid(
+      "realm",
+      `${trimmed}|${scheduler.now()}|${kernel.getRealmManager().listRealms().length}`
+    );
+    const slot: RealmStateSlot = {
+      realmId,
+      name: trimmed,
+      kind: "realm",
+      createdAtMs: scheduler.now(),
+      ...(rulesPrompt !== undefined ? { rulesPrompt } : {})
+    };
+    const entered = kernel.enterRealm(slot);
+    refreshShellAndStage();
+    return entered;
+  };
+
   const onChatChanged = (): void => {
     setPromptContext("");
     tokens.advanceChatEpoch("chat_changed");
     orchestrator.cancelPending();
+    kernel.getStagedDraftManager().discard();
+    kernel.exitRealm();
 
     const freshCtx = getFreshContext();
     activeWorld = extractWorldDomainFromStContext(freshCtx);
@@ -694,7 +886,7 @@ export function createHostStRuntime(
 
   if (opts.mountTarget) {
     shell = mountMvuShadowShell(opts.mountTarget, {
-      hostLabel: "SillyTavern · MVU Core Studio (V1)",
+      hostLabel: "SillyTavern · MVU Core Studio (V2)",
       initialExpanded,
       messages: shellMessages,
       stageSummary: getActiveSummary(),
@@ -704,6 +896,14 @@ export function createHostStRuntime(
       diagnostics: diagnostics.list(),
       syncStatus,
       walNotice,
+      enableStructuredCards: true,
+      declarativePanels: buildDeclarativePanels(),
+      customViews: customViewRegistry.listAll(),
+      createCustomViewBridge: createShellCustomViewBridge,
+      modules: getModuleToggleItems(),
+      realms: kernel.getRealmManager().listRealms(),
+      activeRealmId: kernel.getActiveRealm()?.realmId ?? null,
+      stagedDraft: kernel.getStagedDraftManager().getDraft(),
       onSend: text => {
         const freshCtx = getFreshContext();
         const textarea =
@@ -748,6 +948,29 @@ export function createHostStRuntime(
       },
       onClearDiagnostics: () => {
         diagnostics.clear();
+        refreshShellAndStage();
+      },
+      onDispatchAction: (pluginId, actionType, params) => {
+        dispatchAction(pluginId, actionType, params);
+      },
+      onToggleModule: (pluginId, enabled) => {
+        kernel.setModuleEnabled(pluginId, enabled);
+        refreshShellAndStage();
+      },
+      onSwitchRealm: realmId => {
+        const target = kernel.getRealmManager().listRealms().find(r => r.realmId === realmId);
+        if (target) {
+          kernel.enterRealm(target);
+        } else {
+          kernel.exitRealm();
+        }
+        refreshShellAndStage();
+      },
+      onCreateRealm: name => {
+        createDynamicRealm(name);
+      },
+      onDiscardStagedDraft: () => {
+        kernel.getStagedDraftManager().discard();
         refreshShellAndStage();
       },
       onExpandChange: expanded => {
@@ -826,11 +1049,40 @@ export function createHostStRuntime(
     promptKey,
     walStore,
     stageRendererRegistry,
+    customViewRegistry,
     registerPlugin,
     unregisterPlugin,
     getRegisteredPluginIds: () => [...pluginTargets.keys()],
+    registerCustomView,
     registerStageRenderer: renderer => stageRendererRegistry.register(renderer),
     setActiveStageRenderer: id => stageRendererRegistry.setActive(id),
+    setModuleEnabled: (pluginId, enabled) => {
+      const res = kernel.setModuleEnabled(pluginId, enabled);
+      if (res.ok) refreshShellAndStage();
+      return res;
+    },
+    getModuleToggleItems,
+    enterRealm: realm => {
+      const entered = kernel.enterRealm(realm);
+      refreshShellAndStage();
+      return entered;
+    },
+    createDynamicRealm,
+    exitRealm: () => {
+      kernel.exitRealm();
+      refreshShellAndStage();
+    },
+    listRealms: () => kernel.getRealmManager().listRealms(),
+    getActiveRealm: () => kernel.getActiveRealm(),
+    dispatchAction,
+    getStagedDraft: () => kernel.getStagedDraftManager().getDraft(),
+    discardStagedDraft: () => {
+      const discarded = kernel.getStagedDraftManager().discard();
+      if (discarded) refreshShellAndStage();
+      return discarded;
+    },
+    buildDeclarativePanels,
+    assemblePromptContext,
     getFloors: () => [...floors],
     getActiveSummary,
     getCircuitStates: getCircuitStateList,
@@ -868,7 +1120,7 @@ export function bootHostSt(): HostStRuntime | null {
   }
   activeRuntime = createHostStRuntime(
     () => window.SillyTavern?.getContext?.() ?? {},
-    { mountTarget: document.body }
+    { mountTarget: document.body, registerV2DefaultPack: true }
   );
   return activeRuntime;
 }

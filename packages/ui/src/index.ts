@@ -133,3 +133,30 @@ export type {
   NeutralCardStageRendererHandle,
   StageRendererRegistry
 } from "./stageRenderer.js";
+
+export {
+  COLD_BLOB_IDB_DB_NAME,
+  COLD_BLOB_IDB_STORE_NAME,
+  MVU_PORTABLE_SAVE_FORMAT,
+  MVU_PORTABLE_SAVE_SCHEMA_VERSION,
+  computeColdBlobHash,
+  collectColdBlobRefs,
+  createBrowserColdBlobStore,
+  exportPortableSave,
+  importPortableSave
+} from "./coldBlobStore.js";
+export type {
+  ColdBlobStorageBackend,
+  ColdBlobRecord,
+  PutColdBlobOptions,
+  ColdBlobReadResult,
+  BrowserColdBlobStoreOptions,
+  BrowserColdBlobStore,
+  PortableSaveChatMessage,
+  PortableSaveColdBlobEntry,
+  PortableSavePackageBody,
+  PortableSavePackage,
+  ExportPortableSaveInput,
+  ExportPortableSaveResult,
+  ImportPortableSaveResult
+} from "./coldBlobStore.js";
