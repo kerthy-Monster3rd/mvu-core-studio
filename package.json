@@ -13,6 +13,7 @@
     "test": "vitest run",
     "check:boundaries": "node scripts/check-boundaries.mjs",
     "check:host-st": "node scripts/verify-host-st.mjs",
+    "create:module": "node scripts/create-module.mjs",
     "check": "tsc --build && tsc --noEmit -p tsconfig.test.json && vitest run && node scripts/check-boundaries.mjs && npm run build && node scripts/verify-host-st.mjs"
   },
   "devDependencies": {
