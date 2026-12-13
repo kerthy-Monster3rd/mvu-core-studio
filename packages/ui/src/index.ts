@@ -43,3 +43,14 @@ export type {
   MountedShadowShell,
   ShellMessage
 } from "./MvuShadowShell.js";
+
+export {
+  NEUTRAL_CARD_STAGE_RENDERER_ID,
+  createNeutralCardStageRenderer,
+  createStageRendererRegistry
+} from "./stageRenderer.js";
+export type {
+  StageCueDirectorEntry,
+  NeutralCardStageRendererHandle,
+  StageRendererRegistry
+} from "./stageRenderer.js";

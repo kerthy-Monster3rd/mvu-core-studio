@@ -32,6 +32,11 @@ import type {
   SubApiPluginTarget,
   SubApiProvider
 } from "@mvu/subapi";
+import {
+  createNeutralCardStageRenderer,
+  createStageRendererRegistry
+} from "@mvu/ui";
+import type { StageRendererRegistry } from "@mvu/ui";
 
 export interface MockTurnOutcome {
   readonly turnUid: string;
@@ -49,9 +54,12 @@ export interface MockScenarioControllerOptions {
   readonly debounceMs?: number;
   readonly timeoutMs?: number;
   readonly maxRetries?: number;
+  readonly stageRendererRegistry?: StageRendererRegistry;
 }
 
 export interface MockScenarioController {
+  readonly stageRendererRegistry: StageRendererRegistry;
+  getWorldDomain(): WorldDomainSnapshot;
   registerPlugin<TState, TDelta>(plugin: MvuPlugin<TState, TDelta>): void;
   unregisterPlugin(pluginId: string): boolean;
   getFloors(): readonly FloorRecord[];
@@ -175,6 +183,9 @@ export function createMockScenarioController(
     world,
     tokenManager
   });
+  const stageRendererRegistry =
+    options.stageRendererRegistry ??
+    createStageRendererRegistry(createNeutralCardStageRenderer());
   const pluginTargets = new Map<string, SubApiPluginTarget>();
   const diagnostics = createSubApiDiagnosticsBuffer();
   const orchestrator = createSubApiOrchestrator({
@@ -320,6 +331,14 @@ export function createMockScenarioController(
     const summary = formatEnvelopeSummary(commitResult.envelope);
     host.setPromptContext(EXTENSION_SETTINGS_KEY, summary);
 
+    stageRendererRegistry.dispatchFrame({
+      world: engine.getWorldDomain(),
+      summary,
+      cues: commitResult.stageCues,
+      budgetWarning: commitResult.budgetWarning
+    });
+    stageRendererRegistry.dispatchCues(commitResult.stageCues, engine.getWorldDomain());
+
     return {
       turnUid: currentFloor.turnUid,
       swipeUid,
@@ -331,6 +350,12 @@ export function createMockScenarioController(
   }
 
   return {
+    stageRendererRegistry,
+
+    getWorldDomain(): WorldDomainSnapshot {
+      return engine.getWorldDomain();
+    },
+
     registerPlugin<TState, TDelta>(plugin: MvuPlugin<TState, TDelta>): void {
       engine.registerPlugin(plugin);
       pluginTargets.set(plugin.id, {
@@ -439,6 +464,7 @@ export function createMockScenarioController(
 
     dispose(): void {
       orchestrator.dispose();
+      stageRendererRegistry.disposeAll();
       engine.dispose();
       host.setPromptContext(EXTENSION_SETTINGS_KEY, "");
     }
