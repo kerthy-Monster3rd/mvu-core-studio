@@ -91,10 +91,10 @@ mvu-core-studio/
 ## 4. 固定 Git、门禁与安全红线（AGY 全局常驻遵守）
 
 1. **Git 铁律**：
-   - 严禁直推 `main`、严禁 `git push -f` / `--force-with-lease`、严禁 `gh pr merge`；
+   - 严禁直推 `main`、严禁 `git push -f` / `--force-with-lease`；未经当轮明确特批，严禁执行 `gh pr merge`（获当轮明确特许且 `npm run check` 全绿后，允许通过 `gh pr merge` 顺序合入 PR）；
    - 严禁 `git add -A` / `git add -u` / `git add .`，必须严格按当轮任务白名单精确 `git add <path>`；
    - 严禁使用 `git reset`、`git rebase`、`git commit --amend`、`git stash`（撤销工作区未提交的误改仅允许对当轮白名单路径执行 `git restore <path>`）；
-   - 严禁在功能分支混入无关重构或修改元文档；合入主干一律由人工在受保护 PR 网页端执行。
+   - 严禁在功能分支混入无关重构或修改元文档；默认合入主干由人工在受保护 PR 网页端执行，仅在获当轮明确特许时允许代理执行 `gh pr merge`。
 2. **门禁防作弊铁律**：
    - 严禁删弱既有测试或调松断言/阈值；
    - 严禁使用 `: any`、`as any`、`<any>`、`as unknown as`（含拆行中转 `unknown` 强转）、单行或块级抑制注释（`@ts-ignore`、`@ts-expect-error`、`@ts-nocheck`、`eslint-disable`、`biome-ignore`、`oxlint-disable`）；
