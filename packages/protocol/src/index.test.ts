@@ -7,7 +7,12 @@ import {
   DEFAULT_PLUGIN_CIRCUIT_BREAKER_THRESHOLD,
   DEFAULT_SWIPE_DEBOUNCE_MS,
   DEFAULT_WAL_MAX_ENTRIES_PER_CHAT,
-  DEFAULT_WAL_LOCALSTORAGE_LRU_CAP
+  DEFAULT_WAL_LOCALSTORAGE_LRU_CAP,
+  MAX_DOMAIN_EVENT_HOPS,
+  CLOCK_TICK_EVENT_TYPE,
+  DEFAULT_MODULE_ORDER,
+  CUSTOM_VIEW_SOCKET_VERSION,
+  isColdBlobRef
 } from "./index.js";
 
 describe("@mvu/protocol", () => {
@@ -65,4 +70,33 @@ describe("@mvu/protocol", () => {
     expect(DEFAULT_WAL_MAX_ENTRIES_PER_CHAT).toBe(3);
     expect(DEFAULT_WAL_LOCALSTORAGE_LRU_CAP).toBe(6);
   });
+
+  it("exports V2 protocol constants and validates ColdBlobRef objects strictly", () => {
+    expect(MAX_DOMAIN_EVENT_HOPS).toBe(8);
+    expect(CLOCK_TICK_EVENT_TYPE).toBe("clock.tick");
+    expect(DEFAULT_MODULE_ORDER).toBe(100);
+    expect(CUSTOM_VIEW_SOCKET_VERSION).toBe(1);
+
+    expect(
+      isColdBlobRef({
+        __coldBlob: true,
+        hash: "sha256:abcdef012345",
+        byteLength: 4096,
+        mimeType: "application/json",
+        label: "world-grid"
+      })
+    ).toBe(true);
+
+    expect(isColdBlobRef(null)).toBe(false);
+    expect(isColdBlobRef([])).toBe(false);
+    expect(isColdBlobRef({ __coldBlob: false, hash: "abc", byteLength: 10, mimeType: "text/plain" })).toBe(false);
+    expect(isColdBlobRef({ __coldBlob: true, hash: "", byteLength: 10, mimeType: "text/plain" })).toBe(false);
+    expect(isColdBlobRef({ __coldBlob: true, hash: "abc", byteLength: -1, mimeType: "text/plain" })).toBe(false);
+    expect(isColdBlobRef({ __coldBlob: true, hash: "abc", byteLength: 1.5, mimeType: "text/plain" })).toBe(false);
+    expect(isColdBlobRef({ __coldBlob: true, hash: "abc", byteLength: 10, mimeType: " " })).toBe(false);
+    expect(
+      isColdBlobRef({ __coldBlob: true, hash: "abc", byteLength: 10, mimeType: "text/plain", label: 123 })
+    ).toBe(false);
+  });
 });
+

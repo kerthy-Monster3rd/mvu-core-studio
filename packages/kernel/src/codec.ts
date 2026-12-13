@@ -48,6 +48,29 @@ function parseSchemaVersions(raw: unknown): Record<string, number> | null {
   return result;
 }
 
+function parseLogicalClock(raw: unknown): TurnMeta["logicalClock"] | null {
+  if (!isPlainObject(raw)) {
+    return null;
+  }
+  const turn = raw.turn;
+  const elapsedHours = raw.elapsedHours;
+  const elapsedMinutes = raw.elapsedMinutes;
+  if (
+    typeof turn !== "number" ||
+    !Number.isInteger(turn) ||
+    turn < 0 ||
+    typeof elapsedHours !== "number" ||
+    !Number.isFinite(elapsedHours) ||
+    elapsedHours < 0 ||
+    typeof elapsedMinutes !== "number" ||
+    !Number.isFinite(elapsedMinutes) ||
+    elapsedMinutes < 0
+  ) {
+    return null;
+  }
+  return { turn, elapsedHours, elapsedMinutes };
+}
+
 function parseTurnMeta(raw: unknown): TurnMeta | null {
   if (!isPlainObject(raw)) {
     return null;
@@ -75,13 +98,44 @@ function parseTurnMeta(raw: unknown): TurnMeta | null {
     return null;
   }
 
+  let activeRealmId: string | undefined;
+  if (raw.activeRealmId !== undefined) {
+    if (typeof raw.activeRealmId !== "string" || raw.activeRealmId.trim().length === 0) {
+      return null;
+    }
+    activeRealmId = raw.activeRealmId;
+  }
+
+  let enabledModuleIds: readonly string[] | undefined;
+  if (raw.enabledModuleIds !== undefined) {
+    if (
+      !Array.isArray(raw.enabledModuleIds) ||
+      !raw.enabledModuleIds.every(id => typeof id === "string" && id.trim().length > 0)
+    ) {
+      return null;
+    }
+    enabledModuleIds = [...raw.enabledModuleIds];
+  }
+
+  let logicalClock: TurnMeta["logicalClock"] | undefined;
+  if (raw.logicalClock !== undefined) {
+    const parsedClock = parseLogicalClock(raw.logicalClock);
+    if (parsedClock === null) {
+      return null;
+    }
+    logicalClock = parsedClock;
+  }
+
   return {
     turnUid,
     swipeUid,
     contentFingerprint,
     status,
     updatedAtMs,
-    schemaVersions
+    schemaVersions,
+    ...(activeRealmId !== undefined ? { activeRealmId } : {}),
+    ...(enabledModuleIds !== undefined ? { enabledModuleIds } : {}),
+    ...(logicalClock !== undefined ? { logicalClock } : {})
   };
 }
 
