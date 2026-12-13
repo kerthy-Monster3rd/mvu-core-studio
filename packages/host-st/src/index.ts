@@ -9,11 +9,26 @@ import {
   EXTENSION_SETTINGS_KEY,
   createLogicalAbortController
 } from "@mvu/protocol";
-import { shouldSkipBeforeGenerate } from "@mvu/kernel";
+import {
+  buildIsolatedWorldDomain,
+  importCharacterCardJson,
+  importWorldbookJson,
+  shouldSkipBeforeGenerate
+} from "@mvu/kernel";
 import type { WalRecoveryPlan } from "@mvu/kernel";
 import { createCoreStatsRefPlugin } from "@mvu/plugin-core-stats-ref";
-import { createBrowserWalStore, mountMvuShadowShell } from "@mvu/ui";
-import type { BrowserWalStore, MountedShadowShell } from "@mvu/ui";
+import {
+  createBrowserWalStore,
+  createNeutralCardStageRenderer,
+  createStageRendererRegistry,
+  mountMvuShadowShell
+} from "@mvu/ui";
+import type {
+  BrowserWalStore,
+  MountedShadowShell,
+  StageRendererRegistry
+} from "@mvu/ui";
+import type { WorldDomainSnapshot } from "@mvu/protocol";
 
 export interface StEventSource {
   on(event: string, listener: (...args: unknown[]) => void): void;
@@ -72,6 +87,9 @@ export interface GenerationProbeRecord {
 export interface HostStRuntime {
   readonly promptKey: string;
   readonly walStore: BrowserWalStore;
+  readonly stageRendererRegistry: StageRendererRegistry;
+  readonly getWorldDomain: () => WorldDomainSnapshot;
+  readonly loadWorldDomain: (rawCard?: unknown, rawWorldbook?: unknown) => WorldDomainSnapshot;
   readonly getRecordedGenerations: () => readonly GenerationProbeRecord[];
   readonly setPromptContext: (value: string) => void;
   readonly runWithQuietReentrancyGuard: <T>(task: () => Promise<T>) => Promise<T>;
@@ -141,12 +159,14 @@ export function createHostStRuntime(ctx: StContext, mountTarget?: HTMLElement): 
   let disposed = false;
 
   const walStore = createBrowserWalStore();
+  const stageRendererRegistry = createStageRendererRegistry(createNeutralCardStageRenderer());
+  let activeWorld: WorldDomainSnapshot = buildIsolatedWorldDomain({});
   const plugin = createCoreStatsRefPlugin();
   const initialSummary = plugin.formatSummary(plugin.initialState());
 
   const shell: MountedShadowShell | null = mountTarget
     ? mountMvuShadowShell(mountTarget, {
-        hostLabel: "SillyTavern · MVU Core Studio (M3)",
+        hostLabel: "SillyTavern · MVU Core Studio (V1)",
         initialExpanded: false,
         stageSummary: initialSummary,
         pluginSummaries: { [plugin.id]: initialSummary },
@@ -187,6 +207,8 @@ export function createHostStRuntime(ctx: StContext, mountTarget?: HTMLElement): 
 
   const onChatChanged = (): void => {
     setPromptContext("");
+    activeWorld = buildIsolatedWorldDomain({});
+    stageRendererRegistry.resetActive();
     shell?.update({
       syncStatus: "idle",
       stageSummary: initialSummary,
@@ -211,6 +233,21 @@ export function createHostStRuntime(ctx: StContext, mountTarget?: HTMLElement): 
     } finally {
       quietReentrancyDepth--;
     }
+  };
+
+  const loadWorldDomain = (rawCard?: unknown, rawWorldbook?: unknown): WorldDomainSnapshot => {
+    const cardRes = rawCard !== undefined ? importCharacterCardJson(rawCard) : null;
+    const wbRes = rawWorldbook !== undefined ? importWorldbookJson(rawWorldbook) : null;
+    activeWorld = buildIsolatedWorldDomain({
+      ...(cardRes && cardRes.ok ? { card: cardRes.data } : {}),
+      ...(wbRes && wbRes.ok ? { worldbook: wbRes.data } : {})
+    });
+    stageRendererRegistry.dispatchFrame({
+      world: activeWorld,
+      summary: initialSummary,
+      cues: []
+    });
+    return activeWorld;
   };
 
   const recoverChatWal = async (
@@ -239,6 +276,7 @@ export function createHostStRuntime(ctx: StContext, mountTarget?: HTMLElement): 
         ctx.eventSource.off(chatChangedEvent, onChatChanged);
       }
     }
+    stageRendererRegistry.disposeAll();
     walStore.dispose();
     shell?.dispose();
   };
@@ -246,6 +284,9 @@ export function createHostStRuntime(ctx: StContext, mountTarget?: HTMLElement): 
   return {
     promptKey,
     walStore,
+    stageRendererRegistry,
+    getWorldDomain: () => activeWorld,
+    loadWorldDomain,
     getRecordedGenerations: () => [...recordedGenerations],
     setPromptContext,
     runWithQuietReentrancyGuard,

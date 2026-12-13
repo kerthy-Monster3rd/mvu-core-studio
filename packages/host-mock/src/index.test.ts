@@ -1,6 +1,15 @@
 import { describe, it, expect } from "vitest";
 import type { SchedulerLike } from "@mvu/protocol";
+import {
+  buildIsolatedWorldDomain,
+  importCharacterCardJson,
+  importWorldbookJson
+} from "@mvu/kernel";
 import { createCoreStatsRefPlugin } from "@mvu/plugin-core-stats-ref";
+import {
+  createNeutralCardStageRenderer,
+  createStageRendererRegistry
+} from "@mvu/ui";
 import {
   createMockHostAdapter,
   createMockScenarioController
@@ -180,6 +189,39 @@ describe("@mvu/host-mock", () => {
     expect(idleTurn.status).toBe("committed");
     expect(idleTurn.subApiResult.ok).toBe(true);
     expect(requestCount).toBe(2);
+
+    scenario.dispose();
+  });
+
+  it("runs M4 full loop: pure-data card/worldbook import -> isolated WorldDomain -> postCommit StageCue -> StageRenderer V1", async () => {
+    const cardRes = importCharacterCardJson({
+      spec: "chara_card_v3",
+      data: { name: "Kael", scenario: "Sunken Keep" }
+    });
+    const wbRes = importWorldbookJson({
+      name: "Keep Lore",
+      entries: [{ uid: "k1", keys: ["keep"], comment: "Keep", content: "Flooded halls.", enabled: true, order: 1 }]
+    });
+    expect(cardRes.ok && wbRes.ok).toBe(true);
+    if (!cardRes.ok || !wbRes.ok) return;
+
+    const world = buildIsolatedWorldDomain({ card: cardRes.data, worldbook: wbRes.data });
+    const neutralRenderer = createNeutralCardStageRenderer();
+    const registry = createStageRendererRegistry(neutralRenderer);
+
+    const host = createMockHostAdapter();
+    const scenario = createMockScenarioController({
+      host,
+      world,
+      stageRendererRegistry: registry
+    });
+    scenario.registerPlugin(createCoreStatsRefPlugin());
+
+    const turn = await scenario.submitAssistantTurn("Carrying a heavy relic through the keep");
+    expect(turn.status).toBe("committed");
+    expect(scenario.getWorldDomain().worldId).toBe(world.worldId);
+    expect(neutralRenderer.getLatestFrame()?.world.worldId).toBe(world.worldId);
+    expect(neutralRenderer.getCueLog().some(entry => entry.headline.includes("[ENCUMBERED]"))).toBe(true);
 
     scenario.dispose();
   });

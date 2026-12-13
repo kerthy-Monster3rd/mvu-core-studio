@@ -111,6 +111,14 @@ describe("@mvu/host-st", () => {
     expect(deletedPlan.recoveries).toHaveLength(0);
     expect(deletedPlan.discards).toHaveLength(1);
 
+    // M4: Pure-data card/worldbook import and zero cross-chat world leakage
+    const imported = runtime.loadWorldDomain(
+      { spec: "chara_card_v2", data: { name: "Lyra", scenario: "Citadel" } },
+      { name: "Citadel Book", entries: [{ uid: "c1", keys: ["citadel"], comment: "Citadel", content: "High walls.", enabled: true, order: 1 }] }
+    );
+    expect(imported.loreEntries).toHaveLength(1);
+    expect(runtime.getWorldDomain().worldId).toBe(imported.worldId);
+
     runtime.dispose();
   });
 });

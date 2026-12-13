@@ -105,3 +105,13 @@ export {
   GOLDEN_PROBE_F_ST_RELEASE_FF_ONLY,
   M0_GOLDEN_REPLAY_SUITE
 } from "./fixtures/m0GoldenFixtures.js";
+
+export type { BuildIsolatedWorldDomainInput } from "./worldImport.js";
+export {
+  MAX_WORLDBOOK_ENTRIES,
+  MAX_LORE_ENTRY_CHARS,
+  MAX_CARD_FIELD_CHARS,
+  importCharacterCardJson,
+  importWorldbookJson,
+  buildIsolatedWorldDomain
+} from "./worldImport.js";

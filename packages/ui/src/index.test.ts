@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { STAGE_RENDERER_SOCKET_VERSION } from "@mvu/protocol";
 import type { SessionStateEnvelope } from "@mvu/protocol";
 import { createFullSnapshotCodec, createWalEntry, computeContentFingerprint } from "@mvu/kernel";
 import {
@@ -7,7 +8,9 @@ import {
   isSafeExternalUrl,
   parseSafeMarkdown,
   createSafeMarkdownCache,
-  createBrowserWalStore
+  createBrowserWalStore,
+  createNeutralCardStageRenderer,
+  createStageRendererRegistry
 } from "./index.js";
 
 describe("@mvu/ui inputPolicy", () => {
@@ -182,5 +185,49 @@ describe("@mvu/ui walStore", () => {
     expect(plan.recoveries[0]?.entry.envelope.meta.turnUid).toBe("turn_4");
     expect(plan.discards).toHaveLength(2);
     store.dispose();
+  });
+});
+
+describe("@mvu/ui StageRenderer V1 socket (M4)", () => {
+  it("freezes V1 socket contract, logs postCommit StageCues, supports swapping renderers, and isolates renderer throws", () => {
+    const neutral = createNeutralCardStageRenderer();
+    expect(neutral.socketVersion).toBe(STAGE_RENDERER_SOCKET_VERSION);
+    expect(neutral.capabilities.supportsCues).toBe(true);
+
+    const registry = createStageRendererRegistry(neutral);
+    const world = { worldId: "w-m4", characterId: "c-m4", loreEntries: [] };
+    const cues = [
+      {
+        type: "status_alert",
+        actors: ["player"],
+        deltas: { load: 55, maxLoad: 50 },
+        tone: "warning" as const,
+        tags: ["ENCUMBERED"]
+      }
+    ];
+
+    registry.dispatchFrame({ world, summary: "HP 100/100", cues });
+    registry.dispatchCues(cues, world);
+
+    expect(neutral.getLatestFrame()?.summary).toBe("HP 100/100");
+    expect(neutral.getCueLog()).toHaveLength(1);
+    expect(neutral.getCueLog()[0]?.headline).toContain("[ENCUMBERED]");
+
+    // Register a faulty custom renderer and ensure errors are isolated
+    let customReceived = 0;
+    registry.register({
+      id: "pixel-theater-demo",
+      name: "Pixel Theater Demo",
+      socketVersion: STAGE_RENDERER_SOCKET_VERSION,
+      onCues() {
+        customReceived++;
+        throw new Error("Simulated canvas error");
+      }
+    });
+    expect(registry.setActive("pixel-theater-demo")).toBe(true);
+    expect(() => registry.dispatchCues(cues, world)).not.toThrow();
+    expect(customReceived).toBe(1);
+
+    registry.disposeAll();
   });
 });

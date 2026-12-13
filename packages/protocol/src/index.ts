@@ -161,10 +161,69 @@ export interface StageCue {
   readonly payload?: Readonly<Record<string, unknown>>;
 }
 
+export const STAGE_RENDERER_SOCKET_VERSION = 1 as const;
+
+export interface StageRendererCapabilities {
+  readonly supportsCues: boolean;
+  readonly supportsThemes?: boolean;
+  readonly supportsAnimatedTransitions?: boolean;
+}
+
+export interface StageRendererFrame {
+  readonly world: WorldDomainSnapshot;
+  readonly summary: string;
+  readonly cues: readonly StageCue[];
+  readonly budgetWarning?: boolean;
+  readonly walNotice?: string | null;
+}
+
+/**
+ * Frozen V1 StageRenderer socket specification (DOM-agnostic L0 contract).
+ * Future custom renderers (e.g. pixel theater / canvas stage) implement this
+ * socket without coupling to @mvu/kernel.
+ */
 export interface StageRenderer {
   readonly id: string;
   readonly name: string;
+  readonly socketVersion?: typeof STAGE_RENDERER_SOCKET_VERSION;
+  readonly capabilities?: StageRendererCapabilities;
+  readonly onFrame?: (frame: StageRendererFrame) => void;
+  readonly onCues?: (cues: readonly StageCue[], world: WorldDomainSnapshot) => void;
+  readonly reset?: () => void;
+  readonly dispose?: () => void;
 }
+
+export interface ImportedWorldbookEntry {
+  readonly uid: string;
+  readonly keys: readonly string[];
+  readonly comment: string;
+  readonly content: string;
+  readonly enabled: boolean;
+  readonly constant: boolean;
+  readonly order: number;
+}
+
+export interface ImportedWorldbookData {
+  readonly worldId: string;
+  readonly name: string;
+  readonly entries: readonly ImportedWorldbookEntry[];
+}
+
+export interface ImportedCharacterCardData {
+  readonly spec: "chara_card_v2" | "chara_card_v3" | "legacy_v1";
+  readonly characterId: string;
+  readonly name: string;
+  readonly description: string;
+  readonly personality: string;
+  readonly scenario: string;
+  readonly firstMessage: string;
+  readonly tags: readonly string[];
+  readonly embeddedLoreEntries: readonly ImportedWorldbookEntry[];
+}
+
+export type WorldImportResult<T> =
+  | { readonly ok: true; readonly data: T; readonly warnings: readonly string[] }
+  | { readonly ok: false; readonly reason: string };
 
 export interface ExtractionSpec<TDelta = unknown> {
   readonly promptHint: string;
