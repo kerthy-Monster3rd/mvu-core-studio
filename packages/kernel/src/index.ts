@@ -1,95 +1,107 @@
-import type {
-  BeforeGenerateEvent,
-  FloorRecord,
-  GenerateMode,
-  SessionStateEnvelope
-} from "@mvu/protocol";
+export {
+  fnv1a32,
+  fnv1aHex,
+  normalizeContentForFingerprint,
+  computeContentFingerprint,
+  createMulberry32,
+  createTurnPrng,
+  createDeterministicUid
+} from "./hash.js";
 
-/**
- * Pure TS deterministic 32-bit FNV-1a hash (zero DOM / crypto dependency).
- */
-export function fnv1a32(input: string): number {
-  let hash = 0x811c9dc5;
-  for (let i = 0; i < input.length; i++) {
-    hash ^= input.charCodeAt(i);
-    hash = Math.imul(hash, 0x01000193);
-  }
-  return hash >>> 0;
-}
+export type {
+  SerializationFailureReason,
+  SerializationCheckResult
+} from "./safety.js";
+export {
+  isPlainObject,
+  assertJsonSerializable,
+  deepFreeze,
+  deepClonePlain
+} from "./safety.js";
 
-export function fnv1aHex(input: string): string {
-  return fnv1a32(input).toString(16).padStart(8, "0");
-}
+export type { FullSnapshotCodecOptions } from "./codec.js";
+export {
+  FULL_SNAPSHOT_CODEC_ID,
+  createFullSnapshotCodec
+} from "./codec.js";
 
-/**
- * Pure TS deterministic Mulberry32 PRNG.
- */
-export function createMulberry32(seed: number): () => number {
-  let state = seed >>> 0;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(state ^ (state >>> 15), 1 | state);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+export type {
+  SwipeExtraMirror,
+  CreateAssistantFloorInput,
+  RegisterNewSwipeInput,
+  RegisterNewSwipeResult,
+  DeleteSwipeResult
+} from "./identity.js";
+export {
+  createSwipeExtraMirror,
+  createAssistantFloorRecord,
+  registerNewSwipe,
+  applySwipeStateUpdate,
+  switchActiveSwipe,
+  deleteSwipeByUid
+} from "./identity.js";
 
-/**
- * Guard required on the first line of host onBeforeGenerate handlers.
- */
-export function shouldSkipBeforeGenerate(event: BeforeGenerateEvent): boolean {
-  return (
-    event.dryRun ||
-    event.rawType === "quiet" ||
-    event.quietReentrancyDepth > 0
-  );
-}
+export type {
+  AncestorLookupResult,
+  PromptContextPlan,
+  TimelineMutationResult
+} from "./ancestor.js";
+export {
+  shouldSkipBeforeGenerate,
+  findAncestorCommittedFloor,
+  buildPromptContextPlan,
+  markDownstreamStale,
+  editFloorContent,
+  deleteFloorAndMarkDownstreamStale
+} from "./ancestor.js";
 
-export interface AncestorLookupResult {
-  readonly mode: GenerateMode;
-  readonly ancestorFloor: FloorRecord | null;
-  readonly ancestorState: SessionStateEnvelope | null;
-  readonly shouldWriteBack: boolean;
-}
+export type {
+  IssueTokenInput,
+  ConcurrencyTokenManagerOptions,
+  ConcurrencyTokenManager
+} from "./token.js";
+export {
+  canTransitionFloorStatus,
+  assertFloorStatusTransition,
+  createConcurrencyTokenManager
+} from "./token.js";
 
-/**
- * 5-mode ancestor AI snapshot lookup per CONTRACTS.md §3.2.
- * Prevents future-state leakage across swipe/regenerate/continue and skips failed/user floors.
- */
-export function findAncestorCommittedFloor(
-  floors: readonly FloorRecord[],
-  mode: GenerateMode,
-  targetFloorIndex?: number
-): AncestorLookupResult {
-  let scanEnd = floors.length - 1;
-  if (mode === "swipe" || mode === "regenerate" || mode === "continue") {
-    if (typeof targetFloorIndex === "number") {
-      scanEnd = Math.min(targetFloorIndex - 1, floors.length - 1);
-    } else {
-      let lastAssistantIdx = -1;
-      for (let i = floors.length - 1; i >= 0; i--) {
-        if (floors[i]?.role === "assistant") {
-          lastAssistantIdx = i;
-          break;
-        }
-      }
-      scanEnd = lastAssistantIdx >= 0 ? lastAssistantIdx - 1 : floors.length - 1;
-    }
-  }
+export type {
+  PluginErrorPhase,
+  PluginExecutionError,
+  CommitTurnInput,
+  CommitFailureReason,
+  CommitTurnResult,
+  KernelEngineOptions,
+  KernelEngine
+} from "./engine.js";
+export { createKernelEngine } from "./engine.js";
 
-  let ancestorFloor: FloorRecord | null = null;
-  for (let i = scanEnd; i >= 0; i--) {
-    const floor = floors[i];
-    if (floor && floor.role === "assistant" && floor.status === "committed" && floor.state !== null) {
-      ancestorFloor = floor;
-      break;
-    }
-  }
+export type { WalRecoveryPlan } from "./wal.js";
+export {
+  createWalEntry,
+  appendWalEntry,
+  appendWalEntryWithGlobalLruCap,
+  matchWalEntryForRecovery,
+  planWalRecovery
+} from "./wal.js";
 
-  return {
-    mode,
-    ancestorFloor,
-    ancestorState: ancestorFloor ? ancestorFloor.state : null,
-    shouldWriteBack: mode !== "impersonate"
-  };
-}
+export type {
+  ProbeAGoldenFixture,
+  ProbeBMatrixEntry,
+  ProbeBGoldenFixture,
+  ProbeCGoldenFixture,
+  ProbeDGoldenFixture,
+  ProbeEGoldenFixture,
+  ProbeFGoldenFixture,
+  M0GoldenReplaySuite
+} from "./fixtures/m0GoldenFixtures.js";
+export {
+  GOLDEN_PROBE_A_SUBAPI_AND_ABORT,
+  GOLDEN_PROBE_B_GENERATION_MATRIX,
+  GOLDEN_PROBE_C_SWIPE_LIFECYCLE,
+  GOLDEN_PROBE_D_HOST_ST_BUNDLE,
+  GOLDEN_PROBE_E_VIEWPORT_AND_CHAT_RESET,
+  GOLDEN_PROBE_F_ST_RELEASE_FF_ONLY,
+  M0_GOLDEN_REPLAY_SUITE
+} from "./fixtures/m0GoldenFixtures.js";
