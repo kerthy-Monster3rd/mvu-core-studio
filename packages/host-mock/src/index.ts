@@ -1,21 +1,70 @@
+import { createElement } from "react";
+import { createRoot } from "react-dom/client";
+import type { Root } from "react-dom/client";
 import type {
   AbortControllerLike,
   FloorStatus,
   HostAdapter,
+  HostMessageSnapshot,
   SchedulerLike,
   StageCue,
   SubApiRequest,
-  SubApiResponse
+  SubApiResponse,
+  WorldDomainSnapshot
 } from "@mvu/protocol";
-import { createLogicalAbortController } from "@mvu/protocol";
-import { createWalEntry } from "@mvu/kernel";
+import {
+  EXTENSION_SETTINGS_KEY,
+  createLogicalAbortController
+} from "@mvu/protocol";
+import {
+  buildIsolatedWorldDomain,
+  createWalEntry,
+  importCharacterCardJson,
+  importWorldbookJson,
+  isPlainObject
+} from "@mvu/kernel";
 import { createCoreStatsRefPlugin } from "@mvu/plugin-core-stats-ref";
-import { createBrowserWalStore, mountMvuShadowShell } from "@mvu/ui";
+import {
+  NEUTRAL_CARD_STAGE_RENDERER_ID,
+  createBrowserWalStore,
+  createNeutralCardStageRenderer,
+  createStageRendererRegistry,
+  mountMvuShadowShell
+} from "@mvu/ui";
 import type { ShellMessage } from "@mvu/ui";
 import {
   createMockScenarioController,
   createScriptedMockResponder
 } from "./scenario.js";
+import type { MockScenarioController } from "./scenario.js";
+import {
+  runPluginConformanceSuite
+} from "./pluginConformance.js";
+import type {
+  PluginConformanceCheckItem,
+  PluginConformanceOptions,
+  PluginConformanceReport
+} from "./pluginConformance.js";
+import {
+  BUILTIN_SAMPLE_CARD_JSON,
+  BUILTIN_SAMPLE_WORLDBOOK_JSON,
+  CUE_TIMELINE_STAGE_RENDERER_ID,
+  QUEST_LOG_DEMO_PLUGIN_ID,
+  createCueTimelineStageRenderer,
+  createQuestLogDemoPlugin
+} from "./mockTestPlugins.js";
+import type {
+  CueTimelineEntry,
+  QuestLogDemoDelta,
+  QuestLogDemoState
+} from "./mockTestPlugins.js";
+import { SimulatedTavernApp } from "./SimulatedTavernApp.js";
+import type {
+  MockChaosMode,
+  SimulatedChatMeta,
+  SimulatedTavernActions,
+  SimulatedTavernViewState
+} from "./SimulatedTavernApp.js";
 
 export type {
   MockTurnOutcome,
@@ -26,6 +75,31 @@ export {
   createScriptedMockResponder,
   createMockScenarioController
 } from "./scenario.js";
+export type {
+  PluginConformanceCheckItem,
+  PluginConformanceOptions,
+  PluginConformanceReport
+} from "./pluginConformance.js";
+export { runPluginConformanceSuite } from "./pluginConformance.js";
+export type {
+  CueTimelineEntry,
+  QuestLogDemoDelta,
+  QuestLogDemoState
+} from "./mockTestPlugins.js";
+export {
+  BUILTIN_SAMPLE_CARD_JSON,
+  BUILTIN_SAMPLE_WORLDBOOK_JSON,
+  CUE_TIMELINE_STAGE_RENDERER_ID,
+  QUEST_LOG_DEMO_PLUGIN_ID,
+  createCueTimelineStageRenderer,
+  createQuestLogDemoPlugin
+} from "./mockTestPlugins.js";
+export type {
+  MockChaosMode,
+  SimulatedChatMeta,
+  SimulatedTavernActions,
+  SimulatedTavernViewState
+} from "./SimulatedTavernApp.js";
 
 export interface MockHostState {
   readonly promptContexts: ReadonlyMap<string, string>;
@@ -86,170 +160,479 @@ export function createMockHostAdapter(
   };
 }
 
+interface SimulatedChatSession {
+  readonly id: string;
+  readonly title: string;
+  readonly adapter: HostAdapter & { getSnapshot(): MockHostState };
+  readonly scenario: MockScenarioController;
+  uiMessages: ShellMessage[];
+  lastCues: readonly StageCue[];
+  syncStatus: FloorStatus;
+}
+
 export function bootHostMock(): (() => void) | null {
   if (typeof document === "undefined" || !document.body) {
     return null;
   }
-  const adapter = createMockHostAdapter();
-  const plugin = createCoreStatsRefPlugin();
-  const walStore = createBrowserWalStore();
-  const scenario = createMockScenarioController({
-    host: adapter
-  });
-  scenario.registerPlugin(plugin);
 
-  const mockChatId = "mock-preview-chat";
-  let lastCues: readonly StageCue[] = [];
-  let syncStatus: FloorStatus = "idle";
-  let walNotice: string | null = `WAL: ${walStore.getBackend()}`;
-  let uiMessages: ShellMessage[] = [
-    {
-      id: "welcome-1",
-      role: "system",
-      text: "**M3 全屏手机 RPG 离线预览已就绪**\n- 支持安全 Markdown（LRU-60 缓存）与窗口化折叠\n- 可输入关键词 `heavy`、`heal`、`[think_noise]`、`[break_json]` 实测同步、清洗、失败重试与抽屉诊断"
-    },
-    {
-      id: "welcome-2",
-      role: "assistant",
-      status: "committed",
-      text: `1 号参考插件 \`${plugin.id} v${plugin.version}\` 已挂载：\n> ${scenario.getActiveSummary()}`
+  let chaosMode: MockChaosMode = "normal";
+  let questFaultEnabled = false;
+  const enabledPlugins = {
+    coreStats: true,
+    questLog: true
+  };
+  let activeWorld: WorldDomainSnapshot = buildIsolatedWorldDomain({});
+  let importNotice: string | null = null;
+  let conformanceReports: readonly PluginConformanceReport[] = [];
+  let cueTimeline: readonly CueTimelineEntry[] = [];
+  let activeStageId: string = NEUTRAL_CARD_STAGE_RENDERER_ID;
+
+  const baseResponder = createScriptedMockResponder();
+  const chaosResponder = async (req: SubApiRequest): Promise<SubApiResponse> => {
+    if (chaosMode === "slow_500ms") {
+      await new Promise<void>(resolve => {
+        globalThis.setTimeout(resolve, 500);
+      });
     }
-  ];
-
-  const syncShell = () => {
-    const summary = scenario.getActiveSummary();
-    shell.update({
-      messages: [...uiMessages],
-      stageSummary: summary,
-      stageCues: lastCues,
-      syncStatus,
-      pluginSummaries: { [plugin.id]: summary },
-      diagnostics: scenario.getDiagnostics(),
-      walNotice
-    });
+    if (req.signal.aborted) {
+      throw new Error("Mock sub-API request aborted");
+    }
+    if (chaosMode === "break_json") {
+      return {
+        rawText: "<think>chaos broken json</think> {{{ invalid",
+        channel: "mock"
+      };
+    }
+    if (chaosMode === "think_noise") {
+      return {
+        rawText:
+          "<THINK>chaos think noise {ignored}</think>" +
+          JSON.stringify({
+            deltas: {
+              "core-stats-ref": { hpDelta: -15, goldDelta: 10 },
+              [QUEST_LOG_DEMO_PLUGIN_ID]: { progressDelta: 25, eventNote: "遗迹线索 +25%" }
+            }
+          }) +
+          "<think>unclosed tail",
+        channel: "mock"
+      };
+    }
+    const baseRes = await baseResponder(req);
+    try {
+      const parsed: unknown = JSON.parse(baseRes.rawText);
+      if (isPlainObject(parsed) && isPlainObject(parsed.deltas)) {
+        const nextDeltas: Record<string, unknown> = { ...parsed.deltas };
+        if (enabledPlugins.questLog && !(QUEST_LOG_DEMO_PLUGIN_ID in nextDeltas)) {
+          nextDeltas[QUEST_LOG_DEMO_PLUGIN_ID] = {
+            progressDelta: 20,
+            eventNote: "剧情推进"
+          };
+        }
+        return { rawText: JSON.stringify({ deltas: nextDeltas }), channel: baseRes.channel };
+      }
+    } catch {
+      // Keep non-JSON raw replies (e.g. [break_json] / [think_noise] keywords) untouched
+    }
+    return baseRes;
   };
 
-  const persistLatestWal = async () => {
-    const floors = scenario.getFloors();
+  const walStore = createBrowserWalStore();
+  let walNotice: string | null = `WAL 就绪 (${walStore.getBackend()})`;
+
+  const coreStatsPlugin = createCoreStatsRefPlugin();
+  const questDemoPlugin = createQuestLogDemoPlugin({
+    shouldThrow: () => questFaultEnabled
+  });
+  const stageRegistry = createStageRendererRegistry(createNeutralCardStageRenderer());
+  const cueTimelineRenderer = createCueTimelineStageRenderer(entries => {
+    cueTimeline = entries;
+  });
+  stageRegistry.register(cueTimelineRenderer);
+
+  const sessions = new Map<string, SimulatedChatSession>();
+  let chatCounter = 0;
+
+  const createSession = (title: string): SimulatedChatSession => {
+    chatCounter++;
+    const id = `mock-chat-${chatCounter}`;
+    const adapter = createMockHostAdapter({ responder: chaosResponder });
+    const scenario = createMockScenarioController({
+      host: adapter,
+      world: activeWorld,
+      stageRendererRegistry: stageRegistry
+    });
+    if (enabledPlugins.coreStats) scenario.registerPlugin(coreStatsPlugin);
+    if (enabledPlugins.questLog) scenario.registerPlugin(questDemoPlugin);
+
+    const session: SimulatedChatSession = {
+      id,
+      title,
+      adapter,
+      scenario,
+      uiMessages: [
+        {
+          id: `${id}-welcome`,
+          role: "system",
+          text: `**${title}** 已就绪。可直接输入剧情，或点左上角「返回酒馆」体验多聊切换、Swipe/删楼/改文、副 API 混沌开关与插件契约自检。`
+        }
+      ],
+      lastCues: [],
+      syncStatus: "idle"
+    };
+    sessions.set(id, session);
+    return session;
+  };
+
+  const initialA = createSession("聊天 A · 晨曦遗迹");
+  createSession("聊天 B · 酒馆日常");
+  let activeChatId = initialA.id;
+
+  const getActiveSession = (): SimulatedChatSession => {
+    const found = sessions.get(activeChatId);
+    if (found) return found;
+    const first = sessions.values().next().value;
+    if (first) {
+      activeChatId = first.id;
+      return first;
+    }
+    const created = createSession("聊天 1");
+    activeChatId = created.id;
+    return created;
+  };
+
+  const appHost = document.createElement("div");
+  appHost.setAttribute("data-mvu-mock-tavern", "true");
+  document.body.appendChild(appHost);
+  const appRoot: Root = createRoot(appHost);
+
+  const persistLatestWal = async (session: SimulatedChatSession) => {
+    const floors = session.scenario.getFloors();
     const last = floors[floors.length - 1];
     if (last && last.role === "assistant" && last.status === "committed" && last.state) {
       const entry = createWalEntry(
-        mockChatId,
+        session.id,
         last.sendDate ?? new Date().toISOString(),
         last.content,
         last.state,
-        adapter.scheduler.now()
+        session.adapter.scheduler.now()
       );
       await walStore.append(entry);
       walNotice = `WAL 已写入 (${walStore.getBackend()})`;
     }
   };
 
-  const shell = mountMvuShadowShell(document.body, {
-    hostLabel: "Host Mock · M3 手机 RPG 预览",
-    initialExpanded: true,
-    messages: uiMessages,
-    stageSummary: scenario.getActiveSummary(),
-    syncStatus,
-    pluginSummaries: { [plugin.id]: scenario.getActiveSummary() },
-    diagnostics: [],
-    walNotice,
-    onSend: text => {
-      uiMessages = [
-        ...uiMessages,
-        { id: `u-${Date.now()}-${uiMessages.length}`, role: "user", text }
-      ];
-      syncStatus = "syncing_state";
-      syncShell();
+  const syncAllViews = () => {
+    const session = getActiveSession();
+    const summary = session.scenario.getActiveSummary();
+    const injectedPrompt =
+      session.adapter.getSnapshot().promptContexts.get(EXTENSION_SETTINGS_KEY) ?? "";
+    const chats: SimulatedChatMeta[] = [...sessions.values()].map(s => ({
+      id: s.id,
+      title: s.title,
+      floorCount: s.scenario.getFloors().length
+    }));
 
-      void scenario.submitAssistantTurn(text).then(async outcome => {
-        syncStatus = outcome.status;
-        lastCues = outcome.cues;
-        const replyBody =
-          outcome.status === "committed"
-            ? `**剧情推演完成**：${text}\n\n> 当前状态：${outcome.summary}`
-            : `**状态同步失败**（已保留最近已提交快照作为回注基线，可点顶部或卡片上的「重试」或在抽屉查看诊断）`;
-        uiMessages = [
-          ...uiMessages,
+    const pluginSummaries: Record<string, string> = {};
+    if (enabledPlugins.coreStats || enabledPlugins.questLog) {
+      pluginSummaries["active"] = summary;
+    }
+
+    shell.update({
+      messages: [...session.uiMessages],
+      stageSummary: summary,
+      stageCues: session.lastCues,
+      syncStatus: session.syncStatus,
+      pluginSummaries,
+      diagnostics: session.scenario.getDiagnostics(),
+      walNotice
+    });
+
+    const viewState: SimulatedTavernViewState = {
+      activeChatId: session.id,
+      chats,
+      floors: session.scenario.getFloors(),
+      injectedPrompt,
+      activeSummary: summary,
+      worldDomain: activeWorld,
+      chaosMode,
+      enabledPlugins: { ...enabledPlugins },
+      questPluginFaultEnabled: questFaultEnabled,
+      circuitStates: [],
+      activeStageId,
+      cueTimeline,
+      lastCues: session.lastCues,
+      diagnostics: session.scenario.getDiagnostics(),
+      walNotice,
+      conformanceReports,
+      importNotice
+    };
+
+    appRoot.render(createElement(SimulatedTavernApp, { state: viewState, actions }));
+  };
+
+  const handleSendTurn = (text: string) => {
+    const session = getActiveSession();
+    session.uiMessages = [
+      ...session.uiMessages,
+      { id: `u-${Date.now()}-${session.uiMessages.length}`, role: "user", text }
+    ];
+    session.syncStatus = "syncing_state";
+    syncAllViews();
+
+    void session.scenario.submitAssistantTurn(text).then(async outcome => {
+      session.syncStatus = outcome.status;
+      session.lastCues = outcome.cues;
+      const replyBody =
+        outcome.status === "committed"
+          ? `**剧情推演完成**：${text}\n\n> 当前状态：${outcome.summary}`
+          : `**状态同步失败**（已保留最近已提交快照作为回注基线，可点击「重试 / 重算」）`;
+      session.uiMessages = [
+        ...session.uiMessages,
+        {
+          id: `a-${outcome.turnUid}-${outcome.swipeUid}`,
+          role: "assistant",
+          turnUid: outcome.turnUid,
+          status: outcome.status,
+          text: replyBody
+        }
+      ];
+      if (outcome.status === "committed") {
+        await persistLatestWal(session);
+      }
+      syncAllViews();
+    });
+  };
+
+  const handleSwipeFloor = (turnUid: string) => {
+    const session = getActiveSession();
+    const target = session.scenario.getFloors().find(f => f.turnUid === turnUid);
+    if (!target) return;
+    session.syncStatus = "syncing_state";
+    syncAllViews();
+
+    void session.scenario
+      .swipeAssistantFloor(turnUid, `重刷分支 · ${target.content}`, { debounced: false })
+      .then(async outcome => {
+        session.syncStatus = outcome.status;
+        session.lastCues = outcome.cues;
+        session.uiMessages = [
+          ...session.uiMessages,
           {
-            id: `a-${outcome.turnUid}-${outcome.swipeUid}`,
+            id: `swipe-${outcome.turnUid}-${outcome.swipeUid}`,
             role: "assistant",
             turnUid: outcome.turnUid,
             status: outcome.status,
-            text: replyBody
+            text: `**重刷完成** (${outcome.swipeUid})：${outcome.summary}`
           }
         ];
         if (outcome.status === "committed") {
-          await persistLatestWal();
+          await persistLatestWal(session);
         }
-        syncShell();
+        syncAllViews();
       });
-    },
-    onSwipe: () => {
-      const floors = scenario.getFloors();
-      const lastFloor = floors[floors.length - 1];
-      if (!lastFloor) return;
-      syncStatus = "syncing_state";
-      syncShell();
-      void scenario
-        .swipeAssistantFloor(lastFloor.turnUid, `重刷分支 · ${lastFloor.content}`, {
-          debounced: false
-        })
-        .then(async outcome => {
-          syncStatus = outcome.status;
-          lastCues = outcome.cues;
-          uiMessages = [
-            ...uiMessages,
-            {
-              id: `swipe-${outcome.turnUid}-${outcome.swipeUid}`,
-              role: "assistant",
-              turnUid: outcome.turnUid,
+  };
+
+  const handleRetryOrRecompute = (turnUid: string) => {
+    const session = getActiveSession();
+    session.syncStatus = "syncing_state";
+    syncAllViews();
+
+    void session.scenario.retryFailedFloor(turnUid).then(async outcome => {
+      session.syncStatus = outcome.status;
+      session.lastCues = outcome.cues;
+      session.uiMessages = session.uiMessages.map(m =>
+        m.turnUid === turnUid
+          ? {
+              ...m,
               status: outcome.status,
-              text: `**重刷完成** (${outcome.swipeUid})：${outcome.summary}`
+              text:
+                outcome.status === "committed"
+                  ? `**重算成功**：${outcome.summary}`
+                  : m.text
             }
-          ];
-          if (outcome.status === "committed") {
-            await persistLatestWal();
-          }
-          syncShell();
-        });
+          : m
+      );
+      if (outcome.status === "committed") {
+        await persistLatestWal(session);
+      }
+      syncAllViews();
+    });
+  };
+
+  const shell = mountMvuShadowShell(document.body, {
+    hostLabel: "Host Mock · 手机 RPG 全屏壳",
+    initialExpanded: false,
+    messages: initialA.uiMessages,
+    stageSummary: initialA.scenario.getActiveSummary(),
+    syncStatus: initialA.syncStatus,
+    diagnostics: [],
+    walNotice,
+    onSend: handleSendTurn,
+    onSwipe: () => {
+      const session = getActiveSession();
+      const floors = session.scenario.getFloors();
+      const last = floors[floors.length - 1];
+      if (last) handleSwipeFloor(last.turnUid);
     },
     onRetryFailed: turnUid => {
-      if (!turnUid) return;
-      syncStatus = "syncing_state";
-      syncShell();
-      void scenario.retryFailedFloor(turnUid).then(async outcome => {
-        syncStatus = outcome.status;
-        lastCues = outcome.cues;
-        uiMessages = uiMessages.map(m =>
-          m.turnUid === turnUid
-            ? {
-                ...m,
-                status: outcome.status,
-                text:
-                  outcome.status === "committed"
-                    ? `**重试成功**：${outcome.summary}`
-                    : m.text
-              }
-            : m
-        );
-        if (outcome.status === "committed") {
-          await persistLatestWal();
-        }
-        syncShell();
-      });
+      if (turnUid) {
+        handleRetryOrRecompute(turnUid);
+      }
     },
     onClearDiagnostics: () => {
-      scenario.clearDiagnostics();
-      syncShell();
+      getActiveSession().scenario.clearDiagnostics();
+      syncAllViews();
     }
   });
 
+  const actions: SimulatedTavernActions = {
+    onOpenShell: () => {
+      shell.setExpanded(true);
+    },
+    onSelectChat: nextId => {
+      if (!sessions.has(nextId) || nextId === activeChatId) return;
+      getActiveSession().adapter.setPromptContext(EXTENSION_SETTINGS_KEY, "");
+      activeChatId = nextId;
+      stageRegistry.resetActive();
+      getActiveSession().scenario.preparePromptContext("normal");
+      syncAllViews();
+    },
+    onCreateChat: () => {
+      getActiveSession().adapter.setPromptContext(EXTENSION_SETTINGS_KEY, "");
+      const created = createSession(`聊天 ${chatCounter + 1}`);
+      activeChatId = created.id;
+      stageRegistry.resetActive();
+      syncAllViews();
+    },
+    onSendTurn: handleSendTurn,
+    onSwipeFloor: handleSwipeFloor,
+    onSwitchSwipe: (turnUid, swipeUid) => {
+      getActiveSession().scenario.switchFloorSwipe(turnUid, swipeUid);
+      syncAllViews();
+    },
+    onEditFloor: (turnUid, nextContent) => {
+      const session = getActiveSession();
+      session.scenario.editFloor(turnUid, nextContent);
+      session.syncStatus = "stale";
+      syncAllViews();
+    },
+    onDeleteFloor: turnUid => {
+      const session = getActiveSession();
+      session.scenario.deleteFloor(turnUid);
+      session.uiMessages = session.uiMessages.filter(m => m.turnUid !== turnUid);
+      syncAllViews();
+    },
+    onRetryOrRecompute: handleRetryOrRecompute,
+    onChangeChaosMode: mode => {
+      chaosMode = mode;
+      syncAllViews();
+    },
+    onTogglePlugin: (pluginKey, enabled) => {
+      enabledPlugins[pluginKey] = enabled;
+      for (const s of sessions.values()) {
+        if (pluginKey === "coreStats") {
+          if (enabled) s.scenario.registerPlugin(coreStatsPlugin);
+          else s.scenario.unregisterPlugin(coreStatsPlugin.id);
+        } else {
+          if (enabled) s.scenario.registerPlugin(questDemoPlugin);
+          else s.scenario.unregisterPlugin(questDemoPlugin.id);
+        }
+      }
+      syncAllViews();
+    },
+    onToggleQuestFault: enabled => {
+      questFaultEnabled = enabled;
+      syncAllViews();
+    },
+    onSelectStageRenderer: stageId => {
+      if (stageRegistry.setActive(stageId)) {
+        activeStageId = stageId;
+        syncAllViews();
+      }
+    },
+    onRunConformance: () => {
+      const reports: PluginConformanceReport[] = [];
+      if (enabledPlugins.coreStats) {
+        reports.push(
+          runPluginConformanceSuite(coreStatsPlugin, {
+            sampleDelta: { hpDelta: -10, goldDelta: 25 },
+            world: activeWorld
+          })
+        );
+      }
+      if (enabledPlugins.questLog) {
+        const prevFault = questFaultEnabled;
+        questFaultEnabled = false;
+        reports.push(
+          runPluginConformanceSuite(questDemoPlugin, {
+            sampleDelta: { progressDelta: 30, eventNote: "自检样本推进" },
+            world: activeWorld
+          })
+        );
+        questFaultEnabled = prevFault;
+      }
+      conformanceReports = reports;
+      syncAllViews();
+    },
+    onLoadBuiltinWorld: () => {
+      const cardRes = importCharacterCardJson(BUILTIN_SAMPLE_CARD_JSON);
+      const wbRes = importWorldbookJson(BUILTIN_SAMPLE_WORLDBOOK_JSON);
+      activeWorld = buildIsolatedWorldDomain({
+        ...(cardRes.ok ? { card: cardRes.data } : {}),
+        ...(wbRes.ok ? { worldbook: wbRes.data } : {})
+      });
+      importNotice = "已载入内置奇幻角色卡（莉拉）与 2 条世界书规则。";
+      syncAllViews();
+    },
+    onImportCustomJson: (rawCardJson, rawWorldbookJson) => {
+      try {
+        const cardParsed = rawCardJson.trim().length > 0 ? JSON.parse(rawCardJson) : undefined;
+        const wbParsed =
+          rawWorldbookJson.trim().length > 0 ? JSON.parse(rawWorldbookJson) : undefined;
+        const cardRes = cardParsed !== undefined ? importCharacterCardJson(cardParsed) : null;
+        const wbRes = wbParsed !== undefined ? importWorldbookJson(wbParsed) : null;
+        activeWorld = buildIsolatedWorldDomain({
+          ...(cardRes && cardRes.ok ? { card: cardRes.data } : {}),
+          ...(wbRes && wbRes.ok ? { worldbook: wbRes.data } : {})
+        });
+        importNotice = `自定义导入完成：loreEntries=${activeWorld.loreEntries.length}`;
+      } catch (err) {
+        importNotice = `JSON 解析失败：${err instanceof Error ? err.message : String(err)}`;
+      }
+      syncAllViews();
+    },
+    onSimulateReloadWal: () => {
+      const session = getActiveSession();
+      const floors = session.scenario.getFloors();
+      const hostSnapshots: HostMessageSnapshot[] = floors
+        .filter(f => f.role === "assistant")
+        .map((f, idx) => ({
+          messageIndex: idx,
+          role: "assistant",
+          sendDate: f.sendDate ?? "",
+          content: f.content,
+          activeSwipeIndex: 0,
+          existingEnvelope: null
+        }));
+      void walStore.recoverForChat(session.id, hostSnapshots).then(plan => {
+        walNotice = `模拟杀后台刷新：补写恢复 ${plan.recoveries.length} 条，安全丢弃 ${plan.discards.length} 条`;
+        syncAllViews();
+      });
+    }
+  };
+
+  syncAllViews();
+
   return () => {
-    scenario.dispose();
+    for (const s of sessions.values()) {
+      s.scenario.dispose();
+      s.adapter.dispose();
+    }
+    sessions.clear();
     walStore.dispose();
     shell.dispose();
-    adapter.dispose();
+    appRoot.unmount();
+    appHost.remove();
   };
 }
 

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import type { SchedulerLike } from "@mvu/protocol";
+import type { MvuPlugin, SchedulerLike } from "@mvu/protocol";
 import {
   buildIsolatedWorldDomain,
   importCharacterCardJson,
@@ -11,8 +11,15 @@ import {
   createStageRendererRegistry
 } from "@mvu/ui";
 import {
+  BUILTIN_SAMPLE_CARD_JSON,
+  BUILTIN_SAMPLE_WORLDBOOK_JSON,
+  CUE_TIMELINE_STAGE_RENDERER_ID,
+  QUEST_LOG_DEMO_PLUGIN_ID,
+  createCueTimelineStageRenderer,
   createMockHostAdapter,
-  createMockScenarioController
+  createMockScenarioController,
+  createQuestLogDemoPlugin,
+  runPluginConformanceSuite
 } from "./index.js";
 
 function createControllableScheduler() {
@@ -222,6 +229,89 @@ describe("@mvu/host-mock", () => {
     expect(scenario.getWorldDomain().worldId).toBe(world.worldId);
     expect(neutralRenderer.getLatestFrame()?.world.worldId).toBe(world.worldId);
     expect(neutralRenderer.getCueLog().some(entry => entry.headline.includes("[ENCUMBERED]"))).toBe(true);
+
+    scenario.dispose();
+  });
+
+  it("verifies both core-stats-ref and quest-log-demo pass the generic plugin conformance suite and catches mutating plugins", () => {
+    const statsReport = runPluginConformanceSuite(createCoreStatsRefPlugin(), {
+      sampleDelta: { hpDelta: -15, goldDelta: 20 }
+    });
+    expect(statsReport.allPassed).toBe(true);
+    expect(statsReport.checks.length).toBeGreaterThanOrEqual(6);
+
+    const questReport = runPluginConformanceSuite(createQuestLogDemoPlugin(), {
+      sampleDelta: { progressDelta: 30, eventNote: "Entered ruins" }
+    });
+    expect(questReport.allPassed).toBe(true);
+
+    // Deliberately non-compliant plugin that mutates frozen prevState in reduce()
+    const badPlugin: MvuPlugin<{ count: number }, { add: number }> = {
+      id: "mutating-bad-plugin",
+      version: "0.1.0",
+      schemaVersion: 1,
+      initialState: () => ({ count: 0 }),
+      migrate: () => ({ count: 0 }),
+      extractionSpec: {
+        promptHint: "bad",
+        collectionCaps: {},
+        validate: raw =>
+          typeof raw === "object" && raw !== null && "add" in raw
+            ? { ok: true, value: { add: 1 } }
+            : { ok: false, reason: "invalid" }
+      },
+      reduce: prev => {
+        prev.count += 1;
+        return prev;
+      },
+      formatSummary: s => String(s.count)
+    };
+
+    const badReport = runPluginConformanceSuite(badPlugin, { sampleDelta: { add: 1 } });
+    expect(badReport.allPassed).toBe(false);
+    expect(badReport.checks.find(c => c.id === "reduce_pure_immutable")?.passed).toBe(false);
+  });
+
+  it("coexists multiple plugins with StageRenderer V1 switching and built-in sample card/worldbook fixtures", async () => {
+    const cardRes = importCharacterCardJson(BUILTIN_SAMPLE_CARD_JSON);
+    const wbRes = importWorldbookJson(BUILTIN_SAMPLE_WORLDBOOK_JSON);
+    expect(cardRes.ok && wbRes.ok).toBe(true);
+    if (!cardRes.ok || !wbRes.ok) return;
+
+    const world = buildIsolatedWorldDomain({ card: cardRes.data, worldbook: wbRes.data });
+    expect(world.loreEntries).toHaveLength(2);
+
+    const registry = createStageRendererRegistry(createNeutralCardStageRenderer());
+    const timelineStage = createCueTimelineStageRenderer();
+    registry.register(timelineStage);
+    expect(registry.setActive(CUE_TIMELINE_STAGE_RENDERER_ID)).toBe(true);
+
+    const host = createMockHostAdapter({
+      responder: async () => ({
+        rawText: JSON.stringify({
+          deltas: {
+            "core-stats-ref": { hpDelta: -10, goldDelta: 50 },
+            [QUEST_LOG_DEMO_PLUGIN_ID]: { progressDelta: 40, eventNote: "Found rune key" }
+          }
+        }),
+        channel: "mock"
+      })
+    });
+
+    const scenario = createMockScenarioController({
+      host,
+      world,
+      stageRendererRegistry: registry
+    });
+    scenario.registerPlugin(createCoreStatsRefPlugin());
+    scenario.registerPlugin(createQuestLogDemoPlugin());
+
+    const turn = await scenario.submitAssistantTurn("Discovered rune key in ruins");
+    expect(turn.status).toBe("committed");
+    expect(turn.summary).toContain("HP 90/100");
+    expect(turn.summary).toContain("40%");
+    expect(timelineStage.getEntries().length).toBeGreaterThanOrEqual(1);
+    expect(timelineStage.getEntries()[0]?.cues.some(c => c.type === "quest_progress")).toBe(true);
 
     scenario.dispose();
   });
