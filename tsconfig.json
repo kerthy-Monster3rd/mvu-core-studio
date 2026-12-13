@@ -30,6 +30,15 @@
     },
     {
       "path": "./packages/plugins/items-economy"
+    },
+    {
+      "path": "./packages/plugins/atlas"
+    },
+    {
+      "path": "./packages/views/atlas-canvas"
+    },
+    {
+      "path": "./packages/plugins/memory-codex"
     }
   ]
 }
