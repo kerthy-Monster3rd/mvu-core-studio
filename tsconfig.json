@@ -39,6 +39,15 @@
     },
     {
       "path": "./packages/plugins/memory-codex"
+    },
+    {
+      "path": "./packages/plugins/stress-pawnshop"
+    },
+    {
+      "path": "./packages/plugins/stress-crafting"
+    },
+    {
+      "path": "./packages/plugins/stress-anomalies"
     }
   ]
 }

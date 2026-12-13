@@ -23,6 +23,9 @@
     "@mvu/plugin-items-economy": "*",
     "@mvu/plugin-atlas": "*",
     "@mvu/plugin-memory-codex": "*",
+    "@mvu/plugin-stress-pawnshop": "*",
+    "@mvu/plugin-stress-crafting": "*",
+    "@mvu/plugin-stress-anomalies": "*",
     "@mvu/view-atlas": "*",
     "@mvu/ui": "*"
   }
