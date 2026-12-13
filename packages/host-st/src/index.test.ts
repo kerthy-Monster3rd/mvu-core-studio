@@ -1,61 +1,132 @@
 import { describe, it, expect } from "vitest";
-import type { SessionStateEnvelope } from "@mvu/protocol";
+import type { MvuPlugin, SessionStateEnvelope, StageCue, StageRenderer } from "@mvu/protocol";
 import { computeContentFingerprint, createWalEntry } from "@mvu/kernel";
 import { createHostStRuntime, createNativeAbortControllerAdapter } from "./index.js";
-import type { StContext } from "./index.js";
+import type { StContext, StRawMessage } from "./index.js";
+
+function createMockStHarness(initialChat: StRawMessage[] = []) {
+  const handlers = new Map<string, Array<(...args: unknown[]) => void>>();
+  const promptCalls: Array<{ key: string; value: string }> = [];
+  const cmRequests: Array<{ profileId: string; hasSignal: boolean }> = [];
+  let quietCalls = 0;
+  let saveChatCalls = 0;
+  let saveSettingsCalls = 0;
+  let chatId = "st-chat-1";
+  let chat: StRawMessage[] = initialChat;
+  const extensionSettings: Record<string, unknown> = {};
+  let nextSubApiReply = JSON.stringify({
+    deltas: {
+      "core-stats-ref": { hpDelta: -20, goldDelta: 15 }
+    }
+  });
+
+  const emit = (event: string, ...args: unknown[]) => {
+    for (const fn of handlers.get(event) ?? []) {
+      fn(...args);
+    }
+  };
+
+  const getContext = (): StContext => ({
+    chatId,
+    characterId: 0,
+    characters: [
+      {
+        spec: "chara_card_v2",
+        data: { name: "Seraphina", scenario: "Sunspire Keep" }
+      }
+    ],
+    chat,
+    extensionSettings,
+    eventTypes: {
+      GENERATION_STARTED: "generation_started",
+      MESSAGE_RECEIVED: "message_received",
+      MESSAGE_SWIPED: "message_swiped",
+      MESSAGE_DELETED: "message_deleted",
+      MESSAGE_EDITED: "message_edited",
+      CHAT_CHANGED: "chat_id_changed"
+    },
+    eventSource: {
+      on(event, listener) {
+        const list = handlers.get(event) ?? [];
+        list.push(listener);
+        handlers.set(event, list);
+      },
+      removeListener(event, listener) {
+        const list = handlers.get(event) ?? [];
+        handlers.set(
+          event,
+          list.filter(fn => fn !== listener)
+        );
+      }
+    },
+    setExtensionPrompt(key, value) {
+      promptCalls.push({ key, value });
+    },
+    async saveChat() {
+      saveChatCalls++;
+    },
+    saveSettingsDebounced() {
+      saveSettingsCalls++;
+    },
+    ConnectionManagerRequestService: {
+      async sendRequest(profileId, _prompt, _maxTokens, custom) {
+        cmRequests.push({
+          profileId,
+          hasSignal: Boolean(custom && "signal" in custom)
+        });
+        return { content: nextSubApiReply };
+      }
+    },
+    async generateQuietPrompt() {
+      quietCalls++;
+      // Simulate ST firing GENERATION_STARTED with type="quiet" during generateQuietPrompt
+      emit("generation_started", "quiet", { quiet_prompt: "extract" }, false);
+      return nextSubApiReply;
+    }
+  });
+
+  return {
+    getContext,
+    emit,
+    promptCalls,
+    cmRequests,
+    getQuietCalls: () => quietCalls,
+    getSaveChatCalls: () => saveChatCalls,
+    getSaveSettingsCalls: () => saveSettingsCalls,
+    setNextSubApiReply: (reply: string) => {
+      nextSubApiReply = reply;
+    },
+    switchChat: (nextId: string, nextChat: StRawMessage[]) => {
+      chatId = nextId;
+      chat = nextChat;
+      emit("chat_id_changed", nextId);
+    }
+  };
+}
 
 describe("@mvu/host-st", () => {
   it("guards dryRun, quiet, and reentrancy calls and clears extension prompt on CHAT_CHANGED and dispose", async () => {
-    const handlers = new Map<string, Array<(...args: unknown[]) => void>>();
-    const promptCalls: Array<{ key: string; value: string }> = [];
+    const harness = createMockStHarness();
+    const runtime = createHostStRuntime(harness.getContext);
 
-    const ctx: StContext = {
-      eventTypes: {
-        GENERATION_STARTED: "generation_started",
-        CHAT_CHANGED: "chat_id_changed"
-      },
-      eventSource: {
-        on(event, listener) {
-          const list = handlers.get(event) ?? [];
-          list.push(listener);
-          handlers.set(event, list);
-        },
-        removeListener(event, listener) {
-          const list = handlers.get(event) ?? [];
-          handlers.set(
-            event,
-            list.filter(fn => fn !== listener)
-          );
-        }
-      },
-      setExtensionPrompt(key, value) {
-        promptCalls.push({ key, value });
-      }
-    };
-
-    const emit = (event: string, ...args: unknown[]) => {
-      for (const fn of handlers.get(event) ?? []) {
-        fn(...args);
-      }
-    };
-
-    const runtime = createHostStRuntime(ctx);
     runtime.setPromptContext("ACTIVE_STATE");
-    emit("generation_started", "normal", {}, true);
-    emit("generation_started", "quiet", {}, false);
+    harness.emit("generation_started", "normal", {}, true);
+    harness.emit("generation_started", "quiet", {}, false);
     await runtime.runWithQuietReentrancyGuard(async () => {
-      emit("generation_started", "normal", {}, false);
+      harness.emit("generation_started", "normal", {}, false);
     });
-    emit("generation_started", "normal", {}, false);
+    harness.emit("generation_started", "normal", {}, false);
 
     const records = runtime.getRecordedGenerations();
     expect(records.map(r => r.skippedByGuard)).toEqual([true, true, true, false]);
+    // Zero-state floor must clear extension prompt to ""
+    expect(harness.promptCalls.at(-1)).toEqual({ key: "mvu_core_studio", value: "" });
 
-    emit("chat_id_changed", "chat-2");
-    expect(promptCalls.at(-1)).toEqual({ key: "mvu_core_studio", value: "" });
+    harness.switchChat("chat-2", []);
+    expect(harness.promptCalls.at(-1)).toEqual({ key: "mvu_core_studio", value: "" });
 
     runtime.dispose();
-    expect(promptCalls.at(-1)).toEqual({ key: "mvu_core_studio", value: "" });
+    expect(harness.promptCalls.at(-1)).toEqual({ key: "mvu_core_studio", value: "" });
   });
 
   it("bridges native AbortController cleanly", () => {
@@ -67,6 +138,186 @@ describe("@mvu/host-st", () => {
     ctrl.abort("cancel");
     expect(ctrl.signal.aborted).toBe(true);
     expect(aborted).toBe(true);
+  });
+
+  it("syncs assistant floor via ConnectionManager, mirrors turnUid across swipes, saves chat, and injects 5-mode ancestor prompt", async () => {
+    const chat: StRawMessage[] = [
+      { is_user: true, mes: "I charge the goblin.", send_date: "2026-12-13T10:00:00Z" },
+      {
+        is_user: false,
+        mes: "The goblin slashes your arm and drops 15 gold.",
+        send_date: "2026-12-13T10:00:05Z",
+        swipe_id: 0,
+        swipes: ["The goblin slashes your arm and drops 15 gold."],
+        swipe_info: [{ send_date: "2026-12-13T10:00:05Z", extra: {} }],
+        extra: {}
+      }
+    ];
+    const harness = createMockStHarness(chat);
+    const runtime = createHostStRuntime(harness.getContext, { debounceMs: 0 });
+    runtime.updateSettings({ subApiProfileId: "cm-profile-1" });
+    expect(harness.getSaveSettingsCalls()).toBe(1);
+
+    const outcome = await runtime.syncAssistantFloor(1);
+    expect(outcome?.status).toBe("committed");
+    expect(harness.cmRequests).toEqual([{ profileId: "cm-profile-1", hasSignal: true }]);
+    expect(harness.getSaveChatCalls()).toBe(1);
+    expect(runtime.getActiveSummary()).toContain("HP 80/100");
+    expect(runtime.getActiveSummary()).toContain("Gold 15");
+
+    // Verify msg.extra and swipe_info[0].extra persisted turnUid + swipeUid + state payload
+    const msg1 = chat[1];
+    expect(msg1?.extra?.mvu_turn_uid).toBe(outcome?.turnUid);
+    expect(msg1?.extra?.mvu_swipe_uid).toBe(outcome?.swipeUid);
+    expect(typeof msg1?.extra?.mvu_state_payload).toBe("string");
+    expect(msg1?.swipe_info?.[0]?.extra?.mvu_turn_uid).toBe(outcome?.turnUid);
+
+    // Next normal generation injects committed summary
+    harness.emit("generation_started", "normal", {}, false);
+    expect(harness.promptCalls.at(-1)?.value).toContain("HP 80/100");
+
+    // Simulate M0 Probe (c) shallow-copy leak when ST creates Swipe 1 copying Swipe 0's extra
+    msg1?.swipes?.push("You parry cleanly and lose no HP.");
+    msg1?.swipe_info?.push({
+      send_date: "2026-12-13T10:00:20Z",
+      extra: { ...(msg1.extra ?? {}) }
+    });
+    if (msg1) {
+      msg1.swipe_id = 1;
+      msg1.mes = "You parry cleanly and lose no HP.";
+    }
+    harness.setNextSubApiReply(
+      JSON.stringify({ deltas: { "core-stats-ref": { hpDelta: 0, goldDelta: 30 } } })
+    );
+
+    const swipeOutcome = await runtime.syncAssistantFloor(1);
+    expect(swipeOutcome?.status).toBe("committed");
+    expect(swipeOutcome?.turnUid).toBe(outcome?.turnUid);
+    expect(swipeOutcome?.swipeUid).not.toBe(outcome?.swipeUid);
+    // Swipe 1 must compute from ancestor (initial HP 100), not Swipe 0's HP 80!
+    expect(runtime.getActiveSummary()).toContain("HP 100/100");
+    expect(runtime.getActiveSummary()).toContain("Gold 30");
+    // Both swipe_info slots mirror turnUid
+    expect(msg1?.swipe_info?.[0]?.extra?.mvu_turn_uid).toBe(outcome?.turnUid);
+    expect(msg1?.swipe_info?.[1]?.extra?.mvu_turn_uid).toBe(outcome?.turnUid);
+
+    runtime.dispose();
+  });
+
+  it("falls back to generateQuietPrompt with reentrancy guard when no CM profile is configured", async () => {
+    const chat: StRawMessage[] = [
+      {
+        is_user: false,
+        mes: "You find a healing herb.",
+        send_date: "2026-12-13T10:01:00Z",
+        extra: {}
+      }
+    ];
+    const harness = createMockStHarness(chat);
+    const runtime = createHostStRuntime(harness.getContext, { debounceMs: 0 });
+    const outcome = await runtime.syncAssistantFloor(0);
+
+    expect(outcome?.status).toBe("committed");
+    expect(harness.getQuietCalls()).toBe(1);
+    expect(harness.cmRequests).toHaveLength(0);
+    // Quiet GENERATION_STARTED emitted during fallback was blocked by guard
+    expect(runtime.getRecordedGenerations().every(r => r.skippedByGuard)).toBe(true);
+
+    runtime.dispose();
+  });
+
+  it("supports zero-plugin idle mode, dynamic multi-plugin registration, circuit isolation, and custom StageRenderer", async () => {
+    const chat: StRawMessage[] = [
+      { is_user: false, mes: "Turn 1", send_date: "2026-12-13T10:02:00Z", extra: {} }
+    ];
+    const harness = createMockStHarness(chat);
+    const runtime = createHostStRuntime(harness.getContext, {
+      debounceMs: 0,
+      registerDefaultPlugin: false
+    });
+    expect(runtime.getRegisteredPluginIds()).toEqual([]);
+
+    // Zero-plugin idle run succeeds without calling sub-API
+    const idleOutcome = await runtime.syncAssistantFloor(0);
+    expect(idleOutcome?.status).toBe("committed");
+    expect(harness.getQuietCalls()).toBe(0);
+
+    // Register a custom StageRenderer and two plugins (one healthy, one failing)
+    const receivedCues: StageCue[] = [];
+    const customRenderer: StageRenderer = {
+      id: "test-custom-stage",
+      name: "Test Custom Stage",
+      socketVersion: 1,
+      onFrame(frame) {
+        receivedCues.push(...frame.cues);
+      }
+    };
+    runtime.registerStageRenderer(customRenderer);
+    expect(runtime.setActiveStageRenderer("test-custom-stage")).toBe(true);
+
+    const healthyPlugin: MvuPlugin<{ score: number }, { add: number }> = {
+      id: "healthy-demo",
+      version: "1.0.0",
+      schemaVersion: 1,
+      initialState: () => ({ score: 0 }),
+      migrate: () => ({ score: 0 }),
+      extractionSpec: {
+        promptHint: "Return { add: number }",
+        collectionCaps: {},
+        validate: raw => {
+          if (typeof raw === "object" && raw !== null && typeof (raw as { add?: unknown }).add === "number") {
+            return { ok: true, value: { add: (raw as { add: number }).add } };
+          }
+          return { ok: false, reason: "invalid" };
+        }
+      },
+      reduce: (prev, delta) => ({ score: prev.score + delta.add }),
+      formatSummary: s => `Score ${s.score}`,
+      postCommit: () => [{ type: "score_up", actors: ["hero"], deltas: { score: 10 }, tone: "positive" }]
+    };
+
+    const flakyPlugin: MvuPlugin<{ ok: boolean }, { trip: boolean }> = {
+      id: "flaky-demo",
+      version: "1.0.0",
+      schemaVersion: 1,
+      initialState: () => ({ ok: true }),
+      migrate: () => ({ ok: true }),
+      extractionSpec: {
+        promptHint: "Return { trip: boolean }",
+        collectionCaps: {},
+        validate: raw =>
+          typeof raw === "object" && raw !== null && typeof (raw as { trip?: unknown }).trip === "boolean"
+            ? { ok: true, value: { trip: (raw as { trip: boolean }).trip } }
+            : { ok: false, reason: "invalid" }
+      },
+      reduce: () => {
+        throw new Error("boom");
+      },
+      formatSummary: () => "Flaky"
+    };
+
+    runtime.registerPlugin(healthyPlugin);
+    runtime.registerPlugin(flakyPlugin);
+    harness.setNextSubApiReply(
+      JSON.stringify({
+        deltas: {
+          "healthy-demo": { add: 10 },
+          "flaky-demo": { trip: true }
+        }
+      })
+    );
+
+    // Run 3 turns to trip flakyPlugin's circuit breaker while healthyPlugin keeps working
+    await runtime.syncAssistantFloor(0);
+    await runtime.syncAssistantFloor(0);
+    await runtime.syncAssistantFloor(0);
+
+    const flakyCircuit = runtime.getCircuitStates().find(c => c.pluginId === "flaky-demo");
+    expect(flakyCircuit?.status).toBe("circuit_open");
+    expect(runtime.getActiveSummary()).toContain("Score 10");
+    expect(receivedCues.some(c => c.type === "score_up")).toBe(true);
+
+    runtime.dispose();
   });
 
   it("recovers matching WAL entries and discards deleted floors on chat reopen", async () => {
