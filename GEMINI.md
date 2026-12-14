@@ -28,6 +28,7 @@ mvu-core-studio/
 ├── tsconfig.test.json               # 根级全仓测试类型校验配置（jsx: react-jsx, DOM + ES2022）
 ├── scripts/
 │   ├── check-boundaries.mjs         # TypeScript AST 静态边界与安全门禁（零新增依赖）
+│   ├── create-module.mjs            # V2 模块脚手架生成器（npm run create:module）
 │   └── verify-host-st.mjs           # host-st 单文件 ES 产物与零 process.env 门禁（PR 与发布共用）
 ├── .github/workflows/
 │   ├── sync-drive-audit.yml         # 云端盲审同步（ci 分支级并发，sync 补拉默认分支后全仓串行）
@@ -35,22 +36,35 @@ mvu-core-studio/
 │   └── publish-st-ext.yml           # 仅 main 触发：先跑 npm run check，串行清树线性追加至 st-release
 └── packages/
     ├── protocol/                    # @mvu/protocol             L0 纯类型/插座/编解码与基础抽象（零 DOM）
-    ├── kernel/                      # @mvu/kernel               L1 纯 TS 微内核 + Golden Replay（零 DOM）
-    ├── subapi/                      # @mvu/subapi               L1.5 副 API 裁剪/清洗/校验/重试（零 DOM）
-    ├── plugins/
-    │   └── core-stats-ref/          # @mvu/plugin-core-stats-ref L2 1 号验证插件（零 DOM）
-    ├── ui/                          # @mvu/ui                   L3 Shadow DOM 全屏手机 RPG 界面
-    ├── host-mock/                   # @mvu/host-mock            宿主 A：离线模拟宿主（Pages 预览）
-    └── host-st/                     # @mvu/host-st              宿主 B：ST 极薄扩展桥接壳
+    ├── kernel/                      # @mvu/kernel               L1 纯 TS 确定性微内核 + Golden Replay（零 DOM）
+    ├── subapi/                      # @mvu/subapi               L1.5 副 API 5 槽位裁剪/清洗/自愈/重试（零 DOM）
+    ├── plugins/                     # L2 零 DOM 规则插件（禁止插件互引）
+    │   ├── core-stats-ref/          # @mvu/plugin-core-stats-ref V1 兼容参考验证插件
+    │   ├── mvu-base/                # @mvu/plugin-mvu-base      核心角色/状态/标签底座（critical）
+    │   ├── d20-combat/              # @mvu/plugin-d20-combat    D20 战斗与检定规则插件
+    │   ├── items-economy/           # @mvu/plugin-items-economy 背包/装备/货币与交易插件
+    │   ├── atlas/                   # @mvu/plugin-atlas         拓扑地图与角色微雕志状态插件
+    │   ├── memory-codex/            # @mvu/plugin-memory-codex  记忆摘要与动态 Codex 召回插件
+    │   └── stress-{anomalies,crafting,pawnshop}/ # STEP-07 极限四合一与 300 轮耐力压测插件
+    ├── views/
+    │   └── atlas-canvas/            # @mvu/view-atlas           L3 拓扑地图 Canvas 重度自定义视图
+    ├── visual/
+    │   ├── pixel-core/              # @mvu/pixel-core           L2 零 DOM 像素微内核与 1D 语义编解码器
+    │   ├── stage-hd2d/              # @mvu/stage-hd2d           L3 懒加载 HD-2D 战斗/非战剧场渲染包
+    │   └── studio-paint/            # @mvu/studio-paint         L3 懒加载 1D 像素绘画工坊视图包
+    ├── ui/                          # @mvu/ui                   L3 Shadow DOM 全屏手机 RPG 壳 + 双轨面板/卡片
+    ├── host-mock/                   # @mvu/host-mock            宿主 A：独立模拟宿主 + 直连 LLM（Pages 预览）
+    └── host-st/                     # @mvu/host-st              宿主 B：ST 极薄单文件扩展桥接壳
         └── public/manifest.json     # ST 扩展清单源（随构建输出至产物根目录）
 ```
 
 ### 2.1 强制星型依赖矩阵（由 `tsc --build` + `check-boundaries.mjs` 双重机拦）
 
 ```text
-                    ┌──▶ @mvu/kernel ────────────┐
-@mvu/protocol ◀─────┼──▶ @mvu/subapi ────────────┼──▶ @mvu/ui ──▶ @mvu/host-mock | @mvu/host-st
-                    └──▶ @mvu/plugin-* ──────────┴──────────────▶ @mvu/host-mock | @mvu/host-st
+                    ┌──▶ @mvu/kernel ─────────┐
+                    ├──▶ @mvu/subapi ─────────┼──▶ @mvu/ui | @mvu/view-* | @mvu/stage-hd2d | @mvu/studio-paint
+@mvu/protocol ◀─────┼──▶ @mvu/pixel-core ─────┘                        │
+                    └──▶ @mvu/plugin-* ────────────────────────────────┴──▶ @mvu/host-mock | @mvu/host-st
 ```
 
 | 包 / 层级 | 允许依赖的 Workspace 包 | 编译期 `lib` / `types` 铁律 | 宿主 / DOM 权限 |
@@ -59,7 +73,8 @@ mvu-core-studio/
 | `@mvu/kernel` | `@mvu/protocol` | `lib: ["ES2022"]`, `types: []` | 零 DOM、零 Node、零 `crypto`、零 ST 全局 |
 | `@mvu/subapi` | `@mvu/protocol` | `lib: ["ES2022"]`, `types: []` | 零 DOM、零 Node、零 `crypto`、零 ST 全局 |
 | `@mvu/plugin-*` | `@mvu/protocol` | `lib: ["ES2022"]`, `types: []` | 零 DOM、零 Node、零 `crypto`、零 ST 全局、禁插件互引 |
-| `@mvu/ui` | `@mvu/protocol`, `@mvu/kernel`, `@mvu/subapi` | 允许 DOM（`types: []` + `css-inline.d.ts`） | 禁硬编码引用 `@mvu/plugin-*`、禁 ST 全局 |
+| `@mvu/pixel-core` | `@mvu/protocol` | `lib: ["ES2022"]`, `types: []` | 零 DOM、零 Node、零 `crypto`、零 ST 全局 |
+| `@mvu/ui` / `@mvu/view-*` / `@mvu/stage-hd2d` / `@mvu/studio-paint` | `@mvu/protocol`, `@mvu/kernel`, `@mvu/subapi`, `@mvu/pixel-core` | 允许 DOM（`types: []` + `css-inline.d.ts`） | 禁硬编码引用 `@mvu/plugin-*`、禁 ST 全局 |
 | `@mvu/host-mock` | 除 `@mvu/host-st` 外的全部包 | 允许 DOM | 禁引用 `@mvu/host-st`、禁 ST 全局 |
 | `@mvu/host-st` | 除 `@mvu/host-mock` 外的全部包 | 允许 DOM | **唯一**允许接触 SillyTavern 全局对象的包 |
 
