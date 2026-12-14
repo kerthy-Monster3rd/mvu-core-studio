@@ -51,6 +51,9 @@
     },
     {
       "path": "./packages/visual/pixel-core"
+    },
+    {
+      "path": "./packages/visual/stage-hd2d"
     }
   ]
 }
