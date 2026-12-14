@@ -22,6 +22,8 @@
     { "path": "../plugins/stress-crafting" },
     { "path": "../plugins/stress-anomalies" },
     { "path": "../views/atlas-canvas" },
+    { "path": "../visual/stage-hd2d" },
+    { "path": "../visual/studio-paint" },
     { "path": "../ui" }
   ]
 }

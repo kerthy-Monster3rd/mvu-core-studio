@@ -138,6 +138,11 @@ export interface HostStRuntimeOptions {
   readonly registerV2DefaultPack?: boolean;
 }
 
+export interface LazyStagePackPayload {
+  readonly stageRenderer: StageRenderer;
+  readonly stageView?: CustomViewRenderer;
+}
+
 export interface HostStRuntime {
   readonly promptKey: string;
   readonly walStore: BrowserWalStore;
@@ -149,6 +154,8 @@ export interface HostStRuntime {
   readonly registerCustomView: (renderer: CustomViewRenderer) => void;
   readonly registerStageRenderer: (renderer: StageRenderer) => void;
   readonly setActiveStageRenderer: (id: string) => boolean;
+  readonly mountLazyStagePack: (loader: () => Promise<LazyStagePackPayload>) => Promise<string>;
+  readonly mountLazyCustomView: (loader: () => Promise<CustomViewRenderer>) => Promise<string>;
   readonly setModuleEnabled: (pluginId: string, enabled: boolean) => ModuleToggleResult;
   readonly getModuleToggleItems: () => readonly UiModuleToggleItem[];
   readonly enterRealm: (realm: RealmStateSlot) => RealmStateSlot;
@@ -1056,6 +1063,22 @@ export function createHostStRuntime(
     registerCustomView,
     registerStageRenderer: renderer => stageRendererRegistry.register(renderer),
     setActiveStageRenderer: id => stageRendererRegistry.setActive(id),
+    mountLazyStagePack: async loader => {
+      const pack = await loader();
+      stageRendererRegistry.register(pack.stageRenderer);
+      stageRendererRegistry.setActive(pack.stageRenderer.id);
+      if (pack.stageView) {
+        registerCustomView(pack.stageView);
+      } else {
+        refreshShellAndStage();
+      }
+      return pack.stageRenderer.id;
+    },
+    mountLazyCustomView: async loader => {
+      const view = await loader();
+      registerCustomView(view);
+      return view.id;
+    },
     setModuleEnabled: (pluginId, enabled) => {
       const res = kernel.setModuleEnabled(pluginId, enabled);
       if (res.ok) refreshShellAndStage();

@@ -55,6 +55,7 @@ export interface SimulatedTavernViewState {
   readonly stagedDraft?: StagedDraftState | null;
   readonly portableSaveNotice?: string | null;
   readonly exportedSaveJson?: string;
+  readonly visualLazyState?: import("./visualLazyLoader.js").VisualLazyState;
 }
 
 export interface SimulatedTavernActions {
@@ -83,6 +84,9 @@ export interface SimulatedTavernActions {
   readonly onSwitchRealm?: (realmId: string | null) => void;
   readonly onExportPortableSave?: () => void;
   readonly onImportPortableSave?: (rawJson: string) => void;
+  // STEP-08d lazy visual pack actions
+  readonly onLoadHd2dStage?: () => void;
+  readonly onLoadStudioPaint?: () => void;
 }
 
 export interface SimulatedTavernAppProps {
@@ -413,7 +417,49 @@ export function SimulatedTavernApp({ state, actions }: SimulatedTavernAppProps) 
               >
                 V1 信号时间轴舞台 ({state.cueTimeline.length})
               </button>
+              {actions.onLoadHd2dStage ? (
+                <button
+                  type="button"
+                  className={
+                    state.activeStageId === "hd2d-pixel-theater" ||
+                    state.visualLazyState?.stageStatus === "ready"
+                      ? "mvu-sim-btn mvu-sim-btn-active"
+                      : "mvu-sim-btn"
+                  }
+                  disabled={state.visualLazyState?.stageStatus === "loading"}
+                  onClick={() => actions.onLoadHd2dStage?.()}
+                >
+                  {state.visualLazyState?.stageStatus === "loading"
+                    ? "加载 HD-2D 剧场…"
+                    : state.visualLazyState?.stageStatus === "ready"
+                      ? "HD-2D 剧场已挂载"
+                      : "懒加载 HD-2D 剧场"}
+                </button>
+              ) : null}
+              {actions.onLoadStudioPaint ? (
+                <button
+                  type="button"
+                  className={
+                    state.visualLazyState?.studioStatus === "ready"
+                      ? "mvu-sim-btn mvu-sim-btn-active"
+                      : "mvu-sim-btn"
+                  }
+                  disabled={state.visualLazyState?.studioStatus === "loading"}
+                  onClick={() => actions.onLoadStudioPaint?.()}
+                >
+                  {state.visualLazyState?.studioStatus === "loading"
+                    ? "加载 1D 工坊…"
+                    : state.visualLazyState?.studioStatus === "ready"
+                      ? "1D 像素工坊已挂载"
+                      : "懒加载 1D 像素工坊"}
+                </button>
+              ) : null}
             </div>
+            {state.visualLazyState?.notice ? (
+              <div className="mvu-sim-meta" style={{ marginTop: "6px" }}>
+                {state.visualLazyState.notice}
+              </div>
+            ) : null}
 
             {state.activeStageId === "cue-timeline-stage" && state.cueTimeline.length > 0 ? (
               <pre className="mvu-sim-codebox">
