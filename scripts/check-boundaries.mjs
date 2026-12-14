@@ -58,6 +58,28 @@ function resolvePackageMeta(filePath) {
       isNonDom: false
     };
   }
+  if (parts[0] === "visual" && parts.length >= 2) {
+    const visualDir = path.join(PACKAGES_DIR, "visual", parts[1]);
+    let pkgName = `@mvu/${parts[1]}`;
+    const pkgJsonPath = path.join(visualDir, "package.json");
+    try {
+      if (fs.existsSync(pkgJsonPath)) {
+        const parsed = JSON.parse(fs.readFileSync(pkgJsonPath, "utf8"));
+        if (typeof parsed?.name === "string" && parsed.name.startsWith("@mvu/")) {
+          pkgName = parsed.name;
+        }
+      }
+    } catch {
+      // Fallback to directory-derived package name
+    }
+    const isPixelCore = parts[1] === "pixel-core";
+    return {
+      pkgName,
+      pkgRoot: visualDir,
+      layer: isPixelCore ? "pixel-core" : "visual-dom",
+      isNonDom: isPixelCore
+    };
+  }
   const top = parts[0];
   const pkgRoot = path.join(PACKAGES_DIR, top);
   const nonDomSet = new Set(["protocol", "kernel", "subapi"]);
@@ -77,13 +99,16 @@ function isAllowedWorkspaceImport(meta, targetPkg) {
     case "kernel":
     case "subapi":
     case "plugin":
+    case "pixel-core":
       return targetPkg === "@mvu/protocol";
     case "ui":
     case "view":
+    case "visual-dom":
       return (
         targetPkg === "@mvu/protocol" ||
         targetPkg === "@mvu/kernel" ||
-        targetPkg === "@mvu/subapi"
+        targetPkg === "@mvu/subapi" ||
+        targetPkg === "@mvu/pixel-core"
       );
     case "host-mock":
       return targetPkg !== "@mvu/host-st";
@@ -287,7 +312,7 @@ function checkComments(filePath, content, sf) {
 }
 
 function checkCssFile(filePath, meta) {
-  if (meta.layer !== "ui" && meta.layer !== "view") return;
+  if (meta.layer !== "ui" && meta.layer !== "view" && meta.layer !== "visual-dom") return;
   const raw = fs.readFileSync(filePath, "utf8");
   const stripped = raw.replace(/\/\*[\s\S]*?\*\//g, match => match.replace(/[^\n]/g, " "));
   const lines = stripped.split("\n");
@@ -582,7 +607,7 @@ function checkTsFile(filePath, meta) {
 
     // 9. Zero `rem` in packages/ui/src/ and packages/views/*/src/ string/template literals
     if (
-      (meta.layer === "ui" || meta.layer === "view") &&
+      (meta.layer === "ui" || meta.layer === "view" || meta.layer === "visual-dom") &&
       !isTestFile &&
       (ts.isStringLiteral(node) ||
         ts.isNoSubstitutionTemplateLiteral(node) ||
