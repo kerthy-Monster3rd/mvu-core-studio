@@ -6,7 +6,8 @@
   "workspaces": [
     "packages/*",
     "packages/plugins/*",
-    "packages/views/*"
+    "packages/views/*",
+    "packages/visual/*"
   ],
   "scripts": {
     "build": "npm run build -w @mvu/host-mock && npm run build -w @mvu/host-st",

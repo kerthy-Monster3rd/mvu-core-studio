@@ -48,6 +48,9 @@
     },
     {
       "path": "./packages/plugins/stress-anomalies"
+    },
+    {
+      "path": "./packages/visual/pixel-core"
     }
   ]
 }
