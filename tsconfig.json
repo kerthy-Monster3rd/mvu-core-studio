@@ -54,6 +54,9 @@
     },
     {
       "path": "./packages/visual/stage-hd2d"
+    },
+    {
+      "path": "./packages/visual/studio-paint"
     }
   ]
 }

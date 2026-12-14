@@ -1,0 +1,16 @@
+{
+  "name": "@mvu/studio-paint",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./.tsc-out/index.d.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "dependencies": {
+    "@mvu/pixel-core": "*",
+    "@mvu/protocol": "*"
+  }
+}
