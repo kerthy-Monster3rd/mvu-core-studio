@@ -216,4 +216,63 @@ ST `1.19.1` 实测事件签名：`eventSource.emit("generation_started", type, {
 - `ColdBlobRef`（`{ __coldBlob: true, hash, byteLength, mimeType, ... }`）作为第二梯队冷资产内容寻址引用占位符，保证热快照体积可控。
 - `TurnMeta` 增补可选 V2 元字段（`activeRealmId?`、`enabledModuleIds?`、`logicalClock?`），`SnapshotStorageCodec` 仅在存在时校验透传，V1 快照保持 100% 字节级兼容。
 
+---
 
+## 8. 副 API 自愈编译器与模块产线契约（`STEP-02`）
+
+- **结构化槽位编排（`@mvu/subapi`）**：`buildSubApiPrompt` 支持 4 个自定义提示词插入槽位 `SubApiCustomPromptSlot`（`"slot1_head" | "slot2_after_dsl" | "slot3_before_scene" | "slot4_tail"`）与内置抽取规格主体组合，并由 `filterExtractableSubApiPlugins` 自动剔除 `extractionMode === "none"` 或未激活插件。
+- **四段清洗与容错自愈**：`cleanAndValidateSubApiReply` 严格按 `<think>` 剥离 → 围栏块倒序解析 → 单趟词法顶层 `{...}` 倒序解析 → Schema 校验执行；非关键（`criticality === "optional"`）插件校验失败以 `SubApiOptionalPluginError` 隔离上报而不拖垮关键插件提交；`SUBAPI_RECOMMENDED_REPAIR_ATTEMPTS` 与 `classifySubApiError` 驱动自动词法自愈与重试。
+- **9 门禁插件一致性套件与脚手架**：
+  - `@mvu/host-mock` 导出 `runPluginConformanceSuite` 验证插件纯函数性、确定性、熔断隔离、快照预算与热关闭 0-Token 契约；
+  - `npm run create:module`（`scripts/create-module.mjs`）生成符合星型依赖与 `ES2022 + types: []` 铁律的标准 V2 插件骨架。
+
+---
+
+## 9. 标准业务插件、重度视图与压测模块注册表（`STEP-03` / `STEP-05` / `STEP-07`）
+
+| 包名 | 注册 ID (`id`) | 作用域 (`scope`) | 关键度 (`criticality`) | 抽取模式 (`extractionMode`) | 职责边界 |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `@mvu/plugin-core-stats-ref` | `core-stats-ref` | `global` (V1 缺省) | `critical` | `subapi` | V1 兼容参考验证插件（HP/金币/背包/关系） |
+| `@mvu/plugin-mvu-base` | `mvu-base` | `global` | `critical` | `subapi` | Masic v8.1.0 核心角色状态、关系与基础底座 |
+| `@mvu/plugin-d20-combat` | `d20-combat` | `global` | `optional` | `subapi` | D20 战斗遭遇、检定与先攻状态机 |
+| `@mvu/plugin-items-economy` | `items-economy` | `global` | `optional` | `subapi` | 背包、装备、货币与物品流转经济系统 |
+| `@mvu/plugin-atlas` | `atlas` | `global` | `optional` | `subapi` | 拓扑地图节点、危险度与角色微雕志状态 |
+| `@mvu/plugin-memory-codex` | `memory-codex` | `global` | `optional` | `subapi` | 近期记忆窗口与动态 Codex 条目召回 |
+| `@mvu/plugin-stress-anomalies` | `stress-anomalies` | `realm` | `optional` | `subapi` | STEP-07 副本态异常禁忌豁免压测插件 |
+| `@mvu/plugin-stress-crafting` | `stress-crafting` | `hub` | `optional` | `none` | STEP-07 大本营 0-Token 合成与 `ColdBlobRef` 压测插件 |
+| `@mvu/plugin-stress-pawnshop` | `stress-pawnshop` | `hub` | `optional` | `none` | STEP-07 大本营 0-Token 当铺经营压测插件 |
+| `@mvu/view-atlas` | `view-atlas-canvas` | 视图槽 (`atlas`) | — | — | L3 拓扑地图 Canvas 交互视图（挂载至 `CustomViewHost`，零硬编码依赖 `@mvu/plugin-atlas`） |
+
+---
+
+## 10. L3 UI 双轨渲染、结构化标签卡片与主题契约（`STEP-04`）
+
+- **双轨插件渲染**：`@mvu/ui` 仅通过协议插座渲染插件界面：
+  1. 声明式零 DOM 轨：`DeclarativePanelRenderer` 渲染插件 `DeclarativePanelSpec` 并回传 `dispatchAction`；
+  2. 重度自定义视图轨：`CustomViewHost` + `createCustomViewRegistry` / `createCustomViewBridge` 按槽位挂载 `CustomViewRenderer`（如 `@mvu/view-atlas`、`@mvu/stage-hd2d`、`@mvu/studio-paint`）。
+- **结构化剧情标签卡片**：`StructuredTagCards` 与 `structuredTags.ts` 无损解析并安全渲染 `<fight>`、`<character>`、`<time>`、`<director_notes>` 等结构化演出标签（严禁 `innerHTML` / `dangerouslySetInnerHTML`）。
+- **内置主题与暂存条**：`MvuUiThemeId = "default" | "hd2d" | "cyber" | "parchment"`（全套样式零 `rem`）；`StagedDraftBar` 展示并允许丢弃当前回合前 0-Token 本地暂存操作。
+
+---
+
+## 11. 独立端平权、冷资产存储与 `.mvusave.json` 便携存档契约（`STEP-06`）
+
+- **存储键与持久化契约**：
+  - IndexedDB / 降级 WAL：`WAL_LOCALSTORAGE_KEY = "mvu_core_studio_wal_v1"`（全站 LRU 上限 ≤ 6 笔，全链路 `try/catch` 隔离配额异常）；
+  - 冷资产存储：`COLD_BLOB_IDB_DB_NAME = "mvu_core_studio_cold_blobs"`、`COLD_BLOB_IDB_STORE_NAME = "blobs"`（`keyPath: "hash"`），通过 `createBrowserColdBlobStore` 管理 `ColdBlobRef`；
+  - 便携存档信封：`MVU_PORTABLE_SAVE_FORMAT = "mvu-portable-save"`、`MVU_PORTABLE_SAVE_SCHEMA_VERSION = 1`（`exportPortableSave` / `importPortableSave`）；
+  - 暂存草稿持久化：`STAGED_DRAFT_STORAGE_PREFIX`（`@mvu/host-mock` 刷新恢复未提交草稿）。
+- **独立端 LLM 零密钥落盘铁律**：`@mvu/host-mock` 通过 `createMemoryLlmSessionStore` 仅在内存态保存 OpenAI 兼容主/副 API Key，配置校验强制调用单参数 `validateLlmEndpointUrl`（仅放行 `http:` / `https:`）。
+- **`host-st` V2 默认装配**：`bootHostSt()` 默认开启 `registerV2DefaultPack: true`，自动挂载 V2 5 大标准插件与 `@mvu/view-atlas`。
+
+---
+
+## 12. 视觉像素体系与按需懒加载接线契约（`STEP-08a` ~ `STEP-08d`）
+
+- **分层边界**：
+  - `@mvu/pixel-core`（L2 零 DOM）：像素调色板、`atomicUtils`、`worldAdapters`、`cqPixelEngine`、`rigLib`、`semanticCodec`（1D 语义编解码）、`charCompiler`、`cardAdapter`、`imageToRig`、`subapiPainter`；严格锁死 `ES2022 + types: []`。
+  - `@mvu/stage-hd2d`（L3 懒加载 DOM/Canvas）：导出 `HD2D_STAGE_RENDERER_ID = "hd2d-pixel-theater"`、`HD2D_STAGE_VIEW_ID = "view-hd2d-stage"`、`HD2D_STAGE_PLUGIN_ID = "stage-hd2d"`，同时实现 `StageRenderer` 与 `CustomViewRenderer`，接管 `<fight>` / `<character>` / `<check>` / `<loot>` / `<vignette>` 像素演出。
+  - `@mvu/studio-paint`（L3 懒加载 DOM/Canvas）：导出 `STUDIO_PAINT_VIEW_ID = "view-studio-paint"`、`STUDIO_PAINT_PLUGIN_ID = "studio-paint"`，以 `CustomViewRenderer` 形态提供 7 标签页 1D 像素绘画工坊（`char` / `part` / `worldpack` / `freedraw` / `img2rig` / `subapi` / `stage`）。
+- **双宿主按需懒加载契约**：
+  - `@mvu/host-mock` 通过 `createVisualLazyManager` / `loadHd2dStagePack` / `loadStudioPaintPack` 执行 Vite 动态 `import()` 独立分包加载，不阻塞首屏；
+  - `@mvu/host-st` 保持单文件 ES 白名单（仅 `manifest.json` + `index.js`，不静态打入重型视觉包），通过运行时插槽 `mountLazyStagePack(loader)` 与 `mountLazyCustomView(loader)` 供外部按需挂接。
