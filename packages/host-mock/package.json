@@ -27,6 +27,8 @@
     "@mvu/plugin-stress-crafting": "*",
     "@mvu/plugin-stress-anomalies": "*",
     "@mvu/view-atlas": "*",
+    "@mvu/stage-hd2d": "*",
+    "@mvu/studio-paint": "*",
     "@mvu/ui": "*"
   }
 }

@@ -164,6 +164,19 @@ export type {
   SimulatedTavernActions,
   SimulatedTavernViewState
 } from "./SimulatedTavernApp.js";
+export type {
+  LazyVisualPackStatus,
+  LoadedHd2dStagePack,
+  LoadedStudioPaintPack,
+  VisualLazyManager,
+  VisualLazyState
+} from "./visualLazyLoader.js";
+export {
+  createVisualLazyManager,
+  loadHd2dStagePack,
+  loadStudioPaintPack
+} from "./visualLazyLoader.js";
+import { createVisualLazyManager } from "./visualLazyLoader.js";
 
 export interface MockHostState {
   readonly promptContexts: ReadonlyMap<string, string>;
@@ -336,6 +349,7 @@ export function bootHostMock(): (() => void) | null {
     cueTimeline = entries;
   });
   stageRegistry.register(cueTimelineRenderer);
+  const visualLazy = createVisualLazyManager(() => syncAllViews());
 
   const sessions = new Map<string, SimulatedChatSession>();
   let chatCounter = 0;
@@ -501,7 +515,8 @@ export function bootHostMock(): (() => void) | null {
       activeRealmId,
       stagedDraft,
       portableSaveNotice,
-      exportedSaveJson
+      exportedSaveJson,
+      visualLazyState: visualLazy.getState()
     };
 
     appRoot.render(createElement(SimulatedTavernApp, { state: viewState, actions }));
@@ -766,6 +781,21 @@ export function bootHostMock(): (() => void) | null {
         activeStageId = stageId;
         syncAllViews();
       }
+    },
+    onLoadHd2dStage: () => {
+      void visualLazy.ensureHd2dStage().then(pack => {
+        stageRegistry.register(pack.stageRenderer);
+        stageRegistry.setActive(pack.stageRenderer.id);
+        activeStageId = pack.stageRenderer.id;
+        customViewRegistry.register(pack.stageView);
+        syncAllViews();
+      });
+    },
+    onLoadStudioPaint: () => {
+      void visualLazy.ensureStudioPaint().then(pack => {
+        customViewRegistry.register(pack.studioView);
+        syncAllViews();
+      });
     },
     onRunConformance: () => {
       const reports: PluginConformanceReport[] = [];
