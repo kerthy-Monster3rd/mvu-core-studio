@@ -2,6 +2,7 @@
 
 > 本文件为 `mvu-core-studio` 唯一单仓工程规范（L2 宪法）；跨包接口签名、5 模式祖先查找函数与 M0 真机实录一律沉淀在 `CONTRACTS.md`。  
 > 仓属性：公开自用仓库（Public，零密钥入库，无对外维护承诺）；配置存储键：`extension_settings['mvu_core_studio']`。  
+> 视觉与外部资产索引：凡修改 `packages/visual/*` 像素渲染、配色、光影、角色/道具资产或剧场演出，须同步遵守根目录 [ART_DIRECTION.md](./ART_DIRECTION.md)；SillyTavern 原生配套预设/正则/完整世界书不混入本仓，查阅入口见 [README.md](./README.md)（外链指向 `MVU-Project-Masic/tavern-suite`）。  
 > 体积红线：本文件硬上限 **≤ 20 KB**（低于 AGY 单文件 24 KB 规则截断线），后续经验沉淀接近上限时将细则下沉至 `CONTRACTS.md` 或 AST 门禁。
 
 ---
@@ -22,6 +23,7 @@
 mvu-core-studio/
 ├── GEMINI.md                        # 本文件（单仓工程宪法，≤ 20 KB）
 ├── CONTRACTS.md                     # 跨包接口契约、5 模式祖先查找与 M0 6 项真机实录
+├── ART_DIRECTION.md                 # 全仓像素美术与剧场演出总纲（HD-2D × CQ）
 ├── package.json                     # 根工作区与统一校验入口（npm run check）
 ├── tsconfig.base.json               # 公共 TS 严格配置（strict: true, composite: true, moduleResolution: Bundler）
 ├── tsconfig.json                    # Solution tsconfig（Project References 根入口）
@@ -139,4 +141,3 @@ mvu-core-studio/
 - **展开式独立集合控制台形态**：`@mvu/ui` 严格采用「轻量悬浮球 + 展开式独立集合操作/展示面板（Dock / Console）」+ 楼层原地卡片/剧场组件，零遮挡酒馆原生界面。
 - **旧资产零删改与零污染**：严禁删减或魔改旧仓库 `worldbook`/`preset`/`regex` 与原生副 API 宪章；`host-st` 默认 `includePluginGmPrompts: false`（不向主 AI 强塞内置规则），原生世界书与预设 100% 零冲突。
 - **`host-mock` 测试壳定位**：`@mvu/host-mock` 严格作为**模拟酒馆测试外壳**保留（验证楼层卡片/剧场、展开式集合控制台、多聊/Swipe/混沌与 9 门禁），不包装为独立 RPG 客户端。
-
