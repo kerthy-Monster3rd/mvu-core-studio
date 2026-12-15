@@ -132,7 +132,7 @@ export {
   readHostStSettings,
   writeHostStSettings
 } from "./stBridge.js";
-export { createStNativeFloorRenderer } from "./stFloorMount.js";
+export { createStNativeFloorRenderer, extractNativeFloorCardSegments } from "./stFloorMount.js";
 export type { StNativeFloorRenderer } from "./stFloorMount.js";
 export {
   buildBranchWorldbookName,
