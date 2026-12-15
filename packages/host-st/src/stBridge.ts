@@ -102,13 +102,16 @@ export interface MvuHostStSettings {
   readonly expandedByCharacter: Readonly<Record<string, boolean>>;
   readonly externalKeyboardEnterSend: boolean;
   readonly theme: MvuUiThemeId;
+  /** Default false: never inject built-in plugin GM prompts into main AI unless explicitly enabled. */
+  readonly includePluginGmPrompts: boolean;
 }
 
 export const DEFAULT_HOST_ST_SETTINGS: MvuHostStSettings = {
   subApiProfileId: "",
   expandedByCharacter: {},
   externalKeyboardEnterSend: false,
-  theme: "default"
+  theme: "default",
+  includePluginGmPrompts: false
 };
 
 const nativeSignalRegistry = new WeakMap<AbortSignalLike, AbortSignal>();
@@ -188,11 +191,13 @@ export function readHostStSettings(ctx: StContext): MvuHostStSettings {
     }
   }
 
+  const includePluginGmPrompts = raw.includePluginGmPrompts === true;
   return {
     subApiProfileId,
     expandedByCharacter,
     externalKeyboardEnterSend,
-    theme
+    theme,
+    includePluginGmPrompts
   };
 }
 
@@ -205,7 +210,8 @@ export function writeHostStSettings(
     subApiProfileId: patch.subApiProfileId ?? current.subApiProfileId,
     expandedByCharacter: patch.expandedByCharacter ?? current.expandedByCharacter,
     externalKeyboardEnterSend: patch.externalKeyboardEnterSend ?? current.externalKeyboardEnterSend,
-    theme: patch.theme !== undefined ? resolveUiThemeId(patch.theme) : current.theme
+    theme: patch.theme !== undefined ? resolveUiThemeId(patch.theme) : current.theme,
+    includePluginGmPrompts: patch.includePluginGmPrompts ?? current.includePluginGmPrompts
   };
   const root = asMutableRecord(ctx.extensionSettings);
   if (root) {
@@ -213,7 +219,8 @@ export function writeHostStSettings(
       subApiProfileId: next.subApiProfileId,
       expandedByCharacter: { ...next.expandedByCharacter },
       externalKeyboardEnterSend: next.externalKeyboardEnterSend,
-      theme: next.theme
+      theme: next.theme,
+      includePluginGmPrompts: next.includePluginGmPrompts
     };
   }
   if (typeof ctx.saveSettingsDebounced === "function") {

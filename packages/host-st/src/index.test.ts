@@ -577,4 +577,81 @@ describe("@mvu/host-st", () => {
     const parsedInit = parseInitVarBlock("开局提示\n[InitVar]\n{\"主角\":{\"金钱\":120,\"等级\":2}}\n[/InitVar]");
     expect(parsedInit).toEqual({ 主角: { 金钱: 120, 等级: 2 } });
   });
+
+  it("defaults includePluginGmPrompts to false (zero main-AI pollution) and allows opt-in", async () => {
+    const chat: StRawMessage[] = [
+      { is_user: false, mes: "你在雾港码头醒来。", send_date: "2026-12-15T11:00:00Z", extra: {} }
+    ];
+    const harness = createMockStHarness(chat);
+    harness.setNextSubApiReply(
+      JSON.stringify({ deltas: { "mvu-base": { env: { location: "雾港码头" } } } })
+    );
+    const runtime = createHostStRuntime(harness.getContext, {
+      debounceMs: 0,
+      registerV2DefaultPack: true
+    });
+
+    expect(runtime.getSettings().includePluginGmPrompts).toBe(false);
+    await runtime.syncAssistantFloor(0);
+
+    const ctxOff = runtime.assemblePromptContext("normal");
+    expect(ctxOff).not.toBeNull();
+    expect(ctxOff?.layerA.includedPluginIds).toEqual([]);
+    expect(ctxOff?.layerC.text).toContain("雾港码头");
+
+    runtime.updateSettings({ includePluginGmPrompts: true });
+    expect(runtime.getSettings().includePluginGmPrompts).toBe(true);
+    const ctxOn = runtime.assemblePromptContext("normal");
+    expect(ctxOn).not.toBeNull();
+    expect(ctxOn?.layerA.includedPluginIds.length).toBeGreaterThan(0);
+
+    runtime.dispose();
+  });
+
+  it("seeds initial state from [InitVar] on floor 0 without overwriting committed floors", async () => {
+    const initGreeting = [
+      "欢迎来到雾港。",
+      "[InitVar]",
+      JSON.stringify({
+        环境: { 时间: "Day 1 清晨", 地点: "雾港酒馆", 当前目标: "寻找老船长" },
+        主角: { 金钱: 250, 精力或法力: 80, 当前武器: "短剑" },
+        道具: { "火把(照明)": 2 }
+      }),
+      "[/InitVar]"
+    ].join("\n");
+
+    const chat: StRawMessage[] = [
+      { is_user: false, mes: initGreeting, send_date: "2026-12-15T12:00:00Z", extra: {} }
+    ];
+    const harness = createMockStHarness(chat);
+    const runtime = createHostStRuntime(harness.getContext, {
+      debounceMs: 0,
+      registerV2DefaultPack: true
+    });
+
+    expect(runtime.getActiveSummary()).toContain("雾港酒馆");
+    expect(runtime.getActiveSummary()).toContain("250");
+    expect(runtime.getActiveSummary()).toContain("短剑");
+    expect(typeof chat[0]?.extra?.mvu_state_payload).toBe("string");
+
+    // Subsequent assistant floor accumulates <UpdateVariable> DSL deltas on top of seeded floor 0
+    chat.push(
+      { is_user: true, mes: "我买了一瓶药水并遭遇伏击。", send_date: "2026-12-15T12:01:00Z" },
+      { is_user: false, mes: "你花掉50金币买下药水，并受到10点伤害。", send_date: "2026-12-15T12:01:05Z", extra: {} }
+    );
+    harness.setNextSubApiReply(
+      "<UpdateVariable>\n_.add('主角.金钱', -50);\n_.add('道具.药水(回血)', 1);\n_.dmg(10, false);\n</UpdateVariable>"
+    );
+    const outcome = await runtime.syncAssistantFloor(2);
+    expect(outcome?.status).toBe("committed");
+    expect(runtime.getActiveSummary()).toContain("200");
+    expect(runtime.getActiveSummary()).toContain("药水(回血)");
+    expect(runtime.getActiveSummary()).toContain("HP:2/12");
+
+    // Re-switching to this chat must preserve committed floor 2 state without resetting to [InitVar]
+    harness.switchChat("st-chat-1", chat);
+    expect(runtime.getActiveSummary()).toContain("200");
+
+    runtime.dispose();
+  });
 });
