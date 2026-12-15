@@ -436,3 +436,28 @@ export function resolvePromptSection(
     (hasCustomContent && ov.content !== section.content);
   return { section, enabled, content, isCustomized };
 }
+
+/**
+ * Declarative Rulepack Preset contract (Phase 6).
+ * Decouples hosts (`@mvu/host-st`, `@mvu/host-mock`) from concrete business
+ * plugins, prompt packs, DSL routes, and custom views.
+ */
+export type MvuPluginRegistrar = <TState, TDelta>(plugin: MvuPluginV2<TState, TDelta>) => void;
+
+export interface MvuRulepackPreset {
+  readonly id: string;
+  readonly name: string;
+  readonly description?: string;
+  /** Optional minimal reference plugin(s) mounted when `registerDefaultPlugin !== false`. */
+  readonly registerDefaultPlugins?: (register: MvuPluginRegistrar) => void;
+  /** Full rulepack plugins mounted when the preset pack is enabled. */
+  readonly registerPackPlugins: (register: MvuPluginRegistrar) => void;
+  /** Optional custom view renderers bundled with this preset. */
+  readonly createCustomViews?: () => readonly CustomViewRenderer[];
+  /** Optional Main-GM prompt packs. */
+  readonly mainGmPromptPacks?: readonly MvuPromptPack[];
+  /** Optional Sub-API prompt packs. */
+  readonly subApiPromptPacks?: readonly MvuPromptPack[];
+  /** Optional `<UpdateVariable>` DSL route handlers. */
+  readonly createDslRoutes?: () => readonly DslRouteHandler[];
+}
