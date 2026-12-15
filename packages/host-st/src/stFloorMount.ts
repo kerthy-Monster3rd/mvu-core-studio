@@ -5,10 +5,11 @@ import {
   FightTagCard,
   CharacterTagCard,
   TimeTagCard,
+  CustomTagCardFallback,
   segmentStructuredMessage,
   resolveUiThemeId
 } from "@mvu/ui";
-import type { MvuUiThemeId, StructuredMessageSegment } from "@mvu/ui";
+import type { MvuUiThemeId, StructuredMessageSegment, StructuredTagRegistry } from "@mvu/ui";
 import { computeContentFingerprint } from "@mvu/kernel";
 
 const FLOOR_CARD_CSS = `
@@ -51,15 +52,24 @@ export interface StNativeFloorRenderer {
  * Preset-owned tags such as <director_notes> are intentionally excluded so
  * SillyTavern's native preset/regex pipeline retains sole ownership.
  */
-export function extractNativeFloorCardSegments(text: string): readonly StructuredMessageSegment[] {
-  return segmentStructuredMessage(text).filter(
-    seg => seg.kind === "fight" || seg.kind === "character" || seg.kind === "time"
+export function extractNativeFloorCardSegments(
+  text: string,
+  tagRegistry?: StructuredTagRegistry
+): readonly StructuredMessageSegment[] {
+  const extraTagNames = tagRegistry?.list().map(r => r.tagName);
+  return segmentStructuredMessage(text, extraTagNames).filter(
+    seg =>
+      seg.kind === "fight" ||
+      seg.kind === "character" ||
+      seg.kind === "time" ||
+      seg.kind === "custom"
   );
 }
 
 function FloorCardsView(props: {
   readonly segments: readonly StructuredMessageSegment[];
   readonly theme: MvuUiThemeId;
+  readonly tagRegistry?: StructuredTagRegistry;
 }) {
   return createElement(
     "div",
@@ -74,6 +84,24 @@ function FloorCardsView(props: {
       if (seg.kind === "time") {
         return createElement(TimeTagCard, { key: `t-${idx}`, data: seg.parsed });
       }
+      if (seg.kind === "custom") {
+        const renderer = props.tagRegistry?.get(seg.tagName);
+        if (renderer) {
+          return createElement(
+            "div",
+            { key: `x-${idx}` },
+            renderer.render(seg.raw, {
+              tagName: seg.tagName,
+              unclosed: seg.unclosed
+            })
+          );
+        }
+        return createElement(CustomTagCardFallback, {
+          key: `x-${idx}`,
+          tagName: seg.tagName,
+          raw: seg.raw
+        });
+      }
       return null;
     })
   );
@@ -85,7 +113,8 @@ function FloorCardsView(props: {
  */
 export function createStNativeFloorRenderer(
   getChatContainer: () => ParentNode | null = () =>
-    typeof document !== "undefined" ? document.getElementById("chat") : null
+    typeof document !== "undefined" ? document.getElementById("chat") : null,
+  tagRegistry?: StructuredTagRegistry
 ): StNativeFloorRenderer {
   const slots = new Map<number, MountedFloorSlot>();
 
@@ -109,7 +138,7 @@ export function createStNativeFloorRenderer(
     const resolvedTheme = resolveUiThemeId(theme);
 
     for (const msg of messages) {
-      const segments = extractNativeFloorCardSegments(msg.content);
+      const segments = extractNativeFloorCardSegments(msg.content, tagRegistry);
       if (segments.length === 0) {
         unmountIndex(msg.messageIndex);
         continue;
@@ -149,7 +178,7 @@ export function createStNativeFloorRenderer(
       }
 
       const root = createRoot(mountPoint);
-      root.render(createElement(FloorCardsView, { segments, theme: resolvedTheme }));
+      root.render(createElement(FloorCardsView, { segments, theme: resolvedTheme, ...(tagRegistry ? { tagRegistry } : {}) }));
       slots.set(msg.messageIndex, { hostEl, root, fingerprint: fp });
       mountedCount++;
     }

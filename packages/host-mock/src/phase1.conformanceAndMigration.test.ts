@@ -1,3 +1,6 @@
+import { cleanAndValidateSubApiReply } from "@mvu/subapi";
+import type { SubApiPluginTarget } from "@mvu/subapi";
+import { createMasicDslRoutes } from "@mvu/plugin-masic-prompt-pack";
 import { describe, it, expect } from "vitest";
 import type { WorldDomainSnapshot } from "@mvu/protocol";
 import { assertJsonSerializable } from "@mvu/kernel";
@@ -209,5 +212,125 @@ describe("Phase 1 · Legacy State Migration Baseline (All 5 Core Plugins)", () =
     expect(migratedMemory.recentWindow).toBe(6);
     expect(migratedMemory.records.length).toBe(1);
     expect(migratedMemory.records[0]?.title).toBe("旧档记忆");
+  });
+});
+
+
+describe("Phase 5 · Masic v8.1.0 Extracted DSL Route Pack Parity", () => {
+  it("compiles all Masic v8.1.0 <UpdateVariable> paths via createMasicDslRoutes()", () => {
+    const passThroughPlugin = (id: string): SubApiPluginTarget => ({
+      id,
+      manifest: {
+        scope: "global",
+        criticality: id === "mvu-base" ? "critical" : "optional",
+        extractionMode: "subapi",
+        toggleable: true,
+        defaultEnabled: true,
+        order: 10,
+        customViewSlots: []
+      },
+      extractionSpec: {
+        promptHint: id,
+        collectionCaps: {},
+        validate: raw => ({ ok: true, value: raw })
+      }
+    });
+
+    const dslReply = [
+      "<think>internal reasoning</think>",
+      "<UpdateVariable>",
+      "_.set('环境.地点', '雾港码头');",
+      "_.set('环境.地点简记', '终年大雾的古老港口');",
+      "_.add('主角.金钱', -20);",
+      "_.add('主角.精力或法力', -15);",
+      "_.add('主角.经验值', 45);",
+      "_.add('主角.理智(底线)', -8);",
+      "_.set('主角.当前武器', '海妖弯刀');",
+      "_.set('主角.当前防具', '防水皮甲');",
+      "_.dmg(12, true);",
+      "_.rest('short', 6);",
+      "_.add('道具.药水(回血)', 1);",
+      "_.set('器物志.海妖弯刀', '稀有 | [动作][连击/水] 潮汐斩击 | 充能:3/3');",
+      "_.set('任务.调查雾港', '进度:2/4 | 风险:1/3 | 寻找失踪船员');",
+      "_.set('角色.老船长', '友方 | 好感:25 | 状态:正在检修罗盘 | Lv.4 HP 40/40');",
+      "_.set('技能.潮汐步', '敏捷闪避并在水雾中隐匿');",
+      "_.set('战斗', { '回合': 'R2 敌方先手', '敌方': { '暗影海盗': '数量:2/2 | HP:18/24 | AC:14 | 动作:劈砍' } });",
+      "_.unset('状态Buff.潮湿');",
+      "_.lore('老船长', '指引了迷雾航道');",
+      "</UpdateVariable>"
+    ].join("\n");
+
+    const cleaned = cleanAndValidateSubApiReply(
+      dslReply,
+      [
+        passThroughPlugin("mvu-base"),
+        passThroughPlugin("d20-combat"),
+        passThroughPlugin("items-economy"),
+        passThroughPlugin("atlas")
+      ],
+      createMasicDslRoutes()
+    );
+
+    expect(cleaned.ok).toBe(true);
+    if (cleaned.ok) {
+      expect(cleaned.stage).toBe("update_variable_dsl");
+      expect(cleaned.deltas["mvu-base"]).toEqual({
+        env: { location: "雾港码头", locationNote: "终年大雾的古老港口" },
+        goldDelta: -20,
+        baselineMeters: { "理智(底线)": { delta: -8 } },
+        buffsSet: { 潮湿: null },
+        tasksSet: {
+          调查雾港: { progress: 2, maxProgress: 4, risk: 1, maxRisk: 3, note: "寻找失踪船员" }
+        },
+        rolesSet: {
+          老船长: {
+            camp: "友方",
+            affinity: 25,
+            status: "正在检修罗盘",
+            hpCurrent: 40,
+            hpMax: 40,
+            panel: "Lv.4 HP 40/40"
+          }
+        },
+        skillsSet: { 潮汐步: "敏捷闪避并在水雾中隐匿" },
+        loreAdd: [{ name: "老船长", text: "指引了迷雾航道" }]
+      });
+      expect(cleaned.deltas["d20-combat"]).toEqual({
+        damage: 12,
+        bypassShield: true,
+        mpDelta: -15,
+        expDelta: 45,
+        weapon: "海妖弯刀",
+        armor: "防水皮甲",
+        rest: { mode: "short", explicitRoll: 6 },
+        encounter: {
+          active: true,
+          round: 2,
+          initiativeOwner: "enemy",
+          enemiesSet: {
+            暗影海盗: { count: 2, maxCount: 2, hp: 18, maxHp: 24, ac: 14, action: "劈砍" }
+          }
+        }
+      });
+      expect(cleaned.deltas["items-economy"]).toEqual({
+        equippedWeapon: "海妖弯刀",
+        equippedArmor: "防水皮甲",
+        inventoryAdd: { "药水(回血)": 1 },
+        artifactCodexSet: {
+          海妖弯刀: {
+            quality: "稀有",
+            charges: 3,
+            maxCharges: 3,
+            actionCost: "动作",
+            orthogonalTags: ["连击", "水"],
+            effect: "潮汐斩击"
+          }
+        }
+      });
+      expect(cleaned.deltas["atlas"]).toEqual({
+        location: "雾港码头",
+        locationSummary: "终年大雾的古老港口"
+      });
+    }
   });
 });
