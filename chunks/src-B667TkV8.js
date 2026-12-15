@@ -1,5 +1,5 @@
 import { E as Ge, F as et, G as fn, H as rt, i as ze, I as An, J as Ft, K as yt, L as tt, M as En, N as Rn, O as hn, Q as ut, R as Tn, S as Ln, B as Ot, q as Ke, T as In, U as Bt, V as Nt, D as $n, X as Pn, Y as On, Z as Nn, _ as Yt, $ as Yn, a0 as Dn, a1 as jt, x as Hn, a2 as Xn, a3 as Vt, a4 as Bn, a5 as Gt } from "./subapiPainter-IhO6JaCV.js";
-import { C as Wn } from "./index-BRQro3tS.js";
+import { C as Wn } from "./index-fu3Jpqxr.js";
 const Wt = /<(think|thinking|thought|reasoning|analysis)[^>]*>[\s\S]*?<\/\1\s*>/gi, gt = Object.freeze({ ox: 22, oy: 20, w: 32, h: 32 }), Ut = Object.freeze({
   head_top: { x: 38, y: 29, alignX: "center", alignY: "bottom", desc: "头顶最高点（默认底边对齐）" },
   head_upper: { x: 38, y: 35, alignX: "center", alignY: "bottom", desc: "帽檐额线基准（底边紧贴额头覆盖发际线，不悬浮）" },
