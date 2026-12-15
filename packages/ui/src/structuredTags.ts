@@ -84,7 +84,8 @@ export type StructuredMessageSegment =
   | { readonly kind: "fight"; readonly raw: string; readonly parsed: ParsedFightData; readonly unclosed: boolean }
   | { readonly kind: "character"; readonly raw: string; readonly parsed: ParsedCharacterData; readonly unclosed: boolean }
   | { readonly kind: "time"; readonly raw: string; readonly parsed: ParsedTimeData; readonly unclosed: boolean }
-  | { readonly kind: "director_notes"; readonly raw: string; readonly parsed: ParsedDirectorNotesData; readonly unclosed: boolean };
+  | { readonly kind: "director_notes"; readonly raw: string; readonly parsed: ParsedDirectorNotesData; readonly unclosed: boolean }
+  | { readonly kind: "custom"; readonly tagName: string; readonly raw: string; readonly unclosed: boolean };
 
 const RE_ACTION_LINE =
   /^(?:我方动作|我方行动|己方动作|己方行动|友方动作|友方行动|队友动作|队友行动|主角动作|主角行动|敌方反击|敌方动作|敌方行动)[:：]/;
@@ -543,7 +544,27 @@ function isInsideRanges(pos: number, ranges: readonly CodeFenceRange[]): boolean
   return false;
 }
 
-function findUnclosedTagEnd(source: string, bodyStart: number, tagName: SupportedTagName): number {
+const BUILTIN_TAG_NAMES = new Set<string>(["fight", "character", "time", "director_notes"]);
+const SAFE_CUSTOM_TAG_RE = /^[a-z][a-z0-9_-]{0,31}$/i;
+
+export function normalizeCustomTagNames(extraTagNames?: readonly string[]): readonly string[] {
+  if (!extraTagNames || extraTagNames.length === 0) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of extraTagNames) {
+    const trimmed = raw.trim().toLowerCase();
+    if (!trimmed || BUILTIN_TAG_NAMES.has(trimmed) || !SAFE_CUSTOM_TAG_RE.test(trimmed)) {
+      continue;
+    }
+    if (!seen.has(trimmed)) {
+      seen.add(trimmed);
+      out.push(trimmed);
+    }
+  }
+  return out;
+}
+
+function findUnclosedTagEnd(source: string, bodyStart: number, tagName: string): number {
   const rest = source.slice(bodyStart);
   if (tagName === "time") {
     const nl = rest.search(/\r?\n/);
@@ -561,33 +582,40 @@ const RE_OPEN_STRUCTURED_TAG = /<(fight|character|time|director_notes)(?:\s[^>]*
  * - Ignores tags inside fenced ``` code blocks.
  * - Safely handles unclosed tags without swallowing subsequent story paragraphs.
  */
-export function segmentStructuredMessage(source: string): readonly StructuredMessageSegment[] {
+export function segmentStructuredMessage(
+  source: string,
+  extraTagNames?: readonly string[]
+): readonly StructuredMessageSegment[] {
   const normalized = source.replace(/\r\n?/g, "\n");
   if (!normalized) return [];
+
+  const customTags = normalizeCustomTagNames(extraTagNames);
+  const customTagSet = new Set<string>(customTags);
+  const openRe =
+    customTags.length > 0
+      ? new RegExp(`<((?:fight|character|time|director_notes|${customTags.join("|")}))(?:\\s[^>]*)?>`, "gi")
+      : RE_OPEN_STRUCTURED_TAG;
 
   const fenceRanges = findFencedCodeRanges(normalized);
   const segments: StructuredMessageSegment[] = [];
   let cursor = 0;
 
-  RE_OPEN_STRUCTURED_TAG.lastIndex = 0;
+  openRe.lastIndex = 0;
   let match: RegExpExecArray | null;
 
-  while ((match = RE_OPEN_STRUCTURED_TAG.exec(normalized)) !== null) {
+  while ((match = openRe.exec(normalized)) !== null) {
     const openStart = match.index;
     if (openStart < cursor || isInsideRanges(openStart, fenceRanges)) {
       continue;
     }
 
     const rawTag = (match[1] ?? "").toLowerCase();
-    if (
-      rawTag !== "fight" &&
-      rawTag !== "character" &&
-      rawTag !== "time" &&
-      rawTag !== "director_notes"
-    ) {
+    const isBuiltin = BUILTIN_TAG_NAMES.has(rawTag);
+    const isCustom = !isBuiltin && customTagSet.has(rawTag);
+    if (!isBuiltin && !isCustom) {
       continue;
     }
-    const tagName: SupportedTagName = rawTag;
+    const tagName = rawTag;
     const bodyStart = openStart + match[0].length;
 
     const closeRe = new RegExp(`</${tagName}\\s*>`, "gi");
@@ -641,17 +669,24 @@ export function segmentStructuredMessage(source: string): readonly StructuredMes
         parsed: parseTimeTag(bodyText),
         unclosed
       });
-    } else {
+    } else if (tagName === "director_notes") {
       segments.push({
         kind: "director_notes",
         raw: bodyText,
         parsed: parseDirectorNotesTag(bodyText),
         unclosed
       });
+    } else {
+      segments.push({
+        kind: "custom",
+        tagName,
+        raw: bodyText,
+        unclosed
+      });
     }
 
     cursor = nextCursor;
-    RE_OPEN_STRUCTURED_TAG.lastIndex = cursor;
+    openRe.lastIndex = cursor;
   }
 
   const tailText = normalized.slice(cursor);

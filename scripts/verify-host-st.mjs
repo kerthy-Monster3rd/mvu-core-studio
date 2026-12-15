@@ -108,6 +108,47 @@ if (unexpected.length > 0) {
   );
 }
 
+// Phase 3: 390x844 mobile viewport & Shadow DOM CSS gate + lazy-load entry budget + scaffold smoke check
+const MAX_LAZY_ENTRY_BYTES = 4 * 1024;
+if (code.length > MAX_LAZY_ENTRY_BYTES) {
+  throw new Error(
+    `host-st lazy entry ${entryName} exceeded ${MAX_LAZY_ENTRY_BYTES} bytes budget (got ${code.length} bytes)`
+  );
+}
+
+const shellCssPath = path.resolve("packages/ui/src/shell.css");
+const shellCss = fs.readFileSync(shellCssPath, "utf8");
+for (const requiredRule of [":host", "max-width: 100vw", "overflow-x: hidden", "max-width: 100%"]) {
+  if (!shellCss.includes(requiredRule)) {
+    throw new Error(`shell.css missing required 390x844 mobile/Shadow DOM guard: '${requiredRule}'`);
+  }
+}
+for (const m of shellCss.matchAll(/min-width\s*:\s*(\d+)px/g)) {
+  const px = Number(m[1]);
+  if (px > 390) {
+    throw new Error(`shell.css contains min-width:${px}px which overflows 390x844 mobile viewport`);
+  }
+}
+
+const { generateModuleFiles } = await import("./create-module.mjs");
+const scaffold = generateModuleFiles({
+  moduleId: "smoke-coc",
+  scope: "realm",
+  extraction: "subapi",
+  criticality: "optional",
+  dslMethod: "san",
+  dslPrefix: "理智.",
+  diceD100: 4
+});
+if (!scaffold.files.has("src/dslRoute.ts")) {
+  throw new Error("create-module.mjs failed to generate src/dslRoute.ts when dslMethod/dslPrefix provided");
+}
+for (const [rel, content] of scaffold.files.entries()) {
+  if (content.includes("as unknown as") || /:\s*any\b/.test(content)) {
+    throw new Error(`create-module.mjs generated forbidden type cast/any in ${rel}`);
+  }
+}
+
 console.log(
   `[host-st-verify] PASS: entry=${entryName} (${(code.length / 1024).toFixed(1)} KB), chunks=${chunkNames.length}, files=${entries.map(e => e.name).join(", ")}`
 );

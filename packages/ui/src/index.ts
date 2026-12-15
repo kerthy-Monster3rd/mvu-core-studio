@@ -34,6 +34,7 @@ export {
   parseCharacterTag,
   parseTimeTag,
   parseDirectorNotesTag,
+  normalizeCustomTagNames,
   segmentStructuredMessage
 } from "./structuredTags.js";
 export type {
@@ -56,6 +57,8 @@ export {
   CharacterTagCard,
   TimeTagCard,
   DirectorNotesCard,
+  CustomTagCardFallback,
+  createStructuredTagRegistry,
   RichMessageContent
 } from "./StructuredTagCards.js";
 export type {
@@ -63,6 +66,10 @@ export type {
   CharacterTagCardProps,
   TimeTagCardProps,
   DirectorNotesCardProps,
+  StructuredTagRenderContext,
+  StructuredTagRenderer,
+  StructuredTagRegistry,
+  CustomTagCardFallbackProps,
   RichMessageContentProps
 } from "./StructuredTagCards.js";
 
