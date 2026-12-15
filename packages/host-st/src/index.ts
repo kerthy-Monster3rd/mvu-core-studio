@@ -7,6 +7,7 @@ import type {
   GenerateMode,
   HostMessageSnapshot,
   MvuPluginV2,
+  MvuRulepackPreset,
   PluginCircuitState,
   RealmStateSlot,
   SchedulerLike,
@@ -175,8 +176,10 @@ export interface HostStRuntimeOptions {
   readonly timeoutMs?: number;
   readonly maxRetries?: number;
   readonly registerDefaultPlugin?: boolean;
-  /** When true, mounts V2 built-in plugins (mvu-base/d20-combat/items-economy/atlas/memory-codex) & Atlas Canvas View. */
+  /** When true, mounts the active rulepack preset's full plugin pack & custom views. */
   readonly registerV2DefaultPack?: boolean;
+  /** Optional declarative rulepack preset (defaults to built-in Masic v8.1.0 preset). */
+  readonly rulepackPreset?: MvuRulepackPreset;
 }
 
 export interface LazyStagePackPayload {
@@ -281,6 +284,28 @@ function parseNumericMessageIndex(arg: unknown): number | null {
   return null;
 }
 
+function createBuiltInMasicPreset(): MvuRulepackPreset {
+  return {
+    id: "masic-v810",
+    name: "Masic v8.1.0 Rulepack",
+    description: "Built-in Masic v8.1.0 RPG rulepack preset (D20 combat, items/economy, atlas, memory codex).",
+    registerDefaultPlugins(register) {
+      register(createCoreStatsRefPlugin());
+    },
+    registerPackPlugins(register) {
+      register(createMvuBasePlugin());
+      register(createD20CombatPlugin());
+      register(createItemsEconomyPlugin());
+      register(createAtlasPlugin());
+      register(createMemoryCodexPlugin());
+    },
+    createCustomViews: () => [createAtlasCanvasViewRenderer()],
+    mainGmPromptPacks: [MASIC_V810_MAIN_GM_PACK],
+    subApiPromptPacks: [MASIC_V810_SUBAPI_PACK],
+    createDslRoutes: createMasicDslRoutes
+  };
+}
+
 export function createHostStRuntime(
   ctxOrGetter: StContext | (() => StContext),
   mountTargetOrOptions?: HTMLElement | HostStRuntimeOptions
@@ -294,6 +319,11 @@ export function createHostStRuntime(
     "nodeType" in mountTargetOrOptions
       ? { mountTarget: mountTargetOrOptions }
       : (mountTargetOrOptions ?? {});
+
+  const activePreset = opts.rulepackPreset ?? createBuiltInMasicPreset();
+  const activeMainGmPacks = activePreset.mainGmPromptPacks ?? [];
+  const activeSubApiPacks = activePreset.subApiPromptPacks ?? [];
+  const activeDslRoutes = activePreset.createDslRoutes?.() ?? [];
 
   const promptKey = EXTENSION_SETTINGS_KEY;
   const scheduler = opts.scheduler ?? defaultBrowserScheduler();
@@ -494,7 +524,7 @@ export function createHostStRuntime(
       includeDicePool: true,
       includePluginGmPrompts: currentSettings.includePluginGmPrompts,
       includeDynamicCodex: !hasNativeStWorldbook,
-      promptPacks: [MASIC_V810_MAIN_GM_PACK],
+      promptPacks: activeMainGmPacks,
       promptOverrides: currentSettings.subApiPromptOverrides
     });
   };
@@ -626,7 +656,7 @@ export function createHostStRuntime(
       subApiProfileId: currentSettings.subApiProfileId,
       paintApiProfileId: currentSettings.paintApiProfileId,
       includePluginGmPrompts: currentSettings.includePluginGmPrompts,
-      subApiPromptPacks: [MASIC_V810_SUBAPI_PACK],
+      subApiPromptPacks: activeSubApiPacks,
       subApiPromptOverrides: currentSettings.subApiPromptOverrides,
       subApiCustomPrompts: currentSettings.subApiCustomPrompts,
       subApiExtraNote: currentSettings.subApiExtraNote,
@@ -756,15 +786,13 @@ export function createHostStRuntime(
   };
 
   if (opts.registerDefaultPlugin !== false) {
-    registerPlugin(createCoreStatsRefPlugin());
+    activePreset.registerDefaultPlugins?.(registerPlugin);
   }
   if (opts.registerV2DefaultPack === true) {
-    registerPlugin(createMvuBasePlugin());
-    registerPlugin(createD20CombatPlugin());
-    registerPlugin(createItemsEconomyPlugin());
-    registerPlugin(createAtlasPlugin());
-    registerPlugin(createMemoryCodexPlugin());
-    registerCustomView(createAtlasCanvasViewRenderer());
+    activePreset.registerPackPlugins(registerPlugin);
+    for (const view of activePreset.createCustomViews?.() ?? []) {
+      registerCustomView(view);
+    }
   }
 
   const syncAssistantFloor = async (
@@ -811,8 +839,8 @@ export function createHostStRuntime(
       latestStory: targetFloor.content,
       plugins: activeTargets,
       token,
-      promptPacks: [MASIC_V810_SUBAPI_PACK],
-      dslRoutes: createMasicDslRoutes(),
+      promptPacks: activeSubApiPacks,
+      dslRoutes: activeDslRoutes,
       promptOverrides: currentSettings.subApiPromptOverrides,
       customPrompts: currentSettings.subApiCustomPrompts,
       ...(currentSettings.subApiExtraNote.trim().length > 0
@@ -1236,7 +1264,7 @@ export function createHostStRuntime(
         updateSettings({ includePluginGmPrompts: enabled });
         refreshShellAndStage();
       },
-      subApiPromptPacks: [MASIC_V810_SUBAPI_PACK],
+      subApiPromptPacks: activeSubApiPacks,
       subApiPromptOverrides: initialSettings.subApiPromptOverrides,
       onUpdatePromptOverride: (sectionId, override) => {
         const cur = getSettings();
