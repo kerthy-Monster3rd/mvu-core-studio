@@ -5,9 +5,9 @@
       "packages/**/*.ts",
       "packages/**/*.tsx",
       "scripts/**/*.mjs",
-      "!**/dist/**",
-      "!**/.tsc-out/**",
-      "!**/node_modules/**"
+      "!**/dist",
+      "!**/.tsc-out",
+      "!**/node_modules"
     ]
   },
   "formatter": {
