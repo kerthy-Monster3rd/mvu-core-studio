@@ -7,12 +7,15 @@ import type {
   CustomViewRenderer,
   DeclarativePanelSpec,
   FloorStatus,
+  MvuPromptOverrideMap,
+  MvuPromptPack,
+  MvuPromptSectionOverride,
   PluginCircuitState,
   RealmStateSlot,
   StageCue,
   StagedDraftState
 } from "@mvu/protocol";
-import type { SubApiDiagnosticEntry } from "@mvu/subapi";
+import type { SubApiCustomPromptEntry, SubApiDiagnosticEntry } from "@mvu/subapi";
 import shellCss from "./shell.css?inline";
 import { CustomViewHost } from "./CustomViewHost.js";
 import type { DeclarativeActionDispatcher } from "./DeclarativePanelRenderer.js";
@@ -79,6 +82,19 @@ export interface MvuShadowShellProps {
   readonly subApiProfiles?: readonly UiSubApiProfileOption[];
   readonly subApiProfileId?: string;
   readonly onSelectSubApiProfile?: (profileId: string) => void;
+  readonly paintApiProfileId?: string;
+  readonly onSelectPaintApiProfile?: (profileId: string) => void;
+  readonly includePluginGmPrompts?: boolean;
+  readonly onToggleIncludePluginGmPrompts?: (enabled: boolean) => void;
+  readonly subApiPromptPacks?: readonly MvuPromptPack[];
+  readonly subApiPromptOverrides?: MvuPromptOverrideMap;
+  readonly onUpdatePromptOverride?: (sectionId: string, override: MvuPromptSectionOverride) => void;
+  readonly onResetPromptOverride?: (sectionId: string) => void;
+  readonly subApiCustomPrompts?: readonly SubApiCustomPromptEntry[];
+  readonly onChangeSubApiCustomPrompts?: (entries: readonly SubApiCustomPromptEntry[]) => void;
+  readonly subApiExtraNote?: string;
+  readonly onChangeSubApiExtraNote?: (note: string) => void;
+  readonly onRecompileCurrentFloor?: (overrideHint: string) => void;
   readonly hd2dStageStatus?: UiVisualPackStatus;
   readonly studioPaintStatus?: UiVisualPackStatus;
   readonly visualNotice?: string | null;
@@ -318,6 +334,19 @@ function MvuShellView(props: InternalShellViewProps) {
           {...(props.subApiProfiles ? { subApiProfiles: props.subApiProfiles } : {})}
           {...(props.subApiProfileId !== undefined ? { subApiProfileId: props.subApiProfileId } : {})}
           {...(props.onSelectSubApiProfile ? { onSelectSubApiProfile: props.onSelectSubApiProfile } : {})}
+          {...(props.paintApiProfileId !== undefined ? { paintApiProfileId: props.paintApiProfileId } : {})}
+          {...(props.onSelectPaintApiProfile ? { onSelectPaintApiProfile: props.onSelectPaintApiProfile } : {})}
+          {...(props.includePluginGmPrompts !== undefined ? { includePluginGmPrompts: props.includePluginGmPrompts } : {})}
+          {...(props.onToggleIncludePluginGmPrompts ? { onToggleIncludePluginGmPrompts: props.onToggleIncludePluginGmPrompts } : {})}
+          {...(props.subApiPromptPacks ? { subApiPromptPacks: props.subApiPromptPacks } : {})}
+          {...(props.subApiPromptOverrides ? { subApiPromptOverrides: props.subApiPromptOverrides } : {})}
+          {...(props.onUpdatePromptOverride ? { onUpdatePromptOverride: props.onUpdatePromptOverride } : {})}
+          {...(props.onResetPromptOverride ? { onResetPromptOverride: props.onResetPromptOverride } : {})}
+          {...(props.subApiCustomPrompts ? { subApiCustomPrompts: props.subApiCustomPrompts } : {})}
+          {...(props.onChangeSubApiCustomPrompts ? { onChangeSubApiCustomPrompts: props.onChangeSubApiCustomPrompts } : {})}
+          {...(props.subApiExtraNote !== undefined ? { subApiExtraNote: props.subApiExtraNote } : {})}
+          {...(props.onChangeSubApiExtraNote ? { onChangeSubApiExtraNote: props.onChangeSubApiExtraNote } : {})}
+          {...(props.onRecompileCurrentFloor ? { onRecompileCurrentFloor: props.onRecompileCurrentFloor } : {})}
           {...(props.hd2dStageStatus ? { hd2dStageStatus: props.hd2dStageStatus } : {})}
           {...(props.studioPaintStatus ? { studioPaintStatus: props.studioPaintStatus } : {})}
           {...(props.visualNotice !== undefined ? { visualNotice: props.visualNotice } : {})}
