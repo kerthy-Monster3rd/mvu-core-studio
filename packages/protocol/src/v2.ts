@@ -444,6 +444,13 @@ export function resolvePromptSection(
  */
 export type MvuPluginRegistrar = <TState, TDelta>(plugin: MvuPluginV2<TState, TDelta>) => void;
 
+export interface WorldbookSyncEntry {
+  readonly keyTag: string;
+  readonly keys: readonly string[];
+  readonly content: string;
+  readonly order?: number;
+}
+
 export interface MvuRulepackPreset {
   readonly id: string;
   readonly name: string;
@@ -460,4 +467,12 @@ export interface MvuRulepackPreset {
   readonly subApiPromptPacks?: readonly MvuPromptPack[];
   /** Optional `<UpdateVariable>` DSL route handlers. */
   readonly createDslRoutes?: () => readonly DslRouteHandler[];
+  /** Optional translator from a raw `[InitVar]` JSON seed block into plugin deltas. */
+  readonly translateInitSeed?: (
+    rawInit: Readonly<Record<string, unknown>>
+  ) => Readonly<Record<string, unknown>>;
+  /** Optional projector from committed plugin namespaces to native worldbook sync entries. */
+  readonly buildWorldbookSyncEntries?: (
+    namespaces: Readonly<Record<string, unknown>>
+  ) => readonly WorldbookSyncEntry[];
 }

@@ -1,5 +1,6 @@
 import { createStructuredTagRegistry } from "@mvu/ui";
 import { createCocRefRulepackPreset } from "@mvu/preset-coc-ref";
+import { createMasicRulepackPreset } from "@mvu/preset-masic";
 import { describe, it, expect } from "vitest";
 import type { MvuPlugin, SessionStateEnvelope, StageCue, StageRenderer } from "@mvu/protocol";
 import { computeContentFingerprint, createWalEntry } from "@mvu/kernel";
@@ -10,7 +11,7 @@ import {
   extractNativeFloorCardSegments,
   listStConnectionProfiles,
   parseInitVarBlock,
-  syncAtlasToStBranchWorldbook
+  syncEntriesToStBranchWorldbook
 } from "./index.js";
 import type { StContext, StRawMessage, StWorldbookEntry } from "./index.js";
 
@@ -559,12 +560,24 @@ describe("@mvu/host-st", () => {
       }
     };
 
-    const res = await syncAtlasToStBranchWorldbook({
+    const masicPreset = createMasicRulepackPreset();
+    const projectedEntries =
+      masicPreset.buildWorldbookSyncEntries?.({
+        atlas: {
+          nodes: {
+            n1: { name: "雾港码头", summary: "终年大雾的古老港口", danger: "danger" }
+          },
+          roster: {
+            c1: { name: "老船长", dossier: "熟知迷雾航道", keywords: ["船长", "领航员"] }
+          }
+        }
+      }) ?? [];
+
+    const res = await syncEntriesToStBranchWorldbook({
       api,
       characterName: "Seraphina",
       chatId: "branch-chat-alpha",
-      locations: [{ name: "雾港码头", summary: "终年大雾的古老港口", danger: "danger" }],
-      characters: [{ name: "老船长", dossier: "熟知迷雾航道", keywords: ["船长", "领航员"] }]
+      entries: projectedEntries
     });
 
     expect(res.ok).toBe(true);
@@ -751,5 +764,80 @@ describe("Phase 6 · Custom Tag Registry on Native ST Floors & Preset Swapping",
     const routes = cocPreset.createDslRoutes?.() ?? [];
     expect(routes).toHaveLength(1);
     expect(routes[0]?.pluginId).toBe("coc-sanity");
+  });
+
+  it("delegates [InitVar] seeding to the active non-D20 preset (CoC d100) without Masic coupling", () => {
+    const cocPreset = createCocRefRulepackPreset();
+    const translated = cocPreset.translateInitSeed?.({
+      理智: { 理智变化: -5, 克苏鲁神话: 3, 原因: "翻阅拉丁文残卷" }
+    });
+    expect(translated).toEqual({
+      "coc-sanity": { sanityDelta: -5, mythosDelta: 3, reason: "翻阅拉丁文残卷" }
+    });
+
+    // Global-scoped custom non-D20 preset verifies floor-0 [InitVar] delegation end-to-end
+    const initGreeting = [
+      "阿卡姆雨夜开场。",
+      "[InitVar]",
+      JSON.stringify({ sanity: 58, mythos: 7 }),
+      "[/InitVar]"
+    ].join("\n");
+
+    const chat: StRawMessage[] = [
+      { is_user: false, mes: initGreeting, send_date: "2026-12-15T14:00:00Z", extra: {} }
+    ];
+    const harness = createMockStHarness(chat);
+    const customNonD20Preset = {
+      id: "custom-sanity-seed-test",
+      name: "Custom Non-D20 Sanity Test Preset",
+      registerPackPlugins: (register: (plugin: MvuPlugin<unknown, unknown>) => void) => {
+        register({
+          id: "custom-sanity",
+          version: "1.0.0",
+          schemaVersion: 1,
+          initialState: () => ({ san: 65, mythos: 0 }),
+          migrate: state => state,
+          extractionSpec: {
+            promptHint: "Return { san?: number, mythos?: number }",
+            collectionCaps: {},
+            validate: (raw: unknown) =>
+              typeof raw === "object" && raw !== null
+                ? { ok: true, value: raw }
+                : { ok: false, reason: "invalid" }
+          },
+          reduce: (prev, delta) => {
+            const p = prev as { san: number; mythos: number };
+            const d = delta as { san?: number; mythos?: number };
+            return {
+              san: typeof d.san === "number" ? d.san : p.san,
+              mythos: typeof d.mythos === "number" ? d.mythos : p.mythos
+            };
+          },
+          formatSummary: state => {
+            const s = state as { san: number; mythos: number };
+            return `SAN:${s.san} Mythos:${s.mythos}`;
+          }
+        });
+      },
+      translateInitSeed: (raw: Readonly<Record<string, unknown>>) => ({
+        "custom-sanity": {
+          ...(typeof raw.sanity === "number" ? { san: raw.sanity } : {}),
+          ...(typeof raw.mythos === "number" ? { mythos: raw.mythos } : {})
+        }
+      })
+    };
+
+    const runtime = createHostStRuntime(harness.getContext, {
+      debounceMs: 0,
+      registerDefaultPlugin: false,
+      registerV2DefaultPack: true,
+      rulepackPreset: customNonD20Preset
+    });
+
+    expect(runtime.getRegisteredPluginIds()).toEqual(["custom-sanity"]);
+    expect(runtime.getActiveSummary()).toContain("SAN:58");
+    expect(runtime.getActiveSummary()).toContain("Mythos:7");
+    expect(typeof chat[0]?.extra?.mvu_state_payload).toBe("string");
+    runtime.dispose();
   });
 });

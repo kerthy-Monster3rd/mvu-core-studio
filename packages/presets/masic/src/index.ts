@@ -11,6 +11,11 @@ import {
   createMasicDslRoutes
 } from "@mvu/plugin-masic-prompt-pack";
 import { createAtlasCanvasViewRenderer } from "@mvu/view-atlas";
+import { translateMasicInitSeed } from "./initSeed.js";
+import { buildMasicWorldbookSyncEntries } from "./worldbookProjection.js";
+
+export { translateMasicInitSeed } from "./initSeed.js";
+export { buildMasicWorldbookSyncEntries } from "./worldbookProjection.js";
 
 export const MASIC_RULEPACK_PRESET_ID = "masic-v810" as const;
 
@@ -33,6 +38,8 @@ export function createMasicRulepackPreset(): MvuRulepackPreset {
     createCustomViews: () => [createAtlasCanvasViewRenderer()],
     mainGmPromptPacks: [MASIC_V810_MAIN_GM_PACK],
     subApiPromptPacks: [MASIC_V810_SUBAPI_PACK],
-    createDslRoutes: () => createMasicDslRoutes()
+    createDslRoutes: () => createMasicDslRoutes(),
+    translateInitSeed: translateMasicInitSeed,
+    buildWorldbookSyncEntries: buildMasicWorldbookSyncEntries
   };
 }

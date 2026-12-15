@@ -92,14 +92,13 @@ import { createStNativeFloorRenderer } from "./stFloorMount.js";
 import type { StNativeFloorRenderer } from "./stFloorMount.js";
 import {
   buildBranchWorldbookName,
-  convertInitVarToDeltas,
   parseInitVarBlock,
   resolveStWorldbookApiFromGlobal,
-  syncAtlasToStBranchWorldbook
+  syncEntriesToStBranchWorldbook
 } from "./stWorldbookSync.js";
 import type {
-  AtlasBranchSyncInput,
-  AtlasBranchSyncResult,
+  BranchWorldbookSyncInput,
+  BranchWorldbookSyncResult,
   StWorldbookApi,
   StWorldbookEntry
 } from "./stWorldbookSync.js";
@@ -127,14 +126,13 @@ export { createStNativeFloorRenderer, extractNativeFloorCardSegments } from "./s
 export type { StNativeFloorRenderer } from "./stFloorMount.js";
 export {
   buildBranchWorldbookName,
-  convertInitVarToDeltas,
   parseInitVarBlock,
   resolveStWorldbookApiFromGlobal,
-  syncAtlasToStBranchWorldbook
+  syncEntriesToStBranchWorldbook
 } from "./stWorldbookSync.js";
 export type {
-  AtlasBranchSyncInput,
-  AtlasBranchSyncResult,
+  BranchWorldbookSyncInput,
+  BranchWorldbookSyncResult,
   StWorldbookApi,
   StWorldbookEntry
 } from "./stWorldbookSync.js";
@@ -516,55 +514,19 @@ export function createHostStRuntime(
     return getLatestCommittedContext().envelope?.namespaces ?? null;
   };
 
-  const syncAtlasWorldbookIfAvailable = (chatId: string, envelope: SessionStateEnvelope): void => {
+  const syncPresetWorldbookIfAvailable = (chatId: string, envelope: SessionStateEnvelope): void => {
+    if (!activePreset.buildWorldbookSyncEntries) return;
     const wbApi = resolveStWorldbookApiFromGlobal();
     if (!wbApi) return;
-    const rawAtlas = envelope.namespaces.atlas;
-    if (typeof rawAtlas !== "object" || rawAtlas === null || Array.isArray(rawAtlas)) return;
-    const atlasRec = rawAtlas as Record<string, unknown>;
-    const rawNodes = atlasRec.nodes;
-    const rawRoster = atlasRec.roster;
-    const locations: Array<{ readonly name: string; readonly summary?: string; readonly danger?: string }> = [];
-    if (typeof rawNodes === "object" && rawNodes !== null && !Array.isArray(rawNodes)) {
-      for (const val of Object.values(rawNodes as Record<string, unknown>)) {
-        if (typeof val === "object" && val !== null && typeof (val as Record<string, unknown>).name === "string") {
-          const n = val as Record<string, unknown>;
-          locations.push({
-            name: String(n.name),
-            ...(typeof n.summary === "string" ? { summary: n.summary } : {}),
-            ...(typeof n.danger === "string" ? { danger: n.danger } : {})
-          });
-        }
-      }
-    }
-    const characters: Array<{
-      readonly name: string;
-      readonly dossier: string;
-      readonly keywords?: readonly string[];
-    }> = [];
-    if (typeof rawRoster === "object" && rawRoster !== null && !Array.isArray(rawRoster)) {
-      for (const val of Object.values(rawRoster as Record<string, unknown>)) {
-        if (typeof val === "object" && val !== null && typeof (val as Record<string, unknown>).name === "string") {
-          const c = val as Record<string, unknown>;
-          characters.push({
-            name: String(c.name),
-            dossier: typeof c.dossier === "string" ? c.dossier : "",
-            ...(Array.isArray(c.keywords)
-              ? { keywords: c.keywords.filter((k): k is string => typeof k === "string") }
-              : {})
-          });
-        }
-      }
-    }
-    if (locations.length === 0 && characters.length === 0) return;
+    const entries = activePreset.buildWorldbookSyncEntries(envelope.namespaces);
+    if (entries.length === 0) return;
 
     const charName = activeWorld.characterId || resolveActiveCharacterKey(getFreshContext());
-    void syncAtlasToStBranchWorldbook({
+    void syncEntriesToStBranchWorldbook({
       api: wbApi,
       characterName: charName,
       chatId,
-      locations,
-      characters
+      entries
     }).then(res => {
       if (res.ok) {
         worldbookStatus = `已同步 ${res.bookName}（+${res.upsertedCount} 条绿灯条目${res.forkedFrom ? ` · 分叉自 ${res.forkedFrom}` : ""}）`;
@@ -685,7 +647,8 @@ export function createHostStRuntime(
     }
     if (!parsedInit) return false;
 
-    const deltas = convertInitVarToDeltas(parsedInit);
+    if (!activePreset.translateInitSeed) return false;
+    const deltas = activePreset.translateInitSeed(parsedInit);
     if (Object.keys(deltas).length === 0) return false;
 
     const swipeUid = targetFloor.activeSwipeUid ?? `${targetFloor.turnUid}_s0`;
@@ -752,11 +715,16 @@ export function createHostStRuntime(
     refreshShellAndStage();
   };
 
+  const registerPresetPlugin = <TState, TDelta>(plugin: MvuPluginV2<TState, TDelta>): void => {
+    if (pluginTargets.has(plugin.id)) return;
+    registerPlugin(plugin);
+  };
+
   if (opts.registerDefaultPlugin !== false) {
-    activePreset.registerDefaultPlugins?.(registerPlugin);
+    activePreset.registerDefaultPlugins?.(registerPresetPlugin);
   }
   if (opts.registerV2DefaultPack === true) {
-    activePreset.registerPackPlugins(registerPlugin);
+    activePreset.registerPackPlugins(registerPresetPlugin);
     for (const view of activePreset.createCustomViews?.() ?? []) {
       registerCustomView(view);
     }
@@ -914,7 +882,7 @@ export function createHostStRuntime(
     );
     await walStore.append(walEntry);
     walNotice = `WAL 已写入 (${walStore.getBackend()})`;
-    syncAtlasWorldbookIfAvailable(hydrated.chatId, commitRes.envelope);
+    syncPresetWorldbookIfAvailable(hydrated.chatId, commitRes.envelope);
 
     rebuildShellMessagesFromFloors();
     refreshShellAndStage();
