@@ -6,6 +6,8 @@
  * to drive V2 deterministic plugins alongside JSON Delta mode.
  */
 
+import type { DslRouteArgValue, DslRouteCall, DslRouteHandler } from "@mvu/protocol";
+
 export type DslSetValue = string | number | Readonly<Record<string, unknown>>;
 
 export type ParsedDslCall =
@@ -15,7 +17,8 @@ export type ParsedDslCall =
   | { readonly method: "dmg"; readonly amount: number; readonly bypassShield: boolean }
   | { readonly method: "heal"; readonly amount: number }
   | { readonly method: "rest"; readonly mode: "short" | "long"; readonly roll?: number }
-  | { readonly method: "lore"; readonly name: string; readonly text: string };
+  | { readonly method: "lore"; readonly name: string; readonly text: string }
+  | { readonly method: "custom"; readonly customMethod: string; readonly args: readonly DslRouteArgValue[] };
 
 export interface DslExtractResult {
   readonly found: boolean;
@@ -173,7 +176,7 @@ function parseSimpleObjectLiteral(raw: string): Record<string, unknown> | null {
 
 function scanDslCalls(block: string): Array<{ readonly method: string; readonly argStr: string }> {
   const results: Array<{ readonly method: string; readonly argStr: string }> = [];
-  const headRe = /_\.(set|add|unset|dmg|heal|rest|lore)\s*\(/g;
+  const headRe = /_\.([a-zA-Z][a-zA-Z0-9_]{0,31})\s*\(/g;
   let pos = 0;
   while (pos < block.length) {
     headRe.lastIndex = pos;
@@ -283,6 +286,38 @@ export function parseUpdateVariableCalls(text: string): DslExtractResult {
       if (name && loreText) {
         calls.push({ method: "lore", name, text: loreText });
       }
+    } else if (
+      method !== "set" &&
+      method !== "add" &&
+      method !== "unset" &&
+      method !== "dmg" &&
+      method !== "heal" &&
+      method !== "rest" &&
+      method !== "lore"
+    ) {
+      const parsedArgs: DslRouteArgValue[] = [];
+      for (const rawArg of args) {
+        const trimmed = rawArg.trim();
+        if (trimmed === "true") {
+          parsedArgs.push(true);
+        } else if (trimmed === "false") {
+          parsedArgs.push(false);
+        } else if (trimmed.startsWith("{") && trimmed.endsWith("}")) {
+          const obj = parseSimpleObjectLiteral(trimmed);
+          if (obj) parsedArgs.push(obj);
+        } else {
+          const strVal = unquoteSingle(trimmed);
+          if (strVal !== null) {
+            parsedArgs.push(strVal);
+          } else {
+            const num = Number(trimmed);
+            if (Number.isFinite(num)) {
+              parsedArgs.push(num);
+            }
+          }
+        }
+      }
+      calls.push({ method: "custom", customMethod: method, args: parsedArgs });
     }
   }
 
@@ -483,8 +518,18 @@ function parseEncounterObject(obj: Readonly<Record<string, unknown>>): Record<st
  * Compiles parsed native `<UpdateVariable>` DSL calls into standard V2 plugin
  * delta records (`mvu-base`, `d20-combat`, `items-economy`, `atlas`).
  */
+function mergeCustomDelta(
+  target: Record<string, Record<string, unknown>>,
+  pluginId: string,
+  patch: Readonly<Record<string, unknown>>
+): void {
+  const existing = target[pluginId] ?? {};
+  target[pluginId] = { ...existing, ...patch };
+}
+
 export function compileUpdateVariableDslToDeltas(
-  text: string
+  text: string,
+  customRoutes?: readonly DslRouteHandler[]
 ): { readonly found: boolean; readonly rawBlock: string; readonly deltas: Record<string, unknown> } {
   const extracted = parseUpdateVariableCalls(text);
   if (!extracted.found) {
@@ -510,6 +555,8 @@ export function compileUpdateVariableDslToDeltas(
   const artifactCodexSet: Record<string, Record<string, unknown> | null> = {};
 
   const atlas: Record<string, unknown> = {};
+  const customDeltas: Record<string, Record<string, unknown>> = {};
+  const routes = customRoutes ?? [];
 
   const ensureEncounterPatch = (): Record<string, unknown> => {
     if (!encounterPatch) {
@@ -519,6 +566,53 @@ export function compileUpdateVariableDslToDeltas(
   };
 
   for (const call of extracted.calls) {
+    if (call.method === "custom") {
+      for (const route of routes) {
+        if (route.methods && route.methods.includes(call.customMethod)) {
+          const routeCall: DslRouteCall = {
+            method: call.customMethod,
+            args: call.args
+          };
+          const translated = route.translate(routeCall);
+          if (translated && Object.keys(translated).length > 0) {
+            mergeCustomDelta(customDeltas, route.pluginId, translated);
+          }
+        }
+      }
+      continue;
+    }
+
+    if (
+      routes.length > 0 &&
+      (call.method === "set" || call.method === "add" || call.method === "unset")
+    ) {
+      let handledByCustom = false;
+      for (const route of routes) {
+        if (
+          route.pathPrefixes &&
+          route.pathPrefixes.some(prefix => call.path.startsWith(prefix))
+        ) {
+          const routeCall: DslRouteCall = {
+            method: call.method,
+            path: call.path,
+            args:
+              call.method === "set"
+                ? [call.value]
+                : call.method === "add"
+                  ? [call.delta]
+                  : []
+          };
+          const translated = route.translate(routeCall);
+          if (translated && Object.keys(translated).length > 0) {
+            mergeCustomDelta(customDeltas, route.pluginId, translated);
+            handledByCustom = true;
+          }
+        }
+      }
+      if (handledByCustom) {
+        continue;
+      }
+    }
     if (call.method === "dmg") {
       const prev = typeof d20Combat.damage === "number" ? d20Combat.damage : 0;
       d20Combat.damage = prev + call.amount;
@@ -680,6 +774,14 @@ export function compileUpdateVariableDslToDeltas(
   if (Object.keys(d20Combat).length > 0) deltas["d20-combat"] = d20Combat;
   if (Object.keys(itemsEcon).length > 0) deltas["items-economy"] = itemsEcon;
   if (Object.keys(atlas).length > 0) deltas["atlas"] = atlas;
+  for (const [pluginId, patch] of Object.entries(customDeltas)) {
+    const existing = deltas[pluginId];
+    if (typeof existing === "object" && existing !== null && !Array.isArray(existing)) {
+      deltas[pluginId] = { ...(existing as Record<string, unknown>), ...patch };
+    } else {
+      deltas[pluginId] = patch;
+    }
+  }
 
   return { found: true, rawBlock: extracted.rawBlock, deltas };
 }

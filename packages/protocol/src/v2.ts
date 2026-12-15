@@ -10,6 +10,47 @@ export type ModuleCriticality = "critical" | "optional";
 export type ModuleExtractionMode = "subapi" | "hybrid" | "none";
 export type CustomViewSlot = "stage" | "drawer_tab";
 
+export const CORE_DOMAIN_EVENTS = {
+  CLOCK_TICK: "clock.tick",
+  ABSORB_DAMAGE: "mvu.buffs.absorb_damage",
+  DAMAGE_TAKEN: "damage_taken",
+  BUFF_APPLIED: "mvu.buffs.applied",
+  RESOURCE_CHANGED: "mvu.resource.changed",
+  ENCOUNTER_ENDED: "mvu.encounter.ended",
+  REALM_CHANGED: "mvu.realm.changed"
+} as const;
+
+export type CoreDomainEventType = (typeof CORE_DOMAIN_EVENTS)[keyof typeof CORE_DOMAIN_EVENTS];
+
+export interface CustomDieSpec {
+  readonly sides: number;
+  readonly count: number;
+  readonly label?: string;
+}
+
+export interface DicePoolSpec {
+  readonly d20Count?: number;
+  readonly d100Count?: number;
+  readonly damageCountPerDie?: number;
+  readonly mbtiCount?: number;
+  readonly customDice?: readonly CustomDieSpec[];
+}
+
+export type DslRouteArgValue = string | number | boolean | Readonly<Record<string, unknown>>;
+
+export interface DslRouteCall {
+  readonly method: string;
+  readonly path?: string;
+  readonly args: readonly DslRouteArgValue[];
+}
+
+export interface DslRouteHandler {
+  readonly pluginId: string;
+  readonly pathPrefixes?: readonly string[];
+  readonly methods?: readonly string[];
+  readonly translate: (call: DslRouteCall) => Readonly<Record<string, unknown>> | null;
+}
+
 export interface MvuModuleManifest {
   readonly scope?: ModuleScope;
   readonly criticality?: ModuleCriticality;
@@ -20,6 +61,9 @@ export interface MvuModuleManifest {
   readonly displayName?: string;
   readonly description?: string;
   readonly customViewSlots?: readonly CustomViewSlot[];
+  readonly emits?: readonly string[];
+  readonly listens?: readonly string[];
+  readonly dicePoolSpec?: DicePoolSpec;
 }
 
 export interface ResolvedModuleManifest {
@@ -32,6 +76,9 @@ export interface ResolvedModuleManifest {
   readonly displayName?: string;
   readonly description?: string;
   readonly customViewSlots: readonly CustomViewSlot[];
+  readonly emits: readonly string[];
+  readonly listens: readonly string[];
+  readonly dicePoolSpec?: DicePoolSpec;
 }
 
 export interface LogicalClockState {
@@ -306,6 +353,7 @@ export interface MvuPluginV2<TState = unknown, TDelta = unknown>
     state: TState,
     ctx: PluginReadContext
   ) => DeclarativePanelSpec | null;
+  readonly dslRoute?: DslRouteHandler;
 }
 
 /**
@@ -373,4 +421,3 @@ export function resolvePromptSection(
     (hasCustomContent && ov.content !== section.content);
   return { section, enabled, content, isCustomized };
 }
-
