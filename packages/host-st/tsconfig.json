@@ -19,6 +19,8 @@
     { "path": "../plugins/atlas" },
     { "path": "../plugins/memory-codex" },
     { "path": "../views/atlas-canvas" },
+    { "path": "../visual/stage-hd2d" },
+    { "path": "../visual/studio-paint" },
     { "path": "../ui" }
   ]
 }

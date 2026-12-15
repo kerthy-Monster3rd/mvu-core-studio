@@ -23,7 +23,8 @@ import {
   importCharacterCardJson,
   importWorldbookJson
 } from "@mvu/kernel";
-import type { ShellMessage } from "@mvu/ui";
+import { resolveUiThemeId } from "@mvu/ui";
+import type { MvuUiThemeId, ShellMessage, UiSubApiProfileOption } from "@mvu/ui";
 
 export interface StEventSource {
   on(event: string, listener: (...args: unknown[]) => void): void;
@@ -100,12 +101,14 @@ export interface MvuHostStSettings {
   readonly subApiProfileId: string;
   readonly expandedByCharacter: Readonly<Record<string, boolean>>;
   readonly externalKeyboardEnterSend: boolean;
+  readonly theme: MvuUiThemeId;
 }
 
 export const DEFAULT_HOST_ST_SETTINGS: MvuHostStSettings = {
   subApiProfileId: "",
   expandedByCharacter: {},
-  externalKeyboardEnterSend: false
+  externalKeyboardEnterSend: false,
+  theme: "default"
 };
 
 const nativeSignalRegistry = new WeakMap<AbortSignalLike, AbortSignal>();
@@ -174,6 +177,7 @@ export function readHostStSettings(ctx: StContext): MvuHostStSettings {
 
   const subApiProfileId = typeof raw.subApiProfileId === "string" ? raw.subApiProfileId.trim() : "";
   const externalKeyboardEnterSend = Boolean(raw.externalKeyboardEnterSend);
+  const theme = resolveUiThemeId(typeof raw.theme === "string" ? raw.theme : undefined);
   const rawExpanded = asMutableRecord(raw.expandedByCharacter);
   const expandedByCharacter: Record<string, boolean> = {};
   if (rawExpanded) {
@@ -187,7 +191,8 @@ export function readHostStSettings(ctx: StContext): MvuHostStSettings {
   return {
     subApiProfileId,
     expandedByCharacter,
-    externalKeyboardEnterSend
+    externalKeyboardEnterSend,
+    theme
   };
 }
 
@@ -199,20 +204,46 @@ export function writeHostStSettings(
   const next: MvuHostStSettings = {
     subApiProfileId: patch.subApiProfileId ?? current.subApiProfileId,
     expandedByCharacter: patch.expandedByCharacter ?? current.expandedByCharacter,
-    externalKeyboardEnterSend: patch.externalKeyboardEnterSend ?? current.externalKeyboardEnterSend
+    externalKeyboardEnterSend: patch.externalKeyboardEnterSend ?? current.externalKeyboardEnterSend,
+    theme: patch.theme !== undefined ? resolveUiThemeId(patch.theme) : current.theme
   };
   const root = asMutableRecord(ctx.extensionSettings);
   if (root) {
     root[EXTENSION_SETTINGS_KEY] = {
       subApiProfileId: next.subApiProfileId,
       expandedByCharacter: { ...next.expandedByCharacter },
-      externalKeyboardEnterSend: next.externalKeyboardEnterSend
+      externalKeyboardEnterSend: next.externalKeyboardEnterSend,
+      theme: next.theme
     };
   }
   if (typeof ctx.saveSettingsDebounced === "function") {
     ctx.saveSettingsDebounced();
   }
   return next;
+}
+
+export function listStConnectionProfiles(ctx: StContext): readonly UiSubApiProfileOption[] {
+  const root = asMutableRecord(ctx.extensionSettings);
+  const cm = asMutableRecord(root?.connectionManager);
+  const rawProfiles = cm?.profiles;
+  if (!Array.isArray(rawProfiles)) {
+    return [];
+  }
+  const seen = new Set<string>();
+  const options: UiSubApiProfileOption[] = [];
+  for (const item of rawProfiles) {
+    const rec = asMutableRecord(item);
+    const id = readNonEmptyString(rec, "id");
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    const name = readNonEmptyString(rec, "name") ?? id;
+    const model = readNonEmptyString(rec, "model");
+    options.push({
+      id,
+      label: model ? `${name} (${model})` : name
+    });
+  }
+  return options;
 }
 
 export function resolveActiveCharacterKey(ctx: StContext): string {

@@ -97,7 +97,7 @@ mvu-core-studio/
 - **`packages/host-st/vite.config.ts` 四项硬契约**：
   1. 启用 Vite Library Mode，`formats: ['es']`，固定产出入口文件名 `index.js`，与 `public/manifest.json` 的 `js` 字段严格一致（`manifest.json` 禁声明 `css`）；
   2. 显式配置 `define: { 'process.env.NODE_ENV': JSON.stringify('production') }`，且经 `scripts/verify-host-st.mjs` AST 验证最终产物零运行时 `process.env` 访问；
-  3. 配置 `rollupOptions.output.inlineDynamicImports: true`，产出目录实行严格白名单（仅允许 `manifest.json` 与 `index.js`，严禁任何多余 `.css`/`.map`/chunk 或子目录）；
+  3. 配置 `rollupOptions.output.chunkFileNames: 'chunks/[name]-[hash].js'` 支持视觉包原生 ESM 按需离线懒加载，产出目录实行严格白名单（根目录仅允许 `manifest.json`、`index.js` 与可选 `chunks/*.js`，严禁任何多余 `.css`/`.map` 或其他子目录，且 `verify-host-st.mjs` 对入口与全部分包均执行 AST 零 `process.env` 校验）；
   4. 宿主对接优先通过 `window.SillyTavern.getContext()` 获取 ST API，若 M0 实测确需导入酒馆核心模块，须在 `rollupOptions.external` 显式声明并在 `CONTRACTS.md` 固化路径解析方案。
 - **`st-release` 自动发布纪律**：仅 `main` 推送触发；先跑 `npm run check`；全仓 `concurrency`（`cancel-in-progress: false`）；已有分支清旧使用 `git rm -rf --ignore-unmatch .`；无文件树变更跳过提交；有变更线性快进追加提交，**严禁 `force-push`**。
 

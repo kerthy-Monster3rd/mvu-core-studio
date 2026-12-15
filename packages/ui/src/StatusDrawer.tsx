@@ -29,6 +29,13 @@ export interface UiModuleToggleItem {
 
 export type StatusDrawerTabId = "panels" | "modules" | "views" | "diagnostics";
 
+export interface UiSubApiProfileOption {
+  readonly id: string;
+  readonly label: string;
+}
+
+export type UiVisualPackStatus = "idle" | "loading" | "ready" | "error";
+
 export interface StatusDrawerProps {
   readonly open: boolean;
   readonly onClose: () => void;
@@ -54,6 +61,15 @@ export interface StatusDrawerProps {
   readonly onThemeChange?: (theme: MvuUiThemeId) => void;
   readonly drawerCustomViews?: readonly CustomViewRenderer[];
   readonly createCustomViewBridge?: (renderer: CustomViewRenderer) => CustomViewBridge;
+  // Host settings & lazy visual pack controls (optional)
+  readonly subApiProfiles?: readonly UiSubApiProfileOption[];
+  readonly subApiProfileId?: string;
+  readonly onSelectSubApiProfile?: (profileId: string) => void;
+  readonly hd2dStageStatus?: UiVisualPackStatus;
+  readonly studioPaintStatus?: UiVisualPackStatus;
+  readonly visualNotice?: string | null;
+  readonly onLoadHd2dStage?: () => void;
+  readonly onLoadStudioPaint?: () => void;
 }
 
 function formatScopeLabel(scope: ModuleScope): string {
@@ -315,6 +331,76 @@ export function StatusDrawer(props: StatusDrawerProps) {
                       );
                     })}
                   </div>
+                </section>
+              ) : null}
+
+              {props.onLoadHd2dStage || props.onLoadStudioPaint ? (
+                <section className="mvu-drawer-section" data-mvu-drawer-pane="visual-packs">
+                  <h3 className="mvu-drawer-heading">视觉拓展包（按需加载）</h3>
+                  <div className="mvu-theme-grid">
+                    {props.onLoadHd2dStage ? (
+                      <button
+                        type="button"
+                        className={`mvu-btn mvu-touch-btn${
+                          props.hd2dStageStatus === "ready" ? " mvu-btn-primary" : ""
+                        }`}
+                        data-mvu-load-hd2d="true"
+                        disabled={props.hd2dStageStatus === "loading"}
+                        onClick={props.onLoadHd2dStage}
+                      >
+                        {props.hd2dStageStatus === "loading"
+                          ? "HD-2D 剧场加载中…"
+                          : props.hd2dStageStatus === "ready"
+                            ? "HD-2D 剧场已就绪"
+                            : "启用 HD-2D 剧场"}
+                      </button>
+                    ) : null}
+                    {props.onLoadStudioPaint ? (
+                      <button
+                        type="button"
+                        className={`mvu-btn mvu-touch-btn${
+                          props.studioPaintStatus === "ready" ? " mvu-btn-primary" : ""
+                        }`}
+                        data-mvu-load-studio="true"
+                        disabled={props.studioPaintStatus === "loading"}
+                        onClick={props.onLoadStudioPaint}
+                      >
+                        {props.studioPaintStatus === "loading"
+                          ? "像素工坊加载中…"
+                          : props.studioPaintStatus === "ready"
+                            ? "1D 像素工坊已就绪"
+                            : "打开 1D 像素工坊"}
+                      </button>
+                    ) : null}
+                  </div>
+                  {props.visualNotice ? (
+                    <p className="mvu-drawer-item-body" data-mvu-visual-notice="true">
+                      {props.visualNotice}
+                    </p>
+                  ) : null}
+                </section>
+              ) : null}
+
+              {props.onSelectSubApiProfile ? (
+                <section className="mvu-drawer-section" data-mvu-drawer-pane="subapi-profile">
+                  <h3 className="mvu-drawer-heading">副 API 连接配置（Connection Profile）</h3>
+                  <select
+                    className="mvu-text-input"
+                    data-mvu-subapi-profile-select="true"
+                    aria-label="选择副 API 连接配置"
+                    value={props.subApiProfileId ?? ""}
+                    onChange={e => props.onSelectSubApiProfile?.(e.target.value)}
+                  >
+                    <option value="">自动降级（酒馆默认静默通道）</option>
+                    {(props.subApiProfiles ?? []).map(p => (
+                      <option key={p.id} value={p.id}>
+                        {p.label}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="mvu-drawer-item-body">
+                    推荐选择独立的 ConnectionManager Profile 以避免主对话上下文污染。
+                  </p>
                 </section>
               ) : null}
             </>

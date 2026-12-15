@@ -473,6 +473,7 @@ export function bootHostMock(): (() => void) | null {
     const activeRealmId = session.scenario.getActiveRealm()?.realmId ?? null;
     const stagedDraft = session.scenario.getStagedDraft();
 
+    const visualState = visualLazy.getState();
     shell.update({
       messages: [...session.uiMessages],
       stageSummary: summary,
@@ -481,6 +482,9 @@ export function bootHostMock(): (() => void) | null {
       pluginSummaries,
       diagnostics: session.scenario.getDiagnostics(),
       walNotice,
+      hd2dStageStatus: visualState.stageStatus,
+      studioPaintStatus: visualState.studioStatus,
+      visualNotice: visualState.notice,
       enableStructuredCards: true,
       declarativePanels,
       customViews: customViewRegistry.listAll(),
@@ -714,6 +718,21 @@ export function bootHostMock(): (() => void) | null {
       session.scenario.discardStagedDraft();
       stagedDraftStore.clear(session.id);
       syncAllViews();
+    },
+    onLoadHd2dStage: () => {
+      void visualLazy.ensureHd2dStage().then(pack => {
+        stageRegistry.register(pack.stageRenderer);
+        stageRegistry.setActive(pack.stageRenderer.id);
+        activeStageId = pack.stageRenderer.id;
+        customViewRegistry.register(pack.stageView);
+        syncAllViews();
+      });
+    },
+    onLoadStudioPaint: () => {
+      void visualLazy.ensureStudioPaint().then(pack => {
+        customViewRegistry.register(pack.studioView);
+        syncAllViews();
+      });
     }
   });
 

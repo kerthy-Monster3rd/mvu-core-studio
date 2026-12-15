@@ -23,6 +23,8 @@
     "@mvu/plugin-atlas": "*",
     "@mvu/plugin-memory-codex": "*",
     "@mvu/view-atlas": "*",
+    "@mvu/stage-hd2d": "*",
+    "@mvu/studio-paint": "*",
     "@mvu/ui": "*"
   }
 }

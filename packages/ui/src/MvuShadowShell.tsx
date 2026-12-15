@@ -22,7 +22,11 @@ import { NeutralCardStage } from "./NeutralCardStage.js";
 import { createSafeMarkdownCache } from "./safeMarkdown.js";
 import { StagedDraftBar } from "./StagedDraftBar.js";
 import { StatusDrawer } from "./StatusDrawer.js";
-import type { UiModuleToggleItem } from "./StatusDrawer.js";
+import type {
+  UiModuleToggleItem,
+  UiSubApiProfileOption,
+  UiVisualPackStatus
+} from "./StatusDrawer.js";
 import { RichMessageContent } from "./StructuredTagCards.js";
 import type { ParsedCharacterData } from "./structuredTags.js";
 import { resolveUiThemeId } from "./themes.js";
@@ -75,6 +79,15 @@ export interface MvuShadowShellProps {
   readonly stagedDraft?: StagedDraftState | null;
   readonly onDiscardStagedDraft?: () => void;
   readonly onSaveCharacter?: (raw: string, parsed: ParsedCharacterData) => void;
+  // Host settings & lazy visual pack controls (optional)
+  readonly subApiProfiles?: readonly UiSubApiProfileOption[];
+  readonly subApiProfileId?: string;
+  readonly onSelectSubApiProfile?: (profileId: string) => void;
+  readonly hd2dStageStatus?: UiVisualPackStatus;
+  readonly studioPaintStatus?: UiVisualPackStatus;
+  readonly visualNotice?: string | null;
+  readonly onLoadHd2dStage?: () => void;
+  readonly onLoadStudioPaint?: () => void;
 }
 
 export interface MountedShadowShell {
@@ -455,6 +468,14 @@ function MvuShellView(props: InternalShellViewProps) {
         {...(props.createCustomViewBridge
           ? { createCustomViewBridge: props.createCustomViewBridge }
           : {})}
+        {...(props.subApiProfiles ? { subApiProfiles: props.subApiProfiles } : {})}
+        {...(props.subApiProfileId !== undefined ? { subApiProfileId: props.subApiProfileId } : {})}
+        {...(props.onSelectSubApiProfile ? { onSelectSubApiProfile: props.onSelectSubApiProfile } : {})}
+        {...(props.hd2dStageStatus ? { hd2dStageStatus: props.hd2dStageStatus } : {})}
+        {...(props.studioPaintStatus ? { studioPaintStatus: props.studioPaintStatus } : {})}
+        {...(props.visualNotice !== undefined ? { visualNotice: props.visualNotice } : {})}
+        {...(props.onLoadHd2dStage ? { onLoadHd2dStage: props.onLoadHd2dStage } : {})}
+        {...(props.onLoadStudioPaint ? { onLoadStudioPaint: props.onLoadStudioPaint } : {})}
       />
     </div>
   );
