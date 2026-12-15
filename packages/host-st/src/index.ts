@@ -55,6 +55,10 @@ import { createD20CombatPlugin } from "@mvu/plugin-d20-combat";
 import { createItemsEconomyPlugin } from "@mvu/plugin-items-economy";
 import { createAtlasPlugin } from "@mvu/plugin-atlas";
 import { createMemoryCodexPlugin } from "@mvu/plugin-memory-codex";
+import {
+  MASIC_V810_MAIN_GM_PACK,
+  MASIC_V810_SUBAPI_PACK
+} from "@mvu/plugin-masic-prompt-pack";
 import { createAtlasCanvasViewRenderer } from "@mvu/view-atlas";
 import {
   createBrowserWalStore,
@@ -75,6 +79,7 @@ import type {
 } from "@mvu/ui";
 import {
   createNativeAbortControllerAdapter,
+  createStPainterFetcher,
   createStSubApiTransport,
   extractWorldDomainFromStContext,
   hydrateFloorsFromStChat,
@@ -119,6 +124,7 @@ export type {
 export {
   DEFAULT_HOST_ST_SETTINGS,
   createNativeAbortControllerAdapter,
+  createStPainterFetcher,
   extractWorldDomainFromStContext,
   hydrateFloorsFromStChat,
   listStConnectionProfiles,
@@ -225,8 +231,9 @@ export interface HostStRuntime {
   readonly runWithQuietReentrancyGuard: <T>(task: () => Promise<T>) => Promise<T>;
   readonly syncAssistantFloor: (
     messageIndex: number,
-    options?: { readonly debounced?: boolean }
+    options?: { readonly debounced?: boolean; readonly overrideHint?: string }
   ) => Promise<HostStSyncOutcome | null>;
+  readonly recompileCurrentFloor: (overrideHint?: string) => Promise<HostStSyncOutcome | null>;
   readonly retryFailedFloor: (turnUid: string) => Promise<HostStSyncOutcome | null>;
   readonly recoverChatWal: (
     chatId: string,
@@ -485,7 +492,9 @@ export function createHostStRuntime(
       ...(queryText !== undefined ? { queryText } : {}),
       includeDicePool: true,
       includePluginGmPrompts: currentSettings.includePluginGmPrompts,
-      includeDynamicCodex: !hasNativeStWorldbook
+      includeDynamicCodex: !hasNativeStWorldbook,
+      promptPacks: [MASIC_V810_MAIN_GM_PACK],
+      promptOverrides: currentSettings.subApiPromptOverrides
     });
   };
 
@@ -614,6 +623,12 @@ export function createHostStRuntime(
       theme: currentSettings.theme,
       subApiProfiles: freshProfiles,
       subApiProfileId: currentSettings.subApiProfileId,
+      paintApiProfileId: currentSettings.paintApiProfileId,
+      includePluginGmPrompts: currentSettings.includePluginGmPrompts,
+      subApiPromptPacks: [MASIC_V810_SUBAPI_PACK],
+      subApiPromptOverrides: currentSettings.subApiPromptOverrides,
+      subApiCustomPrompts: currentSettings.subApiCustomPrompts,
+      subApiExtraNote: currentSettings.subApiExtraNote,
       hd2dStageStatus,
       studioPaintStatus,
       visualNotice,
@@ -753,7 +768,7 @@ export function createHostStRuntime(
 
   const syncAssistantFloor = async (
     messageIndex: number,
-    syncOptions: { readonly debounced?: boolean } = {}
+    syncOptions: { readonly debounced?: boolean; readonly overrideHint?: string } = {}
   ): Promise<HostStSyncOutcome | null> => {
     if (disposed) return null;
 
@@ -788,11 +803,20 @@ export function createHostStRuntime(
     const extractableIds = new Set(kernel.getSubApiExtractablePluginIds());
     const activeTargets = [...pluginTargets.values()].filter(t => extractableIds.has(t.id));
 
+    const currentSettings = getSettings();
+    const trimmedHint = syncOptions.overrideHint?.trim() ?? "";
     const execInput = {
       ancestorSummary,
       latestStory: targetFloor.content,
       plugins: activeTargets,
-      token
+      token,
+      promptPacks: [MASIC_V810_SUBAPI_PACK],
+      promptOverrides: currentSettings.subApiPromptOverrides,
+      customPrompts: currentSettings.subApiCustomPrompts,
+      ...(currentSettings.subApiExtraNote.trim().length > 0
+        ? { extraNote: currentSettings.subApiExtraNote.trim() }
+        : {}),
+      ...(trimmedHint.length > 0 ? { overrideHint: trimmedHint } : {})
     };
 
     const subApiResult = syncOptions.debounced
@@ -907,6 +931,20 @@ export function createHostStRuntime(
       budgetWarning: commitRes.budgetWarning,
       subApiResult
     };
+  };
+
+  const recompileCurrentFloor = async (
+    overrideHint?: string
+  ): Promise<HostStSyncOutcome | null> => {
+    hydrateFromFreshChat();
+    const latestAssistant = [...floors].reverse().find(f => f.role === "assistant");
+    if (!latestAssistant) return null;
+    const msgIdx = floorToMsgIdx.get(latestAssistant.turnUid);
+    if (msgIdx === undefined) return null;
+    return syncAssistantFloor(msgIdx, {
+      debounced: false,
+      ...(overrideHint ? { overrideHint } : {})
+    });
   };
 
   const retryFailedFloor = async (turnUid: string): Promise<HostStSyncOutcome | null> => {
@@ -1135,9 +1173,15 @@ export function createHostStRuntime(
     studioLoadPromise = (async () => {
       try {
         const mod = await import("@mvu/studio-paint");
-        const studioView = mod.createStudioPaintCustomView(
-          sharedWorldAdapters ? { worldAdapters: sharedWorldAdapters } : {}
-        );
+        const painterFetcher = createStPainterFetcher({
+          getFreshContext,
+          getSettings,
+          runWithQuietReentrancyGuard
+        });
+        const studioView = mod.createStudioPaintCustomView({
+          ...(sharedWorldAdapters ? { worldAdapters: sharedWorldAdapters } : {}),
+          painterFetcher
+        });
         studioPaintStatus = "ready";
         visualNotice = "1D 像素工坊已就绪（请切至「视图」标签页打开）";
         registerCustomView(studioView);
@@ -1179,6 +1223,48 @@ export function createHostStRuntime(
       onSelectSubApiProfile: profileId => {
         updateSettings({ subApiProfileId: profileId.trim() });
         refreshShellAndStage();
+      },
+      paintApiProfileId: initialSettings.paintApiProfileId,
+      onSelectPaintApiProfile: profileId => {
+        updateSettings({ paintApiProfileId: profileId.trim() });
+        refreshShellAndStage();
+      },
+      includePluginGmPrompts: initialSettings.includePluginGmPrompts,
+      onToggleIncludePluginGmPrompts: enabled => {
+        updateSettings({ includePluginGmPrompts: enabled });
+        refreshShellAndStage();
+      },
+      subApiPromptPacks: [MASIC_V810_SUBAPI_PACK],
+      subApiPromptOverrides: initialSettings.subApiPromptOverrides,
+      onUpdatePromptOverride: (sectionId, override) => {
+        const cur = getSettings();
+        updateSettings({
+          subApiPromptOverrides: {
+            ...cur.subApiPromptOverrides,
+            [sectionId]: override
+          }
+        });
+        refreshShellAndStage();
+      },
+      onResetPromptOverride: sectionId => {
+        const cur = getSettings();
+        const nextOverrides = { ...cur.subApiPromptOverrides };
+        delete nextOverrides[sectionId];
+        updateSettings({ subApiPromptOverrides: nextOverrides });
+        refreshShellAndStage();
+      },
+      subApiCustomPrompts: initialSettings.subApiCustomPrompts,
+      onChangeSubApiCustomPrompts: entries => {
+        updateSettings({ subApiCustomPrompts: entries });
+        refreshShellAndStage();
+      },
+      subApiExtraNote: initialSettings.subApiExtraNote,
+      onChangeSubApiExtraNote: note => {
+        updateSettings({ subApiExtraNote: note });
+        refreshShellAndStage();
+      },
+      onRecompileCurrentFloor: hint => {
+        void recompileCurrentFloor(hint);
       },
       hd2dStageStatus,
       studioPaintStatus,
@@ -1414,6 +1500,7 @@ export function createHostStRuntime(
     setPromptContext,
     runWithQuietReentrancyGuard,
     syncAssistantFloor,
+    recompileCurrentFloor,
     retryFailedFloor,
     recoverChatWal,
     dispose
