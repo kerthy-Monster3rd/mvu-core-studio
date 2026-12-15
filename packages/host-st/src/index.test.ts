@@ -1,3 +1,4 @@
+import { createStructuredTagRegistry } from "@mvu/ui";
 import { describe, it, expect } from "vitest";
 import type { MvuPlugin, SessionStateEnvelope, StageCue, StageRenderer } from "@mvu/protocol";
 import { computeContentFingerprint, createWalEntry } from "@mvu/kernel";
@@ -712,5 +713,29 @@ describe("@mvu/host-st", () => {
 
     const onlyNotes = extractNativeFloorCardSegments("<director_notes>纯预设导演笔记</director_notes>\n普通剧情文本");
     expect(onlyNotes).toEqual([]);
+  });
+});
+
+
+describe("Phase 5 · Custom Tag Registry on Native ST Floors", () => {
+  it("extracts plugin-registered custom tags on native floors while still excluding <director_notes>", () => {
+    const registry = createStructuredTagRegistry();
+    registry.register({
+      id: "coc:sanity_check",
+      tagName: "sanity_check",
+      title: "Sanity Check",
+      render: raw => raw
+    });
+
+    const msg =
+      "<director_notes>secret</director_notes>\n" +
+      "<sanity_check>d100=84 vs SAN 65 => -4 SAN</sanity_check>\n" +
+      "You hear whispers beneath the floorboards.";
+    const segs = extractNativeFloorCardSegments(msg, registry);
+    expect(segs).toHaveLength(1);
+    expect(segs[0]?.kind).toBe("custom");
+    if (segs[0]?.kind === "custom") {
+      expect(segs[0].tagName).toBe("sanity_check");
+    }
   });
 });
