@@ -142,7 +142,7 @@ function collectPackSlotTexts(
 }
 
 /**
- * V2/V3 5-slot Prompt-Cache-friendly context-budget builder (migrated from MVU-Project-Masic):
+ * V2/V3 5-slot Prompt-Cache-friendly context-budget builder:
  * - System Prompt (Static Cache Prefix):
  *     Slot 1 (slot1_head custom + pack charter/DSL or explicit charterPrompt + active plugin specs) ->
  *     Slot 2 (anomalyPatchPrompt + pack slot2 + extraNote + slot2_after_dsl custom)

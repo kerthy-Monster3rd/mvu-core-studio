@@ -1,6 +1,7 @@
 import type {
   AbortControllerLike,
   ConcurrencyToken,
+  DslRouteHandler,
   ExtractionSpec,
   MvuModuleManifest,
   MvuPromptOverrideMap,
@@ -12,12 +13,12 @@ import type {
 } from "@mvu/protocol";
 
 /**
- * Provider enum aligned with legacy MVU-Project-Masic sub-API adapters.
+ * Supported Sub-API LLM provider adapters.
  */
 export type SubApiProvider = "openai" | "claude" | "makersuite" | "custom";
 
 /**
- * 5-slot prompt layout migrated from MVU-Project-Masic subapi/02-compiler-transport-and-pipeline.js:
+ * 5-slot Prompt-Cache-friendly compiler layout:
  * - slot1_head: System static prefix before charter & active plugin specs (Prompt Cache friendly)
  * - slot2_after_dsl: System static suffix after active plugin specs & extraNote (Prompt Cache friendly)
  * - slot3_before_scene: User dynamic prefix before ancestor summary & latest story
@@ -43,6 +44,8 @@ export interface SubApiPluginTarget {
   readonly manifest?: MvuModuleManifest;
   /** Optional hot-toggle flag; when explicitly false, plugin is excluded (0 token). */
   readonly enabled?: boolean;
+  /** Optional plugin-owned `<UpdateVariable>` DSL route handler. */
+  readonly dslRoute?: DslRouteHandler;
 }
 
 export interface SubApiContextBudgetInput {
@@ -162,6 +165,8 @@ export interface SubApiExecutionInput {
   readonly promptPacks?: readonly MvuPromptPack[];
   readonly promptOverrides?: MvuPromptOverrideMap;
   readonly customPrompts?: readonly SubApiCustomPromptEntry[];
+  /** Optional extra `<UpdateVariable>` DSL routes (merged with per-plugin `dslRoute`). */
+  readonly dslRoutes?: readonly DslRouteHandler[];
   /** Override per-call bounded syntax repair attempts (default falls back to orchestrator option). */
   readonly maxRepairAttempts?: number;
 }
