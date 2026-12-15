@@ -9,7 +9,7 @@ import type {
 } from "@mvu/protocol";
 import { resolvePromptSection, utf8ByteLength } from "@mvu/protocol";
 import type { DenoisableMessage, HistoryDenoiseRule } from "./denoiser.js";
-import { DEFAULT_HISTORY_DENOISE_RULES, denoiseHistoryMessages } from "./denoiser.js";
+import { DEFAULT_HISTORY_DENOISE_RULES, denoiseHistoryMessages, mergeHistoryDenoiseRules } from "./denoiser.js";
 import type { PreRolledDicePool } from "./rng.js";
 import { formatPreRolledDicePool } from "./rng.js";
 import { deepFreeze } from "./safety.js";
@@ -20,6 +20,7 @@ export interface LayerAModulePrompt {
   readonly pluginId: string;
   readonly order: number;
   readonly gmPrompt: string;
+  readonly denoiseRules?: readonly HistoryDenoiseRule[];
 }
 
 export interface ContextAssemblerInput {
@@ -212,10 +213,16 @@ export function assembleContext(input: ContextAssemblerInput): AssembledContext 
 
   // --- Layer B: HistoryDenoiser + Dynamic Codex Recall ---
   const rawMessages = input.recentMessages ?? [];
-  const denoisedMessages = denoiseHistoryMessages(
-    rawMessages,
-    input.denoiseRules ?? DEFAULT_HISTORY_DENOISE_RULES
-  );
+  const pluginDenoiseRules: HistoryDenoiseRule[] = [];
+  for (const item of input.activeModulePrompts) {
+    if (item.denoiseRules) {
+      pluginDenoiseRules.push(...item.denoiseRules);
+    }
+  }
+  const effectiveDenoiseRules = input.denoiseRules
+    ? input.denoiseRules
+    : mergeHistoryDenoiseRules(DEFAULT_HISTORY_DENOISE_RULES, pluginDenoiseRules);
+  const denoisedMessages = denoiseHistoryMessages(rawMessages, effectiveDenoiseRules);
 
   const scanWindow = Math.max(1, Math.floor(input.codexScanWindow ?? 4));
   const recentSlice = denoisedMessages.slice(-scanWindow);
