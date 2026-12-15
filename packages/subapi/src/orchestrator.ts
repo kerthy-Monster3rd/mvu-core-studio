@@ -422,7 +422,7 @@ export function createSubApiOrchestrator(
           }
 
           // Stage 1-4 cleaning + critical/optional schema validation
-          const cleaned = cleanAndValidateSubApiReply(outcome.response.rawText, extractable);
+          const cleaned = cleanAndValidateSubApiReply(outcome.response.rawText, extractable, input.dslRoutes);
           const elapsed = scheduler.now() - startedAt;
           if (!cleaned.ok) {
             if (repairAttemptsUsed < maxRepairAttempts) {
