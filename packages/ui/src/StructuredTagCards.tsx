@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { ReactNode } from "react";
 import { SafeMarkdown } from "./safeMarkdown.js";
 import type { SafeMarkdownCache } from "./safeMarkdown.js";
 import { segmentStructuredMessage } from "./structuredTags.js";
@@ -437,16 +438,95 @@ export function DirectorNotesCard(props: DirectorNotesCardProps) {
   );
 }
 
+export interface StructuredTagRenderContext {
+  readonly tagName: string;
+  readonly unclosed: boolean;
+}
+
+export interface StructuredTagRenderer {
+  readonly id: string;
+  readonly tagName: string;
+  readonly title?: string;
+  readonly render: (raw: string, context: StructuredTagRenderContext) => ReactNode;
+}
+
+export interface StructuredTagRegistry {
+  register(renderer: StructuredTagRenderer): void;
+  unregister(tagName: string): boolean;
+  get(tagName: string): StructuredTagRenderer | null;
+  list(): readonly StructuredTagRenderer[];
+}
+
+export function createStructuredTagRegistry(
+  initial?: readonly StructuredTagRenderer[]
+): StructuredTagRegistry {
+  const byTag = new Map<string, StructuredTagRenderer>();
+  const register = (renderer: StructuredTagRenderer): void => {
+    const normalized = renderer.tagName.trim().toLowerCase();
+    if (!normalized) return;
+    byTag.set(normalized, { ...renderer, tagName: normalized });
+  };
+  if (initial) {
+    for (const r of initial) {
+      register(r);
+    }
+  }
+  return {
+    register,
+    unregister(tagName: string): boolean {
+      return byTag.delete(tagName.trim().toLowerCase());
+    },
+    get(tagName: string): StructuredTagRenderer | null {
+      return byTag.get(tagName.trim().toLowerCase()) ?? null;
+    },
+    list(): readonly StructuredTagRenderer[] {
+      return [...byTag.values()];
+    }
+  };
+}
+
+export interface CustomTagCardFallbackProps {
+  readonly tagName: string;
+  readonly raw: string;
+  readonly title?: string;
+  readonly errorReason?: string;
+}
+
+export function CustomTagCardFallback(props: CustomTagCardFallbackProps) {
+  return (
+    <div className="mvu-tag-frame" data-mvu-card="custom" data-mvu-custom-tag={props.tagName}>
+      <div className="mvu-tag-shell">
+        <div className="mvu-tag-head">
+          <span className="mvu-tag-title">
+            <span className="mvu-tag-gem" />
+            <span>{props.title ?? props.tagName}</span>
+          </span>
+          <span className="mvu-tag-pill">
+            {props.errorReason ? "FALLBACK" : props.tagName.toUpperCase()}
+          </span>
+        </div>
+        <div className="mvu-tag-body">
+          <div className="mvu-tag-row">
+            <div className="mvu-tag-sub">{props.raw}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export interface RichMessageContentProps {
   readonly text: string;
   readonly cache?: SafeMarkdownCache;
   readonly enableStructuredCards?: boolean;
   readonly onSaveCharacter?: (raw: string, parsed: ParsedCharacterData) => void;
+  readonly customTagRenderers?: readonly StructuredTagRenderer[];
 }
 
 /**
  * Renders message text with safe Markdown + read-only structured tag cards
- * (`<fight>`, `<character>`, `<time>`, `<director_notes>`). Zero innerHTML.
+ * (`<fight>`, `<character>`, `<time>`, `<director_notes>`, plus plugin-registered custom tags).
+ * Zero innerHTML.
  */
 export function RichMessageContent(props: RichMessageContentProps) {
   if (props.enableStructuredCards === false) {
@@ -458,7 +538,20 @@ export function RichMessageContent(props: RichMessageContentProps) {
     );
   }
 
-  const segments = segmentStructuredMessage(props.text);
+  const customRenderers = props.customTagRenderers ?? [];
+  const customMap = new Map<string, StructuredTagRenderer>();
+  const extraTagNames: string[] = [];
+  for (const r of customRenderers) {
+    const normalized = r.tagName.trim().toLowerCase();
+    if (!normalized) continue;
+    customMap.set(normalized, r);
+    extraTagNames.push(normalized);
+  }
+
+  const segments = segmentStructuredMessage(
+    props.text,
+    extraTagNames.length > 0 ? extraTagNames : undefined
+  );
   if (segments.length === 0) {
     return (
       <SafeMarkdown
@@ -495,6 +588,44 @@ export function RichMessageContent(props: RichMessageContentProps) {
             return <TimeTagCard key={`time-${idx}`} data={seg.parsed} />;
           case "director_notes":
             return <DirectorNotesCard key={`dn-${idx}`} data={seg.parsed} />;
+          case "custom": {
+            const renderer = customMap.get(seg.tagName);
+            if (!renderer) {
+              return (
+                <CustomTagCardFallback
+                  key={`custom-${idx}`}
+                  tagName={seg.tagName}
+                  raw={seg.raw}
+                />
+              );
+            }
+            try {
+              const rendered = renderer.render(seg.raw, {
+                tagName: seg.tagName,
+                unclosed: seg.unclosed
+              });
+              return (
+                <div
+                  key={`custom-${idx}`}
+                  data-mvu-card="custom"
+                  data-mvu-custom-tag={seg.tagName}
+                  data-mvu-custom-renderer={renderer.id}
+                >
+                  {rendered}
+                </div>
+              );
+            } catch (err) {
+              return (
+                <CustomTagCardFallback
+                  key={`custom-${idx}`}
+                  tagName={seg.tagName}
+                  raw={seg.raw}
+                  {...(renderer.title ? { title: renderer.title } : {})}
+                  errorReason={err instanceof Error ? err.message : String(err)}
+                />
+              );
+            }
+          }
         }
       })}
     </div>
