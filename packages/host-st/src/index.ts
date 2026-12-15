@@ -94,6 +94,18 @@ import type {
 } from "./stBridge.js";
 import { createStNativeFloorRenderer } from "./stFloorMount.js";
 import type { StNativeFloorRenderer } from "./stFloorMount.js";
+import {
+  buildBranchWorldbookName,
+  parseInitVarBlock,
+  resolveStWorldbookApiFromGlobal,
+  syncAtlasToStBranchWorldbook
+} from "./stWorldbookSync.js";
+import type {
+  AtlasBranchSyncInput,
+  AtlasBranchSyncResult,
+  StWorldbookApi,
+  StWorldbookEntry
+} from "./stWorldbookSync.js";
 
 export type {
   MvuHostStSettings,
@@ -115,6 +127,18 @@ export {
 } from "./stBridge.js";
 export { createStNativeFloorRenderer } from "./stFloorMount.js";
 export type { StNativeFloorRenderer } from "./stFloorMount.js";
+export {
+  buildBranchWorldbookName,
+  parseInitVarBlock,
+  resolveStWorldbookApiFromGlobal,
+  syncAtlasToStBranchWorldbook
+} from "./stWorldbookSync.js";
+export type {
+  AtlasBranchSyncInput,
+  AtlasBranchSyncResult,
+  StWorldbookApi,
+  StWorldbookEntry
+} from "./stWorldbookSync.js";
 
 export interface GenerationProbeRecord {
   readonly timestampMs: number;
@@ -468,9 +492,73 @@ export function createHostStRuntime(
   let studioLoadPromise: Promise<string> | null = null;
   let activeStageEnqueueFromText: ((text: string) => unknown) | null = null;
   let lastIngestedStoryFingerprint = "";
+  let worldbookStatus: string | null = null;
   let sharedWorldAdapters:
     | ReturnType<typeof import("@mvu/stage-hd2d")["createHd2dStageRenderer"]>["suite"]["worldAdapters"]
     | undefined;
+
+  const getActiveStateSnapshot = (): Readonly<Record<string, unknown>> | null => {
+    const draft = kernel.getStagedDraftManager().getDraft();
+    if (draft) return draft.draftNamespaces;
+    return getLatestCommittedContext().envelope?.namespaces ?? null;
+  };
+
+  const syncAtlasWorldbookIfAvailable = (chatId: string, envelope: SessionStateEnvelope): void => {
+    const wbApi = resolveStWorldbookApiFromGlobal();
+    if (!wbApi) return;
+    const rawAtlas = envelope.namespaces.atlas;
+    if (typeof rawAtlas !== "object" || rawAtlas === null || Array.isArray(rawAtlas)) return;
+    const atlasRec = rawAtlas as Record<string, unknown>;
+    const rawNodes = atlasRec.nodes;
+    const rawRoster = atlasRec.roster;
+    const locations: Array<{ readonly name: string; readonly summary?: string; readonly danger?: string }> = [];
+    if (typeof rawNodes === "object" && rawNodes !== null && !Array.isArray(rawNodes)) {
+      for (const val of Object.values(rawNodes as Record<string, unknown>)) {
+        if (typeof val === "object" && val !== null && typeof (val as Record<string, unknown>).name === "string") {
+          const n = val as Record<string, unknown>;
+          locations.push({
+            name: String(n.name),
+            ...(typeof n.summary === "string" ? { summary: n.summary } : {}),
+            ...(typeof n.danger === "string" ? { danger: n.danger } : {})
+          });
+        }
+      }
+    }
+    const characters: Array<{
+      readonly name: string;
+      readonly dossier: string;
+      readonly keywords?: readonly string[];
+    }> = [];
+    if (typeof rawRoster === "object" && rawRoster !== null && !Array.isArray(rawRoster)) {
+      for (const val of Object.values(rawRoster as Record<string, unknown>)) {
+        if (typeof val === "object" && val !== null && typeof (val as Record<string, unknown>).name === "string") {
+          const c = val as Record<string, unknown>;
+          characters.push({
+            name: String(c.name),
+            dossier: typeof c.dossier === "string" ? c.dossier : "",
+            ...(Array.isArray(c.keywords)
+              ? { keywords: c.keywords.filter((k): k is string => typeof k === "string") }
+              : {})
+          });
+        }
+      }
+    }
+    if (locations.length === 0 && characters.length === 0) return;
+
+    const charName = activeWorld.characterId || resolveActiveCharacterKey(getFreshContext());
+    void syncAtlasToStBranchWorldbook({
+      api: wbApi,
+      characterName: charName,
+      chatId,
+      locations,
+      characters
+    }).then(res => {
+      if (res.ok) {
+        worldbookStatus = `已同步 ${res.bookName}（+${res.upsertedCount} 条绿灯条目${res.forkedFrom ? ` · 分叉自 ${res.forkedFrom}` : ""}）`;
+        shell?.update({ worldbookStatus });
+      }
+    });
+  };
 
   const feedLatestAssistantStoryToStage = (): void => {
     if (!activeStageEnqueueFromText) return;
@@ -515,6 +603,8 @@ export function createHostStRuntime(
       circuitStates: getCircuitStateList(),
       diagnostics: diagnostics.list(),
       walNotice,
+      stateSnapshot: getActiveStateSnapshot(),
+      worldbookStatus,
       theme: currentSettings.theme,
       subApiProfiles: freshProfiles,
       subApiProfileId: currentSettings.subApiProfileId,
@@ -742,6 +832,7 @@ export function createHostStRuntime(
     );
     await walStore.append(walEntry);
     walNotice = `WAL 已写入 (${walStore.getBackend()})`;
+    syncAtlasWorldbookIfAvailable(hydrated.chatId, commitRes.envelope);
 
     rebuildShellMessagesFromFloors();
     refreshShellAndStage();
