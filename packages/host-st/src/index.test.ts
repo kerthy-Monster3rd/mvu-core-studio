@@ -4,9 +4,11 @@ import { computeContentFingerprint, createWalEntry } from "@mvu/kernel";
 import {
   createHostStRuntime,
   createNativeAbortControllerAdapter,
-  listStConnectionProfiles
+  listStConnectionProfiles,
+  parseInitVarBlock,
+  syncAtlasToStBranchWorldbook
 } from "./index.js";
-import type { StContext, StRawMessage } from "./index.js";
+import type { StContext, StRawMessage, StWorldbookEntry } from "./index.js";
 
 function createMockStHarness(initialChat: StRawMessage[] = []) {
   const handlers = new Map<string, Array<(...args: unknown[]) => void>>();
@@ -528,5 +530,51 @@ describe("@mvu/host-st", () => {
     }
 
     runtime.dispose();
+  });
+
+  it("syncs Atlas locations/characters into per-branch ST worldbook with green-light keys and forks on branch switch", async () => {
+    const books = new Map<string, StWorldbookEntry[]>();
+    books.set("ParentBook", [
+      { name: "用户手写设定", content: "不可覆盖的用户手写设定", constant: true, enabled: true, order: 10 }
+    ]);
+    let boundBook = "ParentBook";
+
+    const api = {
+      getChatWorldbookName: () => boundBook,
+      rebindChatWorldbook: (name: string) => {
+        boundBook = name;
+      },
+      getWorldbook: (name: string) => books.get(name) ?? [],
+      createWorldbook: (name: string, entries: readonly StWorldbookEntry[] = []) => {
+        books.set(name, [...entries]);
+      },
+      updateWorldbookWith: (name: string, updater: (entries: StWorldbookEntry[]) => StWorldbookEntry[]) => {
+        const next = updater([...(books.get(name) ?? [])]);
+        books.set(name, next);
+      }
+    };
+
+    const res = await syncAtlasToStBranchWorldbook({
+      api,
+      characterName: "Seraphina",
+      chatId: "branch-chat-alpha",
+      locations: [{ name: "雾港码头", summary: "终年大雾的古老港口", danger: "danger" }],
+      characters: [{ name: "老船长", dossier: "熟知迷雾航道", keywords: ["船长", "领航员"] }]
+    });
+
+    expect(res.ok).toBe(true);
+    expect(res.forkedFrom).toBe("ParentBook");
+    expect(res.upsertedCount).toBe(2);
+    expect(boundBook).toBe(res.bookName);
+
+    const written = books.get(res.bookName) ?? [];
+    expect(written.some(e => e.name === "用户手写设定")).toBe(true);
+    const charEntry = written.find(e => e.name === "[CHAR_DOSSIER // 老船长]");
+    expect(charEntry?.constant).toBe(false);
+    expect(charEntry?.keys).toContain("老船长");
+    expect(charEntry?.keys).toContain("领航员");
+
+    const parsedInit = parseInitVarBlock("开局提示\n[InitVar]\n{\"主角\":{\"金钱\":120,\"等级\":2}}\n[/InitVar]");
+    expect(parsedInit).toEqual({ 主角: { 金钱: 120, 等级: 2 } });
   });
 });

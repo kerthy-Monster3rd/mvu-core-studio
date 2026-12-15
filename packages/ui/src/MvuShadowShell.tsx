@@ -84,6 +84,8 @@ export interface MvuShadowShellProps {
   readonly visualNotice?: string | null;
   readonly onLoadHd2dStage?: () => void;
   readonly onLoadStudioPaint?: () => void;
+  readonly stateSnapshot?: Readonly<Record<string, unknown>> | null;
+  readonly worldbookStatus?: string | null;
 }
 
 export interface MountedShadowShell {
@@ -321,6 +323,8 @@ function MvuShellView(props: InternalShellViewProps) {
           {...(props.visualNotice !== undefined ? { visualNotice: props.visualNotice } : {})}
           {...(props.onLoadHd2dStage ? { onLoadHd2dStage: props.onLoadHd2dStage } : {})}
           {...(props.onLoadStudioPaint ? { onLoadStudioPaint: props.onLoadStudioPaint } : {})}
+          {...(props.stateSnapshot !== undefined ? { stateSnapshot: props.stateSnapshot } : {})}
+          {...(props.worldbookStatus !== undefined ? { worldbookStatus: props.worldbookStatus } : {})}
         />
       </div>
     </div>

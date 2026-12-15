@@ -71,6 +71,8 @@ export interface StatusDrawerProps {
   readonly visualNotice?: string | null;
   readonly onLoadHd2dStage?: () => void;
   readonly onLoadStudioPaint?: () => void;
+  readonly stateSnapshot?: Readonly<Record<string, unknown>> | null;
+  readonly worldbookStatus?: string | null;
 }
 
 function formatScopeLabel(scope: ModuleScope): string {
@@ -193,6 +195,21 @@ export function StatusDrawer(props: StatusDrawerProps) {
                 panels={props.declarativePanels ?? []}
                 {...(props.onDispatchAction ? { onDispatchAction: props.onDispatchAction } : {})}
               />
+              {props.worldbookStatus ? (
+                <p className="mvu-drawer-item-body" data-mvu-worldbook-status="true">
+                  世界书联动：{props.worldbookStatus}
+                </p>
+              ) : null}
+              {props.stateSnapshot ? (
+                <details className="mvu-drawer-item" data-mvu-state-inspector="true">
+                  <summary className="mvu-drawer-item-title">
+                    实时状态变量树 / JSON 检视器（{Object.keys(props.stateSnapshot).length} 个命名空间）
+                  </summary>
+                  <pre className="mvu-drawer-item-text">
+                    {JSON.stringify(props.stateSnapshot, null, 2)}
+                  </pre>
+                </details>
+              ) : null}
             </section>
           ) : null}
 
