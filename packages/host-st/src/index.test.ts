@@ -1,6 +1,6 @@
 import { createStructuredTagRegistry } from "@mvu/ui";
 import { describe, it, expect } from "vitest";
-import type { MvuPlugin, SessionStateEnvelope, StageCue, StageRenderer } from "@mvu/protocol";
+import type { MvuPlugin, MvuPluginV2, MvuRulepackPreset, SessionStateEnvelope, StageCue, StageRenderer } from "@mvu/protocol";
 import { computeContentFingerprint, createWalEntry } from "@mvu/kernel";
 import {
   createHostStRuntime,
@@ -737,5 +737,75 @@ describe("Phase 5 · Custom Tag Registry on Native ST Floors", () => {
     if (segs[0]?.kind === "custom") {
       expect(segs[0].tagName).toBe("sanity_check");
     }
+  });
+});
+
+describe("Phase 6 · Declarative MvuRulepackPreset Assembly on Host ST", () => {
+  it("mounts a custom non-Masic MvuRulepackPreset with zero Masic plugins and custom DSL routes", async () => {
+    const cocSanityPlugin: MvuPluginV2<{ readonly san: number }, { readonly sanDelta: number }> = {
+      id: "coc-sanity-custom",
+      version: "1.0.0",
+      schemaVersion: 1,
+      manifest: {
+        scope: "global",
+        criticality: "critical",
+        extractionMode: "subapi",
+        toggleable: false,
+        defaultEnabled: true,
+        order: 10
+      },
+      initialState: () => ({ san: 65 }),
+      migrate: () => ({ san: 65 }),
+      extractionSpec: {
+        promptHint: "Extract { sanDelta: number }",
+        collectionCaps: {},
+        validate: raw => {
+          if (typeof raw === "object" && raw !== null && typeof (raw as { sanDelta?: unknown }).sanDelta === "number") {
+            return { ok: true, value: { sanDelta: (raw as { sanDelta: number }).sanDelta } };
+          }
+          return { ok: false, reason: "invalid sanDelta" };
+        }
+      },
+      reduce: (prev, delta) => ({ san: Math.max(0, prev.san + delta.sanDelta) }),
+      formatSummary: s => `SAN:${s.san}`
+    };
+
+    const customPreset: MvuRulepackPreset = {
+      id: "coc-custom-test",
+      name: "CoC Custom Preset",
+      registerPackPlugins(register) {
+        register(cocSanityPlugin);
+      },
+      createDslRoutes: () => [
+        {
+          pluginId: "coc-sanity-custom",
+          methods: ["san"],
+          translate: call =>
+            call.method === "san" && typeof call.args[0] === "number"
+              ? { sanDelta: call.args[0] }
+              : null
+        }
+      ]
+    };
+
+    const chat: StRawMessage[] = [
+      { is_user: false, mes: "你在灯塔下目睹了不可名状的阴影。", send_date: "2026-12-15T14:00:00Z", extra: {} }
+    ];
+    const harness = createMockStHarness(chat);
+    harness.setNextSubApiReply("<UpdateVariable>\n_.san(-7);\n</UpdateVariable>");
+
+    const runtime = createHostStRuntime(harness.getContext, {
+      debounceMs: 0,
+      registerDefaultPlugin: false,
+      registerV2DefaultPack: true,
+      rulepackPreset: customPreset
+    });
+
+    expect(runtime.getRegisteredPluginIds()).toEqual(["coc-sanity-custom"]);
+    const outcome = await runtime.syncAssistantFloor(0);
+    expect(outcome?.status).toBe("committed");
+    expect(runtime.getActiveSummary()).toContain("SAN:58");
+
+    runtime.dispose();
   });
 });
