@@ -129,4 +129,14 @@ mvu-core-studio/
 - **存储与防丢档**：保留 `SnapshotStorageCodec` 插座，V1 默认实现为“每 AI 楼全量快照 + `@mvu/protocol` 纯 TS `utf8ByteLength()` 字节计数双阈值管控（8 KB 黄色预警提示裁剪 / 16 KB 单槽熔断阻断）”，各插件 `extractionSpec` 须声明集合上限；每次 `committed` 立即调 `saveChatConditional()`，并配套异步 **IndexedDB WAL**（按聊天保留最近 3 笔已提交状态；若环境降级至 `localStorage`，强制全站 LRU 总上限 ≤ 6 笔且全链路 `try/catch` 隔离配额异常）。重开聊仅基于酒馆原生 `MESSAGE_RECEIVED` 已落盘字段（**同一 `chatId` + `.jsonl` 存在对应非用户楼层的 `send_date` 与规范化正文内容指纹一致（按 `CONTRACTS.md` M0 探针 (c) 实录优先比对激活 Swipe 文本，必要时遍历 `swipes[]`）+ 目标槽位为空或时间戳严格更旧**，绝不依赖尚未落盘的扩展自造 `turnUid`/`swipeUid`）全匹配时自动补写，否则丢弃该条 WAL。
 - **生命周期防串台**：`dispose()`、切聊（`CHAT_CHANGED`）与零状态楼层必须显式调用 `setExtensionPrompt(KEY, '')` 清空主对话注入，同时释放所有监听、计时器、LRU 缓存与 React 挂载点。
 - **副 API 与并发**：`onBeforeGenerate` 首行必做 `if (dryRun || type === 'quiet' || quietReentrancyDepth > 0) return`（仅包裹降级复用 `generateQuietPrompt` 调用栈的重入计数守卫，防止自递归或误作废令牌；严禁因独立副通道在途而跳过正常主对话的状态回注）；四段清洗管道按序执行：① 大小写不敏感非贪婪剥离成对 `<think>...</think>`，若仍残留孤立 `</think>` 则截断其之前全部内容，若仍残留未闭合 `<think>` 则截断其及之后全部内容 → ② 提取所有 JSON 围栏块并自后向前逐块尝试 Parse + Schema 校验；若无有效围栏，降级执行**从左向右单趟词法状态机**收集所有顶层平衡 `{...}` 切片 `[start, end]`，再倒序遍历切片数组逐个尝试 Parse + Schema 校验（Schema 强制 `.finite()`、数值上下界与长度上限）；每次副 API 绑定 `chatEpoch + generationToken + AbortControllerLike`（宿主支持时桥接原生 `AbortController`）三级作废令牌，并经 `SchedulerLike` 执行防抖与 35s 硬超时；`sync_failed` 后继续聊天以最近已提交 AI 楼层快照为回注基线，顶部显示非阻塞重试徽标。
-- **Shadow DOM 与安卓窄屏**：所有样式经 `?inline` 或 `adoptedStyleSheets` 注入 ShadowRoot，全包（含 CSS 与 TSX 内联/模板样式）严禁使用 `rem` 单位（统一 `px` 或 `:host` CSS 变量）；Shadow Host 根容器在冒泡阶段仅调 `stopPropagation()` 拦截 `keydown`/`keyup`/`keypress` 冒泡（严禁无差别 `preventDefault()` 破坏剪贴板与系统返回键）；触屏端（`pointer: coarse`）默认多行输入框回车换行、显式“发送”按钮提交（设置内保留外接键盘回车发送开关），桌面端回车提交须校验 `!e.nativeEvent.isComposing && e.keyCode !== 229`；`visualViewport` 可用时绝对接管容器高度与 `offsetTop`（禁与 `100dvh` 叠加相减）。
+- **Shadow DOM 与安卓窄屏**：所有样式经 `?inline` 或 `adoptedStyleSheets` 注入 ShadowRoot，全包（含 CSS 与 TSX 内联/模板样式）严禁使用 `rem` 单位（统一 `px` 或 `:host` CSS 变量）；Shadow Host 根容器在冒泡阶段仅调 `stopPropagation()` 拦截 `keydown`/`keyup`/`keypress` 冒泡（严禁无差别 `preventDefault()` 破坏剪贴板与系统返回键）；`visualViewport` 可用时绝对接管容器高度与 `offsetTop`（禁与 `100dvh` 叠加相减）。
+
+---
+
+## 6. 反套壳与旧资产零删改施工铁律（V3 修订）
+
+- **严禁重造酒馆套壳**：严禁在 `@mvu/ui` 或 `@mvu/host-st` 中重写全屏聊天消息流、底部聊天输入框、角色卡管理器或第二套世界书编辑器；聊天流、角色卡、预设、静态世界书一律归还 SillyTavern 原生处理。
+- **展开式独立集合控制台形态**：`@mvu/ui` 严格采用「轻量悬浮球 + 展开式独立集合操作/展示面板（Dock / Console）」+ 楼层原地卡片/剧场组件，零遮挡酒馆原生界面。
+- **旧资产零删改与零污染**：严禁删减或魔改旧仓库 `worldbook`/`preset`/`regex` 与原生副 API 宪章；`host-st` 默认 `includePluginGmPrompts: false`（不向主 AI 强塞内置规则），原生世界书与预设 100% 零冲突。
+- **`host-mock` 测试壳定位**：`@mvu/host-mock` 严格作为**模拟酒馆测试外壳**保留（验证楼层卡片/剧场、展开式集合控制台、多聊/Swipe/混沌与 9 门禁），不包装为独立 RPG 客户端。
+

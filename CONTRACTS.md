@@ -275,4 +275,14 @@ ST `1.19.1` 实测事件签名：`eventSource.emit("generation_started", type, {
   - `@mvu/studio-paint`（L3 懒加载 DOM/Canvas）：导出 `STUDIO_PAINT_VIEW_ID = "view-studio-paint"`、`STUDIO_PAINT_PLUGIN_ID = "studio-paint"`，以 `CustomViewRenderer` 形态提供 7 标签页 1D 像素绘画工坊（`char` / `part` / `worldpack` / `freedraw` / `img2rig` / `subapi` / `stage`）。
 - **双宿主按需懒加载契约**：
   - `@mvu/host-mock` 通过 `createVisualLazyManager` / `loadHd2dStagePack` / `loadStudioPaintPack` 执行 Vite 动态 `import()` 独立分包加载，不阻塞首屏；
-  - `@mvu/host-st` 通过 `chunkFileNames: "chunks/[name]-[hash].js"` 输出单扩展原生 ESM 懒加载分包（不膨胀首屏 `index.js`），提供 `loadHd2dStage()` / `loadStudioPaint()`（及外部挂接插槽 `mountLazyStagePack` / `mountLazyCustomView`），并在全屏壳抽屉内收口 ST `ConnectionManager` Profile 只读下拉选择（`listStConnectionProfiles`）、视觉一键加载与主题持久化。
+  - `@mvu/host-st` 通过 `chunkFileNames: "chunks/[name]-[hash].js"` 输出单扩展原生 ESM 懒加载分包（不膨胀首屏 `index.js`），提供 `loadHd2dStage()` / `loadStudioPaint()`（及外部挂接插槽 `mountLazyStagePack` / `mountLazyCustomView`），并在集合控制台抽屉内收口 ST `ConnectionManager` Profile 只读下拉选择（`listStConnectionProfiles`）、视觉一键加载与主题持久化。
+
+---
+
+## 13. V3 通用提示词插座、一字不改资产包与 `<UpdateVariable>` 双轨契约
+
+- **通用插座（`@mvu/protocol`）**：导出 `MvuPromptPack`、`MvuPromptSection`、`MvuPromptOverrideMap`、`resolvePromptSection`，彻底将规则文本与微内核解耦。
+- **一字不改官方资产包（`@mvu/plugin-masic-prompt-pack`）**：分别导出 `MASIC_V810_MAIN_GM_PACK`（原版 `UID=1/2/3`）与 `MASIC_V810_SUBAPI_PACK`（原版 `UID=4/5/6` + 原生 3 套副 API 宪章），由单测通过精确长度与 FNV-1a 校验和永久锁死零删减。
+- **零污染外部世界书模式（`@mvu/kernel`）**：`ContextAssemblerInput.includePluginGmPrompts = false` 时 Layer A 严格贡献 0 字节，确保与用户 SillyTavern 原生世界书/预设零冲突。
+- **双轨副 API 解析（`@mvu/subapi`）**：`cleanAndValidateSubApiReply` 与 `dslBridge.ts`（零 `eval`、引号感知括号配对词法扫描）同时支持 JSON Delta 与原生 `<UpdateVariable>` DSL（`_.set`/`_.add`/`_.unset`/`_.dmg`/`_.heal`/`_.rest`/`_.lore`）。
+
