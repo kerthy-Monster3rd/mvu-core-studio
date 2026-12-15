@@ -46,6 +46,16 @@ export {
 } from "./diagnostics.js";
 
 export type {
+  ParsedDslCall,
+  DslExtractResult
+} from "./dslBridge.js";
+export {
+  extractUpdateVariableBlock,
+  parseUpdateVariableCalls,
+  compileUpdateVariableDslToDeltas
+} from "./dslBridge.js";
+
+export type {
   ClassifiedSubApiError,
   SubApiOrchestrator
 } from "./orchestrator.js";

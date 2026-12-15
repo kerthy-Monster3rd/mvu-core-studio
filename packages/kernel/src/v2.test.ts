@@ -6,6 +6,7 @@ import type {
 } from "@mvu/protocol";
 import { CLOCK_TICK_EVENT_TYPE, MAX_DOMAIN_EVENT_HOPS } from "@mvu/protocol";
 import {
+  assembleContext,
   createFullSnapshotCodec,
   createKernelEngine,
   denoiseHistoryMessage,
@@ -729,5 +730,59 @@ describe("@mvu/kernel V2 (STEP-01)", () => {
     expect(res.envelope?.namespaces["optional-flavor"]).toEqual({ notes: 1 });
     expect(res.pluginErrors.length).toBe(1);
     expect(res.pluginErrors[0]?.pluginId).toBe("optional-flavor");
+  });
+
+  it("supports MvuPromptPack superseding plugin gmPrompt, per-section overrides, and 0-byte external worldbook mode", () => {
+    const pack = {
+      packId: "verbatim-test",
+      version: "1.0.0",
+      displayName: "Verbatim Pack",
+      sections: [
+        {
+          id: "gm:core",
+          target: "main_gm" as const,
+          title: "Core GM",
+          defaultEnabled: true,
+          order: 80,
+          linkedPluginId: "mvu-base",
+          content: "<mvu_gm_core>FULL_VERBATIM_CORE_RULES</mvu_gm_core>"
+        },
+        {
+          id: "gm:combat",
+          target: "main_gm" as const,
+          title: "Combat GM",
+          defaultEnabled: true,
+          order: 90,
+          linkedPluginId: "d20-combat",
+          content: "<mvu_gm_ext_combat>FULL_VERBATIM_COMBAT_RULES</mvu_gm_ext_combat>"
+        }
+      ]
+    };
+
+    const withPack = assembleContext({
+      activeModulePrompts: [
+        { pluginId: "mvu-base", order: 10, gmPrompt: "SHORT_BUILTIN_CORE" },
+        { pluginId: "d20-combat", order: 20, gmPrompt: "SHORT_BUILTIN_COMBAT" }
+      ],
+      promptPacks: [pack],
+      promptOverrides: {
+        "gm:combat": { enabled: false }
+      }
+    });
+
+    expect(withPack.layerA.text).toContain("FULL_VERBATIM_CORE_RULES");
+    expect(withPack.layerA.text).not.toContain("SHORT_BUILTIN_CORE");
+    expect(withPack.layerA.text).not.toContain("FULL_VERBATIM_COMBAT_RULES");
+    expect(withPack.layerA.text).not.toContain("SHORT_BUILTIN_COMBAT");
+
+    const externalMode = assembleContext({
+      activeModulePrompts: [
+        { pluginId: "mvu-base", order: 10, gmPrompt: "SHORT_BUILTIN_CORE" }
+      ],
+      promptPacks: [pack],
+      includePluginGmPrompts: false
+    });
+    expect(externalMode.layerA.byteLength).toBe(0);
+    expect(externalMode.layerA.text).toBe("");
   });
 });

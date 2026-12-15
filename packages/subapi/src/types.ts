@@ -3,6 +3,8 @@ import type {
   ConcurrencyToken,
   ExtractionSpec,
   MvuModuleManifest,
+  MvuPromptOverrideMap,
+  MvuPromptPack,
   SchedulerLike,
   SubApiRequest,
   SubApiResponse,
@@ -54,10 +56,18 @@ export interface SubApiContextBudgetInput {
   readonly userInput?: string;
   /** Optional highest-priority manual override hint (migrated from legacy overrideHint). */
   readonly overrideHint?: string;
+  /** Optional custom compiler charter prompt (overrides default minimal charter in Slot 1). */
+  readonly charterPrompt?: string;
+  /** Optional anomaly collapse patch prompt (Slot 2, Prompt Cache friendly). */
+  readonly anomalyPatchPrompt?: string;
   /** Optional extra static compiler note (Slot 2, Prompt Cache friendly). */
   readonly extraNote?: string;
   /** Optional depth-0 tail lock prompt (Slot 4). */
   readonly tailLockPrompt?: string;
+  /** Optional universal Prompt Packs whose sub_api sections populate Slots 1–4 verbatim. */
+  readonly promptPacks?: readonly MvuPromptPack[];
+  /** Optional per-section enable/content overrides for promptPacks. */
+  readonly promptOverrides?: MvuPromptOverrideMap;
   /** Optional 5-slot custom prompt injections (Slot 1 / 2 / 3 / 4). */
   readonly customPrompts?: readonly SubApiCustomPromptEntry[];
   /** Optional syntax repair feedback injected automatically on bounded repair retries. */
@@ -76,7 +86,7 @@ export interface BuiltSubApiPrompt {
   readonly hasRepairFeedback: boolean;
 }
 
-export type CleaningStage = "fence" | "balanced_brace";
+export type CleaningStage = "fence" | "balanced_brace" | "update_variable_dsl";
 
 export type SubApiParseFailureCode =
   | "EMPTY_RESPONSE"
@@ -145,8 +155,12 @@ export interface SubApiExecutionInput {
   readonly maxStoryChars?: number;
   readonly userInput?: string;
   readonly overrideHint?: string;
+  readonly charterPrompt?: string;
+  readonly anomalyPatchPrompt?: string;
   readonly extraNote?: string;
   readonly tailLockPrompt?: string;
+  readonly promptPacks?: readonly MvuPromptPack[];
+  readonly promptOverrides?: MvuPromptOverrideMap;
   readonly customPrompts?: readonly SubApiCustomPromptEntry[];
   /** Override per-call bounded syntax repair attempts (default falls back to orchestrator option). */
   readonly maxRepairAttempts?: number;

@@ -3,9 +3,11 @@ import type {
   DynamicCodexEntry,
   ImportedWorldbookEntry,
   LogicalClockState,
+  MvuPromptOverrideMap,
+  MvuPromptPack,
   RealmStateSlot
 } from "@mvu/protocol";
-import { utf8ByteLength } from "@mvu/protocol";
+import { resolvePromptSection, utf8ByteLength } from "@mvu/protocol";
 import type { DenoisableMessage, HistoryDenoiseRule } from "./denoiser.js";
 import { DEFAULT_HISTORY_DENOISE_RULES, denoiseHistoryMessages } from "./denoiser.js";
 import type { PreRolledDicePool } from "./rng.js";
@@ -23,6 +25,14 @@ export interface LayerAModulePrompt {
 export interface ContextAssemblerInput {
   /** Active module GM prompts (will be sorted canonically by order ASC, pluginId ASC). */
   readonly activeModulePrompts: readonly LayerAModulePrompt[];
+  /** Optional universal Prompt Packs whose main_gm sections supersede plugin built-in gmPrompts. */
+  readonly promptPacks?: readonly MvuPromptPack[];
+  /** Optional per-section enable/content overrides for promptPacks. */
+  readonly promptOverrides?: MvuPromptOverrideMap;
+  /** When false, suppresses all built-in module & promptPack main_gm injection (0 bytes) for external ST worldbook control. */
+  readonly includePluginGmPrompts?: boolean;
+  /** When false, omits internal dynamicCodexEntries (e.g. when synced to native ST worldbooks). */
+  readonly includeDynamicCodex?: boolean;
   /** Active dynamic realm slot, if any. */
   readonly activeRealm?: RealmStateSlot | null;
   /** Recent conversation messages (oldest -> newest) for denoising and Codex keyword matching. */
@@ -134,29 +144,66 @@ function matchesAnyKeyword(haystackLower: string, keys: readonly string[]): bool
 
 /**
  * Deterministic 3-layer prompt ContextAssembler (shared by Standalone & ST hosts):
- * - Layer A: Prompt-cache-friendly static prefix (active gmPrompts sorted by order + pluginId)
+ * - Layer A: Prompt-cache-friendly static prefix (active promptPacks / gmPrompts sorted by order + id)
  * - Layer B: HistoryDenoiser + on-demand Dynamic Codex & Worldbook keyword recall within byte budget
  * - Layer C: Depth-0 live tail anchor (active summaries + StagedDraft ActionFacts + deterministic dice pool)
  */
 export function assembleContext(input: ContextAssemblerInput): AssembledContext {
   const activeRealm = input.activeRealm ?? null;
+  const includeGmPrompts = input.includePluginGmPrompts !== false;
+  const includeDynamicCodex = input.includeDynamicCodex !== false;
 
   // --- Layer A: Static Cache Prefix ---
-  const sortedPrompts = [...input.activeModulePrompts]
-    .filter(item => item.gmPrompt.trim().length > 0)
-    .sort((a, b) => {
-      if (a.order !== b.order) {
-        return a.order - b.order;
-      }
-      return a.pluginId < b.pluginId ? -1 : a.pluginId > b.pluginId ? 1 : 0;
-    });
-
   const layerASections: string[] = [];
   const includedPluginIds: string[] = [];
-  for (const item of sortedPrompts) {
-    includedPluginIds.push(item.pluginId);
-    layerASections.push(`[MODULE:${item.pluginId}]\n${item.gmPrompt.trim()}`);
+
+  if (includeGmPrompts) {
+    const activePluginIdSet = new Set(input.activeModulePrompts.map(item => item.pluginId));
+    const supersededPluginIds = new Set<string>();
+    const packCandidates: Array<{ readonly order: number; readonly id: string; readonly content: string }> = [];
+
+    for (const pack of input.promptPacks ?? []) {
+      for (const section of pack.sections) {
+        if (section.target !== "main_gm") continue;
+        if (section.linkedPluginId) {
+          supersededPluginIds.add(section.linkedPluginId);
+          if (!activePluginIdSet.has(section.linkedPluginId)) {
+            continue;
+          }
+        }
+        const resolved = resolvePromptSection(section, input.promptOverrides);
+        if (!resolved.enabled) continue;
+        const trimmed = resolved.content.trim();
+        if (!trimmed) continue;
+        packCandidates.push({
+          order: section.order,
+          id: section.linkedPluginId ?? section.id,
+          content: trimmed
+        });
+      }
+    }
+
+    const combinedLayerA: Array<{ readonly order: number; readonly id: string; readonly content: string; readonly raw: boolean }> = [
+      ...packCandidates.map(c => ({ ...c, raw: true })),
+      ...input.activeModulePrompts
+        .filter(item => !supersededPluginIds.has(item.pluginId) && item.gmPrompt.trim().length > 0)
+        .map(item => ({
+          order: item.order,
+          id: item.pluginId,
+          content: item.gmPrompt.trim(),
+          raw: false
+        }))
+    ].sort((a, b) => {
+      if (a.order !== b.order) return a.order - b.order;
+      return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+    });
+
+    for (const item of combinedLayerA) {
+      includedPluginIds.push(item.id);
+      layerASections.push(item.raw ? item.content : `[MODULE:${item.id}]\n${item.content}`);
+    }
   }
+
   if (activeRealm?.rulesPrompt && activeRealm.rulesPrompt.trim().length > 0) {
     layerASections.push(`[REALM:${activeRealm.realmId}]\n${activeRealm.rulesPrompt.trim()}`);
   }
@@ -182,21 +229,23 @@ export function assembleContext(input: ContextAssemblerInput): AssembledContext 
   const haystackLower = haystackParts.join("\n").toLowerCase();
 
   const candidates: NormalizedCodexCandidate[] = [];
-  for (const entry of input.dynamicCodexEntries ?? []) {
-    if (!isDynamicEntryInScope(entry, activeRealm)) {
-      continue;
+  if (includeDynamicCodex) {
+    for (const entry of input.dynamicCodexEntries ?? []) {
+      if (!isDynamicEntryInScope(entry, activeRealm)) {
+        continue;
+      }
+      const content = entry.content.trim();
+      if (!content) {
+        continue;
+      }
+      candidates.push({
+        id: entry.id,
+        keys: entry.keys,
+        alwaysOn: Boolean(entry.alwaysOn),
+        priority: entry.priority,
+        content
+      });
     }
-    const content = entry.content.trim();
-    if (!content) {
-      continue;
-    }
-    candidates.push({
-      id: entry.id,
-      keys: entry.keys,
-      alwaysOn: Boolean(entry.alwaysOn),
-      priority: entry.priority,
-      content
-    });
   }
   for (const wbEntry of input.staticWorldbookEntries ?? []) {
     const normalized = normalizeStaticEntry(wbEntry);

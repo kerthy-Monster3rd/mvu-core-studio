@@ -1,4 +1,5 @@
-import { DEFAULT_MODULE_ORDER, utf8ByteLength } from "@mvu/protocol";
+import { DEFAULT_MODULE_ORDER, resolvePromptSection, utf8ByteLength } from "@mvu/protocol";
+import type { MvuPromptOverrideMap, MvuPromptPack } from "@mvu/protocol";
 import type {
   BuiltSubApiPrompt,
   SubApiContextBudgetInput,
@@ -100,15 +101,55 @@ function collectSlotTexts(
   return out;
 }
 
+function collectPackSlotTexts(
+  packs: readonly MvuPromptPack[] | undefined,
+  overrides: MvuPromptOverrideMap | undefined,
+  activePluginIds: ReadonlySet<string>,
+  slot: SubApiCustomPromptSlot
+): { readonly texts: readonly string[]; readonly hasCharter: boolean } {
+  if (!packs || packs.length === 0) {
+    return { texts: [], hasCharter: false };
+  }
+  const matched: Array<{ readonly order: number; readonly id: string; readonly content: string; readonly isCharter: boolean }> = [];
+  for (const pack of packs) {
+    for (const section of pack.sections) {
+      if (section.target !== "sub_api") continue;
+      const sectionSlot: SubApiCustomPromptSlot = section.slot ?? "slot1_head";
+      if (sectionSlot !== slot) continue;
+      if (section.linkedPluginId && !activePluginIds.has(section.linkedPluginId)) {
+        continue;
+      }
+      const resolved = resolvePromptSection(section, overrides);
+      if (!resolved.enabled) continue;
+      const trimmed = resolved.content.trim();
+      if (!trimmed) continue;
+      matched.push({
+        order: section.order,
+        id: section.id,
+        content: trimmed,
+        isCharter: section.role === "charter"
+      });
+    }
+  }
+  matched.sort((a, b) => {
+    if (a.order !== b.order) return a.order - b.order;
+    return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+  });
+  return {
+    texts: matched.map(m => m.content),
+    hasCharter: matched.some(m => m.isCharter)
+  };
+}
+
 /**
- * V2 5-slot Prompt-Cache-friendly context-budget builder (migrated from MVU-Project-Masic):
+ * V2/V3 5-slot Prompt-Cache-friendly context-budget builder (migrated from MVU-Project-Masic):
  * - System Prompt (Static Cache Prefix):
- *     Slot 1 (slot1_head) -> Deterministic JSON Charter -> Sorted Active Plugin Specs ->
- *     Slot 2 (extraNote + slot2_after_dsl)
+ *     Slot 1 (slot1_head custom + pack charter/DSL or explicit charterPrompt + active plugin specs) ->
+ *     Slot 2 (anomalyPatchPrompt + pack slot2 + extraNote + slot2_after_dsl custom)
  * - User Prompt (Dynamic Frame + Depth-0 Tail):
- *     Slot 3 (slot3_before_scene) -> [ANCESTOR_STATE_SUMMARY] -> optional [USER_INPUT] ->
- *     [LATEST_STORY_FLOOR] -> optional <override_hint priority="HIGHEST"> ->
- *     Slot 4 (tailLockPrompt + slot4_tail) -> optional <syntax_repair_feedback>
+ *     Slot 3 (pack slot3 + slot3_before_scene custom) -> [ANCESTOR_STATE_SUMMARY] ->
+ *     optional [USER_INPUT] -> [LATEST_STORY_FLOOR] -> optional <override_hint priority="HIGHEST"> ->
+ *     Slot 4 (pack slot4 + tailLockPrompt + slot4_tail custom) -> optional <syntax_repair_feedback>
  */
 export function buildSubApiPrompt(input: SubApiContextBudgetInput): BuiltSubApiPrompt {
   const maxSummary = Math.max(128, input.maxAncestorSummaryChars ?? DEFAULT_MAX_ANCESTOR_SUMMARY_CHARS);
@@ -119,6 +160,7 @@ export function buildSubApiPrompt(input: SubApiContextBudgetInput): BuiltSubApiP
 
   const { extractable, skippedIds } = filterExtractableSubApiPlugins(input.plugins);
   const activePluginIds = extractable.map(p => p.id);
+  const activePluginIdSet = new Set(activePluginIds);
 
   const specLines = extractable.map(plugin => {
     const caps = Object.entries(plugin.extractionSpec.collectionCaps)
@@ -129,19 +171,41 @@ export function buildSubApiPrompt(input: SubApiContextBudgetInput): BuiltSubApiP
     return `- "${plugin.id}"${critTag}: ${plugin.extractionSpec.promptHint}${capSuffix}`;
   });
 
+  const packSlot1 = collectPackSlotTexts(input.promptPacks, input.promptOverrides, activePluginIdSet, "slot1_head");
+  const packSlot2 = collectPackSlotTexts(input.promptPacks, input.promptOverrides, activePluginIdSet, "slot2_after_dsl");
+  const packSlot3 = collectPackSlotTexts(input.promptPacks, input.promptOverrides, activePluginIdSet, "slot3_before_scene");
+  const packSlot4 = collectPackSlotTexts(input.promptPacks, input.promptOverrides, activePluginIdSet, "slot4_tail");
+
   // --- System Prompt (Static Cache Prefix: Slot 1 + Charter + Plugin Specs + Slot 2) ---
   const systemSections: string[] = [];
   systemSections.push(...collectSlotTexts(input.customPrompts, "slot1_head"));
-  systemSections.push(
-    [
-      "You are a deterministic RPG state extractor.",
-      "Output ONLY a single valid JSON object matching: {\"deltas\": { \"<pluginId>\": { ... } }}.",
-      "Do not include prose, explanations, or markdown outside the JSON object.",
-      "Only emit finite numbers within declared bounds and respect collection caps.",
-      "Active plugin extraction specs:",
-      ...specLines
-    ].join("\n")
-  );
+  const explicitCharter = input.charterPrompt?.trim() ?? "";
+  if (explicitCharter.length > 0) {
+    systemSections.push(explicitCharter);
+  }
+  systemSections.push(...packSlot1.texts);
+
+  if (explicitCharter.length === 0 && !packSlot1.hasCharter) {
+    systemSections.push(
+      [
+        "You are a deterministic RPG state extractor.",
+        "Output ONLY a single valid JSON object matching: {\"deltas\": { \"<pluginId>\": { ... } }}.",
+        "Do not include prose, explanations, or markdown outside the JSON object.",
+        "Only emit finite numbers within declared bounds and respect collection caps.",
+        "Active plugin extraction specs:",
+        ...specLines
+      ].join("\n")
+    );
+  } else if (specLines.length > 0) {
+    systemSections.push(["Active plugin extraction specs:", ...specLines].join("\n"));
+  }
+
+  const explicitAnomalyPatch = input.anomalyPatchPrompt?.trim() ?? "";
+  if (explicitAnomalyPatch.length > 0) {
+    systemSections.push(explicitAnomalyPatch);
+  }
+  systemSections.push(...packSlot2.texts);
+
   const extraNote = input.extraNote?.trim() ?? "";
   if (extraNote.length > 0) {
     systemSections.push(`<user_custom_compiler_note>\n${extraNote}\n</user_custom_compiler_note>`);
@@ -151,6 +215,7 @@ export function buildSubApiPrompt(input: SubApiContextBudgetInput): BuiltSubApiP
 
   // --- User Prompt (Dynamic Frame: Slot 3 + State/Story + OverrideHint + Slot 4 + RepairFeedback) ---
   const userSections: string[] = [];
+  userSections.push(...packSlot3.texts);
   userSections.push(...collectSlotTexts(input.customPrompts, "slot3_before_scene"));
 
   const frameLines: string[] = [
@@ -173,6 +238,7 @@ export function buildSubApiPrompt(input: SubApiContextBudgetInput): BuiltSubApiP
     );
   }
 
+  userSections.push(...packSlot4.texts);
   const tailLock = input.tailLockPrompt?.trim() ?? "";
   if (tailLock.length > 0) {
     userSections.push(tailLock);
@@ -182,7 +248,7 @@ export function buildSubApiPrompt(input: SubApiContextBudgetInput): BuiltSubApiP
   const repairFeedback = input.repairFeedback?.trim() ?? "";
   if (repairFeedback.length > 0) {
     userSections.push(
-      `<syntax_repair_feedback>\n你上一次的输出未通过结构与 Schema 校验，失败原因：${repairFeedback}。\n请勿解释，不要道歉，严格修正语法与字段范围后仅重新输出单个合法 JSON 对象：{"deltas": {...}}。\n</syntax_repair_feedback>`
+      `<syntax_repair_feedback>\n你上一次的输出未通过结构与 Schema 校验，失败原因：${repairFeedback}。\n请勿解释，不要道歉，严格修正语法与字段范围后仅重新输出单个合法 JSON 对象：{"deltas": {...}} 或合法 <UpdateVariable> 指令。\n</syntax_repair_feedback>`
     );
   }
 
