@@ -28,6 +28,24 @@ if (fs.existsSync(geminiPath)) {
 function resolvePackageMeta(filePath) {
   const rel = path.relative(PACKAGES_DIR, filePath).replace(/\\/g, "/");
   const parts = rel.split("/");
+  if (parts[0] === "presets" && parts.length >= 2) {
+    const presetDir = path.join(PACKAGES_DIR, "presets", parts[1]);
+    return {
+      pkgName: `@mvu/preset-${parts[1]}`,
+      pkgRoot: presetDir,
+      layer: "preset",
+      isNonDom: false
+    };
+  }
+  if (parts[0] === "importers" && parts.length >= 2) {
+    const impDir = path.join(PACKAGES_DIR, "importers", parts[1]);
+    return {
+      pkgName: `@mvu/importer-${parts[1]}`,
+      pkgRoot: impDir,
+      layer: "importer",
+      isNonDom: true
+    };
+  }
   if (parts[0] === "plugins" && parts.length >= 2) {
     const pluginDir = path.join(PACKAGES_DIR, "plugins", parts[1]);
     return {
@@ -99,6 +117,7 @@ function isAllowedWorkspaceImport(meta, targetPkg) {
     case "kernel":
     case "subapi":
     case "plugin":
+    case "importer":
     case "pixel-core":
       return targetPkg === "@mvu/protocol";
     case "ui":
@@ -112,6 +131,12 @@ function isAllowedWorkspaceImport(meta, targetPkg) {
       );
     case "host-mock":
       return targetPkg !== "@mvu/host-st";
+    case "preset":
+      return (
+        targetPkg === "@mvu/protocol" ||
+        targetPkg.startsWith("@mvu/plugin-") ||
+        targetPkg.startsWith("@mvu/view-")
+      );
     case "host-st":
       return targetPkg !== "@mvu/host-mock";
     default:
@@ -646,8 +671,8 @@ for (const filePath of allFiles) {
   }
 }
 
-// Phase 5: Core Zero-Domain-Leakage Gate (protocol / kernel / subapi)
-const CORE_LEAKAGE_RE = /\b(masic|d20-combat|items-economy)\b/i;
+// Phase 7: Core Zero-Domain-Leakage Gate (protocol / kernel / subapi)
+const CORE_LEAKAGE_RE = /\b(masic|d20-combat|items-economy|SillyTavern)\b/i;
 for (const coreDir of ["protocol", "kernel", "subapi"]) {
   const dirPath = path.join(PACKAGES_DIR, coreDir);
   for (const filePath of walkFiles(dirPath)) {
@@ -662,9 +687,30 @@ for (const coreDir of ["protocol", "kernel", "subapi"]) {
           filePath,
           idx + 1,
           "CORE_DOMAIN_LEAKAGE",
-          `Core package '@mvu/${coreDir}' must not reference domain-specific token '${m[0]}'`
+          `Core package '@mvu/${coreDir}' must not reference domain/host-specific token '${m[0]}'`
         );
       }
+    }
+  }
+}
+
+// Phase 7: Host-ST Preset Assembly Gate (no direct @mvu/plugin-* imports in non-test host-st source)
+const hostStDir = path.join(PACKAGES_DIR, "host-st", "src");
+const DIRECT_PLUGIN_IMPORT_RE = /from\s+["'](@mvu\/plugin-[^"']+)["']/;
+for (const filePath of walkFiles(hostStDir)) {
+  if (!filePath.endsWith(".ts") && !filePath.endsWith(".tsx")) continue;
+  if (filePath.includes(".test.")) continue;
+  const content = fs.readFileSync(filePath, "utf8");
+  const lines = content.split(/\r?\n/);
+  for (let idx = 0; idx < lines.length; idx++) {
+    const m = DIRECT_PLUGIN_IMPORT_RE.exec(lines[idx]);
+    if (m) {
+      report(
+        filePath,
+        idx + 1,
+        "HOST_ST_DIRECT_PLUGIN_IMPORT",
+        `host-st must assemble business plugins via @mvu/preset-* instead of directly importing '${m[1]}'`
+      );
     }
   }
 }
