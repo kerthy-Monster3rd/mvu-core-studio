@@ -13,5 +13,10 @@ export const MODULE_MANIFEST: MvuModuleManifest = {
   order: 10,
   displayName: "MVU Base Core",
   description:
-    "Universal Masic v8.1.0 core ruleset: fixed/flat containers, 5-atom collapse, dual-track task clocks, baseline collapse loop, hard tail-tags, and NPC roster/lore."
+    "Universal Masic v8.1.0 core ruleset: fixed/flat containers, 5-atom collapse, dual-track task clocks, baseline collapse loop, hard tail-tags, and NPC roster/lore.",
+  denoiseRules: [
+    { tagName: "director_notes", minDepth: 2, mode: "strip" },
+    { tagName: "character", minDepth: 4, mode: "collapse", placeholder: "[角色卡已折叠]" },
+    { tagName: "time", minDepth: 4, mode: "strip" }
+  ]
 };

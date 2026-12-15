@@ -646,6 +646,29 @@ for (const filePath of allFiles) {
   }
 }
 
+// Phase 5: Core Zero-Domain-Leakage Gate (protocol / kernel / subapi)
+const CORE_LEAKAGE_RE = /\b(masic|d20-combat|items-economy)\b/i;
+for (const coreDir of ["protocol", "kernel", "subapi"]) {
+  const dirPath = path.join(PACKAGES_DIR, coreDir);
+  for (const filePath of walkFiles(dirPath)) {
+    if (!filePath.endsWith(".ts") && !filePath.endsWith(".tsx")) continue;
+    if (filePath.includes(".test.") || filePath.includes("/fixtures/")) continue;
+    const content = fs.readFileSync(filePath, "utf8");
+    const lines = content.split(/\r?\n/);
+    for (let idx = 0; idx < lines.length; idx++) {
+      const m = CORE_LEAKAGE_RE.exec(lines[idx]);
+      if (m) {
+        report(
+          filePath,
+          idx + 1,
+          "CORE_DOMAIN_LEAKAGE",
+          `Core package '@mvu/${coreDir}' must not reference domain-specific token '${m[0]}'`
+        );
+      }
+    }
+  }
+}
+
 if (errors.length > 0) {
   console.error(`[check-boundaries] FAILED with ${errors.length} violation(s):`);
   for (const err of errors) {

@@ -57,7 +57,8 @@ import { createAtlasPlugin } from "@mvu/plugin-atlas";
 import { createMemoryCodexPlugin } from "@mvu/plugin-memory-codex";
 import {
   MASIC_V810_MAIN_GM_PACK,
-  MASIC_V810_SUBAPI_PACK
+  MASIC_V810_SUBAPI_PACK,
+  createMasicDslRoutes
 } from "@mvu/plugin-masic-prompt-pack";
 import { createAtlasCanvasViewRenderer } from "@mvu/view-atlas";
 import {
@@ -811,6 +812,7 @@ export function createHostStRuntime(
       plugins: activeTargets,
       token,
       promptPacks: [MASIC_V810_SUBAPI_PACK],
+      dslRoutes: createMasicDslRoutes(),
       promptOverrides: currentSettings.subApiPromptOverrides,
       customPrompts: currentSettings.subApiCustomPrompts,
       ...(currentSettings.subApiExtraNote.trim().length > 0

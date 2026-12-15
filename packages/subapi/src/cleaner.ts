@@ -1,4 +1,5 @@
 import * as v from "valibot";
+import type { DslRouteHandler } from "@mvu/protocol";
 import { compileUpdateVariableDslToDeltas } from "./dslBridge.js";
 import type {
   CleaningStage,
@@ -207,7 +208,8 @@ function tryValidateCandidate(
  */
 export function cleanAndValidateSubApiReply(
   rawText: string,
-  plugins: readonly SubApiPluginTarget[]
+  plugins: readonly SubApiPluginTarget[],
+  extraDslRoutes?: readonly DslRouteHandler[]
 ): SubApiCleaningResult {
   const stripped = stripThinkingTags(rawText);
   if (stripped.length === 0) {
@@ -279,7 +281,16 @@ export function cleanAndValidateSubApiReply(
     return braceRes.hit;
   }
 
-  const dslCompiled = compileUpdateVariableDslToDeltas(stripped);
+  const collectedDslRoutes: DslRouteHandler[] = [];
+  for (const plugin of plugins) {
+    if (plugin.dslRoute) {
+      collectedDslRoutes.push(plugin.dslRoute);
+    }
+  }
+  if (extraDslRoutes) {
+    collectedDslRoutes.push(...extraDslRoutes);
+  }
+  const dslCompiled = compileUpdateVariableDslToDeltas(stripped, collectedDslRoutes);
   if (dslCompiled.found) {
     totalCandidates++;
     const syntheticJson = JSON.stringify({ deltas: dslCompiled.deltas });

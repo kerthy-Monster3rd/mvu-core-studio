@@ -92,10 +92,16 @@ export interface PreRolledCustomDiceEntry {
 
 export interface PreRolledDicePool {
   readonly seedKey: string;
+  /** Generic die-label -> pre-rolled results map across all active DicePoolSpecs. */
+  readonly pools: Readonly<Record<string, readonly number[]>>;
+  /** @deprecated Prefer `pools["d20"]` for ruleset-agnostic consumers. */
   readonly d20: readonly number[];
+  /** @deprecated Prefer `pools["d100"]` for ruleset-agnostic consumers. */
   readonly d100: readonly number[];
+  /** @deprecated Prefer `pools["d4"]`..`pools["d12"]` for ruleset-agnostic consumers. */
   readonly damageDice: Readonly<Record<"d4" | "d6" | "d8" | "d10" | "d12", readonly number[]>>;
   readonly customDice?: readonly PreRolledCustomDiceEntry[];
+  /** @deprecated Ruleset-specific trait candidates; will move to plugin-owned pools. */
   readonly mbtiCandidates: readonly string[];
 }
 
@@ -206,8 +212,19 @@ export function generatePreRolledDicePool(input: PreRolledDicePoolInput): PreRol
     }
   }
 
+  const pools: Record<string, readonly number[]> = {};
+  if (d20.length > 0) pools.d20 = d20;
+  if (d100.length > 0) pools.d100 = d100;
+  for (const [dieKey, rolls] of Object.entries(damageDice)) {
+    if (rolls.length > 0) pools[dieKey] = rolls;
+  }
+  for (const entry of customDiceEntries) {
+    pools[entry.label] = entry.rolls;
+  }
+
   return deepFreeze({
     seedKey: `${input.turnUid}:${input.swipeUid}`,
+    pools,
     d20,
     d100,
     damageDice,

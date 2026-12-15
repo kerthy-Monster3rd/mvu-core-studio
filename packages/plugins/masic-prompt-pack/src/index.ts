@@ -157,3 +157,5 @@ export const MASIC_V810_PROMPT_PACKS: readonly MvuPromptPack[] = [
   MASIC_V810_MAIN_GM_PACK,
   MASIC_V810_SUBAPI_PACK
 ];
+
+export { createMasicDslRoutes } from "./masicDslRoutes.js";

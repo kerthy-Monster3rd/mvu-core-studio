@@ -39,7 +39,8 @@ export function resolveModuleManifest(manifest?: MvuModuleManifest): ResolvedMod
     customViewSlots,
     emits,
     listens,
-    ...(manifest?.dicePoolSpec !== undefined ? { dicePoolSpec: manifest.dicePoolSpec } : {})
+    ...(manifest?.dicePoolSpec !== undefined ? { dicePoolSpec: manifest.dicePoolSpec } : {}),
+    ...(manifest?.denoiseRules !== undefined ? { denoiseRules: manifest.denoiseRules } : {})
   });
 }
 

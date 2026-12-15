@@ -595,7 +595,11 @@ describe("@mvu/kernel V2 (STEP-01)", () => {
       { role: "assistant" as const, content: "<think>Chain</think><fight>Fresh clash</fight> Harbor mist." }
     ];
 
-    const denoised = denoiseHistoryMessages(messages);
+    const denoised = denoiseHistoryMessages(messages, [
+      { tagName: "think", minDepth: 0, mode: "strip" },
+      { tagName: "director_notes", minDepth: 2, mode: "strip" },
+      { tagName: "fight", minDepth: 4, mode: "collapse", placeholder: "[战斗演出已折叠]" }
+    ]);
     expect(denoised[0]?.content).toBe("[战斗演出已折叠] Old story");
     expect(denoised[2]?.content).toBe("Mid story");
     expect(denoised[4]?.content).toBe("<fight>Fresh clash</fight> Harbor mist.");
