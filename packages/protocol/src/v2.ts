@@ -49,6 +49,19 @@ export interface DslRouteHandler {
   readonly pathPrefixes?: readonly string[];
   readonly methods?: readonly string[];
   readonly translate: (call: DslRouteCall) => Readonly<Record<string, unknown>> | null;
+  /** Optional batch compiler for routes that aggregate multiple DSL calls for this pluginId. */
+  readonly compileBatch?: (calls: readonly DslRouteCall[]) => Readonly<Record<string, unknown>> | null;
+}
+
+export interface HistoryDenoiseRule {
+  readonly tagName: string;
+  /**
+   * Minimum distance from the latest message (0 = latest message itself,
+   * 2 = strip/collapse once at least 2 messages old, 4 = at least 4 messages old).
+   */
+  readonly minDepth: number;
+  readonly mode: "strip" | "collapse";
+  readonly placeholder?: string;
 }
 
 export interface MvuModuleManifest {
@@ -64,6 +77,7 @@ export interface MvuModuleManifest {
   readonly emits?: readonly string[];
   readonly listens?: readonly string[];
   readonly dicePoolSpec?: DicePoolSpec;
+  readonly denoiseRules?: readonly HistoryDenoiseRule[];
 }
 
 export interface ResolvedModuleManifest {
@@ -79,6 +93,7 @@ export interface ResolvedModuleManifest {
   readonly emits: readonly string[];
   readonly listens: readonly string[];
   readonly dicePoolSpec?: DicePoolSpec;
+  readonly denoiseRules?: readonly HistoryDenoiseRule[];
 }
 
 export interface LogicalClockState {
