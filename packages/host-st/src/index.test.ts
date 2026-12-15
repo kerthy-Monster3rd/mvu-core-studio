@@ -5,6 +5,7 @@ import {
   createHostStRuntime,
   createNativeAbortControllerAdapter,
   createStPainterFetcher,
+  extractNativeFloorCardSegments,
   listStConnectionProfiles,
   parseInitVarBlock,
   syncAtlasToStBranchWorldbook
@@ -697,5 +698,19 @@ describe("@mvu/host-st", () => {
     expect(harness.cmRequests.at(-1)?.profileId).toBe("prof-paint-dedicated");
 
     runtime.dispose();
+  });
+
+  it("excludes preset-owned <director_notes> from native ST floor card mounting while keeping MVU protocol tags", () => {
+    const sample = [
+      "<director_notes>镜头推进，保持悬疑节奏</director_notes>",
+      "<time>第1日 黄昏 | 灰港码头</time>",
+      "<fight>类型：结算 | 项目：拾荒\n变动：金币 +5</fight>",
+      "<character>目标：老船长【友方】\n职业：领航员</character>"
+    ].join("\n");
+    const segs = extractNativeFloorCardSegments(sample);
+    expect(segs.map(s => s.kind)).toEqual(["time", "fight", "character"]);
+
+    const onlyNotes = extractNativeFloorCardSegments("<director_notes>纯预设导演笔记</director_notes>\n普通剧情文本");
+    expect(onlyNotes).toEqual([]);
   });
 });

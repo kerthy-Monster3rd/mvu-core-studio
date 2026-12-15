@@ -5,7 +5,6 @@ import {
   FightTagCard,
   CharacterTagCard,
   TimeTagCard,
-  DirectorNotesCard,
   segmentStructuredMessage,
   resolveUiThemeId
 } from "@mvu/ui";
@@ -15,7 +14,7 @@ import { computeContentFingerprint } from "@mvu/kernel";
 const FLOOR_CARD_CSS = `
 :host { display: block; margin-top: 8px; font-family: system-ui, -apple-system, sans-serif; }
 .mvu-floor-cards { display: flex; flex-direction: column; gap: 8px; }
-.mvu-fight-card, .mvu-char-card, .mvu-time-card, .mvu-director-card {
+.mvu-fight-card, .mvu-char-card, .mvu-time-card {
   border: 1px solid rgba(124, 92, 255, 0.35);
   border-radius: 10px;
   background: rgba(18, 22, 34, 0.92);
@@ -47,8 +46,15 @@ export interface StNativeFloorRenderer {
   readonly dispose: () => void;
 }
 
-function extractOnlyStructuredSegments(text: string): readonly StructuredMessageSegment[] {
-  return segmentStructuredMessage(text).filter(seg => seg.kind !== "markdown");
+/**
+ * Extracts only MVU protocol structured segments (<fight>/<character>/<time>).
+ * Preset-owned tags such as <director_notes> are intentionally excluded so
+ * SillyTavern's native preset/regex pipeline retains sole ownership.
+ */
+export function extractNativeFloorCardSegments(text: string): readonly StructuredMessageSegment[] {
+  return segmentStructuredMessage(text).filter(
+    seg => seg.kind === "fight" || seg.kind === "character" || seg.kind === "time"
+  );
 }
 
 function FloorCardsView(props: {
@@ -68,16 +74,13 @@ function FloorCardsView(props: {
       if (seg.kind === "time") {
         return createElement(TimeTagCard, { key: `t-${idx}`, data: seg.parsed });
       }
-      if (seg.kind === "director_notes") {
-        return createElement(DirectorNotesCard, { key: `d-${idx}`, data: seg.parsed });
-      }
       return null;
     })
   );
 }
 
 /**
- * Mounts Shadow DOM structured-tag cards (<fight>/<character>/<time>/<director_notes>)
+ * Mounts Shadow DOM MVU protocol cards (<fight>/<character>/<time>)
  * directly beneath native SillyTavern `.mes[mesid]` nodes without mutating `.mes_text`.
  */
 export function createStNativeFloorRenderer(
@@ -106,7 +109,7 @@ export function createStNativeFloorRenderer(
     const resolvedTheme = resolveUiThemeId(theme);
 
     for (const msg of messages) {
-      const segments = extractOnlyStructuredSegments(msg.content);
+      const segments = extractNativeFloorCardSegments(msg.content);
       if (segments.length === 0) {
         unmountIndex(msg.messageIndex);
         continue;
