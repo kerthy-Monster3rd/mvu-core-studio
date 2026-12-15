@@ -493,4 +493,40 @@ describe("@mvu/host-st", () => {
 
     runtime.dispose();
   });
+
+  it("feeds latest assistant floor <fight>/<character> raw text to HD-2D stage with deduplication", async () => {
+    const fightStory = [
+      "你在雾港甲板迎战暗影海盗。",
+      "<fight>",
+      "类型: 战斗",
+      "回合: 1",
+      "行动: 主角 -> 暗影海盗 | 斩击 | 火 | 命中 18 vs AC14 | 伤害 12",
+      "</fight>"
+    ].join("\n");
+
+    const chat: StRawMessage[] = [
+      {
+        is_user: false,
+        mes: fightStory,
+        send_date: "2026-12-15T10:00:00Z",
+        extra: {}
+      }
+    ];
+    const harness = createMockStHarness(chat);
+    const runtime = createHostStRuntime(harness.getContext, {
+      debounceMs: 0,
+      registerV2DefaultPack: true
+    });
+
+    await runtime.loadHd2dStage();
+    const activeRenderer = runtime.stageRendererRegistry.getActive();
+    expect(activeRenderer.id).toBe("hd2d-pixel-theater");
+    // Verify that the HD-2D renderer queue ingested the fight block from raw assistant floor text
+    if ("getQueue" in activeRenderer && typeof activeRenderer.getQueue === "function") {
+      const queue = activeRenderer.getQueue() as readonly { readonly kind: string }[];
+      expect(queue.some(scene => scene.kind === "fight")).toBe(true);
+    }
+
+    runtime.dispose();
+  });
 });

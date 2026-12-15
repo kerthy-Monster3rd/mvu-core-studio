@@ -23,6 +23,7 @@ import {
 import {
   applySwipeStateUpdate,
   buildPromptContextPlan,
+  computeContentFingerprint,
   createConcurrencyTokenManager,
   createDeterministicUid,
   createFullSnapshotCodec,
@@ -91,6 +92,8 @@ import type {
   StRawMessage,
   StRawSwipeInfo
 } from "./stBridge.js";
+import { createStNativeFloorRenderer } from "./stFloorMount.js";
+import type { StNativeFloorRenderer } from "./stFloorMount.js";
 
 export type {
   MvuHostStSettings,
@@ -110,6 +113,8 @@ export {
   readHostStSettings,
   writeHostStSettings
 } from "./stBridge.js";
+export { createStNativeFloorRenderer } from "./stFloorMount.js";
+export type { StNativeFloorRenderer } from "./stFloorMount.js";
 
 export interface GenerationProbeRecord {
   readonly timestampMs: number;
@@ -455,11 +460,27 @@ export function createHostStRuntime(
   };
 
   let shell: MountedShadowShell | null = null;
+  const floorRenderer: StNativeFloorRenderer = createStNativeFloorRenderer();
   let hd2dStageStatus: UiVisualPackStatus = "idle";
   let studioPaintStatus: UiVisualPackStatus = "idle";
   let visualNotice: string | null = null;
   let hd2dLoadPromise: Promise<string> | null = null;
   let studioLoadPromise: Promise<string> | null = null;
+  let activeStageEnqueueFromText: ((text: string) => unknown) | null = null;
+  let lastIngestedStoryFingerprint = "";
+  let sharedWorldAdapters:
+    | ReturnType<typeof import("@mvu/stage-hd2d")["createHd2dStageRenderer"]>["suite"]["worldAdapters"]
+    | undefined;
+
+  const feedLatestAssistantStoryToStage = (): void => {
+    if (!activeStageEnqueueFromText) return;
+    const latestAssistant = [...floors].reverse().find(f => f.role === "assistant" && f.content.trim().length > 0);
+    if (!latestAssistant) return;
+    const fp = `${latestAssistant.turnUid}:${latestAssistant.activeSwipeUid ?? ""}:${computeContentFingerprint(latestAssistant.content)}`;
+    if (fp === lastIngestedStoryFingerprint) return;
+    lastIngestedStoryFingerprint = fp;
+    activeStageEnqueueFromText(latestAssistant.content);
+  };
 
   const refreshShellAndStage = (): void => {
     const summary = getActiveSummary();
@@ -472,6 +493,18 @@ export function createHostStRuntime(
       budgetWarning: lastBudgetWarning,
       walNotice
     });
+    feedLatestAssistantStoryToStage();
+
+    const nativeFloorMessages: Array<{ readonly messageIndex: number; readonly content: string }> = [];
+    for (const f of floors) {
+      if (f.role !== "assistant") continue;
+      const msgIdx = floorToMsgIdx.get(f.turnUid);
+      if (msgIdx !== undefined) {
+        nativeFloorMessages.push({ messageIndex: msgIdx, content: f.content });
+      }
+    }
+    floorRenderer.syncFloors(nativeFloorMessages, currentSettings.theme);
+
     shell?.update({
       messages: [...shellMessages],
       stageSummary: summary,
@@ -914,7 +947,12 @@ export function createHostStRuntime(
     hd2dLoadPromise = (async () => {
       try {
         const mod = await import("@mvu/stage-hd2d");
-        const stageRenderer = mod.createHd2dStageRenderer();
+        const stageRenderer = mod.createHd2dStageRenderer(
+          sharedWorldAdapters ? { worldAdapters: sharedWorldAdapters } : {}
+        );
+        sharedWorldAdapters = stageRenderer.suite.worldAdapters;
+        activeStageEnqueueFromText = text => stageRenderer.enqueueFromText(text);
+        lastIngestedStoryFingerprint = "";
         const stageView = mod.createHd2dStageCustomView({
           controller: stageRenderer
         });
@@ -944,7 +982,9 @@ export function createHostStRuntime(
     studioLoadPromise = (async () => {
       try {
         const mod = await import("@mvu/studio-paint");
-        const studioView = mod.createStudioPaintCustomView();
+        const studioView = mod.createStudioPaintCustomView(
+          sharedWorldAdapters ? { worldAdapters: sharedWorldAdapters } : {}
+        );
         studioPaintStatus = "ready";
         visualNotice = "1D 像素工坊已就绪（请切至「视图」标签页打开）";
         registerCustomView(studioView);
@@ -1141,6 +1181,9 @@ export function createHostStRuntime(
       detach(chatChangedEvent, onChatChanged);
     }
     stageRendererRegistry.disposeAll();
+    activeStageEnqueueFromText = null;
+    lastIngestedStoryFingerprint = "";
+    floorRenderer.dispose();
     walStore.dispose();
     shell?.dispose();
   };
