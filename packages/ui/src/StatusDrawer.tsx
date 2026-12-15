@@ -39,6 +39,7 @@ export type UiVisualPackStatus = "idle" | "loading" | "ready" | "error";
 export interface StatusDrawerProps {
   readonly open: boolean;
   readonly onClose: () => void;
+  readonly inline?: boolean;
   readonly initialTab?: StatusDrawerTabId;
   readonly pluginSummaries?: Readonly<Record<string, string>>;
   readonly circuitStates?: readonly PluginCircuitState[];
@@ -123,13 +124,9 @@ export function StatusDrawer(props: StatusDrawerProps) {
     setNewRealmName("");
   };
 
-  return (
-    <div className="mvu-drawer-backdrop" data-mvu-drawer="true" onClick={props.onClose}>
-      <aside
-        className="mvu-drawer"
-        aria-label="状态与控制抽屉"
-        onClick={e => e.stopPropagation()}
-      >
+  const inner = (
+    <>
+      {!props.inline ? (
         <div className="mvu-drawer-header">
           <h2 className="mvu-drawer-title">控制台与抽屉</h2>
           <button
@@ -141,8 +138,9 @@ export function StatusDrawer(props: StatusDrawerProps) {
             关闭
           </button>
         </div>
+      ) : null}
 
-        <nav className="mvu-drawer-tabs" role="tablist" aria-label="抽屉功能页签">
+      <nav className="mvu-drawer-tabs" role="tablist" aria-label="控制台功能页签">
           <button
             type="button"
             role="tab"
@@ -546,6 +544,25 @@ export function StatusDrawer(props: StatusDrawerProps) {
             </>
           ) : null}
         </div>
+    </>
+  );
+
+  if (props.inline) {
+    return (
+      <div className="mvu-drawer mvu-drawer-inline" data-mvu-drawer="true" aria-label="MVU 集合控制台">
+        {inner}
+      </div>
+    );
+  }
+
+  return (
+    <div className="mvu-drawer-backdrop" data-mvu-drawer="true" onClick={props.onClose}>
+      <aside
+        className="mvu-drawer"
+        aria-label="状态与控制抽屉"
+        onClick={e => e.stopPropagation()}
+      >
+        {inner}
       </aside>
     </div>
   );

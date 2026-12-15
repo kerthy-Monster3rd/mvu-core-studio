@@ -663,7 +663,7 @@ export function bootHostMock(): (() => void) | null {
   };
 
   const shell = mountMvuShadowShell(document.body, {
-    hostLabel: "Host Mock · 独立端手机 RPG 全屏壳",
+    hostLabel: "Mock Tavern · MVU 集合控制台",
     initialExpanded: false,
     messages: initialA.uiMessages,
     stageSummary: initialA.scenario.getActiveSummary(),

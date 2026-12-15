@@ -124,9 +124,9 @@ export function SimulatedTavernApp({ state, actions }: SimulatedTavernAppProps) 
 
       <header className="mvu-sim-header">
         <div>
-          <h1 className="mvu-sim-title">MVU Core Studio · 独立模拟酒馆 & 插件验证台</h1>
+          <h1 className="mvu-sim-title">MVU Core Studio · 模拟酒馆测试壳 & 插件验证台</h1>
           <p className="mvu-sim-subtitle">
-            离线模拟 SillyTavern 宿主环境（点击右侧按钮或右下角悬浮球可展开全屏手机 RPG 壳）
+            离线模拟 SillyTavern 宿主环境（点击右侧按钮或右下角悬浮球展开 MVU 集合控制台）
           </p>
         </div>
         <div className="mvu-sim-row">
@@ -135,7 +135,7 @@ export function SimulatedTavernApp({ state, actions }: SimulatedTavernAppProps) 
             className="mvu-sim-btn mvu-sim-btn-primary"
             onClick={actions.onOpenShell}
           >
-            展开全屏手机 RPG 壳
+            展开 MVU 集合控制台
           </button>
         </div>
       </header>
