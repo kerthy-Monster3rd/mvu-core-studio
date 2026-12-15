@@ -1,6 +1,5 @@
 /// <reference path="./css-inline.d.ts" />
-import { useEffect, useMemo, useRef, useState } from "react";
-import type { KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
 import type {
@@ -17,9 +16,7 @@ import type { SubApiDiagnosticEntry } from "@mvu/subapi";
 import shellCss from "./shell.css?inline";
 import { CustomViewHost } from "./CustomViewHost.js";
 import type { DeclarativeActionDispatcher } from "./DeclarativePanelRenderer.js";
-import { detectCoarsePointer, shouldSubmitOnEnter } from "./inputPolicy.js";
 import { NeutralCardStage } from "./NeutralCardStage.js";
-import { createSafeMarkdownCache } from "./safeMarkdown.js";
 import { StagedDraftBar } from "./StagedDraftBar.js";
 import { StatusDrawer } from "./StatusDrawer.js";
 import type {
@@ -27,7 +24,6 @@ import type {
   UiSubApiProfileOption,
   UiVisualPackStatus
 } from "./StatusDrawer.js";
-import { RichMessageContent } from "./StructuredTagCards.js";
 import type { ParsedCharacterData } from "./structuredTags.js";
 import { resolveUiThemeId } from "./themes.js";
 import type { MvuUiThemeId } from "./themes.js";
@@ -127,22 +123,9 @@ function formatSyncBadge(status: FloorStatus): {
 
 function MvuShellView(props: InternalShellViewProps) {
   const [expanded, setExpanded] = useState<boolean>(props.initialExpanded ?? false);
-  const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
-  const [showAllMessages, setShowAllMessages] = useState<boolean>(false);
   const [externalKeyboardEnterSend, setExternalKeyboardEnterSend] = useState<boolean>(false);
   const [localTheme, setLocalTheme] = useState<MvuUiThemeId>(resolveUiThemeId(props.theme));
-  const [draft, setDraft] = useState<string>("");
-  const [localMessages, setLocalMessages] = useState<readonly ShellMessage[]>(
-    props.initialMessages ?? [
-      {
-        id: "m3-boot",
-        role: "system",
-        text: "MVU Core Studio Shadow DOM Shell ready."
-      }
-    ]
-  );
 
-  const mdCache = useMemo(() => createSafeMarkdownCache(), []);
   const overlayRef = useRef<HTMLDivElement | null>(null);
 
   const activeTheme: MvuUiThemeId = props.theme ? resolveUiThemeId(props.theme) : localTheme;
@@ -151,11 +134,7 @@ function MvuShellView(props: InternalShellViewProps) {
     props.onThemeChange?.(nextTheme);
   };
 
-  const activeMessages = props.messages ?? localMessages;
-  const windowSize = Math.max(4, props.visibleWindowSize ?? DEFAULT_VISIBLE_MESSAGE_WINDOW);
-  const hiddenCount = showAllMessages ? 0 : Math.max(0, activeMessages.length - windowSize);
-  const visibleMessages =
-    hiddenCount > 0 ? activeMessages.slice(activeMessages.length - windowSize) : activeMessages;
+  const activeMessages = props.messages ?? props.initialMessages ?? [];
 
   const stageCustomViews = (props.customViews ?? []).filter(v => v.slot === "stage");
   const drawerCustomViews = (props.customViews ?? []).filter(v => v.slot === "drawer_tab");
@@ -175,11 +154,9 @@ function MvuShellView(props: InternalShellViewProps) {
         setExpanded(next);
         props.onExpandChange?.(next);
       },
-      clearMarkdownCache: () => {
-        mdCache.clear();
-      }
+      clearMarkdownCache: () => {}
     });
-  }, [props.registerController, props.onExpandChange, mdCache]);
+  }, [props.registerController, props.onExpandChange]);
 
   // visualViewport takeover with rAF throttle (never subtract from 100dvh)
   useEffect(() => {
@@ -215,38 +192,7 @@ function MvuShellView(props: InternalShellViewProps) {
 
   const toggleExpanded = (next: boolean) => {
     setExpanded(next);
-    if (!next) {
-      setDrawerOpen(false);
-    }
     props.onExpandChange?.(next);
-  };
-
-  const submitDraft = () => {
-    const trimmed = draft.trim();
-    if (!trimmed) return;
-    if (!props.messages) {
-      setLocalMessages(prev => [
-        ...prev,
-        { id: `msg-${Date.now()}-${prev.length}`, role: "user", text: trimmed }
-      ]);
-    }
-    setDraft("");
-    props.onSend?.(trimmed);
-  };
-
-  const handleTextareaKeyDown = (event: ReactKeyboardEvent<HTMLTextAreaElement>) => {
-    const shouldSubmit = shouldSubmitOnEnter({
-      key: event.key,
-      shiftKey: event.shiftKey,
-      isComposing: event.nativeEvent.isComposing,
-      keyCode: event.keyCode,
-      isCoarsePointer: detectCoarsePointer(),
-      externalKeyboardEnterSend
-    });
-    if (shouldSubmit) {
-      event.preventDefault();
-      submitDraft();
-    }
   };
 
   if (!expanded) {
@@ -281,7 +227,7 @@ function MvuShellView(props: InternalShellViewProps) {
       <header className="mvu-header">
         <div className="mvu-title-group">
           <div className="mvu-title-row">
-            <h1 className="mvu-title">MVU Core Studio</h1>
+            <h1 className="mvu-title">MVU Core Studio · 集合控制台</h1>
             <span
               className={`mvu-pill mvu-pill-${syncBadge.tone}`}
               data-mvu-sync-badge={syncStatus}
@@ -306,18 +252,10 @@ function MvuShellView(props: InternalShellViewProps) {
           <button
             type="button"
             className="mvu-btn mvu-btn-sm"
-            data-mvu-drawer-open="true"
-            onClick={() => setDrawerOpen(true)}
-          >
-            抽屉
-          </button>
-          <button
-            type="button"
-            className="mvu-btn mvu-btn-sm"
             data-mvu-collapse="true"
             onClick={() => toggleExpanded(false)}
           >
-            返回酒馆
+            收起控制台
           </button>
         </div>
       </header>
@@ -341,71 +279,6 @@ function MvuShellView(props: InternalShellViewProps) {
         </div>
       ) : null}
 
-      <main className="mvu-feed" data-mvu-feed="true">
-        {hiddenCount > 0 ? (
-          <div className="mvu-fold-bar">
-            <button
-              type="button"
-              className="mvu-btn mvu-btn-sm"
-              data-mvu-expand-history="true"
-              onClick={() => setShowAllMessages(true)}
-            >
-              展开更早 {hiddenCount} 条剧情
-            </button>
-          </div>
-        ) : showAllMessages && activeMessages.length > windowSize ? (
-          <div className="mvu-fold-bar">
-            <button
-              type="button"
-              className="mvu-btn mvu-btn-sm"
-              data-mvu-collapse-history="true"
-              onClick={() => setShowAllMessages(false)}
-            >
-              收起历史剧情（仅看最近 {windowSize} 条）
-            </button>
-          </div>
-        ) : null}
-
-        {visibleMessages.map(msg => {
-          const cardClass =
-            msg.role === "user"
-              ? "mvu-card mvu-card-user"
-              : msg.status === "sync_failed"
-                ? "mvu-card mvu-card-failed"
-                : "mvu-card";
-          return (
-            <article key={msg.id} className={cardClass} data-mvu-msg-role={msg.role}>
-              <div className="mvu-card-meta">
-                <span>{msg.role}</span>
-                {msg.status && msg.role === "assistant" ? (
-                  <span>
-                    {msg.status === "sync_failed" && props.onRetryFailed ? (
-                      <button
-                        type="button"
-                        className="mvu-btn mvu-btn-sm mvu-btn-danger"
-                        onClick={() => props.onRetryFailed?.(msg.turnUid)}
-                      >
-                        同步失败 · 重试
-                      </button>
-                    ) : (
-                      msg.status
-                    )}
-                  </span>
-                ) : null}
-              </div>
-              <RichMessageContent
-                text={msg.text}
-                cache={mdCache}
-                {...(props.enableStructuredCards !== undefined
-                  ? { enableStructuredCards: props.enableStructuredCards }
-                  : {})}
-                {...(props.onSaveCharacter ? { onSaveCharacter: props.onSaveCharacter } : {})}
-              />
-            </article>
-          );
-        })}
-      </main>
-
       {props.stagedDraft ? (
         <StagedDraftBar
           stagedDraft={props.stagedDraft}
@@ -413,70 +286,43 @@ function MvuShellView(props: InternalShellViewProps) {
         />
       ) : null}
 
-      <footer className="mvu-composer">
-        {props.onSwipe ? (
-          <button
-            type="button"
-            className="mvu-btn"
-            data-mvu-swipe="true"
-            onClick={props.onSwipe}
-          >
-            重刷
-          </button>
-        ) : null}
-        <textarea
-          className="mvu-textarea"
-          data-mvu-input="true"
-          rows={2}
-          value={draft}
-          placeholder="输入行动指令…"
-          onChange={e => setDraft(e.target.value)}
-          onKeyDown={handleTextareaKeyDown}
+      <div className="mvu-console-body" data-mvu-console-body="true">
+        <StatusDrawer
+          open={true}
+          inline={true}
+          onClose={() => toggleExpanded(false)}
+          {...(props.pluginSummaries ? { pluginSummaries: props.pluginSummaries } : {})}
+          {...(props.circuitStates ? { circuitStates: props.circuitStates } : {})}
+          {...(props.onResetCircuit ? { onResetCircuit: props.onResetCircuit } : {})}
+          {...(props.diagnostics ? { diagnostics: props.diagnostics } : {})}
+          {...(props.onClearDiagnostics ? { onClearDiagnostics: props.onClearDiagnostics } : {})}
+          {...(props.walNotice !== undefined ? { walNotice: props.walNotice } : {})}
+          externalKeyboardEnterSend={externalKeyboardEnterSend}
+          onToggleExternalKeyboardEnterSend={setExternalKeyboardEnterSend}
+          {...(props.declarativePanels ? { declarativePanels: props.declarativePanels } : {})}
+          {...(props.onDispatchAction ? { onDispatchAction: props.onDispatchAction } : {})}
+          {...(props.modules ? { modules: props.modules } : {})}
+          {...(props.onToggleModule ? { onToggleModule: props.onToggleModule } : {})}
+          {...(props.realms ? { realms: props.realms } : {})}
+          {...(props.activeRealmId !== undefined ? { activeRealmId: props.activeRealmId } : {})}
+          {...(props.onSwitchRealm ? { onSwitchRealm: props.onSwitchRealm } : {})}
+          {...(props.onCreateRealm ? { onCreateRealm: props.onCreateRealm } : {})}
+          theme={activeTheme}
+          onThemeChange={handleThemeChange}
+          {...(drawerCustomViews.length > 0 ? { drawerCustomViews } : {})}
+          {...(props.createCustomViewBridge
+            ? { createCustomViewBridge: props.createCustomViewBridge }
+            : {})}
+          {...(props.subApiProfiles ? { subApiProfiles: props.subApiProfiles } : {})}
+          {...(props.subApiProfileId !== undefined ? { subApiProfileId: props.subApiProfileId } : {})}
+          {...(props.onSelectSubApiProfile ? { onSelectSubApiProfile: props.onSelectSubApiProfile } : {})}
+          {...(props.hd2dStageStatus ? { hd2dStageStatus: props.hd2dStageStatus } : {})}
+          {...(props.studioPaintStatus ? { studioPaintStatus: props.studioPaintStatus } : {})}
+          {...(props.visualNotice !== undefined ? { visualNotice: props.visualNotice } : {})}
+          {...(props.onLoadHd2dStage ? { onLoadHd2dStage: props.onLoadHd2dStage } : {})}
+          {...(props.onLoadStudioPaint ? { onLoadStudioPaint: props.onLoadStudioPaint } : {})}
         />
-        <button
-          type="button"
-          className="mvu-btn mvu-btn-primary"
-          data-mvu-send="true"
-          onClick={submitDraft}
-        >
-          发送
-        </button>
-      </footer>
-
-      <StatusDrawer
-        open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
-        {...(props.pluginSummaries ? { pluginSummaries: props.pluginSummaries } : {})}
-        {...(props.circuitStates ? { circuitStates: props.circuitStates } : {})}
-        {...(props.onResetCircuit ? { onResetCircuit: props.onResetCircuit } : {})}
-        {...(props.diagnostics ? { diagnostics: props.diagnostics } : {})}
-        {...(props.onClearDiagnostics ? { onClearDiagnostics: props.onClearDiagnostics } : {})}
-        {...(props.walNotice !== undefined ? { walNotice: props.walNotice } : {})}
-        externalKeyboardEnterSend={externalKeyboardEnterSend}
-        onToggleExternalKeyboardEnterSend={setExternalKeyboardEnterSend}
-        {...(props.declarativePanels ? { declarativePanels: props.declarativePanels } : {})}
-        {...(props.onDispatchAction ? { onDispatchAction: props.onDispatchAction } : {})}
-        {...(props.modules ? { modules: props.modules } : {})}
-        {...(props.onToggleModule ? { onToggleModule: props.onToggleModule } : {})}
-        {...(props.realms ? { realms: props.realms } : {})}
-        {...(props.activeRealmId !== undefined ? { activeRealmId: props.activeRealmId } : {})}
-        {...(props.onSwitchRealm ? { onSwitchRealm: props.onSwitchRealm } : {})}
-        {...(props.onCreateRealm ? { onCreateRealm: props.onCreateRealm } : {})}
-        theme={activeTheme}
-        onThemeChange={handleThemeChange}
-        {...(drawerCustomViews.length > 0 ? { drawerCustomViews } : {})}
-        {...(props.createCustomViewBridge
-          ? { createCustomViewBridge: props.createCustomViewBridge }
-          : {})}
-        {...(props.subApiProfiles ? { subApiProfiles: props.subApiProfiles } : {})}
-        {...(props.subApiProfileId !== undefined ? { subApiProfileId: props.subApiProfileId } : {})}
-        {...(props.onSelectSubApiProfile ? { onSelectSubApiProfile: props.onSelectSubApiProfile } : {})}
-        {...(props.hd2dStageStatus ? { hd2dStageStatus: props.hd2dStageStatus } : {})}
-        {...(props.studioPaintStatus ? { studioPaintStatus: props.studioPaintStatus } : {})}
-        {...(props.visualNotice !== undefined ? { visualNotice: props.visualNotice } : {})}
-        {...(props.onLoadHd2dStage ? { onLoadHd2dStage: props.onLoadHd2dStage } : {})}
-        {...(props.onLoadStudioPaint ? { onLoadStudioPaint: props.onLoadStudioPaint } : {})}
-      />
+      </div>
     </div>
   );
 }
