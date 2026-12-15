@@ -69,13 +69,15 @@ import type {
   MountedShadowShell,
   ShellMessage,
   StageRendererRegistry,
-  UiModuleToggleItem
+  UiModuleToggleItem,
+  UiVisualPackStatus
 } from "@mvu/ui";
 import {
   createNativeAbortControllerAdapter,
   createStSubApiTransport,
   extractWorldDomainFromStContext,
   hydrateFloorsFromStChat,
+  listStConnectionProfiles,
   persistFloorToStMessage,
   readHostStSettings,
   resolveActiveCharacterKey,
@@ -103,6 +105,7 @@ export {
   createNativeAbortControllerAdapter,
   extractWorldDomainFromStContext,
   hydrateFloorsFromStChat,
+  listStConnectionProfiles,
   persistFloorToStMessage,
   readHostStSettings,
   writeHostStSettings
@@ -156,6 +159,8 @@ export interface HostStRuntime {
   readonly setActiveStageRenderer: (id: string) => boolean;
   readonly mountLazyStagePack: (loader: () => Promise<LazyStagePackPayload>) => Promise<string>;
   readonly mountLazyCustomView: (loader: () => Promise<CustomViewRenderer>) => Promise<string>;
+  readonly loadHd2dStage: () => Promise<string>;
+  readonly loadStudioPaint: () => Promise<string>;
   readonly setModuleEnabled: (pluginId: string, enabled: boolean) => ModuleToggleResult;
   readonly getModuleToggleItems: () => readonly UiModuleToggleItem[];
   readonly enterRealm: (realm: RealmStateSlot) => RealmStateSlot;
@@ -450,9 +455,16 @@ export function createHostStRuntime(
   };
 
   let shell: MountedShadowShell | null = null;
+  let hd2dStageStatus: UiVisualPackStatus = "idle";
+  let studioPaintStatus: UiVisualPackStatus = "idle";
+  let visualNotice: string | null = null;
+  let hd2dLoadPromise: Promise<string> | null = null;
+  let studioLoadPromise: Promise<string> | null = null;
 
   const refreshShellAndStage = (): void => {
     const summary = getActiveSummary();
+    const currentSettings = getSettings();
+    const freshProfiles = listStConnectionProfiles(getFreshContext());
     stageRendererRegistry.dispatchFrame({
       world: activeWorld,
       summary,
@@ -470,6 +482,12 @@ export function createHostStRuntime(
       circuitStates: getCircuitStateList(),
       diagnostics: diagnostics.list(),
       walNotice,
+      theme: currentSettings.theme,
+      subApiProfiles: freshProfiles,
+      subApiProfileId: currentSettings.subApiProfileId,
+      hd2dStageStatus,
+      studioPaintStatus,
+      visualNotice,
       enableStructuredCards: true,
       declarativePanels: buildDeclarativePanels(),
       customViews: customViewRegistry.listAll(),
@@ -887,6 +905,61 @@ export function createHostStRuntime(
     }
   };
 
+  const loadHd2dStage = (): Promise<string> => {
+    if (hd2dLoadPromise) return hd2dLoadPromise;
+    hd2dStageStatus = "loading";
+    visualNotice = "正在按需加载 HD-2D 像素剧场…";
+    refreshShellAndStage();
+
+    hd2dLoadPromise = (async () => {
+      try {
+        const mod = await import("@mvu/stage-hd2d");
+        const stageRenderer = mod.createHd2dStageRenderer();
+        const stageView = mod.createHd2dStageCustomView({
+          controller: stageRenderer
+        });
+        stageRendererRegistry.register(stageRenderer);
+        stageRendererRegistry.setActive(stageRenderer.id);
+        hd2dStageStatus = "ready";
+        visualNotice = "HD-2D 像素剧场已按需就绪";
+        registerCustomView(stageView);
+        return stageRenderer.id;
+      } catch (err) {
+        hd2dLoadPromise = null;
+        hd2dStageStatus = "error";
+        visualNotice = `HD-2D 剧场加载失败：${err instanceof Error ? err.message : String(err)}`;
+        refreshShellAndStage();
+        throw err;
+      }
+    })();
+    return hd2dLoadPromise;
+  };
+
+  const loadStudioPaint = (): Promise<string> => {
+    if (studioLoadPromise) return studioLoadPromise;
+    studioPaintStatus = "loading";
+    visualNotice = "正在按需加载 1D 像素工坊…";
+    refreshShellAndStage();
+
+    studioLoadPromise = (async () => {
+      try {
+        const mod = await import("@mvu/studio-paint");
+        const studioView = mod.createStudioPaintCustomView();
+        studioPaintStatus = "ready";
+        visualNotice = "1D 像素工坊已就绪（请切至「视图」标签页打开）";
+        registerCustomView(studioView);
+        return studioView.id;
+      } catch (err) {
+        studioLoadPromise = null;
+        studioPaintStatus = "error";
+        visualNotice = `1D 像素工坊加载失败：${err instanceof Error ? err.message : String(err)}`;
+        refreshShellAndStage();
+        throw err;
+      }
+    })();
+    return studioLoadPromise;
+  };
+
   const initialSettings = getSettings();
   const initialCharKey = resolveActiveCharacterKey(initialCtx);
   const initialExpanded = initialSettings.expandedByCharacter[initialCharKey] ?? false;
@@ -903,6 +976,26 @@ export function createHostStRuntime(
       diagnostics: diagnostics.list(),
       syncStatus,
       walNotice,
+      theme: initialSettings.theme,
+      onThemeChange: theme => {
+        updateSettings({ theme });
+        refreshShellAndStage();
+      },
+      subApiProfiles: listStConnectionProfiles(initialCtx),
+      subApiProfileId: initialSettings.subApiProfileId,
+      onSelectSubApiProfile: profileId => {
+        updateSettings({ subApiProfileId: profileId.trim() });
+        refreshShellAndStage();
+      },
+      hd2dStageStatus,
+      studioPaintStatus,
+      visualNotice,
+      onLoadHd2dStage: () => {
+        void loadHd2dStage();
+      },
+      onLoadStudioPaint: () => {
+        void loadStudioPaint();
+      },
       enableStructuredCards: true,
       declarativePanels: buildDeclarativePanels(),
       customViews: customViewRegistry.listAll(),
@@ -1079,6 +1172,8 @@ export function createHostStRuntime(
       registerCustomView(view);
       return view.id;
     },
+    loadHd2dStage,
+    loadStudioPaint,
     setModuleEnabled: (pluginId, enabled) => {
       const res = kernel.setModuleEnabled(pluginId, enabled);
       if (res.ok) refreshShellAndStage();

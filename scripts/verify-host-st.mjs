@@ -33,49 +33,81 @@ if (code.trim().length === 0) {
   throw new Error(`${entryName} is empty`);
 }
 
-const sf = ts.createSourceFile(entryName, code, ts.ScriptTarget.ES2022, true, ts.ScriptKind.JS);
-const foundProcessEnv = [];
-const isProcessExpr = expr =>
-  (ts.isIdentifier(expr) && expr.text === "process") ||
-  (ts.isPropertyAccessExpression(expr) && expr.name.text === "process");
+const scanProcessEnv = (label, sourceCode) => {
+  const sf = ts.createSourceFile(label, sourceCode, ts.ScriptTarget.ES2022, true, ts.ScriptKind.JS);
+  const hits = [];
+  const isProcessExpr = expr =>
+    (ts.isIdentifier(expr) && expr.text === "process") ||
+    (ts.isPropertyAccessExpression(expr) && expr.name.text === "process");
 
-const walk = node => {
-  if (
-    ts.isPropertyAccessExpression(node) &&
-    isProcessExpr(node.expression) &&
-    node.name.text === "env"
-  ) {
-    foundProcessEnv.push(node.getText(sf));
-  } else if (
-    ts.isElementAccessExpression(node) &&
-    isProcessExpr(node.expression) &&
-    ts.isStringLiteralLike(node.argumentExpression) &&
-    node.argumentExpression.text === "env"
-  ) {
-    foundProcessEnv.push(node.getText(sf));
-  }
-  ts.forEachChild(node, walk);
+  const walk = node => {
+    if (
+      ts.isPropertyAccessExpression(node) &&
+      isProcessExpr(node.expression) &&
+      node.name.text === "env"
+    ) {
+      hits.push(node.getText(sf));
+    } else if (
+      ts.isElementAccessExpression(node) &&
+      isProcessExpr(node.expression) &&
+      ts.isStringLiteralLike(node.argumentExpression) &&
+      node.argumentExpression.text === "env"
+    ) {
+      hits.push(node.getText(sf));
+    }
+    ts.forEachChild(node, walk);
+  };
+  walk(sf);
+  return hits;
 };
 
-walk(sf);
-if (foundProcessEnv.length > 0) {
+const entryHits = scanProcessEnv(entryName, code);
+if (entryHits.length > 0) {
   throw new Error(
-    `${entryName} still contains runtime process.env access (${foundProcessEnv.length} hit(s))`
+    `${entryName} still contains runtime process.env access (${entryHits.length} hit(s))`
   );
 }
 
 const entries = fs.readdirSync(distDir, { withFileTypes: true });
-const allowedFiles = new Set(["manifest.json", entryName]);
-const unexpected = entries
-  .filter(e => !e.isFile() || !allowedFiles.has(e.name))
-  .map(e => (e.isDirectory() ? `${e.name}/` : e.name));
+const allowedRootFiles = new Set(["manifest.json", entryName]);
+const unexpected = [];
+const chunkNames = [];
+
+for (const e of entries) {
+  if (e.isFile() && allowedRootFiles.has(e.name)) {
+    continue;
+  }
+  if (e.isDirectory() && e.name === "chunks") {
+    const chunksDir = path.join(distDir, "chunks");
+    const chunkEntries = fs.readdirSync(chunksDir, { withFileTypes: true });
+    for (const ce of chunkEntries) {
+      if (!ce.isFile() || !ce.name.endsWith(".js") || ce.name.endsWith(".map")) {
+        unexpected.push(`chunks/${ce.name}${ce.isDirectory() ? "/" : ""}`);
+        continue;
+      }
+      const chunkCode = fs.readFileSync(path.join(chunksDir, ce.name), "utf8");
+      if (chunkCode.trim().length === 0) {
+        throw new Error(`chunks/${ce.name} is empty`);
+      }
+      const chunkHits = scanProcessEnv(`chunks/${ce.name}`, chunkCode);
+      if (chunkHits.length > 0) {
+        throw new Error(
+          `chunks/${ce.name} still contains runtime process.env access (${chunkHits.length} hit(s))`
+        );
+      }
+      chunkNames.push(`chunks/${ce.name}`);
+    }
+    continue;
+  }
+  unexpected.push(e.isDirectory() ? `${e.name}/` : e.name);
+}
 
 if (unexpected.length > 0) {
   throw new Error(
-    `Unexpected file(s)/dir(s) in host-st dist (strict whitelist: manifest.json, ${entryName}): ${unexpected.join(", ")}`
+    `Unexpected file(s)/dir(s) in host-st dist (strict whitelist: manifest.json, ${entryName}, chunks/*.js): ${unexpected.join(", ")}`
   );
 }
 
 console.log(
-  `[host-st-verify] PASS: entry=${entryName} (${(code.length / 1024).toFixed(1)} KB), files=${entries.map(e => e.name).join(", ")}`
+  `[host-st-verify] PASS: entry=${entryName} (${(code.length / 1024).toFixed(1)} KB), chunks=${chunkNames.length}, files=${entries.map(e => e.name).join(", ")}`
 );

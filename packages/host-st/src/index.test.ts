@@ -1,7 +1,11 @@
 import { describe, it, expect } from "vitest";
 import type { MvuPlugin, SessionStateEnvelope, StageCue, StageRenderer } from "@mvu/protocol";
 import { computeContentFingerprint, createWalEntry } from "@mvu/kernel";
-import { createHostStRuntime, createNativeAbortControllerAdapter } from "./index.js";
+import {
+  createHostStRuntime,
+  createNativeAbortControllerAdapter,
+  listStConnectionProfiles
+} from "./index.js";
 import type { StContext, StRawMessage } from "./index.js";
 
 function createMockStHarness(initialChat: StRawMessage[] = []) {
@@ -434,6 +438,58 @@ describe("@mvu/host-st", () => {
     expect(harness.promptCalls.at(-1)).toEqual({ key: "mvu_core_studio", value: "" });
     expect(runtime.getStagedDraft()).toBeNull();
     expect(runtime.getActiveRealm()).toBeNull();
+
+    runtime.dispose();
+  });
+
+  it("reads ST ConnectionManager profiles safely, persists theme, and lazily mounts HD-2D stage & Studio Paint", async () => {
+    const harness = createMockStHarness([]);
+    const ctx = harness.getContext();
+    if (ctx.extensionSettings) {
+      ctx.extensionSettings.connectionManager = {
+        profiles: [
+          { id: "prof-flash", name: "Gemini Flash", model: "gemini-2.5-flash", apiKey: "secret-should-not-leak" },
+          { id: "prof-mini", name: "GPT Mini" },
+          { id: "prof-flash", name: "Duplicate Ignored" }
+        ]
+      };
+    }
+
+    const profiles = listStConnectionProfiles(ctx);
+    expect(profiles).toEqual([
+      { id: "prof-flash", label: "Gemini Flash (gemini-2.5-flash)" },
+      { id: "prof-mini", label: "GPT Mini" }
+    ]);
+
+    const runtime = createHostStRuntime(harness.getContext, {
+      debounceMs: 0,
+      registerV2DefaultPack: true
+    });
+
+    const updated = runtime.updateSettings({
+      subApiProfileId: "prof-flash",
+      theme: "hd2d"
+    });
+    expect(updated.subApiProfileId).toBe("prof-flash");
+    expect(updated.theme).toBe("hd2d");
+    expect(runtime.getSettings().theme).toBe("hd2d");
+
+    const [stageIdA, stageIdB] = await Promise.all([
+      runtime.loadHd2dStage(),
+      runtime.loadHd2dStage()
+    ]);
+    expect(stageIdA).toBe("hd2d-pixel-theater");
+    expect(stageIdB).toBe("hd2d-pixel-theater");
+    expect(runtime.stageRendererRegistry.getActive().id).toBe("hd2d-pixel-theater");
+    expect(runtime.customViewRegistry.listAll().some(v => v.id === "view-hd2d-stage")).toBe(true);
+
+    const [studioIdA, studioIdB] = await Promise.all([
+      runtime.loadStudioPaint(),
+      runtime.loadStudioPaint()
+    ]);
+    expect(studioIdA).toBe("view-studio-paint");
+    expect(studioIdB).toBe("view-studio-paint");
+    expect(runtime.customViewRegistry.listAll().some(v => v.id === "view-studio-paint")).toBe(true);
 
     runtime.dispose();
   });

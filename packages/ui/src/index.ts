@@ -98,7 +98,9 @@ export { StatusDrawer } from "./StatusDrawer.js";
 export type {
   StatusDrawerProps,
   StatusDrawerTabId,
-  UiModuleToggleItem
+  UiModuleToggleItem,
+  UiSubApiProfileOption,
+  UiVisualPackStatus
 } from "./StatusDrawer.js";
 
 export {

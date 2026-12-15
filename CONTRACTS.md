@@ -100,7 +100,7 @@ if (dryRun || type === "quiet" || quietReentrancyDepth > 0) {
 
 ## 5. `host-st` 打包与模块解析契约
 
-- 构建产物目录 `packages/host-st/dist/` 实行严格白名单，仅允许包含 `manifest.json` 与 `index.js`（由 `scripts/verify-host-st.mjs` 在 PR 与发布双端拦截）。
+- 构建产物目录 `packages/host-st/dist/` 实行严格白名单，根目录仅允许包含 `manifest.json`、`index.js` 与可选的原生 ESM 懒加载分包目录 `chunks/*.js`（由 `scripts/verify-host-st.mjs` 在 PR 与发布双端对入口与全部分包执行 AST 零 `process.env` 拦截）。
 - **零 `rollupOptions.external` 实测结论**：M0 探针 (d) 证实，ST `1.19.1` 的 `window.SillyTavern.getContext()` 已直接暴露 `ConnectionManagerRequestService`、`generateQuietPrompt`、`setExtensionPrompt`、`saveChat`（即内部 `saveChatConditional`）、`saveSettingsDebounced`、`generate`、`swipe`、`extensionPrompts`、`eventSource`、`eventTypes`，**无需任何外部相对路径导入酒馆核心模块**。
 - **上下文防陈旧铁律（M0 探针 (e) 实测新增）**：ST `clearChat()` 会执行 `extension_prompts = {}` 替换对象引用，因此 `@mvu/host-st` 严禁跨 `CHAT_CHANGED` 缓存 `ctx.extensionPrompts` 或 `ctx.chat` 引用，读取可变宿主状态必须每次新鲜调用 `window.SillyTavern.getContext()`。
 
@@ -275,4 +275,4 @@ ST `1.19.1` 实测事件签名：`eventSource.emit("generation_started", type, {
   - `@mvu/studio-paint`（L3 懒加载 DOM/Canvas）：导出 `STUDIO_PAINT_VIEW_ID = "view-studio-paint"`、`STUDIO_PAINT_PLUGIN_ID = "studio-paint"`，以 `CustomViewRenderer` 形态提供 7 标签页 1D 像素绘画工坊（`char` / `part` / `worldpack` / `freedraw` / `img2rig` / `subapi` / `stage`）。
 - **双宿主按需懒加载契约**：
   - `@mvu/host-mock` 通过 `createVisualLazyManager` / `loadHd2dStagePack` / `loadStudioPaintPack` 执行 Vite 动态 `import()` 独立分包加载，不阻塞首屏；
-  - `@mvu/host-st` 保持单文件 ES 白名单（仅 `manifest.json` + `index.js`，不静态打入重型视觉包），通过运行时插槽 `mountLazyStagePack(loader)` 与 `mountLazyCustomView(loader)` 供外部按需挂接。
+  - `@mvu/host-st` 通过 `chunkFileNames: "chunks/[name]-[hash].js"` 输出单扩展原生 ESM 懒加载分包（不膨胀首屏 `index.js`），提供 `loadHd2dStage()` / `loadStudioPaint()`（及外部挂接插槽 `mountLazyStagePack` / `mountLazyCustomView`），并在全屏壳抽屉内收口 ST `ConnectionManager` Profile 只读下拉选择（`listStConnectionProfiles`）、视觉一键加载与主题持久化。
