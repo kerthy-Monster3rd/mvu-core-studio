@@ -146,9 +146,5 @@ export {
 export type { BuildIsolatedWorldDomainInput } from "./worldImport.js";
 export {
   MAX_WORLDBOOK_ENTRIES,
-  MAX_LORE_ENTRY_CHARS,
-  MAX_CARD_FIELD_CHARS,
-  importCharacterCardJson,
-  importWorldbookJson,
   buildIsolatedWorldDomain
 } from "./worldImport.js";

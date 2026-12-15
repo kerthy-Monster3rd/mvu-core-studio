@@ -1,29 +1,73 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
     "jsx": "react-jsx",
     "types": [],
     "rootDir": "./src"
   },
-  "include": ["src"],
-  "exclude": ["src/**/*.test.ts", "src/**/*.test.tsx"],
+  "include": [
+    "src"
+  ],
+  "exclude": [
+    "src/**/*.test.ts",
+    "src/**/*.test.tsx"
+  ],
   "references": [
-    { "path": "../protocol" },
-    { "path": "../kernel" },
-    { "path": "../subapi" },
-    { "path": "../plugins/core-stats-ref" },
-    { "path": "../plugins/mvu-base" },
-    { "path": "../plugins/d20-combat" },
-    { "path": "../plugins/items-economy" },
-    { "path": "../plugins/atlas" },
-    { "path": "../plugins/memory-codex" },
-    { "path": "../plugins/stress-pawnshop" },
-    { "path": "../plugins/stress-crafting" },
-    { "path": "../plugins/stress-anomalies" },
-    { "path": "../views/atlas-canvas" },
-    { "path": "../visual/stage-hd2d" },
-    { "path": "../visual/studio-paint" },
-    { "path": "../ui" }
+    {
+      "path": "../protocol"
+    },
+    {
+      "path": "../kernel"
+    },
+    {
+      "path": "../subapi"
+    },
+    {
+      "path": "../plugins/core-stats-ref"
+    },
+    {
+      "path": "../plugins/mvu-base"
+    },
+    {
+      "path": "../plugins/d20-combat"
+    },
+    {
+      "path": "../plugins/items-economy"
+    },
+    {
+      "path": "../plugins/atlas"
+    },
+    {
+      "path": "../plugins/memory-codex"
+    },
+    {
+      "path": "../plugins/stress-pawnshop"
+    },
+    {
+      "path": "../plugins/stress-crafting"
+    },
+    {
+      "path": "../plugins/stress-anomalies"
+    },
+    {
+      "path": "../views/atlas-canvas"
+    },
+    {
+      "path": "../visual/stage-hd2d"
+    },
+    {
+      "path": "../visual/studio-paint"
+    },
+    {
+      "path": "../ui"
+    },
+    {
+      "path": "../importers/st"
+    }
   ]
 }

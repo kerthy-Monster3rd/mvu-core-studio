@@ -22,10 +22,9 @@ import {
   buildIsolatedWorldDomain,
   computeContentFingerprint,
   createDeterministicUid,
-  createSwipeExtraMirror,
-  importCharacterCardJson,
-  importWorldbookJson
+  createSwipeExtraMirror
 } from "@mvu/kernel";
+import { importCharacterCardJson, importWorldbookJson } from "@mvu/importer-st";
 import { resolveUiThemeId } from "@mvu/ui";
 import type { MvuUiThemeId, ShellMessage, UiSubApiProfileOption } from "@mvu/ui";
 

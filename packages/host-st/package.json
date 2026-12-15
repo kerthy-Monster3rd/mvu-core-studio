@@ -16,15 +16,10 @@
     "@mvu/protocol": "*",
     "@mvu/kernel": "*",
     "@mvu/subapi": "*",
-    "@mvu/plugin-core-stats-ref": "*",
-    "@mvu/plugin-mvu-base": "*",
-    "@mvu/plugin-d20-combat": "*",
-    "@mvu/plugin-items-economy": "*",
-    "@mvu/plugin-atlas": "*",
-    "@mvu/plugin-memory-codex": "*",
-    "@mvu/view-atlas": "*",
     "@mvu/stage-hd2d": "*",
     "@mvu/studio-paint": "*",
-    "@mvu/ui": "*"
+    "@mvu/ui": "*",
+    "@mvu/importer-st": "*",
+    "@mvu/preset-masic": "*"
   }
 }

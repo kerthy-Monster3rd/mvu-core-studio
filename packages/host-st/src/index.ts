@@ -50,18 +50,7 @@ import type {
   SubApiOrchestratorResult,
   SubApiPluginTarget
 } from "@mvu/subapi";
-import { createCoreStatsRefPlugin } from "@mvu/plugin-core-stats-ref";
-import { createMvuBasePlugin } from "@mvu/plugin-mvu-base";
-import { createD20CombatPlugin } from "@mvu/plugin-d20-combat";
-import { createItemsEconomyPlugin } from "@mvu/plugin-items-economy";
-import { createAtlasPlugin } from "@mvu/plugin-atlas";
-import { createMemoryCodexPlugin } from "@mvu/plugin-memory-codex";
-import {
-  MASIC_V810_MAIN_GM_PACK,
-  MASIC_V810_SUBAPI_PACK,
-  createMasicDslRoutes
-} from "@mvu/plugin-masic-prompt-pack";
-import { createAtlasCanvasViewRenderer } from "@mvu/view-atlas";
+import { createMasicRulepackPreset } from "@mvu/preset-masic";
 import {
   createBrowserWalStore,
   createCustomViewBridge,
@@ -178,7 +167,7 @@ export interface HostStRuntimeOptions {
   readonly registerDefaultPlugin?: boolean;
   /** When true, mounts the active rulepack preset's full plugin pack & custom views. */
   readonly registerV2DefaultPack?: boolean;
-  /** Optional declarative rulepack preset (defaults to built-in Masic v8.1.0 preset). */
+  /** Optional rulepack preset (defaults to Masic v8.1.0 preset). */
   readonly rulepackPreset?: MvuRulepackPreset;
 }
 
@@ -284,28 +273,6 @@ function parseNumericMessageIndex(arg: unknown): number | null {
   return null;
 }
 
-function createBuiltInMasicPreset(): MvuRulepackPreset {
-  return {
-    id: "masic-v810",
-    name: "Masic v8.1.0 Rulepack",
-    description: "Built-in Masic v8.1.0 RPG rulepack preset (D20 combat, items/economy, atlas, memory codex).",
-    registerDefaultPlugins(register) {
-      register(createCoreStatsRefPlugin());
-    },
-    registerPackPlugins(register) {
-      register(createMvuBasePlugin());
-      register(createD20CombatPlugin());
-      register(createItemsEconomyPlugin());
-      register(createAtlasPlugin());
-      register(createMemoryCodexPlugin());
-    },
-    createCustomViews: () => [createAtlasCanvasViewRenderer()],
-    mainGmPromptPacks: [MASIC_V810_MAIN_GM_PACK],
-    subApiPromptPacks: [MASIC_V810_SUBAPI_PACK],
-    createDslRoutes: createMasicDslRoutes
-  };
-}
-
 export function createHostStRuntime(
   ctxOrGetter: StContext | (() => StContext),
   mountTargetOrOptions?: HTMLElement | HostStRuntimeOptions
@@ -320,7 +287,7 @@ export function createHostStRuntime(
       ? { mountTarget: mountTargetOrOptions }
       : (mountTargetOrOptions ?? {});
 
-  const activePreset = opts.rulepackPreset ?? createBuiltInMasicPreset();
+  const activePreset = opts.rulepackPreset ?? createMasicRulepackPreset();
   const activeMainGmPacks = activePreset.mainGmPromptPacks ?? [];
   const activeSubApiPacks = activePreset.subApiPromptPacks ?? [];
   const activeDslRoutes = activePreset.createDslRoutes?.() ?? [];

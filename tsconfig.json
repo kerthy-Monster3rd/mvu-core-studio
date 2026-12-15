@@ -60,6 +60,15 @@
     },
     {
       "path": "./packages/plugins/masic-prompt-pack"
+    },
+    {
+      "path": "./packages/importers/st"
+    },
+    {
+      "path": "./packages/presets/masic"
+    },
+    {
+      "path": "./packages/presets/coc-ref"
     }
   ]
 }

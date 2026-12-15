@@ -1,0 +1,25 @@
+{
+  "name": "@mvu/preset-masic",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "dependencies": {
+    "@mvu/protocol": "*",
+    "@mvu/plugin-core-stats-ref": "*",
+    "@mvu/plugin-mvu-base": "*",
+    "@mvu/plugin-d20-combat": "*",
+    "@mvu/plugin-items-economy": "*",
+    "@mvu/plugin-atlas": "*",
+    "@mvu/plugin-memory-codex": "*",
+    "@mvu/plugin-masic-prompt-pack": "*",
+    "@mvu/view-atlas": "*"
+  }
+}

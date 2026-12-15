@@ -1,3 +1,4 @@
+import { importCharacterCardJson, importWorldbookJson } from "@mvu/importer-st";
 import { createElement } from "react";
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
@@ -20,8 +21,6 @@ import {
 import {
   buildIsolatedWorldDomain,
   createWalEntry,
-  importCharacterCardJson,
-  importWorldbookJson,
   isPlainObject
 } from "@mvu/kernel";
 import { createCoreStatsRefPlugin } from "@mvu/plugin-core-stats-ref";

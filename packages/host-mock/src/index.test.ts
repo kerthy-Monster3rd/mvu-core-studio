@@ -1,9 +1,8 @@
+import { importCharacterCardJson, importWorldbookJson } from "@mvu/importer-st";
 import { describe, it, expect } from "vitest";
 import type { MvuPlugin, SchedulerLike } from "@mvu/protocol";
 import {
   buildIsolatedWorldDomain,
-  importCharacterCardJson,
-  importWorldbookJson
 } from "@mvu/kernel";
 import { createCoreStatsRefPlugin } from "@mvu/plugin-core-stats-ref";
 import {

@@ -29,6 +29,7 @@
     "@mvu/view-atlas": "*",
     "@mvu/stage-hd2d": "*",
     "@mvu/studio-paint": "*",
-    "@mvu/ui": "*"
+    "@mvu/ui": "*",
+    "@mvu/importer-st": "*"
   }
 }

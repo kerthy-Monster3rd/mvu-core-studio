@@ -28,30 +28,6 @@
       "path": "../subapi"
     },
     {
-      "path": "../plugins/core-stats-ref"
-    },
-    {
-      "path": "../plugins/mvu-base"
-    },
-    {
-      "path": "../plugins/d20-combat"
-    },
-    {
-      "path": "../plugins/items-economy"
-    },
-    {
-      "path": "../plugins/atlas"
-    },
-    {
-      "path": "../plugins/memory-codex"
-    },
-    {
-      "path": "../plugins/masic-prompt-pack"
-    },
-    {
-      "path": "../views/atlas-canvas"
-    },
-    {
       "path": "../visual/stage-hd2d"
     },
     {
@@ -59,6 +35,12 @@
     },
     {
       "path": "../ui"
+    },
+    {
+      "path": "../importers/st"
+    },
+    {
+      "path": "../presets/masic"
     }
   ]
 }
