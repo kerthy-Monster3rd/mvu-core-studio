@@ -1,0 +1,41 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "./src"
+  },
+  "include": [
+    "src/**/*.ts"
+  ],
+  "exclude": [
+    "src/**/*.test.ts"
+  ],
+  "references": [
+    {
+      "path": "../../protocol"
+    },
+    {
+      "path": "../../plugins/core-stats-ref"
+    },
+    {
+      "path": "../../plugins/mvu-base"
+    },
+    {
+      "path": "../../plugins/d20-combat"
+    },
+    {
+      "path": "../../plugins/items-economy"
+    },
+    {
+      "path": "../../plugins/atlas"
+    },
+    {
+      "path": "../../plugins/memory-codex"
+    },
+    {
+      "path": "../../plugins/masic-prompt-pack"
+    },
+    {
+      "path": "../../views/atlas-canvas"
+    }
+  ]
+}

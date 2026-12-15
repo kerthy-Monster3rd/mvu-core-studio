@@ -7,7 +7,9 @@
     "packages/*",
     "packages/plugins/*",
     "packages/views/*",
-    "packages/visual/*"
+    "packages/visual/*",
+    "packages/importers/*",
+    "packages/presets/*"
   ],
   "scripts": {
     "build": "npm run build -w @mvu/host-mock && npm run build -w @mvu/host-st",
