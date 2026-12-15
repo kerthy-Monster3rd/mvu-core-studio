@@ -1,18 +1,19 @@
-import { D as a, b as r, a as s, c as e, d as l, e as S, f as i, h as n, l as c, p as d, g as b, r as m, i as F, s as T, w as p } from "./chunks/index-hKMaYpDs.js";
+import { D as a, b as r, a as s, c as e, d as l, e as S, f as i, g as n, h as c, l as d, p as b, i as T, r as m, j as F, s as p, w as h } from "./chunks/index-Bcz6lxgP.js";
 export {
   a as DEFAULT_HOST_ST_SETTINGS,
   r as bootHostSt,
   s as buildBranchWorldbookName,
-  e as createHostStRuntime,
-  l as createNativeAbortControllerAdapter,
-  S as createStNativeFloorRenderer,
-  i as extractWorldDomainFromStContext,
-  n as hydrateFloorsFromStChat,
-  c as listStConnectionProfiles,
-  d as parseInitVarBlock,
-  b as persistFloorToStMessage,
+  e as convertInitVarToDeltas,
+  l as createHostStRuntime,
+  S as createNativeAbortControllerAdapter,
+  i as createStNativeFloorRenderer,
+  n as extractWorldDomainFromStContext,
+  c as hydrateFloorsFromStChat,
+  d as listStConnectionProfiles,
+  b as parseInitVarBlock,
+  T as persistFloorToStMessage,
   m as readHostStSettings,
   F as resolveStWorldbookApiFromGlobal,
-  T as syncAtlasToStBranchWorldbook,
-  p as writeHostStSettings
+  p as syncAtlasToStBranchWorldbook,
+  h as writeHostStSettings
 };
