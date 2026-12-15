@@ -4,6 +4,7 @@ import { computeContentFingerprint, createWalEntry } from "@mvu/kernel";
 import {
   createHostStRuntime,
   createNativeAbortControllerAdapter,
+  createStPainterFetcher,
   listStConnectionProfiles,
   parseInitVarBlock,
   syncAtlasToStBranchWorldbook
@@ -13,7 +14,7 @@ import type { StContext, StRawMessage, StWorldbookEntry } from "./index.js";
 function createMockStHarness(initialChat: StRawMessage[] = []) {
   const handlers = new Map<string, Array<(...args: unknown[]) => void>>();
   const promptCalls: Array<{ key: string; value: string }> = [];
-  const cmRequests: Array<{ profileId: string; hasSignal: boolean }> = [];
+  const cmRequests: Array<{ profileId: string; hasSignal: boolean; promptText?: string }> = [];
   let quietCalls = 0;
   let saveChatCalls = 0;
   let saveSettingsCalls = 0;
@@ -75,10 +76,11 @@ function createMockStHarness(initialChat: StRawMessage[] = []) {
       saveSettingsCalls++;
     },
     ConnectionManagerRequestService: {
-      async sendRequest(profileId, _prompt, _maxTokens, custom) {
+      async sendRequest(profileId, prompt, _maxTokens, custom) {
         cmRequests.push({
           profileId,
-          hasSignal: Boolean(custom && "signal" in custom)
+          hasSignal: Boolean(custom && "signal" in custom),
+          promptText: JSON.stringify(prompt)
         });
         return { content: nextSubApiReply };
       }
@@ -166,7 +168,7 @@ describe("@mvu/host-st", () => {
 
     const outcome = await runtime.syncAssistantFloor(1);
     expect(outcome?.status).toBe("committed");
-    expect(harness.cmRequests).toEqual([{ profileId: "cm-profile-1", hasSignal: true }]);
+    expect(harness.cmRequests.map(r => ({ profileId: r.profileId, hasSignal: r.hasSignal }))).toEqual([{ profileId: "cm-profile-1", hasSignal: true }]);
     expect(harness.getSaveChatCalls()).toBe(1);
     expect(runtime.getActiveSummary()).toContain("HP 80/100");
     expect(runtime.getActiveSummary()).toContain("Gold 15");
@@ -651,6 +653,48 @@ describe("@mvu/host-st", () => {
     // Re-switching to this chat must preserve committed floor 2 state without resetting to [InitVar]
     harness.switchChat("st-chat-1", chat);
     expect(runtime.getActiveSummary()).toContain("200");
+
+    runtime.dispose();
+  });
+
+  it("supports recompileCurrentFloor with <override_hint>, Masic prompt packs, 4-slot custom prompts, and independent Paint AI profile", async () => {
+    const chat: StRawMessage[] = [
+      { is_user: false, mes: "你在灯塔下拾获一枚银币。", send_date: "2026-12-15T13:00:00Z", extra: {} }
+    ];
+    const harness = createMockStHarness(chat);
+    harness.setNextSubApiReply("<UpdateVariable>\n_.add('主角.金钱', 15);\n</UpdateVariable>");
+
+    const runtime = createHostStRuntime(harness.getContext, {
+      debounceMs: 0,
+      registerV2DefaultPack: true
+    });
+    runtime.updateSettings({
+      subApiProfileId: "prof-subapi",
+      paintApiProfileId: "prof-paint-dedicated",
+      subApiExtraNote: "严禁捏造未提及道具",
+      subApiCustomPrompts: [
+        { id: "c-slot2", slot: "slot2_after_dsl", enabled: true, content: "[CUSTOM_SLOT2_MARKER]" }
+      ]
+    });
+
+    const outcome = await runtime.recompileCurrentFloor("手动纠偏：银币折算为 15 金币");
+    expect(outcome?.status).toBe("committed");
+    expect(runtime.getActiveSummary()).toContain("金钱:35");
+    const subReq = harness.cmRequests.at(-1);
+    expect(subReq?.profileId).toBe("prof-subapi");
+    expect(subReq?.promptText).toContain("override_hint");
+    expect(subReq?.promptText).toContain("手动纠偏：银币折算为 15 金币");
+    expect(subReq?.promptText).toContain("严禁捏造未提及道具");
+    expect(subReq?.promptText).toContain("[CUSTOM_SLOT2_MARKER]");
+
+    // Independent Paint AI profile routes exclusively to paintApiProfileId
+    const painter = createStPainterFetcher({
+      getFreshContext: harness.getContext,
+      getSettings: runtime.getSettings,
+      runWithQuietReentrancyGuard: runtime.runWithQuietReentrancyGuard
+    });
+    await painter.callLlm({ maxTokens: 512 }, [{ role: "user", content: "画一把蓝宝石短剑" }]);
+    expect(harness.cmRequests.at(-1)?.profileId).toBe("prof-paint-dedicated");
 
     runtime.dispose();
   });

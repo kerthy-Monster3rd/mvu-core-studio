@@ -4,6 +4,8 @@ import type {
   FloorRecord,
   FloorStatus,
   HostMessageSnapshot,
+  MvuPromptOverrideMap,
+  MvuPromptSectionOverride,
   SessionStateEnvelope,
   SnapshotStorageCodec,
   SubApiRequest,
@@ -11,6 +13,7 @@ import type {
   SwipeSlotRecord,
   WorldDomainSnapshot
 } from "@mvu/protocol";
+import type { SubApiCustomPromptEntry, SubApiCustomPromptSlot } from "@mvu/subapi";
 import {
   EXTENSION_SETTINGS_KEY,
   createLogicalAbortController
@@ -99,19 +102,27 @@ declare global {
 
 export interface MvuHostStSettings {
   readonly subApiProfileId: string;
+  readonly paintApiProfileId: string;
   readonly expandedByCharacter: Readonly<Record<string, boolean>>;
   readonly externalKeyboardEnterSend: boolean;
   readonly theme: MvuUiThemeId;
   /** Default false: never inject built-in plugin GM prompts into main AI unless explicitly enabled. */
   readonly includePluginGmPrompts: boolean;
+  readonly subApiExtraNote: string;
+  readonly subApiPromptOverrides: MvuPromptOverrideMap;
+  readonly subApiCustomPrompts: readonly SubApiCustomPromptEntry[];
 }
 
 export const DEFAULT_HOST_ST_SETTINGS: MvuHostStSettings = {
   subApiProfileId: "",
+  paintApiProfileId: "",
   expandedByCharacter: {},
   externalKeyboardEnterSend: false,
   theme: "default",
-  includePluginGmPrompts: false
+  includePluginGmPrompts: false,
+  subApiExtraNote: "",
+  subApiPromptOverrides: {},
+  subApiCustomPrompts: []
 };
 
 const nativeSignalRegistry = new WeakMap<AbortSignalLike, AbortSignal>();
@@ -191,13 +202,62 @@ export function readHostStSettings(ctx: StContext): MvuHostStSettings {
     }
   }
 
+  const paintApiProfileId =
+    typeof raw.paintApiProfileId === "string" ? raw.paintApiProfileId.trim() : "";
   const includePluginGmPrompts = raw.includePluginGmPrompts === true;
+  const subApiExtraNote = typeof raw.subApiExtraNote === "string" ? raw.subApiExtraNote : "";
+
+  const subApiPromptOverrides: Record<string, MvuPromptSectionOverride> = {};
+  const rawOverrides = asMutableRecord(raw.subApiPromptOverrides);
+  if (rawOverrides) {
+    for (const [k, v] of Object.entries(rawOverrides)) {
+      const ov = asMutableRecord(v);
+      if (!ov) continue;
+      const entry: MvuPromptSectionOverride = {
+        ...(typeof ov.enabled === "boolean" ? { enabled: ov.enabled } : {}),
+        ...(typeof ov.content === "string" ? { content: ov.content } : {})
+      };
+      subApiPromptOverrides[k] = entry;
+    }
+  }
+
+  const validSlots = new Set<SubApiCustomPromptSlot>([
+    "slot1_head",
+    "slot2_after_dsl",
+    "slot3_before_scene",
+    "slot4_tail"
+  ]);
+  const subApiCustomPrompts: SubApiCustomPromptEntry[] = [];
+  if (Array.isArray(raw.subApiCustomPrompts)) {
+    for (const item of raw.subApiCustomPrompts) {
+      const rec = asMutableRecord(item);
+      if (!rec) continue;
+      const id = readNonEmptyString(rec, "id");
+      const slot = typeof rec.slot === "string" && validSlots.has(rec.slot as SubApiCustomPromptSlot)
+        ? (rec.slot as SubApiCustomPromptSlot)
+        : null;
+      const content = typeof rec.content === "string" ? rec.content : "";
+      if (id && slot) {
+        subApiCustomPrompts.push({
+          id,
+          slot,
+          enabled: rec.enabled !== false,
+          content
+        });
+      }
+    }
+  }
+
   return {
     subApiProfileId,
+    paintApiProfileId,
     expandedByCharacter,
     externalKeyboardEnterSend,
     theme,
-    includePluginGmPrompts
+    includePluginGmPrompts,
+    subApiExtraNote,
+    subApiPromptOverrides,
+    subApiCustomPrompts
   };
 }
 
@@ -208,19 +268,27 @@ export function writeHostStSettings(
   const current = readHostStSettings(ctx);
   const next: MvuHostStSettings = {
     subApiProfileId: patch.subApiProfileId ?? current.subApiProfileId,
+    paintApiProfileId: patch.paintApiProfileId ?? current.paintApiProfileId,
     expandedByCharacter: patch.expandedByCharacter ?? current.expandedByCharacter,
     externalKeyboardEnterSend: patch.externalKeyboardEnterSend ?? current.externalKeyboardEnterSend,
     theme: patch.theme !== undefined ? resolveUiThemeId(patch.theme) : current.theme,
-    includePluginGmPrompts: patch.includePluginGmPrompts ?? current.includePluginGmPrompts
+    includePluginGmPrompts: patch.includePluginGmPrompts ?? current.includePluginGmPrompts,
+    subApiExtraNote: patch.subApiExtraNote ?? current.subApiExtraNote,
+    subApiPromptOverrides: patch.subApiPromptOverrides ?? current.subApiPromptOverrides,
+    subApiCustomPrompts: patch.subApiCustomPrompts ?? current.subApiCustomPrompts
   };
   const root = asMutableRecord(ctx.extensionSettings);
   if (root) {
     root[EXTENSION_SETTINGS_KEY] = {
       subApiProfileId: next.subApiProfileId,
+      paintApiProfileId: next.paintApiProfileId,
       expandedByCharacter: { ...next.expandedByCharacter },
       externalKeyboardEnterSend: next.externalKeyboardEnterSend,
       theme: next.theme,
-      includePluginGmPrompts: next.includePluginGmPrompts
+      includePluginGmPrompts: next.includePluginGmPrompts,
+      subApiExtraNote: next.subApiExtraNote,
+      subApiPromptOverrides: { ...next.subApiPromptOverrides },
+      subApiCustomPrompts: [...next.subApiCustomPrompts]
     };
   }
   if (typeof ctx.saveSettingsDebounced === "function") {
@@ -629,5 +697,57 @@ export function createStSubApiTransport(options: {
     }
 
     throw new Error("No SillyTavern sub-API transport available (ConnectionManagerRequestService / generateQuietPrompt missing)");
+  };
+}
+
+export function createStPainterFetcher(options: {
+  readonly getFreshContext: () => StContext;
+  readonly getSettings: () => MvuHostStSettings;
+  readonly runWithQuietReentrancyGuard: <T>(task: () => Promise<T>) => Promise<T>;
+}): {
+  readonly callLlm: (
+    cfg: { readonly maxTokens?: number },
+    messages: readonly { readonly role: string; readonly content: string }[]
+  ) => Promise<string>;
+} {
+  return {
+    async callLlm(cfg, messages) {
+      const freshCtx = options.getFreshContext();
+      const settings = options.getSettings();
+      const profileId = settings.paintApiProfileId || settings.subApiProfileId;
+      const maxTokens =
+        typeof cfg.maxTokens === "number" && Number.isFinite(cfg.maxTokens) && cfg.maxTokens > 0
+          ? Math.min(4096, Math.floor(cfg.maxTokens))
+          : 1024;
+
+      if (
+        profileId.length > 0 &&
+        freshCtx.ConnectionManagerRequestService &&
+        typeof freshCtx.ConnectionManagerRequestService.sendRequest === "function"
+      ) {
+        const raw = await freshCtx.ConnectionManagerRequestService.sendRequest(
+          profileId,
+          messages.map(m => ({ role: m.role, content: m.content })),
+          maxTokens,
+          { stream: false, extractData: true, includePreset: false }
+        );
+        return extractTextFromConnectionManagerResponse(raw);
+      }
+
+      const quietPromptFn = freshCtx.generateQuietPrompt;
+      if (typeof quietPromptFn === "function") {
+        const combined = messages.map(m => `[${m.role}]\n${m.content}`).join("\n\n");
+        const rawText = await options.runWithQuietReentrancyGuard(() =>
+          quietPromptFn({
+            quietPrompt: combined,
+            quietToLoud: false,
+            skipWIAN: true
+          })
+        );
+        return typeof rawText === "string" ? rawText : "";
+      }
+
+      throw new Error("No SillyTavern Paint AI transport available");
+    }
   };
 }

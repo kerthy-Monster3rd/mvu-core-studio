@@ -405,4 +405,81 @@ describe("@mvu/ui STEP-04 DeclarativePanelRenderer, CustomViewRegistry & pure-Re
     expect(drawerHtml).toContain("怪谈副本·午夜站台");
     expect(drawerHtml).toContain("HD-2D 翡翠金");
   });
+
+  it("renders 5-tab console with Visual Sub-API Console, independent Paint AI Profile, and zero-pollution toggle", () => {
+    const subApiHtml = renderToStaticMarkup(
+      <StatusDrawer
+        open={true}
+        inline={true}
+        initialTab="subapi"
+        onClose={() => {}}
+        externalKeyboardEnterSend={false}
+        onToggleExternalKeyboardEnterSend={() => {}}
+        subApiProfiles={[
+          { id: "prof-sub", label: "Gemini Flash (Sub)" },
+          { id: "prof-paint", label: "Gemini Pro (Paint)" }
+        ]}
+        subApiProfileId="prof-sub"
+        onSelectSubApiProfile={() => {}}
+        paintApiProfileId="prof-paint"
+        onSelectPaintApiProfile={() => {}}
+        subApiPromptPacks={[
+          {
+            packId: "demo-pack",
+            version: "1.0.0",
+            displayName: "Demo Pack",
+            sections: [
+              {
+                id: "demo:charter",
+                target: "sub_api",
+                role: "charter",
+                slot: "slot1_head",
+                title: "原生核心宪章",
+                defaultEnabled: true,
+                order: 10,
+                content: "CHARTER_VERBATIM"
+              }
+            ]
+          }
+        ]}
+        subApiPromptOverrides={{}}
+        onUpdatePromptOverride={() => {}}
+        onResetPromptOverride={() => {}}
+        subApiCustomPrompts={[
+          { id: "slot-1", slot: "slot2_after_dsl", enabled: true, content: "保持整数变化" }
+        ]}
+        onChangeSubApiCustomPrompts={() => {}}
+        subApiExtraNote="优先结算状态异常"
+        onChangeSubApiExtraNote={() => {}}
+        onRecompileCurrentFloor={() => {}}
+      />
+    );
+
+    expect(subApiHtml).toContain("状态面板");
+    expect(subApiHtml).toContain("地图与微雕");
+    expect(subApiHtml).toContain("副 API 控制台");
+    expect(subApiHtml).toContain("剧场与工坊");
+    expect(subApiHtml).toContain("模块与系统");
+    expect(subApiHtml).toContain("data-mvu-subapi-profile-select=\"true\"");
+    expect(subApiHtml).toContain("data-mvu-paint-profile-select=\"true\"");
+    expect(subApiHtml).toContain("data-mvu-override-hint-input=\"true\"");
+    expect(subApiHtml).toContain("原生核心宪章");
+    expect(subApiHtml).toContain("保持整数变化");
+    expect(subApiHtml).toContain("优先结算状态异常");
+
+    const modulesHtml = renderToStaticMarkup(
+      <StatusDrawer
+        open={true}
+        inline={true}
+        initialTab="modules"
+        onClose={() => {}}
+        externalKeyboardEnterSend={false}
+        onToggleExternalKeyboardEnterSend={() => {}}
+        includePluginGmPrompts={false}
+        onToggleIncludePluginGmPrompts={() => {}}
+      />
+    );
+    expect(modulesHtml).toContain("data-mvu-include-gm-prompts=\"true\"");
+    expect(modulesHtml).toContain("零污染护栏");
+  });
 });
