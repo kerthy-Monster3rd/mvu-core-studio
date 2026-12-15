@@ -96,6 +96,7 @@ import { createStNativeFloorRenderer } from "./stFloorMount.js";
 import type { StNativeFloorRenderer } from "./stFloorMount.js";
 import {
   buildBranchWorldbookName,
+  convertInitVarToDeltas,
   parseInitVarBlock,
   resolveStWorldbookApiFromGlobal,
   syncAtlasToStBranchWorldbook
@@ -129,6 +130,7 @@ export { createStNativeFloorRenderer } from "./stFloorMount.js";
 export type { StNativeFloorRenderer } from "./stFloorMount.js";
 export {
   buildBranchWorldbookName,
+  convertInitVarToDeltas,
   parseInitVarBlock,
   resolveStWorldbookApiFromGlobal,
   syncAtlasToStBranchWorldbook
@@ -473,13 +475,17 @@ export function createHostStRuntime(
       role: f.role,
       content: f.content
     }));
+    const currentSettings = getSettings();
+    const hasNativeStWorldbook = resolveStWorldbookApiFromGlobal() !== null;
     return kernel.assembleContext({
       baseEnvelope: plan.ancestorState,
       turnUid: baseTurnUid,
       swipeUid: baseSwipeUid,
       recentMessages,
       ...(queryText !== undefined ? { queryText } : {}),
-      includeDicePool: true
+      includeDicePool: true,
+      includePluginGmPrompts: currentSettings.includePluginGmPrompts,
+      includeDynamicCodex: !hasNativeStWorldbook
     });
   };
 
@@ -644,6 +650,61 @@ export function createHostStRuntime(
     floorToMsgIdx = new Map(hydrated.floorIndexToMessageIndex);
     shellMessages = [...hydrated.shellMessages];
     return { chatId, hostSnapshots: hydrated.hostSnapshots };
+  };
+
+  const seedInitVarIfNeeded = (): boolean => {
+    if (kernel.listPluginIds().length === 0 || floors.length === 0) return false;
+    const existing = findAncestorCommittedFloor(floors, "normal", floors.length);
+    if (existing.ancestorState !== null) return false;
+
+    const firstAssistantIdx = floors.findIndex(f => f.role === "assistant");
+    if (firstAssistantIdx < 0) return false;
+    const targetFloor = floors[firstAssistantIdx];
+    if (!targetFloor) return false;
+
+    let parsedInit: Readonly<Record<string, unknown>> | null = null;
+    for (const entry of activeWorld.loreEntries) {
+      parsedInit = parseInitVarBlock(entry);
+      if (parsedInit) break;
+    }
+    if (!parsedInit) {
+      parsedInit = parseInitVarBlock(targetFloor.content);
+    }
+    if (!parsedInit) return false;
+
+    const deltas = convertInitVarToDeltas(parsedInit);
+    if (Object.keys(deltas).length === 0) return false;
+
+    const swipeUid = targetFloor.activeSwipeUid ?? `${targetFloor.turnUid}_s0`;
+    const seedToken = tokens.issueToken({
+      floorTurnUid: targetFloor.turnUid,
+      swipeUid
+    });
+    const commitRes = kernel.commitTurn({
+      turnUid: targetFloor.turnUid,
+      swipeUid,
+      content: targetFloor.content,
+      updatedAtMs: scheduler.now(),
+      ancestorState: null,
+      rawDeltas: deltas,
+      token: seedToken
+    });
+    if (commitRes.status !== "committed" || !commitRes.envelope) return false;
+
+    const seededFloor = applySwipeStateUpdate(targetFloor, swipeUid, "committed", commitRes.envelope);
+    floors[firstAssistantIdx] = seededFloor;
+    syncStatus = "committed";
+
+    const msgIdx = floorToMsgIdx.get(targetFloor.turnUid);
+    if (msgIdx !== undefined) {
+      const freshCtx = getFreshContext();
+      const freshMsg = Array.isArray(freshCtx.chat) ? freshCtx.chat[msgIdx] : undefined;
+      if (freshMsg) {
+        persistFloorToStMessage(freshMsg, seededFloor, codec);
+      }
+    }
+    rebuildShellMessagesFromFloors();
+    return true;
   };
 
   const saveStChat = async (): Promise<void> => {
@@ -1021,6 +1082,7 @@ export function createHostStRuntime(
     syncStatus = "idle";
 
     const { chatId, hostSnapshots } = hydrateFromFreshChat();
+    seedInitVarIfNeeded();
     walNotice = `切聊已清空注入 (${walStore.getBackend()})`;
     refreshShellAndStage();
 
@@ -1238,6 +1300,7 @@ export function createHostStRuntime(
 
   // Hydrate initial chat state if already loaded
   const initialHydration = hydrateFromFreshChat();
+  seedInitVarIfNeeded();
   refreshShellAndStage();
   if (initialHydration.hostSnapshots.length > 0) {
     void recoverChatWal(initialHydration.chatId, initialHydration.hostSnapshots);
