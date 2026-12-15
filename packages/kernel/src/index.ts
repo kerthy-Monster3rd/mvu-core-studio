@@ -82,15 +82,16 @@ export type {
 } from "./engine.js";
 export { createKernelEngine } from "./engine.js";
 
-export type { PreRolledDicePoolInput, PreRolledDicePool } from "./rng.js";
+export type { PreRolledCustomDiceEntry, PreRolledDicePoolInput, PreRolledDicePool } from "./rng.js";
 export {
   createDeterministicRng,
+  mergeDicePoolSpecs,
   generatePreRolledDicePool,
   formatPreRolledDicePool
 } from "./rng.js";
 
-export type { ModuleToggleResult, RealmManager } from "./realm.js";
-export { resolveModuleManifest, createRealmManager } from "./realm.js";
+export type { ModuleToggleResult, PluginEventGraphNode, PluginEventGraphReport, RealmManager } from "./realm.js";
+export { resolveModuleManifest, validatePluginEventGraph, createRealmManager } from "./realm.js";
 
 export type { CommitDraftStepInput, StagedDraftManager } from "./stagedDraft.js";
 export { DEFAULT_LOGICAL_CLOCK, createStagedDraftManager } from "./stagedDraft.js";

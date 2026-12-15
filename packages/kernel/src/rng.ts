@@ -1,4 +1,4 @@
-import type { DeterministicRng } from "@mvu/protocol";
+import type { CustomDieSpec, DeterministicRng, DicePoolSpec } from "@mvu/protocol";
 import { createMulberry32, fnv1a32 } from "./hash.js";
 import { deepFreeze } from "./safety.js";
 
@@ -80,7 +80,14 @@ export interface PreRolledDicePoolInput {
   readonly d100Count?: number;
   readonly damageCountPerDie?: number;
   readonly mbtiCount?: number;
+  readonly customDice?: readonly CustomDieSpec[];
   readonly salt?: string;
+}
+
+export interface PreRolledCustomDiceEntry {
+  readonly label: string;
+  readonly sides: number;
+  readonly rolls: readonly number[];
 }
 
 export interface PreRolledDicePool {
@@ -88,7 +95,66 @@ export interface PreRolledDicePool {
   readonly d20: readonly number[];
   readonly d100: readonly number[];
   readonly damageDice: Readonly<Record<"d4" | "d6" | "d8" | "d10" | "d12", readonly number[]>>;
+  readonly customDice?: readonly PreRolledCustomDiceEntry[];
   readonly mbtiCandidates: readonly string[];
+}
+
+/**
+ * Aggregates DicePoolSpec declarations from active plugins.
+ * When at least one plugin supplies a DicePoolSpec, unset counts default to 0
+ * so non-D20 systems (e.g. COC d100, WOD d10, pure narrative) do not emit
+ * unnecessary D20/damage dice into Layer C.
+ */
+export function mergeDicePoolSpecs(
+  specs: readonly (DicePoolSpec | undefined)[],
+  fallbackToDefaults = true
+): Omit<PreRolledDicePoolInput, "turnUid" | "swipeUid"> {
+  const active = specs.filter((spec): spec is DicePoolSpec => spec !== undefined);
+  if (active.length === 0) {
+    if (fallbackToDefaults) {
+      return {};
+    }
+    return { d20Count: 0, d100Count: 0, damageCountPerDie: 0, mbtiCount: 0 };
+  }
+
+  let d20Count = 0;
+  let d100Count = 0;
+  let damageCountPerDie = 0;
+  let mbtiCount = 0;
+  const customMap = new Map<string, { sides: number; count: number; label: string }>();
+
+  for (const spec of active) {
+    if (spec.d20Count !== undefined) d20Count = Math.max(d20Count, Math.max(0, Math.floor(spec.d20Count)));
+    if (spec.d100Count !== undefined) d100Count = Math.max(d100Count, Math.max(0, Math.floor(spec.d100Count)));
+    if (spec.damageCountPerDie !== undefined) {
+      damageCountPerDie = Math.max(damageCountPerDie, Math.max(0, Math.floor(spec.damageCountPerDie)));
+    }
+    if (spec.mbtiCount !== undefined) mbtiCount = Math.max(mbtiCount, Math.max(0, Math.floor(spec.mbtiCount)));
+    if (spec.customDice) {
+      for (const cd of spec.customDice) {
+        const sides = Math.max(2, Math.min(1000, Math.floor(cd.sides)));
+        const count = Math.max(0, Math.min(20, Math.floor(cd.count)));
+        if (count === 0) continue;
+        const label = cd.label?.trim() || `d${sides}`;
+        const key = `${label}::${sides}`;
+        const prev = customMap.get(key);
+        if (prev) {
+          prev.count = Math.max(prev.count, count);
+        } else {
+          customMap.set(key, { sides, count, label });
+        }
+      }
+    }
+  }
+
+  const customDice = [...customMap.values()];
+  return {
+    d20Count,
+    d100Count,
+    damageCountPerDie,
+    mbtiCount,
+    ...(customDice.length > 0 ? { customDice } : {})
+  };
 }
 
 /**
@@ -125,11 +191,27 @@ export function generatePreRolledDicePool(input: PreRolledDicePoolInput): PreRol
     }
   }
 
+  const customDiceEntries: PreRolledCustomDiceEntry[] = [];
+  if (input.customDice && input.customDice.length > 0) {
+    for (const spec of input.customDice) {
+      const sides = Math.max(2, Math.min(1000, Math.floor(spec.sides)));
+      const count = Math.max(0, Math.min(20, Math.floor(spec.count)));
+      if (count === 0) continue;
+      const label = spec.label?.trim() || `d${sides}`;
+      customDiceEntries.push({
+        label,
+        sides,
+        rolls: rng.rollDice(count, sides)
+      });
+    }
+  }
+
   return deepFreeze({
     seedKey: `${input.turnUid}:${input.swipeUid}`,
     d20,
     d100,
     damageDice,
+    ...(customDiceEntries.length > 0 ? { customDice: customDiceEntries } : {}),
     mbtiCandidates
   });
 }
@@ -152,6 +234,14 @@ export function formatPreRolledDicePool(pool: PreRolledDicePool): string {
   }
   if (dmgParts.length > 0) {
     lines.push(`damage: ${dmgParts.join(" ")}`);
+  }
+  if (pool.customDice && pool.customDice.length > 0) {
+    const customParts = pool.customDice
+      .filter(entry => entry.rolls.length > 0)
+      .map(entry => `${entry.label}=[${entry.rolls.join(",")}]`);
+    if (customParts.length > 0) {
+      lines.push(`custom: ${customParts.join(" ")}`);
+    }
   }
   if (pool.mbtiCandidates.length > 0) {
     lines.push(`mbti: [${pool.mbtiCandidates.join(", ")}]`);

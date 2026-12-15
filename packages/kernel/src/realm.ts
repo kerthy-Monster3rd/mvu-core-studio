@@ -24,6 +24,8 @@ export function resolveModuleManifest(manifest?: MvuModuleManifest): ResolvedMod
       ? Math.floor(rawOrder)
       : DEFAULT_MODULE_ORDER;
   const customViewSlots = manifest?.customViewSlots ? [...manifest.customViewSlots] : [];
+  const emits = manifest?.emits ? [...manifest.emits] : [];
+  const listens = manifest?.listens ? [...manifest.listens] : [];
 
   return deepFreeze({
     scope,
@@ -34,7 +36,10 @@ export function resolveModuleManifest(manifest?: MvuModuleManifest): ResolvedMod
     order,
     ...(manifest?.displayName !== undefined ? { displayName: manifest.displayName } : {}),
     ...(manifest?.description !== undefined ? { description: manifest.description } : {}),
-    customViewSlots
+    customViewSlots,
+    emits,
+    listens,
+    ...(manifest?.dicePoolSpec !== undefined ? { dicePoolSpec: manifest.dicePoolSpec } : {})
   });
 }
 
@@ -226,4 +231,89 @@ export function createRealmManager(): RealmManager {
       }
     }
   };
+}
+
+
+export interface PluginEventGraphNode {
+  readonly id: string;
+  readonly manifest?: MvuModuleManifest;
+}
+
+export interface PluginEventGraphReport {
+  readonly ok: boolean;
+  readonly orphanEvents: readonly { readonly pluginId: string; readonly eventType: string }[];
+  readonly cycles: readonly (readonly string[])[];
+}
+
+/**
+ * Statically inspects declared `emits` / `listens` metadata across registered
+ * plugins to detect orphan emitted events (no listener) and potential cycles.
+ */
+export function validatePluginEventGraph(
+  plugins: readonly PluginEventGraphNode[]
+): PluginEventGraphReport {
+  const listenersByEvent = new Map<string, string[]>();
+  const emittedByPlugin = new Map<string, readonly string[]>();
+
+  for (const p of plugins) {
+    const resolved = resolveModuleManifest(p.manifest);
+    emittedByPlugin.set(p.id, resolved.emits);
+    for (const ev of resolved.listens) {
+      const list = listenersByEvent.get(ev) ?? [];
+      list.push(p.id);
+      listenersByEvent.set(ev, list);
+    }
+  }
+
+  const orphanEvents: Array<{ readonly pluginId: string; readonly eventType: string }> = [];
+  const adj = new Map<string, Set<string>>();
+
+  for (const [pluginId, emits] of emittedByPlugin.entries()) {
+    const targets = new Set<string>();
+    for (const ev of emits) {
+      const listeners = listenersByEvent.get(ev) ?? [];
+      const externalListeners = listeners.filter(id => id !== pluginId);
+      if (listeners.length === 0) {
+        orphanEvents.push({ pluginId, eventType: ev });
+      }
+      for (const target of externalListeners) {
+        targets.add(target);
+      }
+    }
+    adj.set(pluginId, targets);
+  }
+
+  const cycles: string[][] = [];
+  const state = new Map<string, 0 | 1 | 2>();
+  const stack: string[] = [];
+
+  const dfs = (u: string): void => {
+    state.set(u, 1);
+    stack.push(u);
+    for (const v of adj.get(u) ?? []) {
+      const st = state.get(v) ?? 0;
+      if (st === 1) {
+        const idx = stack.indexOf(v);
+        if (idx >= 0) {
+          cycles.push([...stack.slice(idx), v]);
+        }
+      } else if (st === 0) {
+        dfs(v);
+      }
+    }
+    stack.pop();
+    state.set(u, 2);
+  };
+
+  for (const p of plugins) {
+    if ((state.get(p.id) ?? 0) === 0) {
+      dfs(p.id);
+    }
+  }
+
+  return deepFreeze({
+    ok: orphanEvents.length === 0 && cycles.length === 0,
+    orphanEvents,
+    cycles
+  });
 }
