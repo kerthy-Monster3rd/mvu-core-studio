@@ -10,6 +10,8 @@ import type {
   ImportedWorldbookEntry,
   LogicalClockState,
   MvuPluginV2,
+  MvuPromptOverrideMap,
+  MvuPromptPack,
   PluginCircuitState,
   PluginExecutionContext,
   PluginMutationOutput,
@@ -157,6 +159,10 @@ export interface EngineAssembleContextInput {
   readonly maxCodexBytes?: number;
   readonly codexScanWindow?: number;
   readonly includeDicePool?: boolean;
+  readonly promptPacks?: readonly MvuPromptPack[];
+  readonly promptOverrides?: MvuPromptOverrideMap;
+  readonly includePluginGmPrompts?: boolean;
+  readonly includeDynamicCodex?: boolean;
 }
 
 export interface KernelEngineOptions {
@@ -1394,7 +1400,15 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
         dicePool,
         ...(input.denoiseRules ? { denoiseRules: input.denoiseRules } : {}),
         ...(input.maxCodexBytes !== undefined ? { maxCodexBytes: input.maxCodexBytes } : {}),
-        ...(input.codexScanWindow !== undefined ? { codexScanWindow: input.codexScanWindow } : {})
+        ...(input.codexScanWindow !== undefined ? { codexScanWindow: input.codexScanWindow } : {}),
+        ...(input.promptPacks ? { promptPacks: input.promptPacks } : {}),
+        ...(input.promptOverrides ? { promptOverrides: input.promptOverrides } : {}),
+        ...(input.includePluginGmPrompts !== undefined
+          ? { includePluginGmPrompts: input.includePluginGmPrompts }
+          : {}),
+        ...(input.includeDynamicCodex !== undefined
+          ? { includeDynamicCodex: input.includeDynamicCodex }
+          : {})
       });
     },
 

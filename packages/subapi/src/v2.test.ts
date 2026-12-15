@@ -223,4 +223,127 @@ describe("@mvu/subapi V2 (STEP-02)", () => {
       expect(res.deltas).toEqual({ "combat-core": { delta: -18 } });
     }
   });
+
+  it("injects MvuPromptPack sub_api sections into Slots 1-4 and respects overrides", () => {
+    const built = buildSubApiPrompt({
+      ancestorSummary: "HP 100",
+      latestStory: "Player entered Fog Harbor.",
+      plugins: [makeNumericPlugin("mvu-base", { criticality: "critical" })],
+      promptPacks: [
+        {
+          packId: "test-pack",
+          version: "1.0.0",
+          displayName: "Test Pack",
+          sections: [
+            {
+              id: "pack:charter",
+              target: "sub_api",
+              role: "charter",
+              slot: "slot1_head",
+              title: "Charter",
+              defaultEnabled: true,
+              order: 10,
+              content: "<custom_verbatim_charter>CHARTER_BODY</custom_verbatim_charter>"
+            },
+            {
+              id: "pack:dsl",
+              target: "sub_api",
+              role: "dsl_rule",
+              slot: "slot1_head",
+              title: "DSL",
+              defaultEnabled: true,
+              order: 20,
+              linkedPluginId: "mvu-base",
+              content: "<mvu_dsl_core>DSL_BODY</mvu_dsl_core>"
+            },
+            {
+              id: "pack:tail",
+              target: "sub_api",
+              role: "tail_lock",
+              slot: "slot4_tail",
+              title: "Tail",
+              defaultEnabled: true,
+              order: 400,
+              content: "<compiler_tail_lock>TAIL_BODY</compiler_tail_lock>"
+            }
+          ]
+        }
+      ],
+      promptOverrides: {
+        "pack:dsl": { content: "<mvu_dsl_core>EDITED_DSL</mvu_dsl_core>" }
+      }
+    });
+
+    expect(built.systemPrompt).toContain("<custom_verbatim_charter>CHARTER_BODY</custom_verbatim_charter>");
+    expect(built.systemPrompt).not.toContain("You are a deterministic RPG state extractor.");
+    expect(built.systemPrompt).toContain("<mvu_dsl_core>EDITED_DSL</mvu_dsl_core>");
+    expect(built.userPrompt).toContain("<compiler_tail_lock>TAIL_BODY</compiler_tail_lock>");
+  });
+
+  it("compiles native <UpdateVariable> DSL replies into validated V2 plugin deltas", () => {
+    const passThroughPlugin = (id: string): SubApiPluginTarget => ({
+      id,
+      manifest: {
+        scope: "global",
+        criticality: id === "mvu-base" ? "critical" : "optional",
+        extractionMode: "subapi",
+        toggleable: true,
+        defaultEnabled: true,
+        order: 10,
+        customViewSlots: []
+      },
+      extractionSpec: {
+        promptHint: id,
+        collectionCaps: {},
+        validate: raw => ({ ok: true, value: raw })
+      }
+    });
+
+    const dslReply = [
+      "<think>internal reasoning</think>",
+      "<UpdateVariable>",
+      "_.set('环境.地点', '雾港码头');",
+      "_.add('主角.金钱', -20);",
+      "_.dmg(12, true);",
+      "_.add('道具.药水(回血)', 1);",
+      "_.lore('老船长', '指引了迷雾航道');",
+      "</UpdateVariable>"
+    ].join("\n");
+
+    const cleaned = cleanAndValidateSubApiReply(dslReply, [
+      passThroughPlugin("mvu-base"),
+      passThroughPlugin("d20-combat"),
+      passThroughPlugin("items-economy"),
+      passThroughPlugin("atlas")
+    ]);
+
+    expect(cleaned.ok).toBe(true);
+    if (cleaned.ok) {
+      expect(cleaned.stage).toBe("update_variable_dsl");
+      expect(cleaned.deltas["mvu-base"]).toEqual({
+        env: { location: "雾港码头" },
+        goldDelta: -20,
+        loreAdd: [{ name: "老船长", text: "指引了迷雾航道" }]
+      });
+      expect(cleaned.deltas["d20-combat"]).toEqual({
+        damage: 12,
+        bypassShield: true
+      });
+      expect(cleaned.deltas["items-economy"]).toEqual({
+        itemsDelta: { "药水(回血)": 1 }
+      });
+      expect(cleaned.deltas["atlas"]).toEqual({
+        location: "雾港码头"
+      });
+    }
+
+    const emptyCleaned = cleanAndValidateSubApiReply("<UpdateVariable></UpdateVariable>", [
+      passThroughPlugin("mvu-base")
+    ]);
+    expect(emptyCleaned.ok).toBe(true);
+    if (emptyCleaned.ok) {
+      expect(emptyCleaned.stage).toBe("update_variable_dsl");
+      expect(emptyCleaned.deltas).toEqual({});
+    }
+  });
 });

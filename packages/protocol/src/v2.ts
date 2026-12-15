@@ -307,3 +307,70 @@ export interface MvuPluginV2<TState = unknown, TDelta = unknown>
     ctx: PluginReadContext
   ) => DeclarativePanelSpec | null;
 }
+
+/**
+ * Universal, genre-agnostic Prompt Pack sockets (V3).
+ * Allows plugging verbatim or user-customized rulebooks/charters into the base
+ * for Main AI ("main_gm") and Sub-API ("sub_api") without hardcoding genre rules
+ * inside the kernel or subapi runtime.
+ */
+export type MvuPromptTarget = "main_gm" | "sub_api";
+
+export type MvuPromptSlot =
+  | "slot1_head"
+  | "slot2_after_dsl"
+  | "slot3_before_scene"
+  | "slot4_tail";
+
+export interface MvuPromptSection {
+  readonly id: string;
+  readonly target: MvuPromptTarget;
+  readonly title: string;
+  readonly description?: string;
+  readonly defaultEnabled: boolean;
+  readonly order: number;
+  /** Optional plugin ID: when linked, section auto-disables if that plugin is disabled. */
+  readonly linkedPluginId?: string;
+  /** Semantic slot for sub_api sections; ignored for main_gm static prefix sections. */
+  readonly slot?: MvuPromptSlot;
+  /** Semantic role tag for sub_api built-ins (charter / dsl / anomaly_patch / tail_lock). */
+  readonly role?: "gm_rule" | "charter" | "dsl_rule" | "anomaly_patch" | "tail_lock" | "custom";
+  readonly content: string;
+}
+
+export interface MvuPromptPack {
+  readonly packId: string;
+  readonly version: string;
+  readonly displayName: string;
+  readonly description?: string;
+  readonly sections: readonly MvuPromptSection[];
+}
+
+export interface MvuPromptSectionOverride {
+  readonly enabled?: boolean;
+  readonly content?: string;
+}
+
+export type MvuPromptOverrideMap = Readonly<Record<string, MvuPromptSectionOverride>>;
+
+export interface ResolvedPromptSection {
+  readonly section: MvuPromptSection;
+  readonly enabled: boolean;
+  readonly content: string;
+  readonly isCustomized: boolean;
+}
+
+export function resolvePromptSection(
+  section: MvuPromptSection,
+  overrides?: MvuPromptOverrideMap
+): ResolvedPromptSection {
+  const ov = overrides?.[section.id];
+  const enabled = ov?.enabled !== undefined ? ov.enabled : section.defaultEnabled;
+  const hasCustomContent = typeof ov?.content === "string";
+  const content = hasCustomContent ? ov.content : section.content;
+  const isCustomized =
+    (ov?.enabled !== undefined && ov.enabled !== section.defaultEnabled) ||
+    (hasCustomContent && ov.content !== section.content);
+  return { section, enabled, content, isCustomized };
+}
+

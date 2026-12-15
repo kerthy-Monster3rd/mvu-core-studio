@@ -57,6 +57,9 @@
     },
     {
       "path": "./packages/visual/studio-paint"
+    },
+    {
+      "path": "./packages/plugins/masic-prompt-pack"
     }
   ]
 }

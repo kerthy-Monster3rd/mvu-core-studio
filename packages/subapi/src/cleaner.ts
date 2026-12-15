@@ -1,4 +1,5 @@
 import * as v from "valibot";
+import { compileUpdateVariableDslToDeltas } from "./dslBridge.js";
 import type {
   CleaningStage,
   SubApiCleaningResult,
@@ -276,6 +277,30 @@ export function cleanAndValidateSubApiReply(
   const braceRes = tryList(braceSlices, "balanced_brace");
   if (braceRes.hit) {
     return braceRes.hit;
+  }
+
+  const dslCompiled = compileUpdateVariableDslToDeltas(stripped);
+  if (dslCompiled.found) {
+    totalCandidates++;
+    const syntheticJson = JSON.stringify({ deltas: dslCompiled.deltas });
+    const dslChecked = tryValidateCandidate(syntheticJson, pluginMap);
+    if (dslChecked.ok) {
+      return {
+        ok: true,
+        stage: "update_variable_dsl",
+        matchedSlice: dslCompiled.rawBlock,
+        deltas: dslChecked.deltas,
+        candidateCount: totalCandidates,
+        optionalPluginErrors: dslChecked.optionalPluginErrors
+      };
+    }
+    return {
+      ok: false,
+      code: dslChecked.code,
+      reason: dslChecked.reason,
+      strippedText: stripped,
+      candidateCount: totalCandidates
+    };
   }
 
   if (totalCandidates === 0) {

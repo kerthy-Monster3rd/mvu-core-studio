@@ -323,8 +323,14 @@ export function createSubApiOrchestrator(
         ...(input.maxStoryChars !== undefined ? { maxStoryChars: input.maxStoryChars } : {}),
         ...(input.userInput !== undefined ? { userInput: input.userInput } : {}),
         ...(input.overrideHint !== undefined ? { overrideHint: input.overrideHint } : {}),
+        ...(input.charterPrompt !== undefined ? { charterPrompt: input.charterPrompt } : {}),
+        ...(input.anomalyPatchPrompt !== undefined
+          ? { anomalyPatchPrompt: input.anomalyPatchPrompt }
+          : {}),
         ...(input.extraNote !== undefined ? { extraNote: input.extraNote } : {}),
         ...(input.tailLockPrompt !== undefined ? { tailLockPrompt: input.tailLockPrompt } : {}),
+        ...(input.promptPacks ? { promptPacks: input.promptPacks } : {}),
+        ...(input.promptOverrides ? { promptOverrides: input.promptOverrides } : {}),
         ...(input.customPrompts ? { customPrompts: input.customPrompts } : {}),
         ...(repairFeedback !== undefined ? { repairFeedback } : {})
       });
