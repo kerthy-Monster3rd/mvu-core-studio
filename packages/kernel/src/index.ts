@@ -100,7 +100,8 @@ export type { HistoryDenoiseRule, DenoisableMessage } from "./denoiser.js";
 export {
   DEFAULT_HISTORY_DENOISE_RULES,
   denoiseHistoryMessage,
-  denoiseHistoryMessages
+  denoiseHistoryMessages,
+  mergeHistoryDenoiseRules
 } from "./denoiser.js";
 
 export type {
