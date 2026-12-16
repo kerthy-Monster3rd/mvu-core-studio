@@ -1385,8 +1385,8 @@ describe("Phase 6 · Custom Tag Registry on Native ST Floors & Preset Swapping",
   });
 
   it("resolves onMessageEdited and onMessageDeleted via floorToMsgIdx and preserves downstream stale marks", async () => {
-    const chat: StRawMessage[] = [
-      undefined as unknown as StRawMessage,
+    const chat: StRawMessage[] = new Array<StRawMessage>(1);
+    chat.push(
       {
         is_system: true,
         mes: "System chronicle header.",
@@ -1409,7 +1409,7 @@ describe("Phase 6 · Custom Tag Registry on Native ST Floors & Preset Swapping",
         send_date: "2026-12-16T10:20:10Z",
         extra: {},
       },
-    ];
+    );
     const harness = createMockStHarness(chat);
     const runtime = createHostStRuntime(harness.getContext, { debounceMs: 0 });
     runtime.updateSettings({ subApiProfileId: "prof-idx" });
