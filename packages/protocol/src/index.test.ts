@@ -12,7 +12,7 @@ import {
   CLOCK_TICK_EVENT_TYPE,
   DEFAULT_MODULE_ORDER,
   CUSTOM_VIEW_SOCKET_VERSION,
-  isColdBlobRef
+  isColdBlobRef,
 } from "./index.js";
 
 describe("@mvu/protocol", () => {
@@ -23,7 +23,7 @@ describe("@mvu/protocol", () => {
     expect(utf8ByteLength("你好世界")).toBe(12);
     expect(utf8ByteLength("🎲⚔️")).toBe(new TextEncoder().encode("🎲⚔️").length);
     expect(utf8ByteLength("HP: 100 / 角色名 🐉")).toBe(
-      new TextEncoder().encode("HP: 100 / 角色名 🐉").length
+      new TextEncoder().encode("HP: 100 / 角色名 🐉").length,
     );
 
     const loneHigh = String.fromCharCode(0xd800);
@@ -83,20 +83,35 @@ describe("@mvu/protocol", () => {
         hash: "sha256:abcdef012345",
         byteLength: 4096,
         mimeType: "application/json",
-        label: "world-grid"
-      })
+        label: "world-grid",
+      }),
     ).toBe(true);
 
     expect(isColdBlobRef(null)).toBe(false);
     expect(isColdBlobRef([])).toBe(false);
-    expect(isColdBlobRef({ __coldBlob: false, hash: "abc", byteLength: 10, mimeType: "text/plain" })).toBe(false);
-    expect(isColdBlobRef({ __coldBlob: true, hash: "", byteLength: 10, mimeType: "text/plain" })).toBe(false);
-    expect(isColdBlobRef({ __coldBlob: true, hash: "abc", byteLength: -1, mimeType: "text/plain" })).toBe(false);
-    expect(isColdBlobRef({ __coldBlob: true, hash: "abc", byteLength: 1.5, mimeType: "text/plain" })).toBe(false);
-    expect(isColdBlobRef({ __coldBlob: true, hash: "abc", byteLength: 10, mimeType: " " })).toBe(false);
     expect(
-      isColdBlobRef({ __coldBlob: true, hash: "abc", byteLength: 10, mimeType: "text/plain", label: 123 })
+      isColdBlobRef({ __coldBlob: false, hash: "abc", byteLength: 10, mimeType: "text/plain" }),
+    ).toBe(false);
+    expect(
+      isColdBlobRef({ __coldBlob: true, hash: "", byteLength: 10, mimeType: "text/plain" }),
+    ).toBe(false);
+    expect(
+      isColdBlobRef({ __coldBlob: true, hash: "abc", byteLength: -1, mimeType: "text/plain" }),
+    ).toBe(false);
+    expect(
+      isColdBlobRef({ __coldBlob: true, hash: "abc", byteLength: 1.5, mimeType: "text/plain" }),
+    ).toBe(false);
+    expect(isColdBlobRef({ __coldBlob: true, hash: "abc", byteLength: 10, mimeType: " " })).toBe(
+      false,
+    );
+    expect(
+      isColdBlobRef({
+        __coldBlob: true,
+        hash: "abc",
+        byteLength: 10,
+        mimeType: "text/plain",
+        label: 123,
+      }),
     ).toBe(false);
   });
 });
-

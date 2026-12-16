@@ -11,8 +11,8 @@ export function NeutralCardStage(props: NeutralCardStageProps) {
   const cues = props.cues ?? [];
   const summaryParts = props.summary
     .split("|")
-    .map(part => part.trim())
-    .filter(part => part.length > 0);
+    .map((part) => part.trim())
+    .filter((part) => part.length > 0);
 
   return (
     <section className="mvu-stage" data-mvu-stage="true" aria-label="Neutral Card Stage">

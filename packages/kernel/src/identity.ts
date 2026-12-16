@@ -2,7 +2,7 @@ import type {
   FloorRecord,
   FloorStatus,
   SessionStateEnvelope,
-  SwipeSlotRecord
+  SwipeSlotRecord,
 } from "@mvu/protocol";
 import { computeContentFingerprint, createDeterministicUid } from "./hash.js";
 
@@ -19,17 +19,17 @@ export interface SwipeExtraMirror {
 export function createSwipeExtraMirror(
   turnUid: string,
   swipeUid: string,
-  encodedPayload?: string
+  encodedPayload?: string,
 ): SwipeExtraMirror {
   return encodedPayload !== undefined
     ? {
         mvu_turn_uid: turnUid,
         mvu_swipe_uid: swipeUid,
-        mvu_state_payload: encodedPayload
+        mvu_state_payload: encodedPayload,
       }
     : {
         mvu_turn_uid: turnUid,
-        mvu_swipe_uid: swipeUid
+        mvu_swipe_uid: swipeUid,
       };
 }
 
@@ -46,9 +46,7 @@ export interface CreateAssistantFloorInput {
  * Creates a new assistant FloorRecord with immutable turnUid mirrored into
  * its initial Swipe 0 slot.
  */
-export function createAssistantFloorRecord(
-  input: CreateAssistantFloorInput
-): FloorRecord {
+export function createAssistantFloorRecord(input: CreateAssistantFloorInput): FloorRecord {
   const status = input.status ?? "syncing_state";
   const state = input.state ?? null;
   const contentFingerprint = computeContentFingerprint(input.content);
@@ -59,7 +57,7 @@ export function createAssistantFloorRecord(
     content: input.content,
     contentFingerprint,
     status,
-    state
+    state,
   };
 
   return {
@@ -70,7 +68,7 @@ export function createAssistantFloorRecord(
     state,
     activeSwipeUid: swipe0.swipeUid,
     sendDate: input.sendDate,
-    swipes: [swipe0]
+    swipes: [swipe0],
   };
 }
 
@@ -102,14 +100,14 @@ export interface RegisterNewSwipeResult {
  */
 export function registerNewSwipe(
   floor: FloorRecord,
-  input: RegisterNewSwipeInput
+  input: RegisterNewSwipeInput,
 ): RegisterNewSwipeResult {
   if (floor.role !== "assistant") {
     throw new Error(`Swipes are only valid on assistant floors (got role='${floor.role}')`);
   }
 
   const existingSwipes = getNormalizedSwipes(floor);
-  const existingUids = new Set(existingSwipes.map(slot => slot.swipeUid));
+  const existingUids = new Set(existingSwipes.map((slot) => slot.swipeUid));
   const detectedShallowCopyLeak =
     typeof input.inheritedSwipeUid === "string" &&
     input.inheritedSwipeUid.length > 0 &&
@@ -125,7 +123,7 @@ export function registerNewSwipe(
     candidateSwipeUid = createDeterministicUid(
       "swipe",
       `${floor.turnUid}:${input.sendDate}:${input.content}`,
-      attempt
+      attempt,
     );
     attempt++;
   }
@@ -137,7 +135,7 @@ export function registerNewSwipe(
     content: input.content,
     contentFingerprint: computeContentFingerprint(input.content),
     status: "syncing_state",
-    state: null
+    state: null,
   };
 
   const nextSwipes = [...existingSwipes, createdSwipe];
@@ -148,14 +146,14 @@ export function registerNewSwipe(
     state: null,
     activeSwipeUid: createdSwipe.swipeUid,
     sendDate: createdSwipe.sendDate,
-    swipes: nextSwipes
+    swipes: nextSwipes,
   };
 
   return {
     floor: nextFloor,
     createdSwipe,
     detectedShallowCopyLeak,
-    mirror: createSwipeExtraMirror(floor.turnUid, createdSwipe.swipeUid)
+    mirror: createSwipeExtraMirror(floor.turnUid, createdSwipe.swipeUid),
   };
 }
 
@@ -167,11 +165,11 @@ export function applySwipeStateUpdate(
   floor: FloorRecord,
   swipeUid: string,
   status: FloorStatus,
-  state: SessionStateEnvelope | null
+  state: SessionStateEnvelope | null,
 ): FloorRecord {
   const existingSwipes = getNormalizedSwipes(floor);
   let found = false;
-  const updatedSwipes = existingSwipes.map(slot => {
+  const updatedSwipes = existingSwipes.map((slot) => {
     if (slot.swipeUid !== swipeUid) {
       return slot;
     }
@@ -180,7 +178,7 @@ export function applySwipeStateUpdate(
       ...slot,
       mirroredTurnUid: floor.turnUid,
       status,
-      state
+      state,
     };
   });
 
@@ -194,13 +192,13 @@ export function applySwipeStateUpdate(
       ...floor,
       status,
       state,
-      swipes: updatedSwipes
+      swipes: updatedSwipes,
     };
   }
 
   return {
     ...floor,
-    swipes: updatedSwipes
+    swipes: updatedSwipes,
   };
 }
 
@@ -208,18 +206,17 @@ export function applySwipeStateUpdate(
  * Switches active swipe strictly by immutable swipeUid (never numeric index)
  * and verifies turnUid mirror integrity.
  */
-export function switchActiveSwipe(
-  floor: FloorRecord,
-  targetSwipeUid: string
-): FloorRecord {
+export function switchActiveSwipe(floor: FloorRecord, targetSwipeUid: string): FloorRecord {
   const swipes = getNormalizedSwipes(floor);
-  const target = swipes.find(slot => slot.swipeUid === targetSwipeUid);
+  const target = swipes.find((slot) => slot.swipeUid === targetSwipeUid);
   if (!target) {
-    throw new Error(`Cannot switch to unknown swipeUid '${targetSwipeUid}' on floor '${floor.turnUid}'`);
+    throw new Error(
+      `Cannot switch to unknown swipeUid '${targetSwipeUid}' on floor '${floor.turnUid}'`,
+    );
   }
   if (target.mirroredTurnUid !== floor.turnUid) {
     throw new Error(
-      `Mirrored turnUid mismatch on swipe '${targetSwipeUid}': expected '${floor.turnUid}', got '${target.mirroredTurnUid}'`
+      `Mirrored turnUid mismatch on swipe '${targetSwipeUid}': expected '${floor.turnUid}', got '${target.mirroredTurnUid}'`,
     );
   }
   return {
@@ -229,7 +226,7 @@ export function switchActiveSwipe(
     content: target.content,
     status: target.status,
     state: target.state,
-    swipes
+    swipes,
   };
 }
 
@@ -244,17 +241,14 @@ export interface DeleteSwipeResult {
  * middle Swipe 1 collapses numeric swipe_id 2 -> 1 while preserving immutable
  * swipeUids and mirrored turnUids across all surviving swipes).
  */
-export function deleteSwipeByUid(
-  floor: FloorRecord,
-  targetSwipeUid: string
-): DeleteSwipeResult {
+export function deleteSwipeByUid(floor: FloorRecord, targetSwipeUid: string): DeleteSwipeResult {
   const swipes = getNormalizedSwipes(floor);
-  const targetIdx = swipes.findIndex(slot => slot.swipeUid === targetSwipeUid);
+  const targetIdx = swipes.findIndex((slot) => slot.swipeUid === targetSwipeUid);
   if (targetIdx < 0) {
     return {
       floor,
       removedSwipe: null,
-      survivingSwipeUids: swipes.map(slot => slot.swipeUid)
+      survivingSwipeUids: swipes.map((slot) => slot.swipeUid),
     };
   }
   if (swipes.length <= 1) {
@@ -269,7 +263,7 @@ export function deleteSwipeByUid(
     const fallbackIdx = Math.min(targetIdx, remaining.length - 1);
     nextActive = remaining[fallbackIdx];
   } else {
-    nextActive = remaining.find(slot => slot.swipeUid === floor.activeSwipeUid) ?? remaining[0];
+    nextActive = remaining.find((slot) => slot.swipeUid === floor.activeSwipeUid) ?? remaining[0];
   }
 
   const activeSlot = nextActive ?? remaining[0];
@@ -284,13 +278,13 @@ export function deleteSwipeByUid(
     content: activeSlot.content,
     status: activeSlot.status,
     state: activeSlot.state,
-    swipes: remaining
+    swipes: remaining,
   };
 
   return {
     floor: nextFloor,
     removedSwipe,
-    survivingSwipeUids: remaining.map(slot => slot.swipeUid)
+    survivingSwipeUids: remaining.map((slot) => slot.swipeUid),
   };
 }
 
@@ -299,9 +293,7 @@ function getNormalizedSwipes(floor: FloorRecord): readonly SwipeSlotRecord[] {
     return floor.swipes;
   }
   const fallbackSwipeUid =
-    floor.activeSwipeUid ??
-    floor.state?.meta.swipeUid ??
-    `${floor.turnUid}-s0`;
+    floor.activeSwipeUid ?? floor.state?.meta.swipeUid ?? `${floor.turnUid}-s0`;
   return [
     {
       swipeUid: fallbackSwipeUid,
@@ -311,7 +303,7 @@ function getNormalizedSwipes(floor: FloorRecord): readonly SwipeSlotRecord[] {
       contentFingerprint:
         floor.state?.meta.contentFingerprint ?? computeContentFingerprint(floor.content),
       status: floor.status,
-      state: floor.state
-    }
+      state: floor.state,
+    },
   ];
 }

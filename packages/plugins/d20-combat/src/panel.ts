@@ -2,7 +2,7 @@ import type {
   DeclarativeListItem,
   DeclarativePanelSection,
   DeclarativePanelSpec,
-  PluginReadContext
+  PluginReadContext,
 } from "@mvu/protocol";
 import { attrMod } from "./formulas.js";
 import { MODULE_ID } from "./manifest.js";
@@ -15,7 +15,7 @@ function fmtAttr(label: string, val: number): string {
 
 export function buildD20CombatPanel(
   state: D20CombatState,
-  _ctx: PluginReadContext
+  _ctx: PluginReadContext,
 ): DeclarativePanelSpec {
   const sections: DeclarativePanelSection[] = [
     {
@@ -27,14 +27,14 @@ export function buildD20CombatPanel(
           label: "生命值 HP",
           value: state.hp,
           max: state.maxHp,
-          tone: state.hp <= state.maxHp * 0.25 ? "danger" : "primary"
+          tone: state.hp <= state.maxHp * 0.25 ? "danger" : "primary",
         },
         {
           kind: "stat_bar",
           label: "精力/法力 MP",
           value: state.mp,
           max: state.maxMp,
-          tone: "default"
+          tone: "default",
         },
         { kind: "key_value", label: "护甲 AC / 异常 DC", value: `AC ${state.ac} / DC ${state.dc}` },
         { kind: "key_value", label: "经验值 EXP", value: String(state.exp) },
@@ -49,8 +49,8 @@ export function buildD20CombatPanel(
             fmtAttr("体", state.attributes.con),
             fmtAttr("智", state.attributes.int),
             fmtAttr("感", state.attributes.wis),
-            fmtAttr("魅", state.attributes.cha)
-          ]
+            fmtAttr("魅", state.attributes.cha),
+          ],
         },
         {
           kind: "action_row",
@@ -60,19 +60,19 @@ export function buildD20CombatPanel(
               label: "长休(6h+)",
               actionType: "long_rest",
               tone: "primary",
-              disabled: state.encounter.active
-            }
-          ]
-        }
-      ]
-    }
+              disabled: state.encounter.active,
+            },
+          ],
+        },
+      ],
+    },
   ];
 
   if (state.encounter.active) {
-    const enemyItems: DeclarativeListItem[] = Object.values(state.encounter.enemies).map(e => ({
+    const enemyItems: DeclarativeListItem[] = Object.values(state.encounter.enemies).map((e) => ({
       id: e.name,
       label: `${e.name} (HP ${e.hp}/${e.maxHp})`,
-      detail: `AC:${e.ac} | DC:${e.dc} | ${e.status}`
+      detail: `AC:${e.ac} | DC:${e.dc} | ${e.status}`,
     }));
     sections.push({
       id: "encounter",
@@ -83,10 +83,10 @@ export function buildD20CombatPanel(
           kind: "action_row",
           actions: [
             { label: "掷先攻", actionType: "roll_initiative", tone: "primary" },
-            { label: "撤离脱战", actionType: "close_combat", tone: "warning" }
-          ]
-        }
-      ]
+            { label: "撤离脱战", actionType: "close_combat", tone: "warning" },
+          ],
+        },
+      ],
     });
   }
 
@@ -97,6 +97,6 @@ export function buildD20CombatPanel(
     subtitle: state.encounter.active ? `战中 R${state.encounter.round}` : "非战态",
     order: 20,
     badge: `LV.${state.level} AC${state.ac}`,
-    sections
+    sections,
   };
 }

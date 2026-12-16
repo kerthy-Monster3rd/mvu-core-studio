@@ -20,19 +20,19 @@ export interface StWorldbookEntry {
 
 export interface StWorldbookApi {
   readonly getWorldbook?: (
-    name: string
+    name: string,
   ) => Promise<readonly StWorldbookEntry[]> | readonly StWorldbookEntry[];
   readonly createWorldbook?: (
     name: string,
-    entries?: readonly StWorldbookEntry[]
+    entries?: readonly StWorldbookEntry[],
   ) => Promise<unknown> | unknown;
   readonly replaceWorldbook?: (
     name: string,
-    entries: readonly StWorldbookEntry[]
+    entries: readonly StWorldbookEntry[],
   ) => Promise<unknown> | unknown;
   readonly updateWorldbookWith?: (
     name: string,
-    updater: (entries: StWorldbookEntry[]) => StWorldbookEntry[]
+    updater: (entries: StWorldbookEntry[]) => StWorldbookEntry[],
   ) => Promise<unknown> | unknown;
   readonly getChatWorldbookName?: () => string | null | undefined;
   readonly rebindChatWorldbook?: (name: string) => Promise<unknown> | unknown;
@@ -100,7 +100,7 @@ export function resolveStWorldbookApiFromGlobal(): StWorldbookApi | null {
     ...(replaceWorldbook ? { replaceWorldbook } : {}),
     ...(updateWorldbookWith ? { updateWorldbookWith } : {}),
     ...(getChatWorldbookName ? { getChatWorldbookName } : {}),
-    ...(rebindChatWorldbook ? { rebindChatWorldbook } : {})
+    ...(rebindChatWorldbook ? { rebindChatWorldbook } : {}),
   };
 }
 
@@ -110,7 +110,7 @@ function toStWorldbookEntries(entries: readonly WorldbookSyncEntry[]): StWorldbo
     const tag = item.keyTag.trim();
     const content = item.content.trim();
     if (!tag || !content) continue;
-    const keys = item.keys.map(k => k.trim()).filter(k => k.length > 0);
+    const keys = item.keys.map((k) => k.trim()).filter((k) => k.length > 0);
     out.push({
       name: tag,
       comment: tag,
@@ -121,7 +121,7 @@ function toStWorldbookEntries(entries: readonly WorldbookSyncEntry[]): StWorldbo
       disable: false,
       constant: false,
       strategy: { type: "selective", keys },
-      order: item.order ?? 50
+      order: item.order ?? 50,
     });
   }
   return out;
@@ -133,12 +133,12 @@ function entryIdentity(entry: StWorldbookEntry): string {
 
 function mergeGeneratedEntries(
   existing: readonly StWorldbookEntry[],
-  generated: readonly StWorldbookEntry[]
+  generated: readonly StWorldbookEntry[],
 ): StWorldbookEntry[] {
   const next = [...existing];
   for (const gen of generated) {
     const id = entryIdentity(gen);
-    const idx = next.findIndex(e => entryIdentity(e) === id);
+    const idx = next.findIndex((e) => entryIdentity(e) === id);
     if (idx >= 0) {
       next[idx] = { ...next[idx], ...gen };
     } else {
@@ -155,7 +155,7 @@ function mergeGeneratedEntries(
  * user-authored entries.
  */
 export async function syncEntriesToStBranchWorldbook(
-  input: BranchWorldbookSyncInput
+  input: BranchWorldbookSyncInput,
 ): Promise<BranchWorldbookSyncResult> {
   const { api } = input;
   const expectedBook = buildBranchWorldbookName(input.characterName, input.chatId);
@@ -199,7 +199,7 @@ export async function syncEntriesToStBranchWorldbook(
 
   if (api.updateWorldbookWith) {
     await Promise.resolve(
-      api.updateWorldbookWith(expectedBook, cur => mergeGeneratedEntries(cur, generated))
+      api.updateWorldbookWith(expectedBook, (cur) => mergeGeneratedEntries(cur, generated)),
     );
     return { ok: true, bookName: expectedBook, forkedFrom, upsertedCount: generated.length };
   }
@@ -221,7 +221,7 @@ export async function syncEntriesToStBranchWorldbook(
     bookName: expectedBook,
     forkedFrom,
     upsertedCount: 0,
-    reason: "No SillyTavern worldbook write API available"
+    reason: "No SillyTavern worldbook write API available",
   };
 }
 

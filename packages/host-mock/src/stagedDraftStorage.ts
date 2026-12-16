@@ -11,7 +11,7 @@ export interface StagedDraftPersistenceStore {
     chatId: string,
     manager: StagedDraftManager,
     expectedBaseTurnUid: string,
-    expectedBaseSwipeUid: string
+    expectedBaseSwipeUid: string,
   ): StagedDraftState | null;
 }
 
@@ -21,7 +21,7 @@ export interface StagedDraftPersistenceStore {
  * wrapped in try/catch with in-memory fallback for quota/SSR safety.
  */
 export function createStagedDraftPersistenceStore(
-  options: { readonly forceMemory?: boolean } = {}
+  options: { readonly forceMemory?: boolean } = {},
 ): StagedDraftPersistenceStore {
   const memoryMap = new Map<string, string>();
 
@@ -91,7 +91,7 @@ export function createStagedDraftPersistenceStore(
     chatId: string,
     manager: StagedDraftManager,
     expectedBaseTurnUid: string,
-    expectedBaseSwipeUid: string
+    expectedBaseSwipeUid: string,
   ): StagedDraftState | null => {
     const raw = load(chatId);
     if (!raw) return null;
@@ -112,6 +112,6 @@ export function createStagedDraftPersistenceStore(
     save,
     load,
     clear,
-    restoreIntoManager
+    restoreIntoManager,
   };
 }

@@ -5,7 +5,7 @@ import {
   computeColdBlobHash,
   createBrowserColdBlobStore,
   exportPortableSave,
-  importPortableSave
+  importPortableSave,
 } from "./coldBlobStore.js";
 
 describe("@mvu/ui ColdBlobStore & .mvusave.json portable save", () => {
@@ -16,7 +16,7 @@ describe("@mvu/ui ColdBlobStore & .mvusave.json portable save", () => {
     const gridPayload = { width: 16, height: 16, cells: ["forest", "ruins", "camp"] };
     const ref = await store.putJson(gridPayload, {
       label: "Base Grid",
-      fallbackSummary: "16x16 Base Grid (3 tiles)"
+      fallbackSummary: "16x16 Base Grid (3 tiles)",
     });
 
     expect(ref.__coldBlob).toBe(true);
@@ -46,8 +46,13 @@ describe("@mvu/ui ColdBlobStore & .mvusave.json portable save", () => {
   it("exports and imports .mvusave.json losslessly across sessions and detects tampering or missing blobs", async () => {
     const storeA = createBrowserColdBlobStore({ forceMemoryFallback: true });
     const mapBlobRef = await storeA.putJson(
-      { nodes: [{ id: "hub", x: 0, y: 0 }, { id: "crypt", x: 1, y: 0 }] },
-      { label: "Atlas Grid", fallbackSummary: "Atlas 2 nodes" }
+      {
+        nodes: [
+          { id: "hub", x: 0, y: 0 },
+          { id: "crypt", x: 1, y: 0 },
+        ],
+      },
+      { label: "Atlas Grid", fallbackSummary: "Atlas 2 nodes" },
     );
     const missingRef = {
       __coldBlob: true as const,
@@ -55,7 +60,7 @@ describe("@mvu/ui ColdBlobStore & .mvusave.json portable save", () => {
       byteLength: 99,
       mimeType: "application/json",
       label: "Missing Chunk",
-      fallbackSummary: "Missing Chunk fallback"
+      fallbackSummary: "Missing Chunk fallback",
     };
 
     const floors: FloorRecord[] = [
@@ -73,13 +78,13 @@ describe("@mvu/ui ColdBlobStore & .mvusave.json portable save", () => {
             contentFingerprint: "fp_1",
             status: "committed",
             updatedAtMs: 1000,
-            schemaVersions: { "mvu-base": 1 }
+            schemaVersions: { "mvu-base": 1 },
           },
           namespaces: {
-            "mvu-base": { hp: 95, coldMap: mapBlobRef, missingRef }
-          }
-        }
-      }
+            "mvu-base": { hp: 95, coldMap: mapBlobRef, missingRef },
+          },
+        },
+      },
     ];
 
     const realms: RealmStateSlot[] = [
@@ -88,8 +93,8 @@ describe("@mvu/ui ColdBlobStore & .mvusave.json portable save", () => {
         name: "黑雾怪谈",
         kind: "realm",
         createdAtMs: 1200,
-        rulesPrompt: "切勿直视黑雾中的红灯"
-      }
+        rulesPrompt: "切勿直视黑雾中的红灯",
+      },
     ];
 
     const stagedDraft: StagedDraftState = {
@@ -107,13 +112,13 @@ describe("@mvu/ui ColdBlobStore & .mvusave.json portable save", () => {
           pluginId: "items-economy",
           actionType: "use_potion",
           summary: "使用了回复药水",
-          createdAtMs: 1500
-        }
-      ]
+          createdAtMs: 1500,
+        },
+      ],
     };
 
     const refs = collectColdBlobRefs({ floors, stagedDraft });
-    expect(refs.map(r => r.hash)).toEqual([mapBlobRef.hash, missingRef.hash]);
+    expect(refs.map((r) => r.hash)).toEqual([mapBlobRef.hash, missingRef.hash]);
 
     const exported = await exportPortableSave(
       {
@@ -121,14 +126,22 @@ describe("@mvu/ui ColdBlobStore & .mvusave.json portable save", () => {
         title: "晨曦遗迹",
         worldDomain: { worldId: "w1", characterId: "c1", loreEntries: ["Lore A"] },
         floors,
-        messages: [{ id: "m1", role: "assistant", text: "You arrive at Sunspire Keep.", turnUid: "turn_1", status: "committed" }],
+        messages: [
+          {
+            id: "m1",
+            role: "assistant",
+            text: "You arrive at Sunspire Keep.",
+            turnUid: "turn_1",
+            status: "committed",
+          },
+        ],
         moduleToggles: { "mvu-base": true, "d20-combat": false },
         realms,
         activeRealmId: "realm_fog",
         stagedDraft,
-        exportedAtMs: 2000
+        exportedAtMs: 2000,
       },
-      storeA
+      storeA,
     );
 
     expect(exported.embeddedBlobCount).toBe(1);

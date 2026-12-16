@@ -52,7 +52,7 @@ export interface PrimaryLlmResponse {
 
 export type FetchLike = (
   input: string,
-  init?: RequestInit
+  init?: RequestInit,
 ) => Promise<{
   readonly ok: boolean;
   readonly status: number;
@@ -103,7 +103,7 @@ function extractChatCompletionContent(rawJson: string): { content: string; model
     parsed = JSON.parse(rawJson);
   } catch (err) {
     throw new Error(
-      `OpenAI-compatible endpoint returned non-JSON payload: ${err instanceof Error ? err.message : String(err)}`
+      `OpenAI-compatible endpoint returned non-JSON payload: ${err instanceof Error ? err.message : String(err)}`,
     );
   }
   if (!isPlainObject(parsed)) {
@@ -147,7 +147,7 @@ function bridgeAbortSignal(signal?: AbortSignalLike): {
     nativeSignal: ctrl.signal,
     cleanup: () => {
       signal.removeEventListener("abort", onAbort);
-    }
+    },
   };
 }
 
@@ -155,7 +155,7 @@ async function postOpenAiChatCompletions(
   config: OpenAiEndpointConfig,
   messages: readonly OpenAiChatMessage[],
   signal?: AbortSignalLike,
-  fetchImpl?: FetchLike
+  fetchImpl?: FetchLike,
 ): Promise<PrimaryLlmResponse> {
   if (signal?.aborted) {
     throw new Error("LLM request aborted before dispatch");
@@ -169,7 +169,7 @@ async function postOpenAiChatCompletions(
   }
 
   const headers: Record<string, string> = {
-    "Content-Type": "application/json"
+    "Content-Type": "application/json",
   };
   const apiKey = config.sessionApiKey?.trim();
   if (apiKey) {
@@ -178,13 +178,17 @@ async function postOpenAiChatCompletions(
 
   const payload: Record<string, unknown> = {
     model,
-    messages: messages.map(m => ({ role: m.role, content: m.content })),
-    stream: false
+    messages: messages.map((m) => ({ role: m.role, content: m.content })),
+    stream: false,
   };
   if (typeof config.temperature === "number" && Number.isFinite(config.temperature)) {
     payload.temperature = config.temperature;
   }
-  if (typeof config.maxTokens === "number" && Number.isInteger(config.maxTokens) && config.maxTokens > 0) {
+  if (
+    typeof config.maxTokens === "number" &&
+    Number.isInteger(config.maxTokens) &&
+    config.maxTokens > 0
+  ) {
     payload.max_tokens = config.maxTokens;
   }
 
@@ -194,7 +198,7 @@ async function postOpenAiChatCompletions(
       method: "POST",
       headers,
       body: JSON.stringify(payload),
-      ...(bridged.nativeSignal ? { signal: bridged.nativeSignal } : {})
+      ...(bridged.nativeSignal ? { signal: bridged.nativeSignal } : {}),
     });
     const text = await res.text();
     if (!res.ok) {
@@ -203,7 +207,7 @@ async function postOpenAiChatCompletions(
     const extracted = extractChatCompletionContent(text);
     return {
       content: extracted.content,
-      model: extracted.model || model
+      model: extracted.model || model,
     };
   } finally {
     bridged.cleanup();
@@ -217,7 +221,7 @@ async function postOpenAiChatCompletions(
  */
 export function createOpenAiCompatiblePrimaryTransport(
   getConfig: () => OpenAiEndpointConfig,
-  fetchImpl?: FetchLike
+  fetchImpl?: FetchLike,
 ): (req: PrimaryLlmRequest) => Promise<PrimaryLlmResponse> {
   return async (req: PrimaryLlmRequest): Promise<PrimaryLlmResponse> => {
     const config = getConfig();
@@ -238,7 +242,7 @@ export function createOpenAiCompatiblePrimaryTransport(
  */
 export function createOpenAiCompatibleSubApiTransport(
   getConfig: () => OpenAiEndpointConfig,
-  fetchImpl?: FetchLike
+  fetchImpl?: FetchLike,
 ): (req: SubApiRequest) => Promise<SubApiResponse> {
   return async (req: SubApiRequest): Promise<SubApiResponse> => {
     const config = getConfig();
@@ -246,18 +250,18 @@ export function createOpenAiCompatibleSubApiTransport(
       {
         ...config,
         temperature: config.temperature ?? 0.1,
-        maxTokens: config.maxTokens ?? 1024
+        maxTokens: config.maxTokens ?? 1024,
       },
       [
         { role: "system", content: req.systemPrompt },
-        { role: "user", content: req.userPrompt }
+        { role: "user", content: req.userPrompt },
       ],
       req.signal,
-      fetchImpl
+      fetchImpl,
     );
     return {
       rawText: res.content,
-      channel: "connection_manager"
+      channel: "connection_manager",
     };
   };
 }
@@ -275,7 +279,7 @@ export interface MemoryLlmSessionStore {
  * Guarantees zero persistence of API keys to localStorage/sessionStorage/IndexedDB/saves.
  */
 export function createMemoryLlmSessionStore(
-  initial: StandaloneLlmSessionUpdate = {}
+  initial: StandaloneLlmSessionUpdate = {},
 ): MemoryLlmSessionStore {
   let mode: StandaloneLlmMode = initial.mode ?? "offline_mock";
   let primaryBaseUrl = initial.primaryBaseUrl ?? "http://localhost:11434/v1";
@@ -294,7 +298,7 @@ export function createMemoryLlmSessionStore(
     useSeparateSubApi,
     subApiBaseUrl,
     subApiModel,
-    hasSubApiKey: subApiSessionApiKey.trim().length > 0
+    hasSubApiKey: subApiSessionApiKey.trim().length > 0,
   });
 
   const getPrimaryEndpoint = (): OpenAiEndpointConfig => ({
@@ -302,7 +306,7 @@ export function createMemoryLlmSessionStore(
     model: primaryModel,
     ...(primarySessionApiKey.trim().length > 0
       ? { sessionApiKey: primarySessionApiKey.trim() }
-      : {})
+      : {}),
   });
 
   const getSubApiEndpoint = (): OpenAiEndpointConfig => {
@@ -313,7 +317,7 @@ export function createMemoryLlmSessionStore(
     return {
       baseUrl: subApiBaseUrl.trim() || primaryBaseUrl,
       model: subApiModel.trim() || primaryModel,
-      ...(effectiveKey.length > 0 ? { sessionApiKey: effectiveKey } : {})
+      ...(effectiveKey.length > 0 ? { sessionApiKey: effectiveKey } : {}),
     };
   };
 
@@ -340,6 +344,6 @@ export function createMemoryLlmSessionStore(
       primarySessionApiKey = "";
       subApiSessionApiKey = "";
       return getPublicConfig();
-    }
+    },
   };
 }

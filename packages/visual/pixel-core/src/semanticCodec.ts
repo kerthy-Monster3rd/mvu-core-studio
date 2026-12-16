@@ -52,47 +52,101 @@ export interface SemanticAnchorDef {
 
 // v3.1 纯几何方位锚点表（零具象物品绑定，仅定义人体相对方位，可配合 alignX/alignY 与 dx/dy 自由调节）
 export const SEMANTIC_ANCHORS: Readonly<Record<string, SemanticAnchorDef>> = Object.freeze({
-  head_top:    { x: 38, y: 29, alignX: "center", alignY: "bottom", desc: "头顶最高点（默认底边对齐）" },
-  head_upper:  { x: 38, y: 35, alignX: "center", alignY: "bottom", desc: "帽檐额线基准（底边紧贴额头覆盖发际线，不悬浮）" },
-  head_brow:   { x: 38, y: 33, alignX: "center", alignY: "top",    desc: "眉额/护目镜横带基准（默认顶边对齐）" },
+  head_top: {
+    x: 38,
+    y: 29,
+    alignX: "center",
+    alignY: "bottom",
+    desc: "头顶最高点（默认底边对齐）",
+  },
+  head_upper: {
+    x: 38,
+    y: 35,
+    alignX: "center",
+    alignY: "bottom",
+    desc: "帽檐额线基准（底边紧贴额头覆盖发际线，不悬浮）",
+  },
+  head_brow: {
+    x: 38,
+    y: 33,
+    alignX: "center",
+    alignY: "top",
+    desc: "眉额/护目镜横带基准（默认顶边对齐）",
+  },
   head_center: { x: 38, y: 36, alignX: "center", alignY: "center", desc: "头部几何中心" },
-  head_full:   { x: 38, y: 42, alignX: "center", alignY: "bottom", desc: "全覆头盔/骑士面甲基准（底边对齐下巴，完整包裹头与脸）" },
-  face_mask:   { x: 38, y: 42, alignX: "center", alignY: "bottom", desc: "面具/呼吸阀/下半脸面罩基准（底边对齐下巴，自动豁免挖眼）" },
-  hair_crown:  { x: 38, y: 27, alignX: "center", alignY: "top",    desc: "头部前上覆层起点（顺颊包裹）" },
-  hair_nape:   { x: 38, y: 28, alignX: "center", alignY: "top",    desc: "头部后下覆层起点" },
-  neck_top:    { x: 38, y: 42, alignX: "center", alignY: "top",    desc: "颈部衔接点（躯干起点）" },
+  head_full: {
+    x: 38,
+    y: 42,
+    alignX: "center",
+    alignY: "bottom",
+    desc: "全覆头盔/骑士面甲基准（底边对齐下巴，完整包裹头与脸）",
+  },
+  face_mask: {
+    x: 38,
+    y: 42,
+    alignX: "center",
+    alignY: "bottom",
+    desc: "面具/呼吸阀/下半脸面罩基准（底边对齐下巴，自动豁免挖眼）",
+  },
+  hair_crown: {
+    x: 38,
+    y: 27,
+    alignX: "center",
+    alignY: "top",
+    desc: "头部前上覆层起点（顺颊包裹）",
+  },
+  hair_nape: { x: 38, y: 28, alignX: "center", alignY: "top", desc: "头部后下覆层起点" },
+  neck_top: { x: 38, y: 42, alignX: "center", alignY: "top", desc: "颈部衔接点（躯干起点）" },
   back_center: { x: 36, y: 38, alignX: "center", alignY: "center", desc: "背部居中基准" },
-  back_diag:   { x: 15, y: 14, alignX: "left",   alignY: "top",    desc: "背部斜向起点（左上方）" },
-  hand_left:   { x: 25, y: 45, alignX: "center", alignY: "center", desc: "躯干左侧前景点" },
-  hand_right:  { x: 49, y: 45, alignX: "center", alignY: "center", desc: "躯干右侧前景点" },
-  side_left:   { x: 14, y: 31, alignX: "center", alignY: "center", desc: "左侧独立空间点" },
-  side_right:  { x: 58, y: 31, alignX: "center", alignY: "center", desc: "右侧独立空间点" },
+  back_diag: { x: 15, y: 14, alignX: "left", alignY: "top", desc: "背部斜向起点（左上方）" },
+  hand_left: { x: 25, y: 45, alignX: "center", alignY: "center", desc: "躯干左侧前景点" },
+  hand_right: { x: 49, y: 45, alignX: "center", alignY: "center", desc: "躯干右侧前景点" },
+  side_left: { x: 14, y: 31, alignX: "center", alignY: "center", desc: "左侧独立空间点" },
+  side_right: { x: 58, y: 31, alignX: "center", alignY: "center", desc: "右侧独立空间点" },
 });
 
 // 仅保留纯方位别名 + 旧版向后兼容映射
 export const ANCHOR_ALIASES: Readonly<Record<string, string>> = Object.freeze({
-  hat_brim: "head_upper", upper: "head_upper",
-  helmet: "head_full", full_helmet: "head_full", full_head: "head_full",
-  mask: "face_mask", visor: "head_brow", goggles: "head_brow", lower_face: "face_mask",
-  top: "head_top", head: "head_center", brow: "head_brow", forehead: "head_brow",
-  hair: "hair_crown", front_hair: "hair_crown", back_hair: "hair_nape",
-  neck: "neck_top", torso: "neck_top", body: "neck_top",
-  back: "back_center", diag: "back_diag", diagonal: "back_diag",
-  left_hand: "hand_left", right_hand: "hand_right", hand: "hand_right",
-  left: "side_left", right: "side_right",
+  hat_brim: "head_upper",
+  upper: "head_upper",
+  helmet: "head_full",
+  full_helmet: "head_full",
+  full_head: "head_full",
+  mask: "face_mask",
+  visor: "head_brow",
+  goggles: "head_brow",
+  lower_face: "face_mask",
+  top: "head_top",
+  head: "head_center",
+  brow: "head_brow",
+  forehead: "head_brow",
+  hair: "hair_crown",
+  front_hair: "hair_crown",
+  back_hair: "hair_nape",
+  neck: "neck_top",
+  torso: "neck_top",
+  body: "neck_top",
+  back: "back_center",
+  diag: "back_diag",
+  diagonal: "back_diag",
+  left_hand: "hand_left",
+  right_hand: "hand_right",
+  hand: "hand_right",
+  left: "side_left",
+  right: "side_right",
 });
 
 export const SLOT_DEFAULT_ANCHOR: Readonly<Record<string, string>> = Object.freeze({
-  headwear:   "head_upper",
-  face_mask:  "face_mask",
+  headwear: "head_upper",
+  face_mask: "face_mask",
   hair_front: "hair_crown",
-  hair_back:  "hair_nape",
-  torso:      "neck_top",
-  acc_back:   "back_center",
+  hair_back: "hair_nape",
+  torso: "neck_top",
+  acc_back: "back_center",
   prop_front: "hand_right",
-  companion:  "side_right",
-  accessory:  "head_center",
-  legs:       "neck_top",
+  companion: "side_right",
+  accessory: "head_center",
+  legs: "neck_top",
 });
 
 export interface SemanticAlphabet {
@@ -389,10 +443,10 @@ function stripJsonCommentsSafe(str: string): string {
       out += ch;
       if (esc) esc = false;
       else if (ch === "\\") esc = true;
-      else if (ch === "\"") inStr = false;
+      else if (ch === '"') inStr = false;
       continue;
     }
-    if (ch === "\"") {
+    if (ch === '"') {
       inStr = true;
       out += ch;
       continue;
@@ -433,7 +487,10 @@ function extractSlotRows(spec: unknown): string[] {
   const cand = spec.yRows ?? spec.rows ?? spec.lines ?? spec.grid ?? spec.pixels;
   if (Array.isArray(cand)) return cand.map((r) => String(r ?? ""));
   if (typeof cand === "string" && cand.trim()) {
-    return cand.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+    return cand
+      .split(/\r?\n/)
+      .map((s) => s.trim())
+      .filter(Boolean);
   }
   return [];
 }
@@ -448,11 +505,15 @@ export function resolveAnchorOrigin(
   emptyChar = ".",
 ): AnchorOriginResult {
   const hasExplicitCoord = Boolean(
-    spec && (spec.ox !== undefined || spec.oy !== undefined || spec.x !== undefined || spec.y !== undefined),
+    spec &&
+      (spec.ox !== undefined ||
+        spec.oy !== undefined ||
+        spec.x !== undefined ||
+        spec.y !== undefined),
   );
   const rawAnc = spec && typeof spec.anchor === "string" ? spec.anchor.trim().toLowerCase() : "";
-  const mappedAnc = SEMANTIC_ANCHORS[rawAnc] ? rawAnc : (ANCHOR_ALIASES[rawAnc] || "");
-  const useAnchorKey = mappedAnc || (!hasExplicitCoord ? (SLOT_DEFAULT_ANCHOR[slotKey] || "") : "");
+  const mappedAnc = SEMANTIC_ANCHORS[rawAnc] ? rawAnc : ANCHOR_ALIASES[rawAnc] || "";
+  const useAnchorKey = mappedAnc || (!hasExplicitCoord ? SLOT_DEFAULT_ANCHOR[slotKey] || "" : "");
 
   const anchorDef = useAnchorKey ? SEMANTIC_ANCHORS[useAnchorKey] : undefined;
   if (useAnchorKey && anchorDef) {
@@ -462,7 +523,12 @@ export function resolveAnchorOrigin(
     const dy = Number(spec && spec.dy) || 0;
 
     let centerOffsetX = gw / 2;
-    if (ax === "center" && (useAnchorKey === "head_upper" || useAnchorKey === "head_top") && Array.isArray(grid) && grid.length >= 2) {
+    if (
+      ax === "center" &&
+      (useAnchorKey === "head_upper" || useAnchorKey === "head_top") &&
+      Array.isArray(grid) &&
+      grid.length >= 2
+    ) {
       let bMin = gw;
       let bMax = -1;
       const rStart = Math.max(0, grid.length - 3);
@@ -479,8 +545,18 @@ export function resolveAnchorOrigin(
       if (bMax >= bMin) centerOffsetX = (bMin + bMax + 1) * 0.5;
     }
 
-    const oxVal = Math.round(ax === "left" ? anchorDef.x : (ax === "right" ? (anchorDef.x - gw) : (anchorDef.x - centerOffsetX))) + dx;
-    const oyVal = Math.round(ay === "top" ? anchorDef.y : (ay === "bottom" ? (anchorDef.y - gh) : (anchorDef.y - gh / 2))) + dy;
+    const oxVal =
+      Math.round(
+        ax === "left"
+          ? anchorDef.x
+          : ax === "right"
+            ? anchorDef.x - gw
+            : anchorDef.x - centerOffsetX,
+      ) + dx;
+    const oyVal =
+      Math.round(
+        ay === "top" ? anchorDef.y : ay === "bottom" ? anchorDef.y - gh : anchorDef.y - gh / 2,
+      ) + dy;
     return { oxVal, oyVal, anchorUsed: useAnchorKey };
   }
   return {
@@ -542,33 +618,143 @@ export const DEFAULT_RULE_PROFILE: Readonly<SemanticRuleProfile> = Object.freeze
     eyeWhite: "Y",
     ivory: "I",
     ink: "K",
-    hair:   ["H", "h", "d", "u"],
-    garb:   ["G", "g", "c", "b"],
-    trim:   ["T", "t", "r", "x"],
-    metal:  ["S", "M", "D", "O"],
+    hair: ["H", "h", "d", "u"],
+    garb: ["G", "g", "c", "b"],
+    trim: ["T", "t", "r", "x"],
+    metal: ["S", "M", "D", "O"],
     accent: ["A", "a", "v", "z"],
-    skin:   ["F", "f", "s", "k"],
-    blush:  ["P"],
-    lip:    ["L", "l"],
-    eye:    ["e", "q", "E"],
+    skin: ["F", "f", "s", "k"],
+    blush: ["P"],
+    lip: ["L", "l"],
+    eye: ["e", "q", "E"],
   },
   slots: {
-    head_base:  { label: "基础面容底模",   socket: "torso.origin70",     zIndex: 30, mode: "frozen_chassis",       maxW: 12, maxH: 8,  ox: 32, oy: 34, defaultAnchor: "head_center" },
-    hair_back:  { label: "头部后层",       socket: "head_base.origin70", zIndex: 15, mode: "semantic_grid",        maxW: 28, maxH: 25, ox: 20, oy: 26, defaultAnchor: "hair_nape" },
-    hair_front: { label: "头部前层",       socket: "head_base.origin70", zIndex: 40, mode: "semantic_grid",        maxW: 22, maxH: 16, ox: 28, oy: 27, defaultAnchor: "hair_crown" },
-    face_mask:  { label: "面罩/护目层",    socket: "head_base.origin70", zIndex: 44, mode: "semantic_grid",        maxW: 16, maxH: 10, ox: 30, oy: 34, defaultAnchor: "face_mask" },
-    headwear:   { label: "头部外覆层",     socket: "head_base.origin70", zIndex: 45, mode: "semantic_grid",        maxW: 28, maxH: 22, ox: 23, oy: 22, defaultAnchor: "head_upper" },
-    torso:      { label: "躯干主体层",     socket: "root",               zIndex: 20, mode: "semantic_grid",        maxW: 20, maxH: 13, ox: 30, oy: 42, defaultAnchor: "neck_top" },
-    acc_back:   { label: "后景附属层",     socket: "torso.origin70",     zIndex: 10, mode: "primitives_preferred", maxW: 36, maxH: 44, ox: 20, oy: 12, defaultAnchor: "back_center" },
-    prop_front: { label: "前景手持层",     socket: "torso.origin70",     zIndex: 43, mode: "semantic_grid",        maxW: 24, maxH: 28, ox: 42, oy: 30, defaultAnchor: "hand_right" },
-    companion:  { label: "侧向独立层",     socket: "torso.origin70",     zIndex: 42, mode: "semantic_grid",        maxW: 20, maxH: 22, ox: 50, oy: 24, defaultAnchor: "side_right" },
-    legs:       { label: "下肢层",         socket: "root",               zIndex: 20, mode: "semantic_grid",        maxW: 16, maxH: 8,  ox: 30, oy: 46, defaultAnchor: "neck_top" },
-    accessory:  { label: "附加饰物层",     socket: "torso.origin70",     zIndex: 42, mode: "semantic_grid",        maxW: 16, maxH: 16, ox: 28, oy: 28, defaultAnchor: "head_center" },
+    head_base: {
+      label: "基础面容底模",
+      socket: "torso.origin70",
+      zIndex: 30,
+      mode: "frozen_chassis",
+      maxW: 12,
+      maxH: 8,
+      ox: 32,
+      oy: 34,
+      defaultAnchor: "head_center",
+    },
+    hair_back: {
+      label: "头部后层",
+      socket: "head_base.origin70",
+      zIndex: 15,
+      mode: "semantic_grid",
+      maxW: 28,
+      maxH: 25,
+      ox: 20,
+      oy: 26,
+      defaultAnchor: "hair_nape",
+    },
+    hair_front: {
+      label: "头部前层",
+      socket: "head_base.origin70",
+      zIndex: 40,
+      mode: "semantic_grid",
+      maxW: 22,
+      maxH: 16,
+      ox: 28,
+      oy: 27,
+      defaultAnchor: "hair_crown",
+    },
+    face_mask: {
+      label: "面罩/护目层",
+      socket: "head_base.origin70",
+      zIndex: 44,
+      mode: "semantic_grid",
+      maxW: 16,
+      maxH: 10,
+      ox: 30,
+      oy: 34,
+      defaultAnchor: "face_mask",
+    },
+    headwear: {
+      label: "头部外覆层",
+      socket: "head_base.origin70",
+      zIndex: 45,
+      mode: "semantic_grid",
+      maxW: 28,
+      maxH: 22,
+      ox: 23,
+      oy: 22,
+      defaultAnchor: "head_upper",
+    },
+    torso: {
+      label: "躯干主体层",
+      socket: "root",
+      zIndex: 20,
+      mode: "semantic_grid",
+      maxW: 20,
+      maxH: 13,
+      ox: 30,
+      oy: 42,
+      defaultAnchor: "neck_top",
+    },
+    acc_back: {
+      label: "后景附属层",
+      socket: "torso.origin70",
+      zIndex: 10,
+      mode: "primitives_preferred",
+      maxW: 36,
+      maxH: 44,
+      ox: 20,
+      oy: 12,
+      defaultAnchor: "back_center",
+    },
+    prop_front: {
+      label: "前景手持层",
+      socket: "torso.origin70",
+      zIndex: 43,
+      mode: "semantic_grid",
+      maxW: 24,
+      maxH: 28,
+      ox: 42,
+      oy: 30,
+      defaultAnchor: "hand_right",
+    },
+    companion: {
+      label: "侧向独立层",
+      socket: "torso.origin70",
+      zIndex: 42,
+      mode: "semantic_grid",
+      maxW: 20,
+      maxH: 22,
+      ox: 50,
+      oy: 24,
+      defaultAnchor: "side_right",
+    },
+    legs: {
+      label: "下肢层",
+      socket: "root",
+      zIndex: 20,
+      mode: "semantic_grid",
+      maxW: 16,
+      maxH: 8,
+      ox: 30,
+      oy: 46,
+      defaultAnchor: "neck_top",
+    },
+    accessory: {
+      label: "附加饰物层",
+      socket: "torso.origin70",
+      zIndex: 42,
+      mode: "semantic_grid",
+      maxW: 16,
+      maxH: 16,
+      ox: 28,
+      oy: 28,
+      defaultAnchor: "head_center",
+    },
   },
   aesthetics: [
     "CQ 二头身灵魂与 3/4 非对称张力：底模为 3/4 朝右视角，头发/帽冠可向左侧后方饱满鼓起，帽檐/刘海/领口中心略向右偏，严禁画成扁平死板的正面左右对称方块。",
-    "色块聚类（Cluster）与去锯齿（Anti-Jaggy）：用干净、成片的像素色块塑造饱满体积，杜绝孤立 1px 噪点与呆板阶梯锯齿；凡中空、环形、框架或分叉必须用 \".\" 保留清晰负空间。",
-    "按材质区分描边（rimStyle）与顶光通透：头发与服饰优先 \"cq_selout\"（顶光亮沿通透不勒黑圈、暗底收深柔边），硬盔/重甲用 \"hard\"，白旗/羽翼/云雾/光效用 \"none\" 保留轻盈破边空气感。",
+    '色块聚类（Cluster）与去锯齿（Anti-Jaggy）：用干净、成片的像素色块塑造饱满体积，杜绝孤立 1px 噪点与呆板阶梯锯齿；凡中空、环形、框架或分叉必须用 "." 保留清晰负空间。',
+    '按材质区分描边（rimStyle）与顶光通透：头发与服饰优先 "cq_selout"（顶光亮沿通透不勒黑圈、暗底收深柔边），硬盔/重甲用 "hard"，白旗/羽翼/云雾/光效用 "none" 保留轻盈破边空气感。',
     "色相偏移 4 阶明暗与零死黑：禁用 #000000；主色/辅色/点缀色拉开明度与冷暖色相差，善用顶光弧高光带与跨层接触阴影（帽檐压额发、下颌压领口）顶出立体厚度。",
   ],
 });
@@ -637,7 +823,9 @@ export function exportVisibleRulesText(
   ];
   for (const [k, s] of Object.entries(rp.slots)) {
     const defAnc = s.defaultAnchor || SLOT_DEFAULT_ANCHOR[k] || "head_center";
-    lines.push(`- ${k} (${s.label}): z=${s.zIndex}, 默认anchor="${defAnc}", 建议规模约 ${s.maxW}×${s.maxH} 以内`);
+    lines.push(
+      `- ${k} (${s.label}): z=${s.zIndex}, 默认anchor="${defAnc}", 建议规模约 ${s.maxW}×${s.maxH} 以内`,
+    );
   }
   if (includeAesthetics) {
     lines.push("## 美学硬约束");
@@ -662,7 +850,11 @@ function inferSemanticSlot(layer: Partial<CqLayer> | null | undefined): string {
   const s = `${id} ${nm} ${role}`;
   if (/hair_back|后发/.test(s)) return "hair_back";
   if (/hair_front|前发/.test(s)) return "hair_front";
-  if (role === "cape" || /\b(acc_back|cloak|cape|back|wing|tail|banner|bubble|flame)\b|背饰|披风|翼|旗/.test(s)) return "acc_back";
+  if (
+    role === "cape" ||
+    /\b(acc_back|cloak|cape|back|wing|tail|banner|bubble|flame)\b|背饰|披风|翼|旗/.test(s)
+  )
+    return "acc_back";
   if (/\b(headwear|headgear|hat|crown|cap)\b|帽|冠|发饰/.test(s)) return "headwear";
   if (role === "head" || /\bhead\b|头/.test(s)) return "head_base";
   if (role === "leg" || /\b(leg|boot)\b|下肢|腿|靴/.test(s)) return "legs";
@@ -670,20 +862,26 @@ function inferSemanticSlot(layer: Partial<CqLayer> | null | undefined): string {
   return "accessory";
 }
 
-function resolveHexFromRig(tok: string | undefined | null, palette: CqPaletteMap | undefined | null): string | null {
+function resolveHexFromRig(
+  tok: string | undefined | null,
+  palette: CqPaletteMap | undefined | null,
+): string | null {
   if (!tok || tok === "." || tok === " ") return null;
   if (typeof tok === "string" && tok.startsWith("#")) return tok;
   const e = palette && palette[tok];
-  return typeof e === "string" ? e : (e && e.hex ? e.hex : null);
+  return typeof e === "string" ? e : e && e.hex ? e.hex : null;
 }
 
-function mapChannelStepToToken(info: AssignedColorInfo | undefined, rp: SemanticRuleProfile): string {
+function mapChannelStepToToken(
+  info: AssignedColorInfo | undefined,
+  rp: SemanticRuleProfile,
+): string {
   const ab = rp.alphabet;
   if (!info) return ab.empty;
   const ch = info.channel;
   const step = Math.max(0, Math.min(3, Number(info.step) || 0));
   if (ch === "highlight") return ab.highlight || "W";
-  if (ch === "outline") return info.s > 0.22 ? (ab.garb[3] || "b") : (ab.ink || "K");
+  if (ch === "outline") return info.s > 0.22 ? ab.garb[3] || "b" : ab.ink || "K";
   if (ch === "blush") return (ab.blush && ab.blush[0]) || "P";
   if (ch === "lip") return (ab.lip && ab.lip[Math.min(ab.lip.length - 1, step)]) || "L";
   if (ch === "skin") return (ab.skin && ab.skin[Math.min(ab.skin.length - 1, step)]) || "F";
@@ -704,21 +902,25 @@ function hueDist(h1: number, h2: number): number {
 }
 
 function isWarmSkinRgb(r: number, g: number, b: number): boolean {
-  return r >= 210 && g >= 152 && b >= Math.round(r * 0.54) && (r - b) >= 24 && (r - g) <= 72 && (g - b) <= 58;
+  return (
+    r >= 210 && g >= 152 && b >= Math.round(r * 0.54) && r - b >= 24 && r - g <= 72 && g - b <= 58
+  );
 }
 
 function isSkinShadeRgb(r: number, g: number, b: number): boolean {
-  const isPeachShade = r >= 220 && g >= 145 && g <= 190 && b >= 100 && b <= 155 && (r - g) <= 95 && (g - b) <= 62;
-  const isWarmDarkShade = r >= 188 && g >= 100 && g <= 165 && b >= 95 && b <= 165 && Math.abs(g - b) <= 24 && (r - g) >= 48;
+  const isPeachShade =
+    r >= 220 && g >= 145 && g <= 190 && b >= 100 && b <= 155 && r - g <= 95 && g - b <= 62;
+  const isWarmDarkShade =
+    r >= 188 && g >= 100 && g <= 165 && b >= 95 && b <= 165 && Math.abs(g - b) <= 24 && r - g >= 48;
   return isPeachShade || isWarmDarkShade;
 }
 
 function isBlushRgb(r: number, g: number, b: number): boolean {
-  return r >= 215 && g >= 105 && g <= 165 && b >= 120 && b <= 185 && (r - g) >= 70 && b > g;
+  return r >= 215 && g >= 105 && g <= 165 && b >= 120 && b <= 185 && r - g >= 70 && b > g;
 }
 
 function isLipRgb(r: number, g: number, b: number): boolean {
-  return r >= 175 && g <= 105 && b <= 110 && (r - g) >= 85;
+  return r >= 175 && g <= 105 && b <= 110 && r - g >= 85;
 }
 
 /**
@@ -736,8 +938,8 @@ export function analyzeRigSpatialSemantics(normRig: CqRig): SpatialSemanticsResu
     if (!L || L.visible === false || !Array.isArray(L.grid) || !L.grid.length) continue;
     const slot = inferSemanticSlot(L);
     const wt = wm.get(L.id);
-    const tx = wt ? wt.mat[4] : (Number(L.x) || 0);
-    const ty = wt ? wt.mat[5] : (Number(L.y) || 0);
+    const tx = wt ? wt.mat[4] : Number(L.x) || 0;
+    const ty = wt ? wt.mat[5] : Number(L.y) || 0;
     layerEntries.push({ layer: L, slot, tx, ty });
 
     for (let r = 0; r < L.grid.length; r++) {
@@ -776,7 +978,13 @@ export function analyzeRigSpatialSemantics(normRig: CqRig): SpatialSemanticsResu
           colorStats.set(key, st);
         }
         st.total++;
-        if (slot === "head_base" || slot === "hair_front" || slot === "hair_back" || slot === "headwear") st.headCnt++;
+        if (
+          slot === "head_base" ||
+          slot === "hair_front" ||
+          slot === "hair_back" ||
+          slot === "headwear"
+        )
+          st.headCnt++;
         else if (slot === "acc_back") st.backCnt++;
         else st.torsoCnt++;
         st.coords.push([wx, wy]);
@@ -822,7 +1030,13 @@ export function analyzeRigSpatialSemantics(normRig: CqRig): SpatialSemanticsResu
     const inFaceRatio = st.total > 0 ? st.inFaceCnt / st.total : 0;
     const crownRatio = st.total > 0 ? st.crownCnt / st.total : 0;
     const isNeutral = st.s < 0.12;
-    const isPaleCrownHair = Boolean(faceBox) && crownRatio >= 0.52 && st.crownCnt >= 6 && st.l >= 0.72 && st.l < 0.97 && st.s < 0.36;
+    const isPaleCrownHair =
+      Boolean(faceBox) &&
+      crownRatio >= 0.52 &&
+      st.crownCnt >= 6 &&
+      st.l >= 0.72 &&
+      st.l < 0.97 &&
+      st.s < 0.36;
     if (isPaleCrownHair) {
       // 空间优先锁头顶：银白/冰白发色直接归入 hair，不被误判为 metal 或 garb
       assigned.set(st.key, { ...st, channel: "hair", step: 0 });
@@ -838,8 +1052,11 @@ export function analyzeRigSpatialSemantics(normRig: CqRig): SpatialSemanticsResu
     } else if (faceBox && inFaceRatio >= 0.55 && isLipRgb(st.r, st.g, st.b)) {
       assigned.set(st.key, { ...st, channel: "lip", step: 0 });
     } else if (
-      (isWarmSkinRgb(st.r, st.g, st.b) && (!faceBox || inFaceRatio >= 0.25 || st.nearFaceCnt >= 3)) ||
-      (faceBox && (inFaceRatio >= 0.30 || (st.nearFaceCnt >= 2 && st.torsoCnt > 0 && st.backCnt === 0)) && isSkinShadeRgb(st.r, st.g, st.b))
+      (isWarmSkinRgb(st.r, st.g, st.b) &&
+        (!faceBox || inFaceRatio >= 0.25 || st.nearFaceCnt >= 3)) ||
+      (faceBox &&
+        (inFaceRatio >= 0.3 || (st.nearFaceCnt >= 2 && st.torsoCnt > 0 && st.backCnt === 0)) &&
+        isSkinShadeRgb(st.r, st.g, st.b))
     ) {
       assigned.set(st.key, { ...st, channel: "skin", step: 1 });
     } else if (faceBox && inFaceRatio >= 0.65 && st.total <= 10 && st.l <= 0.62) {
@@ -884,17 +1101,27 @@ export function analyzeRigSpatialSemantics(normRig: CqRig): SpatialSemanticsResu
   // 3a) 锁定 hair 主色相：优先头顶/脸周紧密区，防止左侧大道具色相抢占 hair
   let hairHue: number | null = null;
   if (activeBuckets.length) {
-    const byHair = activeBuckets.slice().sort(
-      (a, b) => (b.crown * 3.0 + b.nearFace * 1.5 + b.total * 0.2) - (a.crown * 3.0 + a.nearFace * 1.5 + a.total * 0.2),
-    );
+    const byHair = activeBuckets
+      .slice()
+      .sort(
+        (a, b) =>
+          b.crown * 3.0 +
+          b.nearFace * 1.5 +
+          b.total * 0.2 -
+          (a.crown * 3.0 + a.nearFace * 1.5 + a.total * 0.2),
+      );
     hairHue = byHair[0]?.meanHue ?? null;
   }
 
   // 3b) 锁定 garb 主色相：与 hairHue 色相差 >= 36° 且在躯干/总面积占比最高（军官自动锁定军绿，星旗锁定圣蓝）
   let garbHue: number | null = null;
-  const nonHair = activeBuckets.filter((b) => hairHue === null || hueDist(b.meanHue, hairHue) >= 36);
+  const nonHair = activeBuckets.filter(
+    (b) => hairHue === null || hueDist(b.meanHue, hairHue) >= 36,
+  );
   if (nonHair.length) {
-    const byGarb = nonHair.slice().sort((a, b) => (b.torso * 2.0 + b.total) - (a.torso * 2.0 + a.total));
+    const byGarb = nonHair
+      .slice()
+      .sort((a, b) => b.torso * 2.0 + b.total - (a.torso * 2.0 + a.total));
     garbHue = byGarb[0]?.meanHue ?? null;
   }
 
@@ -950,9 +1177,9 @@ export function analyzeRigSpatialSemantics(normRig: CqRig): SpatialSemanticsResu
       if (!item) continue;
       if (ch === "metal") {
         const l = item.l;
-        item.step = l >= 0.78 ? 0 : (l >= 0.52 ? 1 : (l >= 0.34 ? 2 : 3));
+        item.step = l >= 0.78 ? 0 : l >= 0.52 ? 1 : l >= 0.34 ? 2 : 3;
       } else if (n === 1) {
-        item.step = item.l >= 0.70 ? 0 : (item.l <= 0.28 ? 2 : 1);
+        item.step = item.l >= 0.7 ? 0 : item.l <= 0.28 ? 2 : 1;
       } else {
         const rel = (maxL - item.l) / span;
         item.step = Math.min(3, Math.round(rel * 3));
@@ -972,13 +1199,13 @@ export function analyzeRigSpatialSemantics(normRig: CqRig): SpatialSemanticsResu
 
   const skinList = byChannel.skin;
   const colors = {
-    hair:   pickChannelHex("hair", "#885555"),
-    eye:    pickChannelHex("eye", "#4e78e0"),
-    skin:   skinList && skinList.length && skinList[0] ? skinList[0].hex : "#ffddbb",
-    garb:   pickChannelHex("garb", "#4e7248"),
-    trim:   pickChannelHex("trim", "#f2b830"),
+    hair: pickChannelHex("hair", "#885555"),
+    eye: pickChannelHex("eye", "#4e78e0"),
+    skin: skinList && skinList.length && skinList[0] ? skinList[0].hex : "#ffddbb",
+    garb: pickChannelHex("garb", "#4e7248"),
+    trim: pickChannelHex("trim", "#f2b830"),
     accent: pickChannelHex("accent", "#dd4444"),
-    metal:  pickChannelHex("metal", "#94a3b8"),
+    metal: pickChannelHex("metal", "#94a3b8"),
   };
 
   return { assigned, byChannel, colors, faceBox, layerEntries };
@@ -991,7 +1218,9 @@ function buildPaletteFromColors(
 ): { palette: Record<string, CqPaletteEntry>; mvuPalette: Record<string, string> | null } {
   const lib = opts.rigLib ?? null;
   const c: SemanticCustomColors = colors ?? {};
-  const patchNeutralMetal = (palObj: Record<string, CqPaletteEntry>): Record<string, CqPaletteEntry> => {
+  const patchNeutralMetal = (
+    palObj: Record<string, CqPaletteEntry>,
+  ): Record<string, CqPaletteEntry> => {
     if (!palObj || !c.metal) return palObj;
     const [mr, mg, mb] = hexToRGBA(c.metal);
     const [, ms, ml] = rgbToHsl(mr, mg, mb);
@@ -1027,15 +1256,40 @@ function buildPaletteFromColors(
   const skin = c.skin || "#ffddbb";
   const skinR = mkRamp(skin, "#ffddbb");
   const pal: Record<string, CqPaletteEntry> = patchNeutralMetal({
-    K: { hex: "#332233" }, W: { hex: "#f8faf8" }, Y: { hex: "#ccccbb" }, I: { hex: "#f8f6ee" },
-    H: { hex: hr.hi }, h: { hex: hr.mid }, d: { hex: hr.dark }, u: { hex: hr.selout },
-    G: { hex: gr.hi }, g: { hex: gr.mid }, c: { hex: gr.dark }, b: { hex: gr.selout },
-    T: { hex: tr.hi }, t: { hex: tr.mid }, r: { hex: tr.dark }, x: { hex: tr.selout },
-    S: { hex: mr.hi }, M: { hex: mr.mid }, D: { hex: mr.dark }, O: { hex: mr.selout },
-    A: { hex: ar.hi }, a: { hex: ar.mid }, v: { hex: ar.dark }, z: { hex: ar.selout },
-    F: { hex: skin }, f: { hex: skinR.dark }, s: { hex: skinR.selout }, k: { hex: "#775566" },
-    P: { hex: c.blush === "none" ? skin : (c.blush || "#ff8899") },
-    L: { hex: "#ee4444" }, l: { hex: "#aa3355" }, E: { hex: "#554444" }, e: { hex: er.mid }, q: { hex: er.dark },
+    K: { hex: "#332233" },
+    W: { hex: "#f8faf8" },
+    Y: { hex: "#ccccbb" },
+    I: { hex: "#f8f6ee" },
+    H: { hex: hr.hi },
+    h: { hex: hr.mid },
+    d: { hex: hr.dark },
+    u: { hex: hr.selout },
+    G: { hex: gr.hi },
+    g: { hex: gr.mid },
+    c: { hex: gr.dark },
+    b: { hex: gr.selout },
+    T: { hex: tr.hi },
+    t: { hex: tr.mid },
+    r: { hex: tr.dark },
+    x: { hex: tr.selout },
+    S: { hex: mr.hi },
+    M: { hex: mr.mid },
+    D: { hex: mr.dark },
+    O: { hex: mr.selout },
+    A: { hex: ar.hi },
+    a: { hex: ar.mid },
+    v: { hex: ar.dark },
+    z: { hex: ar.selout },
+    F: { hex: skin },
+    f: { hex: skinR.dark },
+    s: { hex: skinR.selout },
+    k: { hex: "#775566" },
+    P: { hex: c.blush === "none" ? skin : c.blush || "#ff8899" },
+    L: { hex: "#ee4444" },
+    l: { hex: "#aa3355" },
+    E: { hex: "#554444" },
+    e: { hex: er.mid },
+    q: { hex: er.dark },
   });
   return { palette: pal, mvuPalette: null };
 }
@@ -1048,7 +1302,16 @@ export function translateRigToIsolatedText(
   if (!rig || !Array.isArray(rig.layers)) throw new Error("无效的 Rig 对象，无法转译");
   const rp = createRuleProfile(ruleProfile);
   const norm = normalizeRig(rig);
-  const slotOrder = ["head_base", "headwear", "hair_front", "hair_back", "torso", "legs", "acc_back", "accessory"];
+  const slotOrder = [
+    "head_base",
+    "headwear",
+    "hair_front",
+    "hair_back",
+    "torso",
+    "legs",
+    "acc_back",
+    "accessory",
+  ];
 
   const spatial = analyzeRigSpatialSemantics(norm);
   const parts: IsolatedPartEntry[] = [];
@@ -1097,11 +1360,12 @@ export function translateRigToIsolatedText(
       id: L.id,
       name: L.name || slotCfg.label || L.id,
       parentId: L.parentId || null,
-      attachSocket: L.attachSocket || (slotCfg.socket && slotCfg.socket !== "root" ? slotCfg.socket : null),
+      attachSocket:
+        L.attachSocket || (slotCfg.socket && slotCfg.socket !== "root" ? slotCfg.socket : null),
       x: Number(((Number(L.x) || 0) + (tr.empty ? 0 : tr.offsetX)).toFixed(2)),
       y: Number(((Number(L.y) || 0) + (tr.empty ? 0 : tr.offsetY)).toFixed(2)),
       pivot: [Number((L.pivotX ?? 0.5).toFixed(3)), Number((L.pivotY ?? 0.5).toFixed(3))],
-      zIndex: typeof L.zIndex === "number" ? L.zIndex : (slotCfg.zIndex || li * 10),
+      zIndex: typeof L.zIndex === "number" ? L.zIndex : slotCfg.zIndex || li * 10,
       width: gw,
       height: gh,
       opaquePixels: opaque,
@@ -1138,12 +1402,15 @@ export function translateRigToIsolatedText(
   const wmForRef = resolveWorldTransforms(norm);
   const dx70 = spatial.faceBox ? Math.round(32 - spatial.faceBox.minX) : null;
   const dy70 = spatial.faceBox ? Math.round(34 - spatial.faceBox.minY) : null;
-  const slotNotes = opts && opts.slotNotes && typeof opts.slotNotes === "object" ? opts.slotNotes : {};
+  const slotNotes =
+    opts && opts.slotNotes && typeof opts.slotNotes === "object" ? opts.slotNotes : {};
   for (const pt of parts) {
     const sockTxt = pt.attachSocket || "root";
     const parentTxt = pt.parentId || "null";
     const hintTxt = pt.recommendPrimitives ? " | hint: primitives_preferred" : "";
-    const rawDesc = String(slotNotes[pt.id] ?? slotNotes[pt.slot] ?? "").replace(/[|\r\n[\]]+/g, " ").trim();
+    const rawDesc = String(slotNotes[pt.id] ?? slotNotes[pt.slot] ?? "")
+      .replace(/[|\r\n[\]]+/g, " ")
+      .trim();
     const descTxt = rawDesc ? ` | desc: ${rawDesc}` : "";
     let ref70Txt = "";
     if (dx70 !== null && dy70 !== null) {
@@ -1158,7 +1425,10 @@ export function translateRigToIsolatedText(
     const ancName = inferAnchorForSlot(pt.slot, pt.width, pt.height ?? 0, pt.x, pt.y);
     const fmt = opts && opts.format ? opts.format : "y_delta";
     if (fmt === "y_delta") {
-      const yRows = encodeGridToYDelta(pt.grid, { emptyChar: rp.alphabet.empty, keyframeInterval: 6 });
+      const yRows = encodeGridToYDelta(pt.grid, {
+        emptyChar: rp.alphabet.empty,
+        keyframeInterval: 6,
+      });
       lines.push(
         `=== [SLOT: ${pt.slot} | id: ${pt.id} | size: ${pt.width}x${pt.height ?? 0} | anchor: ${ancName} | format: y_delta | socket: ${sockTxt} | parent: ${parentTxt} | pos: (${pt.x},${pt.y})${ref70Txt} | pivot: (${pt.pivot[0]},${pt.pivot[1]}) | z: ${pt.zIndex}${descTxt}${hintTxt}] ===`,
       );
@@ -1186,7 +1456,7 @@ export function compressRowRle(row: string): string {
     let j = i + 1;
     while (j < s.length && s[j] === ch) j++;
     const run = j - i;
-    out += run >= 4 ? (ch + run) : s.slice(i, j);
+    out += run >= 4 ? ch + run : s.slice(i, j);
     i = j;
   }
   return out;
@@ -1223,7 +1493,11 @@ export function applyYDeltaRow(
   emptyChar = ".",
 ): { row: string[]; leftPad: number } {
   let row = prevArr.slice();
-  const ops = String(expr || "").replace(/^~+/, "").trim().split(/\s+/).filter(Boolean);
+  const ops = String(expr || "")
+    .replace(/^~+/, "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
   const findBounds = (arr: readonly string[]): { l: number; r: number } => {
     let l = -1;
     let r = -1;
@@ -1255,7 +1529,7 @@ export function applyYDeltaRow(
     const contM = op.match(/^@([LR])([+-]\d+)?:(.+)$/);
     if (contM) {
       const side = contM[1];
-      const delta = contM[2] ? (Number(contM[2]) || 0) : 0;
+      const delta = contM[2] ? Number(contM[2]) || 0 : 0;
       const { l, r } = findBounds(prevArr);
       const chars = expandRowRle(contM[3] ?? "").split("");
       if (!freshWelded) {
@@ -1267,7 +1541,7 @@ export function applyYDeltaRow(
         const baseL = l < 0 ? 0 : l;
         start = baseL + delta + shiftAcc;
       } else {
-        const baseR = r < 0 ? (prevArr.length - 1) : r;
+        const baseR = r < 0 ? prevArr.length - 1 : r;
         start = baseR + delta + shiftAcc - Math.max(0, chars.length - 1);
       }
       if (start < 0) {
@@ -1297,7 +1571,7 @@ export function applyYDeltaRow(
           row.shift();
           cut++;
         }
-        if (cut < n) shiftAcc += (n - cut);
+        if (cut < n) shiftAcc += n - cut;
         for (let i = 0; i < cut; i++) row.push(emptyChar);
       }
       continue;
@@ -1348,10 +1622,10 @@ export function applyYDeltaRow(
       const { l, r } = findBounds(row);
       let pos = 0;
       if (anchorSpec.startsWith("L")) {
-        const delta = anchorSpec.length > 1 ? (Number(anchorSpec.slice(1)) || 0) : 0;
+        const delta = anchorSpec.length > 1 ? Number(anchorSpec.slice(1)) || 0 : 0;
         pos = (l < 0 ? 0 : l) + delta;
       } else if (anchorSpec.startsWith("R")) {
-        const delta = anchorSpec.length > 1 ? (Number(anchorSpec.slice(1)) || 0) : 0;
+        const delta = anchorSpec.length > 1 ? Number(anchorSpec.slice(1)) || 0 : 0;
         pos = (r < 0 ? 0 : r) + delta - (chars.length - 1);
       } else if (anchorSpec.startsWith("C")) {
         const delta = Number(anchorSpec.slice(1)) || 0;
@@ -1438,13 +1712,15 @@ export function compileYDeltaSlot(
     }
 
     // v2.5 通用斜线步进宏：~step(count, dx, pattern)（如 ~step(18, +1, rx)）
-    const stepMacroM = raw.match(/^~step\(\s*(\d+)\s*,\s*([+-]?\d+)\s*(?:,\s*['"]?([^'")]+?)['"]?\s*)?\)$/i);
+    const stepMacroM = raw.match(
+      /^~step\(\s*(\d+)\s*,\s*([+-]?\d+)\s*(?:,\s*['"]?([^'")]+?)['"]?\s*)?\)$/i,
+    );
     if (stepMacroM) {
       const cnt = Math.min(32, Math.max(1, Number(stepMacroM[1]) || 1));
       const dx = Math.max(-4, Math.min(4, Number(stepMacroM[2]) || 0));
       const patRaw = (stepMacroM[3] || "").trim();
       if (!patRaw && built.length > 0) {
-        const singleOp = dx === 0 ? "~=" : (dx > 0 ? `~>${dx}` : `~<${-dx}`);
+        const singleOp = dx === 0 ? "~=" : dx > 0 ? `~>${dx}` : `~<${-dx}`;
         for (let k = 0; k < cnt; k++) {
           const prev = built[built.length - 1] ?? [];
           const res = applyYDeltaRow(prev, singleOp, emptyChar);
@@ -1484,8 +1760,8 @@ export function compileYDeltaSlot(
     const mirM = raw.match(/^~mirrorY(?:\(\s*(\d+)?\s*(?:,\s*(-1|odd))?\s*\)|(-1))?$/i);
     if (mirM && built.length > 0) {
       const skipLast = Boolean(mirM[2] || mirM[3]);
-      const endIdx = skipLast ? (built.length - 2) : (built.length - 1);
-      const reqK = mirM[1] ? Math.min(64, Math.max(1, Number(mirM[1]) || 1)) : (endIdx + 1);
+      const endIdx = skipLast ? built.length - 2 : built.length - 1;
+      const reqK = mirM[1] ? Math.min(64, Math.max(1, Number(mirM[1]) || 1)) : endIdx + 1;
       const startIdx = Math.max(0, endIdx - reqK + 1);
       const toAdd: string[][] = [];
       for (let r = endIdx; r >= startIdx; r--) {
@@ -1562,15 +1838,16 @@ export function encodeGridToYDelta(
     const padR = s.length - 1 - r;
     const core = s.slice(l, r + 1);
     let best = rawRle;
-    if ((padL + padR) >= 2 && padL === Math.floor((gw - core.length) / 2)) {
+    if (padL + padR >= 2 && padL === Math.floor((gw - core.length) / 2)) {
       const centered = "^" + compressRowRle(core);
       if (centered.length < best.length) best = centered;
       // 检测严格左右对称，输出 |half 或 ||half
       const rev = core.split("").reverse().join("");
       if (core === rev && core.length >= 4) {
-        const mir = (core.length % 2 === 0)
-          ? ("|" + compressRowRle(core.slice(0, core.length / 2)))
-          : ("||" + compressRowRle(core.slice(0, (core.length + 1) / 2)));
+        const mir =
+          core.length % 2 === 0
+            ? "|" + compressRowRle(core.slice(0, core.length / 2))
+            : "||" + compressRowRle(core.slice(0, (core.length + 1) / 2));
         if (mir.length < best.length) best = mir;
       }
     }
@@ -1614,14 +1891,15 @@ export function encodeGridToYDelta(
     if (!ops.length) return prev === cur ? "~=" : null;
     // 若原边界像素发生 1px 柔边->主色变化，顺带补齐局部覆写（严格保真）
     if (prev[ovL] !== cur[ovL]) ops.push("L+" + (ovL - cb.l) + ":" + (cur[ovL] ?? emptyChar));
-    if (ovR !== ovL && prev[ovR] !== cur[ovR]) ops.push("R-" + (cb.r - ovR) + ":" + (cur[ovR] ?? emptyChar));
+    if (ovR !== ovL && prev[ovR] !== cur[ovR])
+      ops.push("R-" + (cb.r - ovR) + ":" + (cur[ovR] ?? emptyChar));
     return "~" + ops.join(" ");
   };
 
   for (let r = 0; r < grid.length; r++) {
     const cur = grid[r] ?? "";
     const iFrame = encodeIFrame(cur);
-    if (r === 0 || (r % keyframeInterval === 0)) {
+    if (r === 0 || r % keyframeInterval === 0) {
       rawOut.push(iFrame);
       continue;
     }
@@ -1651,8 +1929,8 @@ export function encodeGridToYDelta(
         const sb = findBoundsStr(simArr.join(""));
         if (sb.l >= 0 && c >= sb.l) {
           const fromL = `L+${c - sb.l}:${segRle}`;
-          const fromR = (j - 1 <= sb.r) ? `R-${sb.r - (j - 1)}:${segRle}` : null;
-          edits.push((fromR && fromR.length < fromL.length) ? fromR : fromL);
+          const fromR = j - 1 <= sb.r ? `R-${sb.r - (j - 1)}:${segRle}` : null;
+          edits.push(fromR && fromR.length < fromL.length ? fromR : fromL);
         } else {
           edits.push(`@${c}:${segRle}`);
         }
@@ -1660,11 +1938,11 @@ export function encodeGridToYDelta(
         c = j;
       }
       if (edits.length > 3) continue;
-      const head = dx === 0 ? (edits.length ? "" : "=") : (dx > 0 ? `>${dx}` : `<${-dx}`);
+      const head = dx === 0 ? (edits.length ? "" : "=") : dx > 0 ? `>${dx}` : `<${-dx}`;
       const expr = "~" + [head, ...edits].filter(Boolean).join(" ");
       if (!bestP || expr.length < bestP.length) bestP = expr;
     }
-    rawOut.push((bestP && bestP.length < iFrame.length) ? bestP : iFrame);
+    rawOut.push(bestP && bestP.length < iFrame.length ? bestP : iFrame);
   }
 
   // 合并连续的 ~= 为 ~=N
@@ -1673,9 +1951,9 @@ export function encodeGridToYDelta(
     const item = rawOut[i] ?? "";
     if (item === "~=") {
       let j = i + 1;
-      while (j < rawOut.length && rawOut[j] === "~=" && (j - i) < 32) j++;
+      while (j < rawOut.length && rawOut[j] === "~=" && j - i < 32) j++;
       const run = j - i;
-      folded.push(run > 1 ? ("~=" + run) : "~=");
+      folded.push(run > 1 ? "~=" + run : "~=");
       i = j - 1;
     } else {
       folded.push(item);
@@ -1685,7 +1963,9 @@ export function encodeGridToYDelta(
 }
 
 export function parseIsolatedText(rawText: string): IsolatedRefBundle {
-  const txt = String(rawText || "").replace(RE_THINK, "").trim();
+  const txt = String(rawText || "")
+    .replace(RE_THINK, "")
+    .trim();
   if (!txt) throw new Error("隔离文本为空");
   const lines = txt.split(/\r?\n/);
   let ruleId = "cq_semantic_v1";
@@ -1732,11 +2012,11 @@ export function parseIsolatedText(rawText: string): IsolatedRefBundle {
       const sizeM = (getField("size") || "").match(/(\d+)x(\d+)/i);
       cur = {
         slot: getField("SLOT") || "accessory",
-        id: getField("id") || ("slot_" + parts.length),
+        id: getField("id") || "slot_" + parts.length,
         desc: getField("desc") || "",
         width: sizeM ? Number(sizeM[1]) : 0,
-        parentId: (!parentRaw || parentRaw === "null") ? null : parentRaw,
-        attachSocket: (!sockRaw || sockRaw === "root" || sockRaw === "null") ? null : sockRaw,
+        parentId: !parentRaw || parentRaw === "null" ? null : parentRaw,
+        attachSocket: !sockRaw || sockRaw === "root" || sockRaw === "null" ? null : sockRaw,
         x: posM ? Number(posM[1]) : 0,
         y: posM ? Number(posM[2]) : 0,
         pivot: pivM ? [Number(pivM[1]), Number(pivM[2])] : [0.5, 0.5],
@@ -1777,44 +2057,120 @@ const SHADE_CHANNELS: readonly ShadeChannelDef[] = [
 ];
 
 const TOKEN_TO_RIM: Readonly<Record<string, string>> = Object.freeze({
-  H: "u", h: "u", d: "u", u: "u",
-  G: "b", g: "b", c: "b", b: "b",
-  T: "x", t: "x", r: "x", x: "x",
-  S: "O", M: "O", D: "O", O: "O",
-  A: "z", a: "z", v: "z", z: "z",
-  F: "s", f: "s", s: "k", k: "k",
-  W: "M", I: "M", Y: "D", K: "K", P: "s", L: "l", l: "k",
+  H: "u",
+  h: "u",
+  d: "u",
+  u: "u",
+  G: "b",
+  g: "b",
+  c: "b",
+  b: "b",
+  T: "x",
+  t: "x",
+  r: "x",
+  x: "x",
+  S: "O",
+  M: "O",
+  D: "O",
+  O: "O",
+  A: "z",
+  a: "z",
+  v: "z",
+  z: "z",
+  F: "s",
+  f: "s",
+  s: "k",
+  k: "k",
+  W: "M",
+  I: "M",
+  Y: "D",
+  K: "K",
+  P: "s",
+  L: "l",
+  l: "k",
 });
 
 const TOKEN_TO_TOP_SOFT_RIM: Readonly<Record<string, string>> = Object.freeze({
-  H: "d", G: "c", T: "r", S: "M", A: "v", W: "Y", I: "Y",
+  H: "d",
+  G: "c",
+  T: "r",
+  S: "M",
+  A: "v",
+  W: "Y",
+  I: "Y",
 });
 
 const AO_STEP_DOWN: Readonly<Record<string, string>> = Object.freeze({
-  H: "h", h: "d", d: "u",
-  G: "g", g: "c", c: "b",
-  T: "t", t: "r", r: "x",
-  S: "M", M: "D", D: "O",
-  A: "a", a: "v", v: "z",
-  F: "f", f: "s",
-  W: "I", I: "Y", P: "f",
+  H: "h",
+  h: "d",
+  d: "u",
+  G: "g",
+  g: "c",
+  c: "b",
+  T: "t",
+  t: "r",
+  r: "x",
+  S: "M",
+  M: "D",
+  D: "O",
+  A: "a",
+  a: "v",
+  v: "z",
+  F: "f",
+  f: "s",
+  W: "I",
+  I: "Y",
+  P: "f",
 });
 
 /** 归一化常见顺手写法（如小写 m -> 金属主色 M，空格 -> 透明符） */
 function normalizeSemanticGridChars(grid: readonly string[], emptyChar = "."): string[] {
   if (!Array.isArray(grid)) return [];
-  return grid.map((row) => String(row || "").replace(/m/g, "M").replace(/ /g, emptyChar));
+  return grid.map((row) =>
+    String(row || "")
+      .replace(/m/g, "M")
+      .replace(/ /g, emptyChar),
+  );
 }
 
 const SEMANTIC_WORD_TO_TOKEN: Readonly<Record<string, string>> = Object.freeze({
-  empty: ".", none: ".", transparent: ".", erase: ".", clear: ".",
-  hair: "h", hair_hi: "H", hair_dark: "d", hair_rim: "u",
-  garb: "g", cloth: "g", coat: "g", garb_hi: "G", garb_dark: "c", garb_rim: "b",
-  trim: "t", gold: "t", brass: "t", trim_hi: "T", trim_dark: "r",
-  metal: "M", steel: "M", silver: "S", iron: "D",
-  accent: "a", glow: "A", gem: "a",
-  skin: "F", blush: "P", lip: "L", eye: "e",
-  white: "W", highlight: "W", ivory: "I", black: "K", ink: "K", dark: "K",
+  empty: ".",
+  none: ".",
+  transparent: ".",
+  erase: ".",
+  clear: ".",
+  hair: "h",
+  hair_hi: "H",
+  hair_dark: "d",
+  hair_rim: "u",
+  garb: "g",
+  cloth: "g",
+  coat: "g",
+  garb_hi: "G",
+  garb_dark: "c",
+  garb_rim: "b",
+  trim: "t",
+  gold: "t",
+  brass: "t",
+  trim_hi: "T",
+  trim_dark: "r",
+  metal: "M",
+  steel: "M",
+  silver: "S",
+  iron: "D",
+  accent: "a",
+  glow: "A",
+  gem: "a",
+  skin: "F",
+  blush: "P",
+  lip: "L",
+  eye: "e",
+  white: "W",
+  highlight: "W",
+  ivory: "I",
+  black: "K",
+  ink: "K",
+  dark: "K",
 });
 
 function sanitizePrimitiveToken(
@@ -1834,10 +2190,10 @@ function sanitizePrimitiveToken(
     let bestD = Infinity;
     for (const [k, v] of Object.entries(palette)) {
       if (k.length !== 1 || k === ".") continue;
-      const hx = typeof v === "string" ? v : (v && v.hex);
+      const hx = typeof v === "string" ? v : v && v.hex;
       if (!hx) continue;
       const [r2, g2, b2] = hexToRGBA(hx);
-      const d = 0.30 * (r1 - r2) ** 2 + 0.59 * (g1 - g2) ** 2 + 0.11 * (b1 - b2) ** 2;
+      const d = 0.3 * (r1 - r2) ** 2 + 0.59 * (g1 - g2) ** 2 + 0.11 * (b1 - b2) ** 2;
       if (d < bestD) {
         bestD = d;
         bestK = k;
@@ -1854,9 +2210,14 @@ function sanitizePrimitivesList(
   slotKey: string,
 ): CqPrimitive[] {
   if (!Array.isArray(primitives)) return [];
-  const slotFallback = (slotKey === "hair_front" || slotKey === "hair_back")
-    ? "h"
-    : (slotKey === "face_mask" || slotKey === "prop_front" ? "M" : (slotKey === "companion" ? "a" : "g"));
+  const slotFallback =
+    slotKey === "hair_front" || slotKey === "hair_back"
+      ? "h"
+      : slotKey === "face_mask" || slotKey === "prop_front"
+        ? "M"
+        : slotKey === "companion"
+          ? "a"
+          : "g";
   return primitives.map((p) => {
     if (!p || typeof p !== "object") return p;
     const opLow = String(p.op || "").toLowerCase();
@@ -1875,7 +2236,12 @@ export function compileSlotGridWithOrigin(
   spec: SemanticSlotSpec,
   slotCfg: Partial<SemanticSlotConfig>,
   emptyChar = ".",
-  opts: { defaultW?: number; defaultH?: number; palette?: CqPaletteMap | null; slotKey?: string } = {},
+  opts: {
+    defaultW?: number;
+    defaultH?: number;
+    palette?: CqPaletteMap | null;
+    slotKey?: string;
+  } = {},
 ): { grid: string[]; offX: number; offY: number } {
   const defW = Number(opts.defaultW) || slotCfg.maxW || 24;
   const defH = Number(opts.defaultH) || slotCfg.maxH || 24;
@@ -1886,7 +2252,9 @@ export function compileSlotGridWithOrigin(
     items: ReadonlyArray<{ grid: string[]; dx: number; dy: number }>,
     emp: string,
   ): { grid: string[]; offX: number; offY: number } => {
-    const valid = items.filter((it) => it.grid && it.grid.length && it.grid[0] && it.grid[0].length);
+    const valid = items.filter(
+      (it) => it.grid && it.grid.length && it.grid[0] && it.grid[0].length,
+    );
     if (!valid.length) return { grid: [], offX: 0, offY: 0 };
     if (valid.length === 1) {
       const only = valid[0]!;
@@ -1928,12 +2296,20 @@ export function compileSlotGridWithOrigin(
       const pw = Number(sub.w) || Number(spec.w) || defW;
       const ph = Number(sub.h) || Number(spec.h) || defH;
       const safePrims = sanitizePrimitivesList(sub.primitives, pal, slotKey);
-      baseG = toStringRows(rasterizePrimitivesToGrid(pw, ph, safePrims, { matrix: false, mirrorX: Boolean(sub.mirrorX) }));
+      baseG = toStringRows(
+        rasterizePrimitivesToGrid(pw, ph, safePrims, {
+          matrix: false,
+          mirrorX: Boolean(sub.mirrorX),
+        }),
+      );
       const hasCutout = safePrims.some(
-        (pr) => pr && (pr.color === "." || pr.erase === true || pr.op === "cut" || pr.op === "carve"),
+        (pr) =>
+          pr && (pr.color === "." || pr.erase === true || pr.op === "cut" || pr.op === "carve"),
       );
       const hasBulkShape = safePrims.some(
-        (pr) => pr && /^(poly|polygon|rotellipse|rotated_ellipse|ellipse|circle)$/i.test(String(pr.op || "")),
+        (pr) =>
+          pr &&
+          /^(poly|polygon|rotellipse|rotated_ellipse|ellipse|circle)$/i.test(String(pr.op || "")),
       );
       const isAiry = spec.rimStyle === "none" || spec.blendMode === "add";
       if (sub.cleanup !== false) {
@@ -1963,7 +2339,8 @@ export function compileSlotGridWithOrigin(
   if (Array.isArray(spec.subShapes) && spec.subShapes.length) {
     const layers: Array<{ grid: string[]; dx: number; dy: number }> = [];
     const selfRes = rasterOne(spec);
-    if (selfRes.grid.length) layers.push({ grid: selfRes.grid, dx: selfRes.offX, dy: selfRes.offY });
+    if (selfRes.grid.length)
+      layers.push({ grid: selfRes.grid, dx: selfRes.offX, dy: selfRes.offY });
     for (const sub of spec.subShapes) {
       const res = rasterOne(sub);
       if (res.grid.length) {
@@ -1975,7 +2352,11 @@ export function compileSlotGridWithOrigin(
       }
     }
     const merged = overlayGrids(layers, emptyChar);
-    return { grid: normalizeSemanticGridChars(merged.grid, emptyChar), offX: merged.offX, offY: merged.offY };
+    return {
+      grid: normalizeSemanticGridChars(merged.grid, emptyChar),
+      offX: merged.offX,
+      offY: merged.offY,
+    };
   }
   const one = rasterOne(spec);
   return { grid: normalizeSemanticGridChars(one.grid, emptyChar), offX: one.offX, offY: one.offY };
@@ -1985,7 +2366,12 @@ export function compileSlotGridComposite(
   spec: SemanticSlotSpec,
   slotCfg: Partial<SemanticSlotConfig>,
   emptyChar = ".",
-  opts: { defaultW?: number; defaultH?: number; palette?: CqPaletteMap | null; slotKey?: string } = {},
+  opts: {
+    defaultW?: number;
+    defaultH?: number;
+    palette?: CqPaletteMap | null;
+    slotKey?: string;
+  } = {},
 ): string[] {
   return compileSlotGridWithOrigin(spec, slotCfg, emptyChar, opts).grid;
 }
@@ -2008,7 +2394,10 @@ export function applyDirectionalAutoShade(
   const gw = grid[0] ? grid[0].length : 0;
   if (gw < 2 || gh < 2) return grid;
 
-  const chanStats = new Map<string, { cfg: ShadeChannelDef; minR: number; maxR: number; spanR: number }>();
+  const chanStats = new Map<
+    string,
+    { cfg: ShadeChannelDef; minR: number; maxR: number; spanR: number }
+  >();
   for (const chCfg of SHADE_CHANNELS) {
     let midCnt = 0;
     let detailCnt = 0;
@@ -2037,7 +2426,8 @@ export function applyDirectionalAutoShade(
   if (!chanStats.size) return grid;
 
   const out = grid.map((r) => r.split(""));
-  const get = (r: number, c: number): string => (r >= 0 && r < gh && c >= 0 && c < gw ? (grid[r]?.[c] ?? emp) : emp);
+  const get = (r: number, c: number): string =>
+    r >= 0 && r < gh && c >= 0 && c < gw ? (grid[r]?.[c] ?? emp) : emp;
 
   for (let r = 0; r < gh; r++) {
     const outRow = out[r];
@@ -2048,7 +2438,8 @@ export function applyDirectionalAutoShade(
       if (!st) continue;
       const { cfg, minR, spanR } = st;
       const relY = (r - minR) / spanR;
-      const isSame = (tok: string): boolean => tok === cfg.mid || tok === cfg.hi || tok === cfg.dark;
+      const isSame = (tok: string): boolean =>
+        tok === cfg.mid || tok === cfg.hi || tok === cfg.dark;
 
       const upEmpty = !isSame(get(r - 1, c));
       const downEmpty = !isSame(get(r + 1, c));
@@ -2057,11 +2448,16 @@ export function applyDirectionalAutoShade(
       const downSame = isSame(get(r + 1, c));
 
       // 1) 顶部迎光弧（CQ 招牌顶光：偏右上照亮，避开最左背光角）
-      if (relY <= 0.42 && downSame && (upEmpty || (!isSame(get(r - 2, c)) && rightSame)) && !(leftEmpty && !rightSame)) {
+      if (
+        relY <= 0.42 &&
+        downSame &&
+        (upEmpty || (!isSame(get(r - 2, c)) && rightSame)) &&
+        !(leftEmpty && !rightSame)
+      ) {
         outRow[c] = cfg.hi;
       }
       // 2) 底部厚度阴影 & 左侧 3/4 背光转折面
-      else if ((downEmpty && relY >= 0.45) || (leftEmpty && relY >= 0.30 && !upEmpty)) {
+      else if ((downEmpty && relY >= 0.45) || (leftEmpty && relY >= 0.3 && !upEmpty)) {
         outRow[c] = cfg.dark;
       }
     }
@@ -2086,7 +2482,8 @@ export function applySmartCqRim(
   let style = rawStyle;
   if (!style) {
     if (legacyRim === true) style = "cq_selout";
-    else if (typeof legacyRim === "string" && legacyRim.length === 1 && legacyRim !== emptyChar) style = "fixed:" + legacyRim;
+    else if (typeof legacyRim === "string" && legacyRim.length === 1 && legacyRim !== emptyChar)
+      style = "fixed:" + legacyRim;
     else return { grid, padShift: 0, style: "none" };
   }
   if (style === "none" || style === "off") return { grid, padShift: 0, style: "none" };
@@ -2103,9 +2500,10 @@ export function applySmartCqRim(
     for (let c = 0; c < gw0; c++) dstRow[c + 1] = srcRow[c] || emptyChar;
   }
 
-  const fixedCh = style.startsWith("fixed:") ? style.slice(6) : (style === "hard" ? "K" : null);
+  const fixedCh = style.startsWith("fixed:") ? style.slice(6) : style === "hard" ? "K" : null;
   const rimOps: Array<[number, number, string]> = [];
-  const isLightAirySlot = slotKey === "hair_front" || slotKey === "hair_back" || slotKey === "headwear";
+  const isLightAirySlot =
+    slotKey === "hair_front" || slotKey === "hair_back" || slotKey === "headwear";
 
   for (let r = 0; r < padH; r++) {
     for (let c = 0; c < padW; c++) {
@@ -2121,15 +2519,23 @@ export function applySmartCqRim(
         rimOps.push([r, c, fixedCh]);
         continue;
       }
-      const refCh = down !== emptyChar ? down : (up !== emptyChar ? up : (nbrs[0] ?? emptyChar));
-      const isPureTopEdge = down !== emptyChar && up === emptyChar && left === emptyChar && right === emptyChar;
-      const isPureBotEdge = up !== emptyChar && down === emptyChar && left === emptyChar && right === emptyChar;
+      const refCh = down !== emptyChar ? down : up !== emptyChar ? up : (nbrs[0] ?? emptyChar);
+      const isPureTopEdge =
+        down !== emptyChar && up === emptyChar && left === emptyChar && right === emptyChar;
+      const isPureBotEdge =
+        up !== emptyChar && down === emptyChar && left === emptyChar && right === emptyChar;
       const relY = r / Math.max(1, padH - 1);
 
       const topSoft = TOKEN_TO_TOP_SOFT_RIM[refCh];
-      if (isPureTopEdge && relY <= 0.30 && isLightAirySlot && topSoft) {
+      if (isPureTopEdge && relY <= 0.3 && isLightAirySlot && topSoft) {
         rimOps.push([r, c, topSoft]);
-      } else if (slotKey === "hair_front" && isPureBotEdge && relY >= 0.42 && relY <= 0.85 && (up === "h" || up === "H" || up === "d")) {
+      } else if (
+        slotKey === "hair_front" &&
+        isPureBotEdge &&
+        relY >= 0.42 &&
+        relY <= 0.85 &&
+        (up === "h" || up === "H" || up === "d")
+      ) {
         rimOps.push([r, c, "d"]);
       } else {
         rimOps.push([r, c, TOKEN_TO_RIM[refCh] || "K"]);
@@ -2183,7 +2589,7 @@ export function autoFixCqAssembly(rig: CqRig, emptyChar = "."): string[] {
         if (wHf) crownTopY = Math.min(crownTopY, Math.round(wHf.mat[5]));
       }
       const gap = crownTopY - hwMaxY;
-      const maxSafeDrop = Math.max(0, (hy0 + 2) - hwMaxY);
+      const maxSafeDrop = Math.max(0, hy0 + 2 - hwMaxY);
       const dropPx = Math.min(gap - 1, maxSafeDrop);
       if (Number.isFinite(gap) && gap > 1 && gap <= 6 && dropPx > 0) {
         hwL.y = (Number(hwL.y) || 0) + dropPx;
@@ -2223,18 +2629,28 @@ export function autoFixCqAssembly(rig: CqRig, emptyChar = "."): string[] {
     const rightPx = countZone(hx0 + 11, hx0 + 12, hy0 + 1, hy0 + 4);
     if (leftPx === 0 && rightPx === 0) {
       const sideburnPts: ReadonlyArray<readonly [number, number, string]> = [
-        [31, 34, "h"], [32, 34, "h"],
-        [31, 35, "h"], [32, 35, "d"],
-        [31, 36, "d"], [32, 36, "d"],
-        [31, 37, "d"], [32, 37, "u"],
+        [31, 34, "h"],
+        [32, 34, "h"],
+        [31, 35, "h"],
+        [32, 35, "d"],
+        [31, 36, "d"],
+        [32, 36, "d"],
+        [31, 37, "d"],
+        [32, 37, "u"],
         [31, 38, "u"],
-        [43, 34, "h"], [44, 34, "h"],
-        [43, 35, "h"], [44, 35, "d"],
-        [43, 36, "d"], [44, 36, "u"],
+        [43, 34, "h"],
+        [44, 34, "h"],
+        [43, 35, "h"],
+        [44, 35, "d"],
+        [43, 36, "d"],
+        [44, 36, "u"],
         [43, 37, "u"],
       ];
       const canMergeIntoHf = Boolean(
-        hfL && hfL.attachSocket === "origin70" && (Number(hfL.pivotX) || 0) === 0 && (Number(hfL.pivotY) || 0) === 0,
+        hfL &&
+          hfL.attachSocket === "origin70" &&
+          (Number(hfL.pivotX) || 0) === 0 &&
+          (Number(hfL.pivotY) || 0) === 0,
       );
       if (!canMergeIntoHf || !hfL) {
         const g = Array.from({ length: 6 }, () => new Array<string>(14).fill(emptyChar));
@@ -2279,7 +2695,9 @@ export function autoFixCqAssembly(rig: CqRig, emptyChar = "."): string[] {
         const minY = Math.min(oy, 34);
         const maxX = Math.max(ox + gw - 1, 44);
         const maxY = Math.max(oy + gh - 1, 39);
-        const mat = Array.from({ length: maxY - minY + 1 }, () => new Array<string>(maxX - minX + 1).fill(emptyChar));
+        const mat = Array.from({ length: maxY - minY + 1 }, () =>
+          new Array<string>(maxX - minX + 1).fill(emptyChar),
+        );
         for (let r = 0; r < gh; r++) {
           const srcRow = hfL.grid[r];
           const dstRow = mat[oy - minY + r];
@@ -2322,7 +2740,9 @@ export function applyCrossLayerAO(rig: CqRig, emptyChar = "."): number {
   const hx0 = wHead ? Math.round(wHead.mat[4]) : 32;
   const hy0 = wHead ? Math.round(wHead.mat[5]) : 34;
   const isEyeWorld = (wx: number, wy: number): boolean =>
-    (wy >= hy0 + 2 && wy <= hy0 + 4) && ((wx >= hx0 + 1 && wx <= hx0 + 3) || (wx >= hx0 + 9 && wx <= hx0 + 10));
+    wy >= hy0 + 2 &&
+    wy <= hy0 + 4 &&
+    ((wx >= hx0 + 1 && wx <= hx0 + 3) || (wx >= hx0 + 9 && wx <= hx0 + 10));
 
   let shadedCount = 0;
   const castDownwardShadow = (casterId: string, receiverIds: readonly string[]): void => {
@@ -2356,7 +2776,9 @@ export function applyCrossLayerAO(rig: CqRig, emptyChar = "."): number {
       const rx0 = Math.round(wRecv.mat[4]);
       const ry0 = Math.round(wRecv.mat[5]);
       const isMat = isMatrixGrid(recv.grid);
-      const mat: string[][] = recv.grid.map((s) => (typeof s === "string" ? s.split("") : s.slice()));
+      const mat: string[][] = recv.grid.map((s) =>
+        typeof s === "string" ? s.split("") : s.slice(),
+      );
       let touched = false;
       for (const [wx, wy] of shadowPts) {
         if (rid === "head_base" && isEyeWorld(wx, wy)) continue;
@@ -2385,7 +2807,8 @@ export function applyCrossLayerAO(rig: CqRig, emptyChar = "."): number {
 
 function readCustomColors(raw: unknown): SemanticCustomColors {
   if (!isRecord(raw)) return {};
-  const getStr = (k: string): string | undefined => (typeof raw[k] === "string" ? raw[k] : undefined);
+  const getStr = (k: string): string | undefined =>
+    typeof raw[k] === "string" ? raw[k] : undefined;
   return {
     hair: getStr("hair"),
     eye: getStr("eye"),
@@ -2401,10 +2824,15 @@ function readCustomColors(raw: unknown): SemanticCustomColors {
 }
 
 function readPrimitiveSpec(raw: Record<string, unknown>): SemanticPrimitiveSpec {
-  const getStr = (k: string): string | undefined => (typeof raw[k] === "string" ? raw[k] : undefined);
-  const getNum = (k: string): number | undefined => (typeof raw[k] === "number" ? raw[k] : undefined);
-  const getBool = (k: string): boolean | undefined => (typeof raw[k] === "boolean" ? raw[k] : undefined);
-  const readPts = (val: unknown): Array<[number, number] | { x: number; y: number }> | undefined => {
+  const getStr = (k: string): string | undefined =>
+    typeof raw[k] === "string" ? raw[k] : undefined;
+  const getNum = (k: string): number | undefined =>
+    typeof raw[k] === "number" ? raw[k] : undefined;
+  const getBool = (k: string): boolean | undefined =>
+    typeof raw[k] === "boolean" ? raw[k] : undefined;
+  const readPts = (
+    val: unknown,
+  ): Array<[number, number] | { x: number; y: number }> | undefined => {
     if (!Array.isArray(val)) return undefined;
     const out: Array<[number, number] | { x: number; y: number }> = [];
     for (const pt of val) {
@@ -2459,9 +2887,12 @@ function readRowField(val: unknown): string[] | string | undefined {
 }
 
 function readSlotSpec(raw: Record<string, unknown>): SemanticSlotSpec {
-  const getStr = (k: string): string | undefined => (typeof raw[k] === "string" ? raw[k] : undefined);
-  const getNum = (k: string): number | undefined => (typeof raw[k] === "number" ? raw[k] : undefined);
-  const getBool = (k: string): boolean | undefined => (typeof raw[k] === "boolean" ? raw[k] : undefined);
+  const getStr = (k: string): string | undefined =>
+    typeof raw[k] === "string" ? raw[k] : undefined;
+  const getNum = (k: string): number | undefined =>
+    typeof raw[k] === "number" ? raw[k] : undefined;
+  const getBool = (k: string): boolean | undefined =>
+    typeof raw[k] === "boolean" ? raw[k] : undefined;
   const alignXRaw = getStr("alignX");
   const alignYRaw = getStr("alignY");
   const autoShadeRaw = raw.autoShade;
@@ -2471,8 +2902,14 @@ function readSlotSpec(raw: Record<string, unknown>): SemanticSlotSpec {
     id: getStr("id"),
     name: getStr("name"),
     anchor: getStr("anchor"),
-    alignX: alignXRaw === "left" || alignXRaw === "center" || alignXRaw === "right" ? alignXRaw : undefined,
-    alignY: alignYRaw === "top" || alignYRaw === "center" || alignYRaw === "bottom" ? alignYRaw : undefined,
+    alignX:
+      alignXRaw === "left" || alignXRaw === "center" || alignXRaw === "right"
+        ? alignXRaw
+        : undefined,
+    alignY:
+      alignYRaw === "top" || alignYRaw === "center" || alignYRaw === "bottom"
+        ? alignYRaw
+        : undefined,
     ox: getNum("ox"),
     oy: getNum("oy"),
     x: getNum("x"),
@@ -2494,7 +2931,8 @@ function readSlotSpec(raw: Record<string, unknown>): SemanticSlotSpec {
         ? autoShadeRaw
         : undefined,
     rimStyle: getStr("rimStyle"),
-    autoRim: typeof autoRimRaw === "boolean" || typeof autoRimRaw === "string" ? autoRimRaw : undefined,
+    autoRim:
+      typeof autoRimRaw === "boolean" || typeof autoRimRaw === "string" ? autoRimRaw : undefined,
     blendMode: typeof raw.blendMode === "string" ? toBlendMode(raw.blendMode) : undefined,
     skipOutline: getBool("skipOutline"),
     flipX: getBool("flipX"),
@@ -2579,7 +3017,11 @@ export function decompileIsolatedTextToRig(
       .replace(/^```(?:json|javascript|js|text)?\s*/i, "")
       .replace(/\s*```$/i, "")
       .trim();
-    if (clean.includes("{") && !clean.startsWith("@MVU_ISOLATED_REF_V1") && !clean.startsWith("=== [SLOT:")) {
+    if (
+      clean.includes("{") &&
+      !clean.startsWith("@MVU_ISOLATED_REF_V1") &&
+      !clean.startsWith("=== [SLOT:")
+    ) {
       parsed = parseLlmJsonSafe(clean);
     } else {
       const bundle = parseIsolatedText(clean);
@@ -2607,7 +3049,11 @@ export function decompileIsolatedTextToRig(
       const pt = readIsolatedPart(rawParts[i], i);
       if (pt) parts.push(pt);
     }
-    const { palette, mvuPalette } = buildPaletteFromColors(readCustomColors(parsed.colors), rp, opts);
+    const { palette, mvuPalette } = buildPaletteFromColors(
+      readCustomColors(parsed.colors),
+      rp,
+      opts,
+    );
     const idSet = new Set(parts.map((p) => p.id));
     const roleMap: Record<string, BoneRole> = {
       head_base: "head",
@@ -2621,9 +3067,10 @@ export function decompileIsolatedTextToRig(
     };
     const layers: CqLayer[] = parts.map((pt, idx) => {
       const slotCfg = getSlotCfg(rp, pt.slot);
-      const grid = Array.isArray(pt.yRows) && pt.yRows.length
-        ? compileYDeltaSlot(pt.yRows, rp.alphabet.empty, pt.width || 0)
-        : compileYDeltaSlot(pt.grid || [], rp.alphabet.empty, pt.width || 0);
+      const grid =
+        Array.isArray(pt.yRows) && pt.yRows.length
+          ? compileYDeltaSlot(pt.yRows, rp.alphabet.empty, pt.width || 0)
+          : compileYDeltaSlot(pt.grid || [], rp.alphabet.empty, pt.width || 0);
       const validParent = pt.parentId && idSet.has(pt.parentId) ? pt.parentId : null;
       const layerObj: CqLayer = {
         id: pt.id || `${pt.slot}_${idx}`,
@@ -2637,7 +3084,7 @@ export function decompileIsolatedTextToRig(
         scaleY: 1,
         pivotX: Array.isArray(pt.pivot) ? Number(pt.pivot[0]) : 0.5,
         pivotY: Array.isArray(pt.pivot) ? Number(pt.pivot[1]) : 0.5,
-        zIndex: typeof pt.zIndex === "number" ? pt.zIndex : (slotCfg.zIndex || idx * 10),
+        zIndex: typeof pt.zIndex === "number" ? pt.zIndex : slotCfg.zIndex || idx * 10,
         flipX: Boolean(pt.flipX),
         flipY: Boolean(pt.flipY),
         opacity: 1,
@@ -2647,7 +3094,12 @@ export function decompileIsolatedTextToRig(
         skipOutline: false,
         grid,
       };
-      if (validParent && pt.attachSocket && pt.attachSocket !== "root" && !String(pt.attachSocket).includes(".")) {
+      if (
+        validParent &&
+        pt.attachSocket &&
+        pt.attachSocket !== "root" &&
+        !String(pt.attachSocket).includes(".")
+      ) {
         layerObj.attachSocket = pt.attachSocket;
       }
       return layerObj;
@@ -2658,16 +3110,28 @@ export function decompileIsolatedTextToRig(
       stageW: Number(parsed.stageW) || 32,
       stageH: Number(parsed.stageH) || 32,
       outlineMode: "none",
-      outlineRatio: 0.20,
+      outlineRatio: 0.2,
       palette,
       mvuPalette: mvuPalette || undefined,
       layers,
     };
     const bounds = computeRigBounds(draft);
-    const outOfBounds = !bounds.empty && (bounds.minX < 0 || bounds.minY < 0 || bounds.maxX > draft.stageW || bounds.maxY > draft.stageH);
-    const finalDraft = opts.autoFit === true || outOfBounds
-      ? autoFitRigStage(draft, { minW: draft.stageW, minH: draft.stageH, padX: 2, padTop: 2, padBottom: 1 })
-      : draft;
+    const outOfBounds =
+      !bounds.empty &&
+      (bounds.minX < 0 ||
+        bounds.minY < 0 ||
+        bounds.maxX > draft.stageW ||
+        bounds.maxY > draft.stageH);
+    const finalDraft =
+      opts.autoFit === true || outOfBounds
+        ? autoFitRigStage(draft, {
+            minW: draft.stageW,
+            minH: draft.stageH,
+            padX: 2,
+            padTop: 2,
+            padBottom: 1,
+          })
+        : draft;
     const rig = normalizeRig(finalDraft);
     return {
       rig,
@@ -2690,7 +3154,8 @@ export function decompileIsolatedTextToRig(
     }
     const sl = isRecord(parsed.slots) ? parsed.slots : {};
     const col = readCustomColors(parsed.colors);
-    const slStr = (k: string, fb: string): string => (typeof sl[k] === "string" && sl[k] ? sl[k] : fb);
+    const slStr = (k: string, fb: string): string =>
+      typeof sl[k] === "string" && sl[k] ? sl[k] : fb;
     const hwSlotRaw = typeof sl.headwear === "string" ? sl.headwear : "";
     const backSlotRaw = typeof sl.back === "string" ? sl.back : "";
 
@@ -2741,17 +3206,22 @@ export function decompileIsolatedTextToRig(
     };
 
     for (const [slotKey, rawSpec] of Object.entries(customParts)) {
-      if (!slotKey || slotKey.startsWith("_") || BLOCKED_KEYS.has(slotKey) || !isRecord(rawSpec)) continue;
+      if (!slotKey || slotKey.startsWith("_") || BLOCKED_KEYS.has(slotKey) || !isRecord(rawSpec))
+        continue;
       const spec = readSlotSpec(rawSpec);
       const slotCfg = getSlotCfg(rp, slotKey);
 
       const hasPrimitives = Boolean(
         (Array.isArray(spec.primitives) && spec.primitives.length) ||
-        (Array.isArray(spec.subShapes) && spec.subShapes.some((s) => Array.isArray(s?.primitives) && s.primitives.length)),
+          (Array.isArray(spec.subShapes) &&
+            spec.subShapes.some((s) => Array.isArray(s?.primitives) && s.primitives.length)),
       );
       const hasRows =
         extractSlotRows(spec).length > 0 ||
-        Boolean(Array.isArray(spec.subShapes) && spec.subShapes.some((s) => extractSlotRows(s).length > 0));
+        Boolean(
+          Array.isArray(spec.subShapes) &&
+            spec.subShapes.some((s) => extractSlotRows(s).length > 0),
+        );
       if (!hasPrimitives && !hasRows) continue;
 
       const rawRows = extractSlotRows(spec);
@@ -2774,7 +3244,10 @@ export function decompileIsolatedTextToRig(
       let trimOffX = 0;
       let trimOffY = 0;
       const hasExplicitCoord =
-        spec.ox !== undefined || spec.oy !== undefined || spec.x !== undefined || spec.y !== undefined;
+        spec.ox !== undefined ||
+        spec.oy !== undefined ||
+        spec.x !== undefined ||
+        spec.y !== undefined;
       if (useUnified32 || !hasExplicitCoord) {
         const tr0 = trimGrid(grid);
         if (tr0.empty) continue;
@@ -2788,7 +3261,7 @@ export function decompileIsolatedTextToRig(
 
       grid = applyDirectionalAutoShade(grid, {
         emptyChar: rp.alphabet.empty,
-        mode: spec.autoShade === false ? false : (spec.autoShade === "force" ? "force" : "auto"),
+        mode: spec.autoShade === false ? false : spec.autoShade === "force" ? "force" : "auto",
       });
 
       const gridW = grid[0] ? grid[0].length : 0;
@@ -2800,9 +3273,20 @@ export function decompileIsolatedTextToRig(
       if (useUnified32 && !hasExplicitCoord) {
         oxVal = UNIFIED_32_ORIGIN.ox + comp.offX + trimOffX + (Number(spec.dx) || 0);
         oyVal = UNIFIED_32_ORIGIN.oy + comp.offY + trimOffY + (Number(spec.dy) || 0);
-        anchorUsed = String(spec.anchor || "").trim().toLowerCase() || "unified32";
+        anchorUsed =
+          String(spec.anchor || "")
+            .trim()
+            .toLowerCase() || "unified32";
       } else {
-        const resolvedPos = resolveAnchorOrigin(slotKey, spec, gridW, gridH, slotCfg, grid, rp.alphabet.empty);
+        const resolvedPos = resolveAnchorOrigin(
+          slotKey,
+          spec,
+          gridW,
+          gridH,
+          slotCfg,
+          grid,
+          rp.alphabet.empty,
+        );
         oxVal = resolvedPos.oxVal;
         oyVal = resolvedPos.oyVal;
         anchorUsed = resolvedPos.anchorUsed;
@@ -2810,10 +3294,10 @@ export function decompileIsolatedTextToRig(
 
       const isCoverFace = Boolean(
         spec.coverFace === true ||
-        spec.eyeSafe === false ||
-        slotKey === "face_mask" ||
-        anchorUsed === "head_full" ||
-        anchorUsed === "face_mask",
+          spec.eyeSafe === false ||
+          slotKey === "face_mask" ||
+          anchorUsed === "head_full" ||
+          anchorUsed === "face_mask",
       );
 
       // v3.2 智能描边（支持 rimStyle: 'cq_selout'|'hard'|'none'，兼容旧 autoRim，自动补偿 -1,-1 坐标零漂移）
@@ -2846,7 +3330,7 @@ export function decompileIsolatedTextToRig(
           back: { x: 38 - oxVal, y: 46 - oyVal },
         };
         if (oldTorso) {
-          oldTorso.name = spec.name || (slotCfg.label + "·1D");
+          oldTorso.name = spec.name || slotCfg.label + "·1D";
           oldTorso.grid = grid;
           oldTorso.sockets = torsoSocks;
           if (spec.blendMode) oldTorso.blendMode = spec.blendMode;
@@ -2855,7 +3339,7 @@ export function decompileIsolatedTextToRig(
         } else {
           baseRig.layers.push({
             id: "torso",
-            name: spec.name || (slotCfg.label + "·1D"),
+            name: spec.name || slotCfg.label + "·1D",
             boneRole: "body",
             parentId: null,
             x: 0,
@@ -2865,7 +3349,7 @@ export function decompileIsolatedTextToRig(
             scaleY: 1,
             pivotX: 0,
             pivotY: 0,
-            zIndex: typeof spec.zIndex === "number" ? spec.zIndex : (slotCfg.zIndex || 20),
+            zIndex: typeof spec.zIndex === "number" ? spec.zIndex : slotCfg.zIndex || 20,
             sockets: torsoSocks,
             blendMode: spec.blendMode || "normal",
             skipOutline: Boolean(spec.skipOutline),
@@ -2882,8 +3366,16 @@ export function decompileIsolatedTextToRig(
       }
 
       const replaceableSlots = new Set([
-        "headwear", "face_mask", "acc_back", "prop_front", "companion",
-        "accessory", "hair_front", "hair_back", "head_base", "legs",
+        "headwear",
+        "face_mask",
+        "acc_back",
+        "prop_front",
+        "companion",
+        "accessory",
+        "hair_front",
+        "hair_back",
+        "head_base",
+        "legs",
       ]);
       if (replaceableSlots.has(slotKey)) {
         baseRig.layers = baseRig.layers.filter((l) => l.id !== slotKey);
@@ -2897,7 +3389,7 @@ export function decompileIsolatedTextToRig(
 
       const layerObj: CqLayer = {
         id: spec.id || slotKey,
-        name: spec.name || (slotCfg.label + "·1D编译"),
+        name: spec.name || slotCfg.label + "·1D编译",
         boneRole: roleMap[slotKey] || "accessory",
         parentId: hasParent ? parentId : null,
         x: oxVal,
@@ -2907,7 +3399,7 @@ export function decompileIsolatedTextToRig(
         scaleY: 1,
         pivotX: 0,
         pivotY: 0,
-        zIndex: typeof spec.zIndex === "number" ? spec.zIndex : (slotCfg.zIndex || 45),
+        zIndex: typeof spec.zIndex === "number" ? spec.zIndex : slotCfg.zIndex || 45,
         blendMode: spec.blendMode || "normal",
         skipOutline: Boolean(spec.skipOutline || rimRes.style === "none"),
         rimStyle: rimRes.style,
@@ -2928,7 +3420,10 @@ export function decompileIsolatedTextToRig(
       const slotCols = spec.colors ?? spec.colorsOverride ?? null;
       if (slotCols) {
         const ov: Record<string, string> = {};
-        const mapChan = (hex: string | undefined, keys: readonly [string, string, string, string]): void => {
+        const mapChan = (
+          hex: string | undefined,
+          keys: readonly [string, string, string, string],
+        ): void => {
           if (!hex || typeof hex !== "string" || !hex.startsWith("#")) return;
           const r = deriveCQRamp(hex, { hueShiftHi: 10, hueShiftLo: 15 });
           ov[keys[0]] = r.hi;
@@ -2958,7 +3453,9 @@ export function decompileIsolatedTextToRig(
     autoFixCqAssembly(baseRig, rp.alphabet.empty);
     baseRig.layers.sort((a, b) => (a.zIndex || 0) - (b.zIndex || 0));
     if (parsed.enableAO !== false) applyCrossLayerAO(baseRig, rp.alphabet.empty);
-    const rig = normalizeRig(autoFitRigStage(baseRig, { minW: 32, minH: 32, padX: 2, padTop: 2, padBottom: 2 }));
+    const rig = normalizeRig(
+      autoFitRigStage(baseRig, { minW: 32, minH: 32, padX: 2, padTop: 2, padBottom: 2 }),
+    );
     return {
       rig,
       schema: "MVU_CHAR_BLUEPRINT_V6_HYBRID",
@@ -2976,7 +3473,10 @@ export function decompileIsolatedTextToRig(
  */
 export function lintCqRig(
   rig: CqRig | null | undefined,
-  opts: { autoFix?: boolean; ruleProfile?: SemanticRuleProfileOverrides | SemanticRuleProfile | null } = {},
+  opts: {
+    autoFix?: boolean;
+    ruleProfile?: SemanticRuleProfileOverrides | SemanticRuleProfile | null;
+  } = {},
 ): LintCqRigResult {
   const o = opts && typeof opts === "object" ? opts : {};
   const autoFix = o.autoFix !== false;
@@ -2985,7 +3485,14 @@ export function lintCqRig(
   const warnings: string[] = [];
   const fixes: string[] = [];
   if (!rig || !Array.isArray(rig.layers)) {
-    return { ok: false, score: 0, errors: ["无效的 Rig 对象"], warnings, fixes, summary: "校验失败" };
+    return {
+      ok: false,
+      score: 0,
+      errors: ["无效的 Rig 对象"],
+      warnings,
+      fixes,
+      summary: "校验失败",
+    };
   }
 
   const isNearPureBlack = (hex: unknown): boolean => {
@@ -2997,7 +3504,7 @@ export function lintCqRig(
   // 1) 死黑拦截（全局 palette + 单层 paletteOverride）
   if (rig.palette && typeof rig.palette === "object") {
     for (const [k, v] of Object.entries(rig.palette)) {
-      const hx = typeof v === "string" ? v : (v && v.hex);
+      const hx = typeof v === "string" ? v : v && v.hex;
       if (isNearPureBlack(hx)) {
         if (autoFix) {
           if (typeof v === "string") {
@@ -3015,7 +3522,7 @@ export function lintCqRig(
   for (const L of rig.layers) {
     if (!L || !L.paletteOverride || typeof L.paletteOverride !== "object") continue;
     for (const [k, rawVal] of Object.entries(L.paletteOverride)) {
-      const hx = typeof rawVal === "string" ? rawVal : (rawVal && rawVal.hex);
+      const hx = typeof rawVal === "string" ? rawVal : rawVal && rawVal.hex;
       if (isNearPureBlack(hx)) {
         if (autoFix) {
           if (typeof rawVal === "string") {
@@ -3043,7 +3550,9 @@ export function lintCqRig(
     const gh = L.grid.length;
     const gw = L.grid[0] ? L.grid[0].length : 0;
     if (slotCfg && (gw > slotCfg.maxW + 6 || gh > slotCfg.maxH + 6)) {
-      warnings.push(`槽位 ${slot} (${gw}×${gh}) 超出协议建议红线 (${slotCfg.maxW}×${slotCfg.maxH})`);
+      warnings.push(
+        `槽位 ${slot} (${gw}×${gh}) 超出协议建议红线 (${slotCfg.maxW}×${slotCfg.maxH})`,
+      );
     }
 
     // 8-邻域孤立 1x1 噪点检测（跳过裸脸与水泡类刻意浮空光点）
@@ -3051,7 +3560,9 @@ export function lintCqRig(
       protectNoiseSlots.has(L.id) ||
       L.blendMode === "add" ||
       L.rimStyle === "none" ||
-      /bubble|spark|halo|mote|star|banner|flag|wing|星|旗|光|焰/i.test(String(L.name || L.id || ""));
+      /bubble|spark|halo|mote|star|banner|flag|wing|星|旗|光|焰/i.test(
+        String(L.name || L.id || ""),
+      );
     if (!skipNoise && gw >= 3 && gh >= 3) {
       const isOpaque = (r: number, c: number): boolean => {
         if (r < 0 || r >= gh || c < 0 || c >= gw) return false;
@@ -3061,7 +3572,14 @@ export function lintCqRig(
       };
       let removed = 0;
       const dirs8: ReadonlyArray<readonly [number, number]> = [
-        [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1],
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+        [1, 1],
+        [-1, 1],
+        [1, -1],
+        [-1, -1],
       ];
       const toClear: Array<[number, number]> = [];
       for (let r = 0; r < gh; r++) {
@@ -3107,7 +3625,13 @@ export function lintCqRig(
   // 3) headwear 遮挡眼区检测 + autoFix 自动上移避让（对照 head_base 的 CQ 3/4 左右眼像素）
   const headLayer = rig.layers.find((l) => l && l.id === "head_base" && l.visible !== false);
   const hwLayer = rig.layers.find((l) => l && l.id === "headwear" && l.visible !== false);
-  if (headLayer && hwLayer && !hwLayer.coverFace && Array.isArray(hwLayer.grid) && hwLayer.grid.length) {
+  if (
+    headLayer &&
+    hwLayer &&
+    !hwLayer.coverFace &&
+    Array.isArray(hwLayer.grid) &&
+    hwLayer.grid.length
+  ) {
     const countEyeOcclusion = (): number => {
       const wm = resolveWorldTransforms(rig);
       const wHead = wm.get(headLayer.id);
@@ -3190,12 +3714,15 @@ export function lintCqRig(
     if (hh && ghHex) {
       const [r1, g1, b1] = hexToRGBA(hh);
       const [r2, g2, b2] = hexToRGBA(ghHex);
-      const dist = Math.sqrt(0.30 * (r1 - r2) ** 2 + 0.59 * (g1 - g2) ** 2 + 0.11 * (b1 - b2) ** 2);
+      const dist = Math.sqrt(0.3 * (r1 - r2) ** 2 + 0.59 * (g1 - g2) ** 2 + 0.11 * (b1 - b2) ** 2);
       if (dist < 28) {
         if (autoFix) {
           const [, , lh] = rgbToHsl(r1, g1, b1);
           const [hg, sg, lg] = rgbToHsl(r2, g2, b2);
-          const nextL = lh <= 0.45 ? Math.min(0.82, Math.max(lg + 0.22, 0.56)) : Math.max(0.18, Math.min(lg - 0.22, 0.34));
+          const nextL =
+            lh <= 0.45
+              ? Math.min(0.82, Math.max(lg + 0.22, 0.56))
+              : Math.max(0.18, Math.min(lg - 0.22, 0.34));
           const [nr, ng, nb] = hslToRgb(hg, Math.min(0.85, sg + 0.06), nextL);
           const nextHex = rgbaToHex(nr, ng, nb, 255);
           const ramp = deriveCQRamp(nextHex, { hueShiftHi: 10, hueShiftLo: 14 });
@@ -3239,7 +3766,12 @@ export function lintCqRig(
     if (!wt || !Array.isArray(L.grid) || !L.grid.length) return null;
     const x0 = Math.round(wt.mat[4]);
     const y0 = Math.round(wt.mat[5]);
-    return { minX: x0, maxX: x0 + (L.grid[0]?.length || 0) - 1, minY: y0, maxY: y0 + L.grid.length - 1 };
+    return {
+      minX: x0,
+      maxX: x0 + (L.grid[0]?.length || 0) - 1,
+      minY: y0,
+      maxY: y0 + L.grid.length - 1,
+    };
   };
   const lHead = rig.layers.find((l) => l && l.id === "head_base" && l.visible !== false);
   const lHairF = rig.layers.find((l) => l && l.id === "hair_front" && l.visible !== false);
@@ -3252,19 +3784,23 @@ export function lintCqRig(
     if (lHairF) {
       const hfb = layerBounds(lHairF, wmTopo);
       if (countLayerPx(lHairF) < 16) warnings.push("槽位 hair_front 像素过少，疑似贴头皮或串槽");
-      if (hb && hfb && (hfb.maxY < hb.minY - 1 || hfb.minY > hb.maxY)) warnings.push("槽位 hair_front 与 head_base 脱节悬空");
+      if (hb && hfb && (hfb.maxY < hb.minY - 1 || hfb.minY > hb.maxY))
+        warnings.push("槽位 hair_front 与 head_base 脱节悬空");
     }
     if (lHairB && countLayerPx(lHairB) > 0 && countLayerPx(lHairB) < 10) {
       warnings.push("槽位 hair_back 仅剩微小残片，疑似被其他槽位吞并");
     }
     if (lHw && hb) {
       const hwb = layerBounds(lHw, wmTopo);
-      const topAnchor = lHairF ? Math.min(hb.minY, layerBounds(lHairF, wmTopo)?.minY ?? hb.minY) : hb.minY;
+      const topAnchor = lHairF
+        ? Math.min(hb.minY, layerBounds(lHairF, wmTopo)?.minY ?? hb.minY)
+        : hb.minY;
       if (hwb && hwb.maxY < topAnchor - 3) warnings.push("槽位 headwear 悬空脱离头顶");
     }
     if (lTorso && hb) {
       const tb = layerBounds(lTorso, wmTopo);
-      if (tb && Math.abs(tb.minY - (hb.maxY + 1)) > 3) warnings.push("槽位 torso 与 head_base 颈部衔接错位");
+      if (tb && Math.abs(tb.minY - (hb.maxY + 1)) > 3)
+        warnings.push("槽位 torso 与 head_base 颈部衔接错位");
     }
   }
 
@@ -3289,7 +3825,9 @@ export function lintCqRig(
       }
       return set;
     };
-    const worldSets = new Map<string, Set<string>>(visLayers.map((x) => [x.L.id, getOpaqueWorldSet(x.L)]));
+    const worldSets = new Map<string, Set<string>>(
+      visLayers.map((x) => [x.L.id, getOpaqueWorldSet(x.L)]),
+    );
     const checkVisibility = (slotId: string, minRatio: number): void => {
       const entry = visLayers.find((x) => x.L.id === slotId);
       if (!entry) return;
@@ -3309,7 +3847,9 @@ export function lintCqRig(
       }
       const ratio = visibleCnt / mySet.size;
       if (ratio < minRatio) {
-        warnings.push(`槽位 ${slotId} 被上层遮挡过多（可见率 ${Math.round(ratio * 100)}%），建议调整位置或拆分至 companion 槽`);
+        warnings.push(
+          `槽位 ${slotId} 被上层遮挡过多（可见率 ${Math.round(ratio * 100)}%），建议调整位置或拆分至 companion 槽`,
+        );
       }
     };
     checkVisibility("acc_back", 0.35);
@@ -3321,7 +3861,9 @@ export function lintCqRig(
       let ov = 0;
       for (const k of compSet) if (headSet.has(k) || hwSet.has(k)) ov++;
       if (ov / compSet.size > 0.35) {
-        warnings.push(`槽位 companion 与头部/头饰重叠过多（重叠率 ${Math.round((ov / compSet.size) * 100)}%），建议向侧边挪开`);
+        warnings.push(
+          `槽位 companion 与头部/头饰重叠过多（重叠率 ${Math.round((ov / compSet.size) * 100)}%），建议向侧边挪开`,
+        );
       }
     }
 
@@ -3332,7 +3874,9 @@ export function lintCqRig(
         const headCx = (hb.minX + hb.maxX) * 0.5;
         const hwCx = (hwb.minX + hwb.maxX) * 0.5;
         if (Math.abs(hwCx - headCx) > 7) {
-          warnings.push(`槽位 headwear 质心偏离角色中轴 ${Math.round(Math.abs(hwCx - headCx))}px，建议微调 dx 贴合 3/4 头顶重心`);
+          warnings.push(
+            `槽位 headwear 质心偏离角色中轴 ${Math.round(Math.abs(hwCx - headCx))}px，建议微调 dx 贴合 3/4 头顶重心`,
+          );
         }
       }
     }
@@ -3342,7 +3886,9 @@ export function lintCqRig(
   for (const w of warnings) {
     const sm =
       w.match(/槽位\s+([a-z_]+)/) ||
-      w.match(/^(headwear|face_mask|hair_front|hair_back|torso|acc_back|prop_front|companion|accessory)/);
+      w.match(
+        /^(headwear|face_mask|hair_front|hair_back|torso|acc_back|prop_front|companion|accessory)/,
+      );
     if (sm && sm[1] && !failedSlots.includes(sm[1])) failedSlots.push(sm[1]);
     if (w.includes("对比度偏低") && !failedSlots.includes("colors")) failedSlots.push("colors");
   }
@@ -3353,9 +3899,9 @@ export function lintCqRig(
   const score = Math.max(0, 100 - errors.length * 40 - warnings.length * 10);
   const summary = errors.length
     ? `错误 ${errors.length} · 告警 ${warnings.length}`
-    : (warnings.length
+    : warnings.length
       ? `评分 ${score} · 告警 ${warnings.length} · 自动修复 ${fixes.length}`
-      : `评分 ${score} · 美学校验通过${fixes.length ? " (自动修复 " + fixes.length + ")" : ""}`);
+      : `评分 ${score} · 美学校验通过${fixes.length ? " (自动修复 " + fixes.length + ")" : ""}`;
   return { ok: errors.length === 0, score, errors, warnings, fixes, failedSlots, summary };
 }
 
@@ -3373,7 +3919,9 @@ export function buildHybridDecompilePrompt(
 ): ChatPromptMessage[] {
   const o = opts && typeof opts === "object" ? opts : {};
   const rp = createRuleProfile(o.ruleProfile);
-  const aestheticBlock = String(o.aestheticRuleText || "").trim() || rp.aesthetics.map((a, i) => `${i + 1}. ${a}`).join("\n");
+  const aestheticBlock =
+    String(o.aestheticRuleText || "").trim() ||
+    rp.aesthetics.map((a, i) => `${i + 1}. ${a}`).join("\n");
   const refText = String(o.isolatedRefText || "").trim();
   const extraBlock = String(o.extraPrompt || "").trim();
 
@@ -3424,9 +3972,16 @@ export function buildHybridDecompilePrompt(
 
   const userParts: string[] = [];
   if (refText) {
-    userParts.push("【参考图风格与配色线索（仅参考比例层次与色阶密度）】\n" + formatIsolatedRefForPrompt(refText).slice(0, 4200));
+    userParts.push(
+      "【参考图风格与配色线索（仅参考比例层次与色阶密度）】\n" +
+        formatIsolatedRefForPrompt(refText).slice(0, 4200),
+    );
   }
-  userParts.push("【本次角色创作需求】\n" + (String(userPrompt || "").trim() || "创作一位具有鲜明发型、服饰层次与辨识度配饰的二头身像素角色。"));
+  userParts.push(
+    "【本次角色创作需求】\n" +
+      (String(userPrompt || "").trim() ||
+        "创作一位具有鲜明发型、服饰层次与辨识度配饰的二头身像素角色。"),
+  );
   if (extraBlock) userParts.push("【额外画风/配色补充】\n" + extraBlock);
   userParts.push("请在 unified32 坐标系内一次性输出完整的单个合法 MVU_UNIVERSAL_1D_V3 JSON 对象。");
 
@@ -3438,15 +3993,23 @@ export function buildHybridDecompilePrompt(
 
 export function humanizeLintIssue(rawMsg: string): string {
   const s = String(rawMsg || "");
-  if (s.includes("遮挡") && (s.includes("眼") || s.includes("瞳"))) return "头饰或前发底部略偏低，请将底部减薄 1~2 行或将 dy 调小（上移），让眼睛完全清晰露出";
-  if (s.includes("质心偏离")) return '头饰整体偏移过远，请改用 "anchor": "head_upper" 或 "head_top" 且将 dx 保持在 -3..+3 内（可保留 3/4 非对称斜顶张力，不必强行左右对称）';
-  if (s.includes("悬空脱离头顶")) return '头饰位置偏高显得悬空，请使用 "anchor": "head_top"（dy=0）让底边自然贴合发顶';
-  if (s.includes("颈部衔接错位")) return '躯干位置偏离颈部，请改用 "anchor": "neck_top"（dy=0）自动贴合下巴';
-  if (s.includes("脱节悬空")) return '前发位置偏离头部，请改用 "anchor": "hair_crown"（dy=0）自然覆于额头与脸颊';
-  if (s.includes("对比度偏低")) return "发色与服饰主色明度/色相过于接近，请拉大两者明度或冷暖色相差";
+  if (s.includes("遮挡") && (s.includes("眼") || s.includes("瞳")))
+    return "头饰或前发底部略偏低，请将底部减薄 1~2 行或将 dy 调小（上移），让眼睛完全清晰露出";
+  if (s.includes("质心偏离"))
+    return '头饰整体偏移过远，请改用 "anchor": "head_upper" 或 "head_top" 且将 dx 保持在 -3..+3 内（可保留 3/4 非对称斜顶张力，不必强行左右对称）';
+  if (s.includes("悬空脱离头顶"))
+    return '头饰位置偏高显得悬空，请使用 "anchor": "head_top"（dy=0）让底边自然贴合发顶';
+  if (s.includes("颈部衔接错位"))
+    return '躯干位置偏离颈部，请改用 "anchor": "neck_top"（dy=0）自动贴合下巴';
+  if (s.includes("脱节悬空"))
+    return '前发位置偏离头部，请改用 "anchor": "hair_crown"（dy=0）自然覆于额头与脸颊';
+  if (s.includes("对比度偏低"))
+    return "发色与服饰主色明度/色相过于接近，请拉大两者明度或冷暖色相差";
   if (s.includes("超出协议建议红线")) return "该部件整体尺寸偏大，请适当缩减总行数或每行宽度";
-  if (s.includes("被上层遮挡过多")) return '背饰主体被身体或头发遮住太多，请向外扩展轮廓，或把侧边小物件独立拆分到 companion 槽（anchor:"side_left"）';
-  if (s.includes("与头部/头饰重叠过多")) return '伴生体与头部重叠过多，请使用 "anchor": "side_left" 并适当向左微调 dx';
+  if (s.includes("被上层遮挡过多"))
+    return '背饰主体被身体或头发遮住太多，请向外扩展轮廓，或把侧边小物件独立拆分到 companion 槽（anchor:"side_left"）';
+  if (s.includes("与头部/头饰重叠过多"))
+    return '伴生体与头部重叠过多，请使用 "anchor": "side_left" 并适当向左微调 dx';
   if (s.includes("像素过少")) return "该部件像素过于单薄，请补充发量或装饰轮廓厚度";
   return s;
 }
@@ -3461,7 +4024,8 @@ export function buildSlotRepairPrompt(
 ): ChatPromptMessage[] {
   const slots = Array.isArray(failedSlots) && failedSlots.length ? failedSlots : ["headwear"];
   const rawIssues: string[] = [...(lintReport?.errors || []), ...(lintReport?.warnings || [])];
-  const issues = Array.from(new Set(rawIssues.map(humanizeLintIssue))).join("；") || "局部比例或配色未达标";
+  const issues =
+    Array.from(new Set(rawIssues.map(humanizeLintIssue))).join("；") || "局部比例或配色未达标";
   return [
     {
       role: "system",
@@ -3490,7 +4054,11 @@ export function mergeSlotRepair(
     base.colors = Object.assign({}, isRecord(base.colors) ? base.colors : {}, patch.colors);
   }
   if (isRecord(patch.customParts)) {
-    base.customParts = Object.assign({}, isRecord(base.customParts) ? base.customParts : {}, patch.customParts);
+    base.customParts = Object.assign(
+      {},
+      isRecord(base.customParts) ? base.customParts : {},
+      patch.customParts,
+    );
   }
   return JSON.stringify(base);
 }
@@ -3518,8 +4086,8 @@ export function renderRigToAsciiViewport(
 
   for (const { L } of ordered) {
     const wt = wm.get(L.id);
-    const x0 = Math.round(wt ? wt.mat[4] : (Number(L.x) || 0));
-    const y0 = Math.round(wt ? wt.mat[5] : (Number(L.y) || 0));
+    const x0 = Math.round(wt ? wt.mat[4] : Number(L.x) || 0);
+    const y0 = Math.round(wt ? wt.mat[5] : Number(L.y) || 0);
     let lMinX = Infinity;
     let lMaxX = -Infinity;
     let lMinY = Infinity;
@@ -3559,7 +4127,8 @@ export function renderRigToAsciiViewport(
     }
   }
 
-  if (!Number.isFinite(minX) || !Number.isFinite(minY)) return { text: "(空画布)", width: 0, height: 0, layerStats };
+  if (!Number.isFinite(minX) || !Number.isFinite(minY))
+    return { text: "(空画布)", width: 0, height: 0, layerStats };
 
   const xLo = minX - 1;
   const xHi = maxX + 1;
@@ -3593,8 +4162,9 @@ export function renderRigToAsciiViewport(
     const rx1 = s.maxX - xLo;
     const ry0 = s.minY - yLo;
     const ry1 = s.maxY - yLo;
-    const dxHead = headSt ? (s.cx - headSt.cx) : 0;
-    const dxTxt = headSt && s.id !== "head_base" ? `, 相对脸中轴dx=${dxHead >= 0 ? "+" : ""}${dxHead}` : "";
+    const dxHead = headSt ? s.cx - headSt.cx : 0;
+    const dxTxt =
+      headSt && s.id !== "head_base" ? `, 相对脸中轴dx=${dxHead >= 0 ? "+" : ""}${dxHead}` : "";
     return `${s.id}[x:${rx0}..${rx1}, y:${ry0}..${ry1}${dxTxt}]`;
   });
 
@@ -3647,7 +4217,16 @@ export function buildMockHybridResponse(userPrompt: string, isolatedRefText = ""
         autoShade: "auto",
         rimStyle: "cq_selout",
         primitives: [
-          { op: "poly", pts: [[11, 22], [21, 22], [22, 29], [10, 29]], color: "g" },
+          {
+            op: "poly",
+            pts: [
+              [11, 22],
+              [21, 22],
+              [22, 29],
+              [10, 29],
+            ],
+            color: "g",
+          },
           { op: "rect", x: 14, y: 22, w: 4, h: 2, color: "I" },
           { op: "line", x0: 16, y0: 24, x1: 16, y1: 28, width: 2, color: "t" },
           { op: "rect", x: 12, y: 29, w: 2, h: 1, color: "F" },
@@ -3660,9 +4239,7 @@ export function buildMockHybridResponse(userPrompt: string, isolatedRefText = ""
         _plan: "unified32 3/4后发饱满体积 | 发色暗块 | cq_selout",
         autoShade: "auto",
         rimStyle: "cq_selout",
-        primitives: [
-          { op: "rotEllipse", cx: 14, cy: 17, rx: 8, ry: 6, angle: -6, color: "h" },
-        ],
+        primitives: [{ op: "rotEllipse", cx: 14, cy: 17, rx: 8, ry: 6, angle: -6, color: "h" }],
       },
       hair_front: {
         _plan: "unified32 3/4发冠+偏分刘海+护颊鬓角 | 顶光弧H手点 | cq_selout",
@@ -3670,8 +4247,26 @@ export function buildMockHybridResponse(userPrompt: string, isolatedRefText = ""
         rimStyle: "cq_selout",
         primitives: [
           { op: "rotEllipse", cx: 15, cy: 13, rx: 7, ry: 4, angle: -10, color: "h" },
-          { op: "poly", pts: [[8, 13], [11, 13], [10, 20], [8, 19]], color: "h" },
-          { op: "poly", pts: [[20, 13], [23, 14], [22, 19], [21, 18]], color: "h" },
+          {
+            op: "poly",
+            pts: [
+              [8, 13],
+              [11, 13],
+              [10, 20],
+              [8, 19],
+            ],
+            color: "h",
+          },
+          {
+            op: "poly",
+            pts: [
+              [20, 13],
+              [23, 14],
+              [22, 19],
+              [21, 18],
+            ],
+            color: "h",
+          },
           { op: "rect", x: 11, y: 15, w: 10, h: 4, color: "." },
           { op: "curve", x0: 11, y0: 11, cx: 15, cy: 10, x1: 19, y1: 12, width: 1, color: "H" },
         ],
@@ -3679,4 +4274,3 @@ export function buildMockHybridResponse(userPrompt: string, isolatedRefText = ""
     },
   });
 }
-

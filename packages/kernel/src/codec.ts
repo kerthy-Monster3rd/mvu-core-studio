@@ -3,19 +3,10 @@ import type {
   SessionStateEnvelope,
   SnapshotEncodeResult,
   SnapshotStorageCodec,
-  TurnMeta
+  TurnMeta,
 } from "@mvu/protocol";
-import {
-  SNAPSHOT_MAX_BYTES,
-  SNAPSHOT_WARN_BYTES,
-  utf8ByteLength
-} from "@mvu/protocol";
-import {
-  assertJsonSerializable,
-  deepClonePlain,
-  deepFreeze,
-  isPlainObject
-} from "./safety.js";
+import { SNAPSHOT_MAX_BYTES, SNAPSHOT_WARN_BYTES, utf8ByteLength } from "@mvu/protocol";
+import { assertJsonSerializable, deepClonePlain, deepFreeze, isPlainObject } from "./safety.js";
 
 export const FULL_SNAPSHOT_CODEC_ID = "mvu-full-snapshot-v1" as const;
 
@@ -110,7 +101,7 @@ function parseTurnMeta(raw: unknown): TurnMeta | null {
   if (raw.enabledModuleIds !== undefined) {
     if (
       !Array.isArray(raw.enabledModuleIds) ||
-      !raw.enabledModuleIds.every(id => typeof id === "string" && id.trim().length > 0)
+      !raw.enabledModuleIds.every((id) => typeof id === "string" && id.trim().length > 0)
     ) {
       return null;
     }
@@ -135,7 +126,7 @@ function parseTurnMeta(raw: unknown): TurnMeta | null {
     schemaVersions,
     ...(activeRealmId !== undefined ? { activeRealmId } : {}),
     ...(enabledModuleIds !== undefined ? { enabledModuleIds } : {}),
-    ...(logicalClock !== undefined ? { logicalClock } : {})
+    ...(logicalClock !== undefined ? { logicalClock } : {}),
   };
 }
 
@@ -161,7 +152,7 @@ function parseEnvelopeObject(raw: unknown): SessionStateEnvelope | null {
   }
   return deepFreeze({
     meta,
-    namespaces: clonedNamespaces
+    namespaces: clonedNamespaces,
   });
 }
 
@@ -175,13 +166,16 @@ export interface FullSnapshotCodecOptions {
  * Full per-assistant-floor snapshot with pure-TS utf8ByteLength() dual-threshold
  * budget enforcement (default 8 KB warn / 16 KB single-slot hard circuit break).
  */
-export function createFullSnapshotCodec(
-  options?: FullSnapshotCodecOptions
-): SnapshotStorageCodec {
+export function createFullSnapshotCodec(options?: FullSnapshotCodecOptions): SnapshotStorageCodec {
   const warnBytes = options?.warnBytes ?? SNAPSHOT_WARN_BYTES;
   const maxBytes = options?.maxBytes ?? SNAPSHOT_MAX_BYTES;
 
-  if (!Number.isFinite(warnBytes) || warnBytes <= 0 || !Number.isFinite(maxBytes) || maxBytes < warnBytes) {
+  if (
+    !Number.isFinite(warnBytes) ||
+    warnBytes <= 0 ||
+    !Number.isFinite(maxBytes) ||
+    maxBytes < warnBytes
+  ) {
     throw new RangeError("Invalid snapshot codec byte thresholds");
   }
 
@@ -198,7 +192,7 @@ export function createFullSnapshotCodec(
           warning: false,
           exceededHardLimit: false,
           reason: "NON_SERIALIZABLE",
-          detail: `${serialCheck.path}: ${serialCheck.detail}`
+          detail: `${serialCheck.path}: ${serialCheck.detail}`,
         };
       }
 
@@ -211,7 +205,7 @@ export function createFullSnapshotCodec(
           warning: false,
           exceededHardLimit: false,
           reason: "INVALID_ENVELOPE",
-          detail: "Envelope failed structural validation"
+          detail: "Envelope failed structural validation",
         };
       }
 
@@ -226,7 +220,7 @@ export function createFullSnapshotCodec(
           warning: true,
           exceededHardLimit: true,
           reason: "EXCEEDED_HARD_LIMIT",
-          detail: `Snapshot size ${byteLength} bytes exceeds hard limit ${maxBytes} bytes`
+          detail: `Snapshot size ${byteLength} bytes exceeds hard limit ${maxBytes} bytes`,
         };
       }
 
@@ -235,7 +229,7 @@ export function createFullSnapshotCodec(
         payload,
         byteLength,
         warning: byteLength > warnBytes,
-        exceededHardLimit: false
+        exceededHardLimit: false,
       };
     },
 
@@ -252,6 +246,6 @@ export function createFullSnapshotCodec(
         }
       }
       return parseEnvelopeObject(raw);
-    }
+    },
   };
 }

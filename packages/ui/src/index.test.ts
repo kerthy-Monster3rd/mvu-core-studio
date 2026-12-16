@@ -10,7 +10,7 @@ import {
   createSafeMarkdownCache,
   createBrowserWalStore,
   createNeutralCardStageRenderer,
-  createStageRendererRegistry
+  createStageRendererRegistry,
 } from "./index.js";
 
 describe("@mvu/ui inputPolicy", () => {
@@ -22,8 +22,8 @@ describe("@mvu/ui inputPolicy", () => {
         isComposing: false,
         keyCode: 13,
         isCoarsePointer: true,
-        externalKeyboardEnterSend: false
-      })
+        externalKeyboardEnterSend: false,
+      }),
     ).toBe(false);
 
     expect(
@@ -33,8 +33,8 @@ describe("@mvu/ui inputPolicy", () => {
         isComposing: false,
         keyCode: 13,
         isCoarsePointer: true,
-        externalKeyboardEnterSend: true
-      })
+        externalKeyboardEnterSend: true,
+      }),
     ).toBe(true);
   });
 
@@ -46,8 +46,8 @@ describe("@mvu/ui inputPolicy", () => {
         isComposing: false,
         keyCode: 13,
         isCoarsePointer: false,
-        externalKeyboardEnterSend: false
-      })
+        externalKeyboardEnterSend: false,
+      }),
     ).toBe(true);
 
     expect(
@@ -57,8 +57,8 @@ describe("@mvu/ui inputPolicy", () => {
         isComposing: true,
         keyCode: 13,
         isCoarsePointer: false,
-        externalKeyboardEnterSend: false
-      })
+        externalKeyboardEnterSend: false,
+      }),
     ).toBe(false);
 
     expect(
@@ -68,8 +68,8 @@ describe("@mvu/ui inputPolicy", () => {
         isComposing: false,
         keyCode: 229,
         isCoarsePointer: false,
-        externalKeyboardEnterSend: false
-      })
+        externalKeyboardEnterSend: false,
+      }),
     ).toBe(false);
   });
 });
@@ -90,18 +90,18 @@ describe("@mvu/ui safeMarkdown", () => {
       "> A **bold** *whisper* with `code`.",
       "- [Safe](https://example.com) and [Evil](javascript:alert(1))",
       "```json",
-      "{\"ok\":true}",
-      "```"
+      '{"ok":true}',
+      "```",
     ].join("\n");
 
     const blocks = parseSafeMarkdown(md);
-    expect(blocks.map(b => b.kind)).toEqual(["heading", "blockquote", "list", "code_block"]);
+    expect(blocks.map((b) => b.kind)).toEqual(["heading", "blockquote", "list", "code_block"]);
 
     const listBlock = blocks[2];
     expect(listBlock?.kind).toBe("list");
     if (listBlock && listBlock.kind === "list") {
       const item0 = listBlock.items[0] ?? [];
-      const links = item0.filter(n => n.kind === "link");
+      const links = item0.filter((n) => n.kind === "link");
       expect(links).toHaveLength(1);
       expect(links[0]?.kind === "link" ? links[0].href : "").toBe("https://example.com/");
     }
@@ -120,15 +120,15 @@ describe("@mvu/ui safeMarkdown", () => {
           contentFingerprint: computeContentFingerprint(`Turn ${i}`),
           status: "committed",
           updatedAtMs: 1_000 + i,
-          schemaVersions: { "core-stats-ref": 2 }
+          schemaVersions: { "core-stats-ref": 2 },
         },
         namespaces: {
           "core-stats-ref": {
             hp: Math.max(1, 100 - (i % 50)),
             maxHp: 100,
-            gold: i * 10
-          }
-        }
+            gold: i * 10,
+          },
+        },
       };
       const encoded = codec.encode(env);
       expect(encoded.ok).toBe(true);
@@ -150,9 +150,9 @@ describe("@mvu/ui walStore", () => {
         contentFingerprint: computeContentFingerprint(`story ${turnUid}`),
         status: "committed",
         updatedAtMs,
-        schemaVersions: { "core-stats-ref": 2 }
+        schemaVersions: { "core-stats-ref": 2 },
       },
-      namespaces: { "core-stats-ref": { hp: 80 } }
+      namespaces: { "core-stats-ref": { hp: 80 } },
     });
 
     for (let i = 1; i <= 4; i++) {
@@ -161,7 +161,7 @@ describe("@mvu/ui walStore", () => {
         `2026-12-13T00:00:0${i}Z`,
         `story turn_${i}`,
         makeEnvelope(`turn_${i}`, 1000 * i),
-        1000 * i
+        1000 * i,
       );
       await store.append(entry);
     }
@@ -177,8 +177,8 @@ describe("@mvu/ui walStore", () => {
         sendDate: "2026-12-13T00:00:04Z",
         content: "story turn_4",
         activeSwipeIndex: 0,
-        existingEnvelope: null
-      }
+        existingEnvelope: null,
+      },
     ]);
 
     expect(plan.recoveries).toHaveLength(1);
@@ -202,8 +202,8 @@ describe("@mvu/ui StageRenderer V1 socket (M4)", () => {
         actors: ["player"],
         deltas: { load: 55, maxLoad: 50 },
         tone: "warning" as const,
-        tags: ["ENCUMBERED"]
-      }
+        tags: ["ENCUMBERED"],
+      },
     ];
 
     registry.dispatchFrame({ world, summary: "HP 100/100", cues });
@@ -222,7 +222,7 @@ describe("@mvu/ui StageRenderer V1 socket (M4)", () => {
       onCues() {
         customReceived++;
         throw new Error("Simulated canvas error");
-      }
+      },
     });
     expect(registry.setActive("pixel-theater-demo")).toBe(true);
     expect(() => registry.dispatchCues(cues, world)).not.toThrow();

@@ -31,7 +31,7 @@ export function StagedDraftBar(props: StagedDraftBarProps) {
           type="button"
           className="mvu-staged-summary-btn"
           data-mvu-staged-toggle="true"
-          onClick={() => setExpanded(prev => !prev)}
+          onClick={() => setExpanded((prev) => !prev)}
         >
           <span className="mvu-pill mvu-pill-warning">暂存 {factCount}</span>
           <span className="mvu-staged-summary-text">
@@ -54,7 +54,7 @@ export function StagedDraftBar(props: StagedDraftBarProps) {
 
       {expanded ? (
         <ul className="mvu-staged-list" data-mvu-staged-list="true">
-          {draft.pendingFacts.map(fact => (
+          {draft.pendingFacts.map((fact) => (
             <li key={fact.factId} className="mvu-staged-item">
               <span className="mvu-pill mvu-pill-neutral">{fact.pluginId}</span>
               <span className="mvu-staged-item-text">{fact.summary}</span>

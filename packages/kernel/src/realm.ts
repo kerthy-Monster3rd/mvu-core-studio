@@ -1,8 +1,4 @@
-import type {
-  MvuModuleManifest,
-  RealmStateSlot,
-  ResolvedModuleManifest
-} from "@mvu/protocol";
+import type { MvuModuleManifest, RealmStateSlot, ResolvedModuleManifest } from "@mvu/protocol";
 import { DEFAULT_MODULE_ORDER } from "@mvu/protocol";
 import { assertJsonSerializable, deepClonePlain, deepFreeze } from "./safety.js";
 
@@ -40,13 +36,12 @@ export function resolveModuleManifest(manifest?: MvuModuleManifest): ResolvedMod
     emits,
     listens,
     ...(manifest?.dicePoolSpec !== undefined ? { dicePoolSpec: manifest.dicePoolSpec } : {}),
-    ...(manifest?.denoiseRules !== undefined ? { denoiseRules: manifest.denoiseRules } : {})
+    ...(manifest?.denoiseRules !== undefined ? { denoiseRules: manifest.denoiseRules } : {}),
   });
 }
 
 export type ModuleToggleResult =
-  | { readonly ok: true }
-  | { readonly ok: false; readonly reason: string };
+  { readonly ok: true } | { readonly ok: false; readonly reason: string };
 
 export interface RealmManager {
   registerModule(pluginId: string, manifest?: MvuModuleManifest): ResolvedModuleManifest;
@@ -71,7 +66,9 @@ function freezeRealmSlot(realm: RealmStateSlot): RealmStateSlot {
   }
   const check = assertJsonSerializable(realm);
   if (!check.ok) {
-    throw new TypeError(`RealmStateSlot is not JSON-serializable at ${check.path}: ${check.detail}`);
+    throw new TypeError(
+      `RealmStateSlot is not JSON-serializable at ${check.path}: ${check.detail}`,
+    );
   }
   const cloned = deepClonePlain(realm) as RealmStateSlot;
   return deepFreeze(cloned);
@@ -99,7 +96,7 @@ export function createRealmManager(): RealmManager {
       return false;
     }
 
-    const activeRealm = activeRealmId !== null ? realms.get(activeRealmId) ?? null : null;
+    const activeRealm = activeRealmId !== null ? (realms.get(activeRealmId) ?? null) : null;
 
     if (activeRealm !== null) {
       if (activeRealm.disabledModuleIds?.includes(pluginId)) {
@@ -134,7 +131,7 @@ export function createRealmManager(): RealmManager {
       }
       return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
     });
-    return active.map(entry => entry.id);
+    return active.map((entry) => entry.id);
   };
 
   return {
@@ -162,7 +159,10 @@ export function createRealmManager(): RealmManager {
         return { ok: false, reason: `Module '${pluginId}' is not registered` };
       }
       if (!enabled && !manifest.toggleable) {
-        return { ok: false, reason: `Module '${pluginId}' is non-toggleable and cannot be disabled` };
+        return {
+          ok: false,
+          reason: `Module '${pluginId}' is non-toggleable and cannot be disabled`,
+        };
       }
       enabledFlags.set(pluginId, enabled);
       return { ok: true };
@@ -203,7 +203,7 @@ export function createRealmManager(): RealmManager {
     getOrderedActiveModuleIds,
 
     getSubApiExtractableModuleIds(excludeIds?: ReadonlySet<string>): readonly string[] {
-      return getOrderedActiveModuleIds(excludeIds).filter(id => {
+      return getOrderedActiveModuleIds(excludeIds).filter((id) => {
         const manifest = manifests.get(id);
         return manifest !== undefined && manifest.extractionMode !== "none";
       });
@@ -230,10 +230,9 @@ export function createRealmManager(): RealmManager {
         }
         enabledFlags.set(pluginId, Boolean(enabled));
       }
-    }
+    },
   };
 }
-
 
 export interface PluginEventGraphNode {
   readonly id: string;
@@ -251,7 +250,7 @@ export interface PluginEventGraphReport {
  * plugins to detect orphan emitted events (no listener) and potential cycles.
  */
 export function validatePluginEventGraph(
-  plugins: readonly PluginEventGraphNode[]
+  plugins: readonly PluginEventGraphNode[],
 ): PluginEventGraphReport {
   const listenersByEvent = new Map<string, string[]>();
   const emittedByPlugin = new Map<string, readonly string[]>();
@@ -273,7 +272,7 @@ export function validatePluginEventGraph(
     const targets = new Set<string>();
     for (const ev of emits) {
       const listeners = listenersByEvent.get(ev) ?? [];
-      const externalListeners = listeners.filter(id => id !== pluginId);
+      const externalListeners = listeners.filter((id) => id !== pluginId);
       if (listeners.length === 0) {
         orphanEvents.push({ pluginId, eventType: ev });
       }
@@ -315,6 +314,6 @@ export function validatePluginEventGraph(
   return deepFreeze({
     ok: orphanEvents.length === 0 && cycles.length === 0,
     orphanEvents,
-    cycles
+    cycles,
   });
 }

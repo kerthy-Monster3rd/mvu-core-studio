@@ -1,11 +1,6 @@
 import type { MvuPluginV2 } from "@mvu/protocol";
 import { buildItemsEconomyCodexEntries } from "./codex.js";
-import {
-  MODULE_ID,
-  MODULE_MANIFEST,
-  MODULE_SCHEMA_VERSION,
-  MODULE_VERSION
-} from "./manifest.js";
+import { MODULE_ID, MODULE_MANIFEST, MODULE_SCHEMA_VERSION, MODULE_VERSION } from "./manifest.js";
 import { buildItemsEconomyPanel } from "./panel.js";
 import { MODULE_EXTRACTION_HINT, MODULE_GM_PROMPT } from "./prompts.js";
 import {
@@ -14,7 +9,7 @@ import {
   handleItemsEconomyEvent,
   migrateItemsEconomyState,
   reduceItemsEconomyState,
-  reduceItemsEconomyStateV2
+  reduceItemsEconomyStateV2,
 } from "./reducer.js";
 import {
   computeSellPrice,
@@ -22,7 +17,7 @@ import {
   parseItemKeyMeta,
   QUALITY_TIER_SPECS,
   resolveCraftingCheck,
-  resolveItemFuzzyKey
+  resolveItemFuzzyKey,
 } from "./rules.js";
 import type { ItemsEconomyDelta, ItemsEconomyState } from "./schema.js";
 import {
@@ -32,7 +27,7 @@ import {
   DEFAULT_WEAPON,
   MAX_ARTIFACT_CODEX,
   MAX_INVENTORY_ITEMS,
-  validateItemsEconomyDelta
+  validateItemsEconomyDelta,
 } from "./schema.js";
 
 export type {
@@ -41,13 +36,13 @@ export type {
   ItemQualityTier,
   ItemsEconomyConfig,
   ItemsEconomyDelta,
-  ItemsEconomyState
+  ItemsEconomyState,
 } from "./schema.js";
 export type {
   CraftOutcomeKind,
   CraftResolution,
   ItemKeyMeta,
-  QualityTierSpec
+  QualityTierSpec,
 } from "./rules.js";
 export {
   DEFAULT_ARMOR,
@@ -56,13 +51,13 @@ export {
   DEFAULT_WEAPON,
   MAX_ARTIFACT_CODEX,
   MAX_INVENTORY_ITEMS,
-  validateItemsEconomyDelta
+  validateItemsEconomyDelta,
 } from "./schema.js";
 export {
   MODULE_ID,
   MODULE_MANIFEST,
   MODULE_SCHEMA_VERSION,
-  MODULE_VERSION
+  MODULE_VERSION,
 } from "./manifest.js";
 export {
   computeSellPrice,
@@ -70,7 +65,7 @@ export {
   parseItemKeyMeta,
   QUALITY_TIER_SPECS,
   resolveCraftingCheck,
-  resolveItemFuzzyKey
+  resolveItemFuzzyKey,
 } from "./rules.js";
 
 export function formatItemsEconomySummary(state: ItemsEconomyState): string {
@@ -86,14 +81,11 @@ export function formatItemsEconomySummary(state: ItemsEconomyState): string {
     `武器:${state.equippedWeapon}`,
     `防具:${state.equippedArmor}`,
     ...(invKeys ? [`道具:${invKeys}`] : ["道具:空"]),
-    ...(artKeys ? [`器物志:${artKeys}`] : [])
+    ...(artKeys ? [`器物志:${artKeys}`] : []),
   ].join(" | ");
 }
 
-export function createItemsEconomyPlugin(): MvuPluginV2<
-  ItemsEconomyState,
-  ItemsEconomyDelta
-> {
+export function createItemsEconomyPlugin(): MvuPluginV2<ItemsEconomyState, ItemsEconomyDelta> {
   return {
     id: MODULE_ID,
     version: MODULE_VERSION,
@@ -101,14 +93,14 @@ export function createItemsEconomyPlugin(): MvuPluginV2<
     manifest: MODULE_MANIFEST,
     gmPrompt: MODULE_GM_PROMPT,
     initialState: createInitialItemsEconomyState,
-    migrate: oldState => migrateItemsEconomyState(oldState),
+    migrate: (oldState) => migrateItemsEconomyState(oldState),
     extractionSpec: {
       promptHint: MODULE_EXTRACTION_HINT,
       collectionCaps: {
         inventory: MAX_INVENTORY_ITEMS,
-        artifactCodex: MAX_ARTIFACT_CODEX
+        artifactCodex: MAX_ARTIFACT_CODEX,
       },
-      validate: validateItemsEconomyDelta
+      validate: validateItemsEconomyDelta,
     },
     reduce: reduceItemsEconomyState,
     reduceV2: reduceItemsEconomyStateV2,
@@ -116,6 +108,6 @@ export function createItemsEconomyPlugin(): MvuPluginV2<
     handleEvent: handleItemsEconomyEvent,
     buildCodexEntries: buildItemsEconomyCodexEntries,
     buildDeclarativePanel: buildItemsEconomyPanel,
-    formatSummary: formatItemsEconomySummary
+    formatSummary: formatItemsEconomySummary,
   };
 }

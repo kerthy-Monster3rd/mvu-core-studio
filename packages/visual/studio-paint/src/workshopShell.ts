@@ -79,7 +79,13 @@ const ALL_TABS: readonly { readonly id: WorkshopTabId; readonly label: string }[
   { id: "stage", label: "舞台预览" },
 ]);
 
-const OUTLINE_MODES: readonly OutlineMode[] = Object.freeze(["none", "cq02", "px1", "selout", "rim"]);
+const OUTLINE_MODES: readonly OutlineMode[] = Object.freeze([
+  "none",
+  "cq02",
+  "px1",
+  "selout",
+  "rim",
+]);
 
 const TONE_KEYS: readonly ToneKey[] = Object.freeze(["GOLD", "RED", "CYAN", "GREEN", "VIOLET"]);
 
@@ -107,7 +113,7 @@ export interface WorkshopShellDeps {
     opts?: {
       readonly title?: string;
       readonly onClose?: () => void;
-    }
+    },
   ) => WorkshopLayoutMountResult;
   readonly createDialog?: (doc: Document, host?: HTMLElement | null) => StudioDialogApi;
   readonly createFreeDraw?: (options?: FreeDrawStudioOptions) => FreeDrawStudioController;
@@ -149,7 +155,7 @@ function createSemanticRigLibDeps(palette: Hd2dPalette): SemanticRigLibDeps {
 }
 
 export function createInMemorySpriteBank(
-  initialTokens: readonly StudioSpriteToken[] = []
+  initialTokens: readonly StudioSpriteToken[] = [],
 ): StudioSpriteBankAdapter {
   const store = new Map<string, StudioSpriteToken>();
   for (const tk of initialTokens) {
@@ -191,7 +197,7 @@ export function createInMemorySpriteBank(
 }
 
 export function createInMemoryWorldPackStore(
-  initialPacks: readonly NormalizedWorldPackV2[] = []
+  initialPacks: readonly NormalizedWorldPackV2[] = [],
 ): StudioWorldPackStoreAdapter {
   const store = new Map<string, NormalizedWorldPackV2>();
   for (const pk of initialPacks) {
@@ -229,7 +235,7 @@ export function createDefaultWorkshopRig(name = "中性素体"): CqRig {
       },
       pal,
       pal.GOLD,
-      "GOLD"
+      "GOLD",
     );
     rig.name = name;
     return normalizeRig(rig);
@@ -265,21 +271,18 @@ export function createDefaultWorkshopRig(name = "中性素体"): CqRig {
           locked: false,
           blendMode: "normal",
           skipOutline: false,
-          grid: [
-            "..ssss..",
-            ".ssssss.",
-            ".gggggg.",
-            ".gggggg.",
-            "..gggg..",
-            "..h..h..",
-          ],
+          grid: ["..ssss..", ".ssssss.", ".gggggg.", ".gggggg.", "..gggg..", "..h..h.."],
         },
       ],
     });
   }
 }
 
-function normalizeGridToStrings(grid: PixelGrid | undefined | null, fallbackW = 16, fallbackH = 16): string[] {
+function normalizeGridToStrings(
+  grid: PixelGrid | undefined | null,
+  fallbackW = 16,
+  fallbackH = 16,
+): string[] {
   const dims = getGridDims(grid);
   const w = dims.gw > 0 ? dims.gw : fallbackW;
   const h = dims.gh > 0 ? dims.gh : fallbackH;
@@ -315,7 +318,7 @@ function renderRigToCanvas2D(
     readonly outlineRatio?: number;
     readonly timeSec?: number;
     readonly isolatedLayerId?: string;
-  } = {}
+  } = {},
 ): void {
   const buf = renderer.renderToBuffer(rig, {
     pixelScale: opts.pixelScale ?? 3,
@@ -349,7 +352,9 @@ function renderRigToCanvas2D(
   }
 }
 
-function createFallbackDialog(onStatus: (msg: string, tone: "info" | "ok" | "warn" | "err") => void): StudioDialogApi {
+function createFallbackDialog(
+  onStatus: (msg: string, tone: "info" | "ok" | "warn" | "err") => void,
+): StudioDialogApi {
   return {
     toast(message: string, tone: "info" | "ok" | "warn" | "err" = "info"): void {
       onStatus(message, tone);
@@ -369,7 +374,9 @@ function createFallbackDialog(onStatus: (msg: string, tone: "info" | "ok" | "war
   };
 }
 
-function createFallbackFreeDrawController(options: FreeDrawStudioOptions = {}): FreeDrawStudioController {
+function createFallbackFreeDrawController(
+  options: FreeDrawStudioOptions = {},
+): FreeDrawStudioController {
   let width = Math.max(4, Math.min(64, Math.round(options.width ?? 16)));
   let height = Math.max(4, Math.min(64, Math.round(options.height ?? 16)));
   let palette: Record<string, string> = { ...(options.palette ?? FALLBACK_DRAW_PALETTE) };
@@ -690,7 +697,11 @@ function createFallbackFreeDrawController(options: FreeDrawStudioOptions = {}): 
   };
 }
 
-function createSampleTestRgba(size = 24): { readonly data: Uint8ClampedArray; readonly width: number; readonly height: number } {
+function createSampleTestRgba(size = 24): {
+  readonly data: Uint8ClampedArray;
+  readonly width: number;
+  readonly height: number;
+} {
   const data = new Uint8ClampedArray(size * size * 4);
   const put = (x: number, y: number, r: number, g: number, b: number, a = 255): void => {
     if (x < 0 || x >= size || y < 0 || y >= size) return;
@@ -727,17 +738,14 @@ function makeButton(
   label: string,
   onClick: () => void,
   variant: "default" | "primary" | "danger" = "default",
-  cleanups: Array<() => void>
+  cleanups: Array<() => void>,
 ): HTMLButtonElement {
   const btn = doc.createElement("button");
   btn.type = "button";
   btn.textContent = label;
-  const bg =
-    variant === "primary" ? "#4e3e72" : variant === "danger" ? "#5e2432" : "#28223a";
-  const border =
-    variant === "primary" ? "#e6b245" : variant === "danger" ? "#e24a53" : "#493f63";
-  btn.style.cssText =
-    `padding:5px 10px;border-radius:4px;border:1px solid ${border};background:${bg};color:#f7f1e1;font-size:12px;cursor:pointer;line-height:1.2;`;
+  const bg = variant === "primary" ? "#4e3e72" : variant === "danger" ? "#5e2432" : "#28223a";
+  const border = variant === "primary" ? "#e6b245" : variant === "danger" ? "#e24a53" : "#493f63";
+  btn.style.cssText = `padding:5px 10px;border-radius:4px;border:1px solid ${border};background:${bg};color:#f7f1e1;font-size:12px;cursor:pointer;line-height:1.2;`;
   btn.addEventListener("click", onClick);
   cleanups.push(() => btn.removeEventListener("click", onClick));
   return btn;
@@ -751,7 +759,7 @@ function clearElement(el: HTMLElement): void {
 
 export function createWorkshopShell(
   options: WorkshopShellOptions = {},
-  deps: WorkshopShellDeps = {}
+  deps: WorkshopShellDeps = {},
 ): WorkshopShellController {
   let disposed = false;
   let activeTab: WorkshopTabId = options.initialTab ?? "char";
@@ -875,7 +883,7 @@ export function createWorkshopShell(
     if (!layer) return;
     const nextGrid = [...freeDraw.getGrid()];
     const nextLayers: CqLayer[] = currentRig.layers.map((l, idx) =>
-      idx === activeLayerIndex ? { ...l, grid: nextGrid } : l
+      idx === activeLayerIndex ? { ...l, grid: nextGrid } : l,
     );
     currentRig = normalizeRig({ ...currentRig, layers: nextLayers });
     renderer.clearCache();
@@ -897,7 +905,8 @@ export function createWorkshopShell(
 
   function renderCharPreview(timeSec = 0): void {
     if (!charPreviewCanvas || disposed) return;
-    const posed = stageAnimPreset === "none" ? currentRig : samplePose(currentRig, timeSec, stageAnimPreset);
+    const posed =
+      stageAnimPreset === "none" ? currentRig : samplePose(currentRig, timeSec, stageAnimPreset);
     renderRigToCanvas2D(renderer, posed, charPreviewCanvas, {
       pixelScale: 4,
       outlineMode: currentRig.outlineMode,
@@ -918,7 +927,8 @@ export function createWorkshopShell(
       return;
     }
     const timeSec = elapsedMs / 1000;
-    const posed = stageAnimPreset === "none" ? currentRig : samplePose(currentRig, timeSec, stageAnimPreset);
+    const posed =
+      stageAnimPreset === "none" ? currentRig : samplePose(currentRig, timeSec, stageAnimPreset);
     renderRigToCanvas2D(renderer, posed, stagePreviewCanvas, {
       pixelScale: 5,
       outlineMode: currentRig.outlineMode,
@@ -996,8 +1006,8 @@ export function createWorkshopShell(
             setStatus(`已载入立绘「${tk.name}」`, "ok");
           },
           "primary",
-          domCleanups
-        )
+          domCleanups,
+        ),
       );
       actions.appendChild(
         makeButton(
@@ -1009,8 +1019,8 @@ export function createWorkshopShell(
             setStatus(`已移除立绘「${tk.name}」`, "info");
           },
           "danger",
-          domCleanups
-        )
+          domCleanups,
+        ),
       );
       row.appendChild(title);
       row.appendChild(actions);
@@ -1048,7 +1058,7 @@ export function createWorkshopShell(
           setStatus(`已删除部件「${p.name}」`, "info");
         },
         "danger",
-        domCleanups
+        domCleanups,
       );
       row.appendChild(label);
       row.appendChild(rmBtn);
@@ -1081,8 +1091,8 @@ export function createWorkshopShell(
             refreshWorldPackUI();
           },
           active ? "primary" : "default",
-          domCleanups
-        )
+          domCleanups,
+        ),
       );
     }
     worldPackHost.appendChild(adapterRow);
@@ -1128,8 +1138,8 @@ export function createWorkshopShell(
             refreshWorldPackUI();
           },
           pack.enabled ? "primary" : "default",
-          domCleanups
-        )
+          domCleanups,
+        ),
       );
       btns.appendChild(
         makeButton(
@@ -1162,8 +1172,8 @@ export function createWorkshopShell(
             setStatus(`已将「${activeRigName}」存入秘宝包「${pack.label}」`, "ok");
           },
           "default",
-          domCleanups
-        )
+          domCleanups,
+        ),
       );
       btns.appendChild(
         makeButton(
@@ -1177,8 +1187,8 @@ export function createWorkshopShell(
             setStatus(`已删除秘宝包「${pack.label}」`, "info");
           },
           "danger",
-          domCleanups
-        )
+          domCleanups,
+        ),
       );
       top.appendChild(info);
       top.appendChild(btns);
@@ -1271,7 +1281,7 @@ export function createWorkshopShell(
     const makeSelect = <T extends string>(
       items: readonly T[],
       current: T,
-      onChange: (val: T) => void
+      onChange: (val: T) => void,
     ): HTMLSelectElement => {
       const sel = doc.createElement("select");
       sel.style.cssText =
@@ -1292,10 +1302,26 @@ export function createWorkshopShell(
       return sel;
     };
 
-    bpRow.appendChild(makeSelect(VALID_HEAD_BASES, bpHeadBase, (v) => { bpHeadBase = v; }));
-    bpRow.appendChild(makeSelect(VALID_FACES, bpFaceSlot, (v) => { bpFaceSlot = v; }));
-    bpRow.appendChild(makeSelect(VALID_POSES, bpPoseState, (v) => { bpPoseState = v; }));
-    bpRow.appendChild(makeSelect(TONE_KEYS, bpToneKey, (v) => { bpToneKey = v; }));
+    bpRow.appendChild(
+      makeSelect(VALID_HEAD_BASES, bpHeadBase, (v) => {
+        bpHeadBase = v;
+      }),
+    );
+    bpRow.appendChild(
+      makeSelect(VALID_FACES, bpFaceSlot, (v) => {
+        bpFaceSlot = v;
+      }),
+    );
+    bpRow.appendChild(
+      makeSelect(VALID_POSES, bpPoseState, (v) => {
+        bpPoseState = v;
+      }),
+    );
+    bpRow.appendChild(
+      makeSelect(TONE_KEYS, bpToneKey, (v) => {
+        bpToneKey = v;
+      }),
+    );
     bpRow.appendChild(
       makeButton(
         doc,
@@ -1322,14 +1348,13 @@ export function createWorkshopShell(
               {
                 palette: activePalette,
                 rigLib: {
-                  buildHumanRig: (spec, pal, tone, tk) =>
-                    buildHumanRig(spec, pal, tone, tk),
+                  buildHumanRig: (spec, pal, tone, tk) => buildHumanRig(spec, pal, tone, tk),
                 },
                 semanticCodec: {
                   decompileIsolatedTextToRig: (raw) =>
                     decompileIsolatedTextToRig({ ...raw }, null, { rigLib: rigDeps }),
                 },
-              }
+              },
             );
             controller.setCurrentRig(compiled.rig, compiled.blueprint.name || activeRigName);
             setStatus(`已编译角色蓝图 (${bpHeadBase}/${bpFaceSlot}/${bpPoseState})`, "ok");
@@ -1339,8 +1364,8 @@ export function createWorkshopShell(
           }
         },
         "primary",
-        domCleanups
-      )
+        domCleanups,
+      ),
     );
     metaCol.appendChild(bpRow);
 
@@ -1352,7 +1377,7 @@ export function createWorkshopShell(
         currentRig = normalizeRig({ ...currentRig, outlineMode: mode });
         renderer.clearCache();
         refreshAllViews();
-      })
+      }),
     );
     actRow.appendChild(
       makeButton(
@@ -1363,8 +1388,8 @@ export function createWorkshopShell(
           setStatus(`已保存「${tk.name}」到立绘库`, "ok");
         },
         "primary",
-        domCleanups
-      )
+        domCleanups,
+      ),
     );
     actRow.appendChild(
       makeButton(
@@ -1375,8 +1400,8 @@ export function createWorkshopShell(
           setStatus("已重置为默认中性素体", "info");
         },
         "default",
-        domCleanups
-      )
+        domCleanups,
+      ),
     );
     metaCol.appendChild(actRow);
 
@@ -1408,8 +1433,8 @@ export function createWorkshopShell(
           setStatus(`已导出 1D 语义文本 (${ta.value.length} 字符)`, "ok");
         },
         "default",
-        domCleanups
-      )
+        domCleanups,
+      ),
     );
     codecBtns.appendChild(
       makeButton(
@@ -1424,8 +1449,8 @@ export function createWorkshopShell(
           }
         },
         "primary",
-        domCleanups
-      )
+        domCleanups,
+      ),
     );
     codecBtns.appendChild(
       makeButton(
@@ -1448,8 +1473,8 @@ export function createWorkshopShell(
           }
         },
         "default",
-        domCleanups
-      )
+        domCleanups,
+      ),
     );
     panel.appendChild(codecBtns);
 
@@ -1488,8 +1513,8 @@ export function createWorkshopShell(
           setStatus(`已拆入 ${added.length} 个部件到部件库`, "ok");
         },
         "primary",
-        domCleanups
-      )
+        domCleanups,
+      ),
     );
     bar.appendChild(
       makeButton(
@@ -1501,8 +1526,8 @@ export function createWorkshopShell(
           setStatus(next ? "已开启：仅使用自定义部件" : "已恢复：包含内置基础部件", "info");
         },
         "default",
-        domCleanups
-      )
+        domCleanups,
+      ),
     );
     bar.appendChild(
       makeButton(
@@ -1514,8 +1539,8 @@ export function createWorkshopShell(
           setStatus("已清空自定义部件库", "info");
         },
         "danger",
-        domCleanups
-      )
+        domCleanups,
+      ),
     );
     panel.appendChild(bar);
 
@@ -1557,8 +1582,8 @@ export function createWorkshopShell(
           setStatus(`已新建秘宝包「${pack.label}」`, "ok");
         },
         "primary",
-        domCleanups
-      )
+        domCleanups,
+      ),
     );
     panel.appendChild(bar);
 
@@ -1592,10 +1617,10 @@ export function createWorkshopShell(
 
     bar.appendChild(layerSel);
     bar.appendChild(
-      makeButton(doc, "载入当前图层", () => syncFreeDrawFromActiveLayer(), "default", domCleanups)
+      makeButton(doc, "载入当前图层", () => syncFreeDrawFromActiveLayer(), "default", domCleanups),
     );
     bar.appendChild(
-      makeButton(doc, "写回当前图层", () => commitFreeDrawToActiveLayer(), "primary", domCleanups)
+      makeButton(doc, "写回当前图层", () => commitFreeDrawToActiveLayer(), "primary", domCleanups),
     );
     bar.appendChild(
       makeButton(
@@ -1605,8 +1630,8 @@ export function createWorkshopShell(
           freeDraw.undo();
         },
         "default",
-        domCleanups
-      )
+        domCleanups,
+      ),
     );
     bar.appendChild(
       makeButton(
@@ -1616,13 +1641,14 @@ export function createWorkshopShell(
           freeDraw.redo();
         },
         "default",
-        domCleanups
-      )
+        domCleanups,
+      ),
     );
     panel.appendChild(bar);
 
     const host = doc.createElement("div");
-    host.style.cssText = "padding:8px;border:1px solid #3c3354;border-radius:4px;background:#161222;";
+    host.style.cssText =
+      "padding:8px;border:1px solid #3c3354;border-radius:4px;background:#161222;";
     freeDrawHost = host;
     panel.appendChild(host);
     freeDraw.mount(host);
@@ -1718,8 +1744,8 @@ export function createWorkshopShell(
           runQuantize(sample.data, sample.width, sample.height, "样例参考图");
         },
         "default",
-        domCleanups
-      )
+        domCleanups,
+      ),
     );
     controls.appendChild(
       makeButton(
@@ -1734,8 +1760,8 @@ export function createWorkshopShell(
           setStatus(`已将「${pendingImgRig.name}」设为当前角色`, "ok");
         },
         "primary",
-        domCleanups
-      )
+        domCleanups,
+      ),
     );
     panel.appendChild(controls);
 
@@ -1844,8 +1870,8 @@ export function createWorkshopShell(
           }
         },
         "primary",
-        domCleanups
-      )
+        domCleanups,
+      ),
     );
 
     btnRow.appendChild(
@@ -1855,7 +1881,10 @@ export function createWorkshopShell(
         async () => {
           if (subBusy) return;
           if (!options.painterFetcher) {
-            setStatus("未注入 painterFetcher，请使用「离线 Mock 验算」或在宿主层配置副通道", "warn");
+            setStatus(
+              "未注入 painterFetcher，请使用「离线 Mock 验算」或在宿主层配置副通道",
+              "warn",
+            );
             return;
           }
           subBusy = true;
@@ -1891,8 +1920,8 @@ export function createWorkshopShell(
           }
         },
         "default",
-        domCleanups
-      )
+        domCleanups,
+      ),
     );
 
     btnRow.appendChild(
@@ -1922,12 +1951,14 @@ export function createWorkshopShell(
                   baseRig: subSubMode === "part_patch" ? currentRig : null,
                   reservedSlots: slots,
                 });
-          subPromptPreviewEl.textContent = msgs.map((m) => `[${m.role}]\n${m.content}`).join("\n\n");
+          subPromptPreviewEl.textContent = msgs
+            .map((m) => `[${m.role}]\n${m.content}`)
+            .join("\n\n");
           subPromptPreviewEl.style.display = "block";
         },
         "default",
-        domCleanups
-      )
+        domCleanups,
+      ),
     );
 
     btnRow.appendChild(
@@ -1943,8 +1974,8 @@ export function createWorkshopShell(
           setStatus(`已应用「${pendingSubRig.name}」为当前角色`, "ok");
         },
         "primary",
-        domCleanups
-      )
+        domCleanups,
+      ),
     );
     panel.appendChild(btnRow);
 
@@ -2017,8 +2048,8 @@ export function createWorkshopShell(
           setStatus(stagePlaying ? "舞台动画播放中" : "舞台动画已暂停", "info");
         },
         "primary",
-        domCleanups
-      )
+        domCleanups,
+      ),
     );
     bar.appendChild(
       makeButton(
@@ -2030,8 +2061,8 @@ export function createWorkshopShell(
           startAnimLoopIfNeeded();
         },
         "default",
-        domCleanups
-      )
+        domCleanups,
+      ),
     );
     panel.appendChild(bar);
 
@@ -2127,7 +2158,7 @@ export function createWorkshopShell(
         header.appendChild(titleEl);
         if (options.onClose) {
           header.appendChild(
-            makeButton(doc, "关闭", () => options.onClose?.(), "default", domCleanups)
+            makeButton(doc, "关闭", () => options.onClose?.(), "default", domCleanups),
           );
         }
         const tabsHost = doc.createElement("div");
@@ -2135,7 +2166,8 @@ export function createWorkshopShell(
         const bodyHost = doc.createElement("div");
         bodyHost.style.cssText = "display:flex;flex-direction:column;gap:10px;";
         const status = doc.createElement("div");
-        status.style.cssText = "font-size:12px;color:#b8b0cc;padding-top:4px;border-top:1px solid #2c2540;";
+        status.style.cssText =
+          "font-size:12px;color:#b8b0cc;padding-top:4px;border-top:1px solid #2c2540;";
         status.textContent = lastStatusMessage;
         root.appendChild(header);
         root.appendChild(tabsHost);
@@ -2159,7 +2191,7 @@ export function createWorkshopShell(
           tab.label,
           () => controller.setActiveTab(tab.id),
           "default",
-          domCleanups
+          domCleanups,
         );
         btn.setAttribute("data-workshop-tab", tab.id);
         tabButtons.set(tab.id, btn);

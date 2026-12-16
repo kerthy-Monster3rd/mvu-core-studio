@@ -1,8 +1,5 @@
 import { describe, it, expect } from "vitest";
-import {
-  importCharacterCardJson,
-  importWorldbookJson
-} from "./index.js";
+import { importCharacterCardJson, importWorldbookJson } from "./index.js";
 
 describe("@mvu/importer-st", () => {
   it("imports SillyTavern Character Card V3/V2/V1 pure data including embedded character_book", () => {
@@ -23,7 +20,7 @@ describe("@mvu/importer-st", () => {
               comment: "Wastes Lore",
               content: "Toxic ash storms roll in at dusk.",
               enabled: true,
-              order: 10
+              order: 10,
             },
             {
               uid: 2,
@@ -31,11 +28,11 @@ describe("@mvu/importer-st", () => {
               comment: "Hidden",
               content: "Should be skipped in WorldDomain.",
               enabled: false,
-              order: 5
-            }
-          ]
-        }
-      }
+              order: 5,
+            },
+          ],
+        },
+      },
     });
 
     const cardRes = importCharacterCardJson(v3Json);
@@ -68,7 +65,7 @@ describe("@mvu/importer-st", () => {
           content: "Controls all caravan tolls.",
           disable: false,
           constant: true,
-          order: 2
+          order: 2,
         },
         "1": {
           uid: 101,
@@ -76,9 +73,9 @@ describe("@mvu/importer-st", () => {
           comment: "Disabled Entry",
           content: "Not active.",
           disable: true,
-          order: 1
-        }
-      }
+          order: 1,
+        },
+      },
     });
 
     expect(wbRes.ok).toBe(true);
@@ -98,11 +95,11 @@ describe("@mvu/importer-st", () => {
               comment: "Gate Pass",
               content: "Requires 10 gold.",
               enabled: true,
-              order: 1
-            }
-          ]
-        }
-      }
+              order: 1,
+            },
+          ],
+        },
+      },
     });
     expect(cardRes.ok).toBe(true);
     if (!cardRes.ok) return;

@@ -12,7 +12,7 @@ import {
   deepFreeze,
   deepClonePlain,
   findAncestorCommittedFloor,
-  shouldSkipBeforeGenerate
+  shouldSkipBeforeGenerate,
 } from "./index.js";
 
 function makeEnvelope(turnUid: string, hp: number): SessionStateEnvelope {
@@ -23,9 +23,9 @@ function makeEnvelope(turnUid: string, hp: number): SessionStateEnvelope {
       contentFingerprint: fnv1aHex(turnUid),
       status: "committed",
       updatedAtMs: 1000,
-      schemaVersions: { "core-stats-ref": 1 }
+      schemaVersions: { "core-stats-ref": 1 },
     },
-    namespaces: { "core-stats-ref": { hp } }
+    namespaces: { "core-stats-ref": { hp } },
   };
 }
 
@@ -37,10 +37,10 @@ describe("@mvu/kernel core hashing, PRNG, and safety primitives", () => {
 
     expect(normalizeContentForFingerprint("  hello\r\nworld\r  ")).toBe("hello\nworld");
     expect(computeContentFingerprint("  hello\r\nworld  ")).toBe(
-      computeContentFingerprint("hello\nworld")
+      computeContentFingerprint("hello\nworld"),
     );
     expect(computeContentFingerprint("hello\nworld")).not.toBe(
-      computeContentFingerprint("hello\nworld!")
+      computeContentFingerprint("hello\nworld!"),
     );
 
     const a = createMulberry32(42);
@@ -62,7 +62,7 @@ describe("@mvu/kernel core hashing, PRNG, and safety primitives", () => {
 
   it("rejects non-serializable values (NaN, Infinity, BigInt, circular refs, non-plain objects)", () => {
     expect(assertJsonSerializable({ hp: 100, tags: ["a", "b"], ok: true, empty: null }).ok).toBe(
-      true
+      true,
     );
 
     const nanCheck = assertJsonSerializable({ hp: Number.NaN });
@@ -129,10 +129,22 @@ describe("@mvu/kernel core hashing, PRNG, and safety primitives", () => {
   it("enforces 5-mode ancestor AI snapshot lookup without future-state leakage", () => {
     const floors: FloorRecord[] = [
       { turnUid: "u1", role: "user", status: "committed", content: "hi", state: null },
-      { turnUid: "a1", role: "assistant", status: "committed", content: "ok", state: makeEnvelope("a1", 90) },
+      {
+        turnUid: "a1",
+        role: "assistant",
+        status: "committed",
+        content: "ok",
+        state: makeEnvelope("a1", 90),
+      },
       { turnUid: "u2", role: "user", status: "committed", content: "fight", state: null },
-      { turnUid: "a2", role: "assistant", status: "committed", content: "hit", state: makeEnvelope("a2", 75) },
-      { turnUid: "a3", role: "assistant", status: "sync_failed", content: "err", state: null }
+      {
+        turnUid: "a2",
+        role: "assistant",
+        status: "committed",
+        content: "hit",
+        state: makeEnvelope("a2", 75),
+      },
+      { turnUid: "a3", role: "assistant", status: "sync_failed", content: "err", state: null },
     ];
 
     expect(findAncestorCommittedFloor(floors, "normal").ancestorFloor?.turnUid).toBe("a2");
@@ -147,16 +159,36 @@ describe("@mvu/kernel core hashing, PRNG, and safety primitives", () => {
 
   it("guards dryRun, quiet, and reentrancy depth in onBeforeGenerate", () => {
     expect(
-      shouldSkipBeforeGenerate({ mode: "normal", dryRun: true, rawType: "normal", quietReentrancyDepth: 0 })
+      shouldSkipBeforeGenerate({
+        mode: "normal",
+        dryRun: true,
+        rawType: "normal",
+        quietReentrancyDepth: 0,
+      }),
     ).toBe(true);
     expect(
-      shouldSkipBeforeGenerate({ mode: "normal", dryRun: false, rawType: "quiet", quietReentrancyDepth: 0 })
+      shouldSkipBeforeGenerate({
+        mode: "normal",
+        dryRun: false,
+        rawType: "quiet",
+        quietReentrancyDepth: 0,
+      }),
     ).toBe(true);
     expect(
-      shouldSkipBeforeGenerate({ mode: "normal", dryRun: false, rawType: "normal", quietReentrancyDepth: 1 })
+      shouldSkipBeforeGenerate({
+        mode: "normal",
+        dryRun: false,
+        rawType: "normal",
+        quietReentrancyDepth: 1,
+      }),
     ).toBe(true);
     expect(
-      shouldSkipBeforeGenerate({ mode: "normal", dryRun: false, rawType: "normal", quietReentrancyDepth: 0 })
+      shouldSkipBeforeGenerate({
+        mode: "normal",
+        dryRun: false,
+        rawType: "normal",
+        quietReentrancyDepth: 0,
+      }),
     ).toBe(false);
   });
 });

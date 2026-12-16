@@ -8,7 +8,7 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
 }
 
 export function translateCocRefInitSeed(
-  rawInit: Readonly<Record<string, unknown>>
+  rawInit: Readonly<Record<string, unknown>>,
 ): Readonly<Record<string, unknown>> {
   const sanObj = isPlainRecord(rawInit["理智"])
     ? rawInit["理智"]
@@ -36,10 +36,10 @@ export function createCocRefRulepackPreset(): MvuRulepackPreset {
     id: COC_REF_RULEPACK_PRESET_ID,
     name: "CoC d100 Sanity Reference Preset",
     description: "Non-D20 d100 Sanity reference preset proving zero-host-edit ruleset swapping.",
-    registerDefaultPlugins: register => {
+    registerDefaultPlugins: (register) => {
       register(createCocSanityPlugin());
     },
-    registerPackPlugins: register => {
+    registerPackPlugins: (register) => {
       register(createCocSanityPlugin());
     },
     mainGmPromptPacks: [],
@@ -49,6 +49,6 @@ export function createCocRefRulepackPreset(): MvuRulepackPreset {
       return plugin.dslRoute ? [plugin.dslRoute] : [];
     },
     translateInitSeed: translateCocRefInitSeed,
-    buildWorldbookSyncEntries: () => []
+    buildWorldbookSyncEntries: () => [],
   };
 }

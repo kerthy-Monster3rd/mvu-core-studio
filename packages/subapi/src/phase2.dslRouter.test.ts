@@ -20,7 +20,7 @@ _.add('wallet.gold', -10)
     expect(parsed.calls[0]).toEqual({
       method: "custom",
       customMethod: "san",
-      args: [-4, "目睹深潜者"]
+      args: [-4, "目睹深潜者"],
     });
   });
 
@@ -29,39 +29,47 @@ _.add('wallet.gold', -10)
       pluginId: "coc-sanity",
       methods: ["san"],
       pathPrefixes: ["理智."],
-      translate: call => {
+      translate: (call) => {
         if (call.method === "san" && typeof call.args[0] === "number") {
           return {
             sanityDelta: call.args[0],
-            ...(typeof call.args[1] === "string" ? { reason: call.args[1] } : {})
+            ...(typeof call.args[1] === "string" ? { reason: call.args[1] } : {}),
           };
         }
-        if (call.method === "set" && call.path === "理智.临时疯狂" && typeof call.args[0] === "string") {
+        if (
+          call.method === "set" &&
+          call.path === "理智.临时疯狂" &&
+          typeof call.args[0] === "string"
+        ) {
           return { madness: call.args[0] };
         }
         return null;
-      }
+      },
     };
 
     const xiuxianRoute: DslRouteHandler = {
       pluginId: "xiuxian-realm",
       methods: ["breakthrough"],
       pathPrefixes: ["境界."],
-      translate: call => {
+      translate: (call) => {
         if (call.method === "breakthrough" && typeof call.args[0] === "string") {
           return { targetRealm: call.args[0] };
         }
-        if (call.method === "add" && call.path === "境界.灵力" && typeof call.args[0] === "number") {
+        if (
+          call.method === "add" &&
+          call.path === "境界.灵力" &&
+          typeof call.args[0] === "number"
+        ) {
           return { qiDelta: call.args[0] };
         }
         return null;
-      }
+      },
     };
 
     const walletBatchRoute: DslRouteHandler = {
       pluginId: "wallet",
       translate: () => null,
-      compileBatch: calls => {
+      compileBatch: (calls) => {
         let goldDelta = 0;
         for (const c of calls) {
           if (c.method === "add" && c.path === "wallet.gold" && typeof c.args[0] === "number") {
@@ -69,7 +77,7 @@ _.add('wallet.gold', -10)
           }
         }
         return goldDelta !== 0 ? { goldDelta } : null;
-      }
+      },
     };
 
     const raw = `
@@ -85,20 +93,20 @@ _.add('wallet.gold', 20)
     const compiled = compileUpdateVariableDslToDeltas(raw, [
       cocSanityRoute,
       xiuxianRoute,
-      walletBatchRoute
+      walletBatchRoute,
     ]);
     expect(compiled.found).toBe(true);
     expect(compiled.deltas["coc-sanity"]).toEqual({
       sanityDelta: -5,
       reason: "古神低语",
-      madness: "幻听(2轮)"
+      madness: "幻听(2轮)",
     });
     expect(compiled.deltas["xiuxian-realm"]).toEqual({
       targetRealm: "筑基初期",
-      qiDelta: 120
+      qiDelta: 120,
     });
     expect(compiled.deltas["wallet"]).toEqual({
-      goldDelta: 50
+      goldDelta: 50,
     });
   });
 
@@ -112,21 +120,21 @@ _.add('wallet.gold', 20)
         toggleable: true,
         defaultEnabled: true,
         order: 10,
-        customViewSlots: []
+        customViewSlots: [],
       },
       extractionSpec: {
         promptHint: "coc-sanity",
         collectionCaps: {},
-        validate: raw => ({ ok: true, value: raw })
+        validate: (raw) => ({ ok: true, value: raw }),
       },
       dslRoute: {
         pluginId: "coc-sanity",
         methods: ["san"],
-        translate: call =>
+        translate: (call) =>
           call.method === "san" && typeof call.args[0] === "number"
             ? { sanityDelta: call.args[0] }
-            : null
-      }
+            : null,
+      },
     };
 
     const rawReply = "<UpdateVariable>\n_.san(-3)\n</UpdateVariable>";
@@ -141,14 +149,14 @@ _.add('wallet.gold', 20)
       scheduler: {
         now: () => 1000,
         setTimeout: (fn, ms) => setTimeout(fn, ms),
-        clearTimeout: handle => clearTimeout(handle as ReturnType<typeof setTimeout>)
+        clearTimeout: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
       },
-      requestSubApi: async () => ({ rawText: rawReply, channel: "mock" as const })
+      requestSubApi: async () => ({ rawText: rawReply, channel: "mock" as const }),
     });
     const res = await orchestrator.executeNow({
       ancestorSummary: "summary",
       latestStory: "story",
-      plugins: [cocPlugin]
+      plugins: [cocPlugin],
     });
     expect(res.ok).toBe(true);
     if (res.ok) {

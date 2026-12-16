@@ -762,7 +762,7 @@ export function createStudioDialog(doc: Document, container: HTMLElement): Studi
     mode: "alert" | "confirm" | "prompt",
     title: string,
     message: string,
-    defaultValue?: string
+    defaultValue?: string,
   ): Promise<string | boolean | null | undefined> => {
     if (destroyed) {
       if (mode === "confirm") return Promise.resolve(false);
@@ -888,7 +888,7 @@ export interface WorkshopLayoutRefs {
 
 export function createWorkshopLayout(
   doc: Document,
-  opts: WorkshopLayoutOptions = {}
+  opts: WorkshopLayoutOptions = {},
 ): WorkshopLayoutRefs {
   const tabs = opts.tabs ?? WORKSHOP_TABS;
   const initialTab: WorkshopTabId = opts.initialTab ?? tabs[0]?.id ?? "char";
@@ -1037,7 +1037,8 @@ export function createWorkshopLayout(
 
   const setStatus = (message: string, tone: DialogTone = "info"): void => {
     statusBar.textContent = message;
-    statusBar.className = tone === "info" ? "mvu-ws-status" : `mvu-ws-status mvu-ws-status--${tone}`;
+    statusBar.className =
+      tone === "info" ? "mvu-ws-status" : `mvu-ws-status mvu-ws-status--${tone}`;
   };
 
   let destroyed = false;

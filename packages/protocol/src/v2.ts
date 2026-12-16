@@ -17,7 +17,7 @@ export const CORE_DOMAIN_EVENTS = {
   BUFF_APPLIED: "mvu.buffs.applied",
   RESOURCE_CHANGED: "mvu.resource.changed",
   ENCOUNTER_ENDED: "mvu.encounter.ended",
-  REALM_CHANGED: "mvu.realm.changed"
+  REALM_CHANGED: "mvu.realm.changed",
 } as const;
 
 export type CoreDomainEventType = (typeof CORE_DOMAIN_EVENTS)[keyof typeof CORE_DOMAIN_EVENTS];
@@ -50,7 +50,9 @@ export interface DslRouteHandler {
   readonly methods?: readonly string[];
   readonly translate: (call: DslRouteCall) => Readonly<Record<string, unknown>> | null;
   /** Optional batch compiler for routes that aggregate multiple DSL calls for this pluginId. */
-  readonly compileBatch?: (calls: readonly DslRouteCall[]) => Readonly<Record<string, unknown>> | null;
+  readonly compileBatch?: (
+    calls: readonly DslRouteCall[],
+  ) => Readonly<Record<string, unknown>> | null;
 }
 
 export interface HistoryDenoiseRule {
@@ -294,7 +296,7 @@ export interface CustomViewBridge {
   getPluginState(): unknown;
   dispatchAction(
     actionType: string,
-    params?: Readonly<Record<string, unknown>>
+    params?: Readonly<Record<string, unknown>>,
   ): CustomViewDispatchResult;
   subscribe(listener: () => void): () => void;
 }
@@ -340,33 +342,32 @@ export function isColdBlobRef(value: unknown): value is ColdBlobRef {
 /**
  * V2 unified plugin contract, 100% backwards-compatible with V1 MvuPlugin.
  */
-export interface MvuPluginV2<TState = unknown, TDelta = unknown>
-  extends MvuPlugin<TState, TDelta> {
+export interface MvuPluginV2<TState = unknown, TDelta = unknown> extends MvuPlugin<TState, TDelta> {
   readonly manifest?: MvuModuleManifest;
   readonly gmPrompt?: string;
   readonly reduceV2?: (
     prevState: TState,
     delta: TDelta,
-    ctx: PluginExecutionContext
+    ctx: PluginExecutionContext,
   ) => TState | PluginMutationOutput<TState>;
   readonly handleAction?: (
     prevState: TState,
     actionType: string,
     params: Readonly<Record<string, unknown>>,
-    ctx: PluginExecutionContext
+    ctx: PluginExecutionContext,
   ) => PluginMutationOutput<TState>;
   readonly handleEvent?: (
     prevState: TState,
     event: DomainEvent,
-    ctx: PluginExecutionContext
+    ctx: PluginExecutionContext,
   ) => PluginMutationOutput<TState>;
   readonly buildCodexEntries?: (
     state: TState,
-    ctx: PluginReadContext
+    ctx: PluginReadContext,
   ) => readonly DynamicCodexEntry[];
   readonly buildDeclarativePanel?: (
     state: TState,
-    ctx: PluginReadContext
+    ctx: PluginReadContext,
   ) => DeclarativePanelSpec | null;
   readonly dslRoute?: DslRouteHandler;
 }
@@ -379,11 +380,7 @@ export interface MvuPluginV2<TState = unknown, TDelta = unknown>
  */
 export type MvuPromptTarget = "main_gm" | "sub_api";
 
-export type MvuPromptSlot =
-  | "slot1_head"
-  | "slot2_after_dsl"
-  | "slot3_before_scene"
-  | "slot4_tail";
+export type MvuPromptSlot = "slot1_head" | "slot2_after_dsl" | "slot3_before_scene" | "slot4_tail";
 
 export interface MvuPromptSection {
   readonly id: string;
@@ -425,7 +422,7 @@ export interface ResolvedPromptSection {
 
 export function resolvePromptSection(
   section: MvuPromptSection,
-  overrides?: MvuPromptOverrideMap
+  overrides?: MvuPromptOverrideMap,
 ): ResolvedPromptSection {
   const ov = overrides?.[section.id];
   const enabled = ov?.enabled !== undefined ? ov.enabled : section.defaultEnabled;
@@ -469,10 +466,10 @@ export interface MvuRulepackPreset {
   readonly createDslRoutes?: () => readonly DslRouteHandler[];
   /** Optional translator from a raw `[InitVar]` JSON seed block into plugin deltas. */
   readonly translateInitSeed?: (
-    rawInit: Readonly<Record<string, unknown>>
+    rawInit: Readonly<Record<string, unknown>>,
   ) => Readonly<Record<string, unknown>>;
   /** Optional projector from committed plugin namespaces to native worldbook sync entries. */
   readonly buildWorldbookSyncEntries?: (
-    namespaces: Readonly<Record<string, unknown>>
+    namespaces: Readonly<Record<string, unknown>>,
   ) => readonly WorldbookSyncEntry[];
 }

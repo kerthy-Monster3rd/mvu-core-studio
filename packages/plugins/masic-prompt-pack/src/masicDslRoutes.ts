@@ -27,8 +27,8 @@ function parseTaskClockText(raw: string): Record<string, unknown> {
   }
   const segments = raw
     .split("|")
-    .map(s => s.trim())
-    .filter(s => s.length > 0 && !/^(?:进度|风险)[:：]/.test(s));
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0 && !/^(?:进度|风险)[:：]/.test(s));
   if (segments.length > 0) {
     out.note = segments.join(" | ").slice(0, 160);
   }
@@ -39,8 +39,8 @@ function parseRolePipeText(raw: string): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   const parts = raw
     .split("|")
-    .map(s => s.trim())
-    .filter(s => s.length > 0);
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0);
   for (const part of parts) {
     if (part === "友方" || part === "敌方" || part === "中立") {
       out.camp = part;
@@ -74,8 +74,8 @@ function parseArtifactCodexText(raw: string): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   const parts = raw
     .split("|")
-    .map(s => s.trim())
-    .filter(s => s.length > 0);
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0);
   const effectParts: string[] = [];
   for (const part of parts) {
     if (VALID_ITEM_QUALITIES.has(part)) {
@@ -105,8 +105,8 @@ function parseArtifactCodexText(raw: string): Record<string, unknown> {
     if (brackets.length >= 2 && brackets[1]) {
       const tags = brackets[1]
         .split(/[/、,]/)
-        .map(t => t.trim())
-        .filter(t => t.length > 0)
+        .map((t) => t.trim())
+        .filter((t) => t.length > 0)
         .slice(0, 6);
       if (tags.length > 0) {
         out.orthogonalTags = tags;
@@ -203,7 +203,6 @@ function parseEncounterObject(obj: Readonly<Record<string, unknown>>): Record<st
   return enc;
 }
 
-
 function compileMasicBatch(calls: readonly DslRouteCall[]): {
   readonly mvuBase: Record<string, unknown>;
   readonly d20Combat: Record<string, unknown>;
@@ -257,7 +256,7 @@ function compileMasicBatch(calls: readonly DslRouteCall[]): {
       const roll = typeof call.args[1] === "number" ? call.args[1] : undefined;
       d20Combat.rest = {
         mode,
-        ...(roll !== undefined ? { explicitRoll: roll } : {})
+        ...(roll !== undefined ? { explicitRoll: roll } : {}),
       };
       continue;
     }
@@ -296,7 +295,7 @@ function compileMasicBatch(calls: readonly DslRouteCall[]): {
         const meterKey = p.slice("主角.".length);
         baselineMeters[meterKey] = {
           ...(baselineMeters[meterKey] ?? {}),
-          current: Math.max(0, Math.round(val))
+          current: Math.max(0, Math.round(val)),
         };
       } else if (p === "主角.当前武器" && typeof val === "string") {
         itemsEcon.equippedWeapon = val;
@@ -343,7 +342,7 @@ function compileMasicBatch(calls: readonly DslRouteCall[]): {
         const prev = baselineMeters[meterKey]?.delta ?? 0;
         baselineMeters[meterKey] = {
           ...(baselineMeters[meterKey] ?? {}),
-          delta: prev + Math.round(val)
+          delta: prev + Math.round(val),
         };
       } else if (p.startsWith("道具.")) {
         const itemKey = p.slice("道具.".length);
@@ -407,34 +406,34 @@ export function createMasicDslRoutes(): readonly DslRouteHandler[] {
     {
       pluginId: "mvu-base",
       translate: () => null,
-      compileBatch: calls => {
+      compileBatch: (calls) => {
         const { mvuBase } = compileMasicBatch(calls);
         return Object.keys(mvuBase).length > 0 ? mvuBase : null;
-      }
+      },
     },
     {
       pluginId: "d20-combat",
       translate: () => null,
-      compileBatch: calls => {
+      compileBatch: (calls) => {
         const { d20Combat } = compileMasicBatch(calls);
         return Object.keys(d20Combat).length > 0 ? d20Combat : null;
-      }
+      },
     },
     {
       pluginId: "items-economy",
       translate: () => null,
-      compileBatch: calls => {
+      compileBatch: (calls) => {
         const { itemsEcon } = compileMasicBatch(calls);
         return Object.keys(itemsEcon).length > 0 ? itemsEcon : null;
-      }
+      },
     },
     {
       pluginId: "atlas",
       translate: () => null,
-      compileBatch: calls => {
+      compileBatch: (calls) => {
         const { atlas } = compileMasicBatch(calls);
         return Object.keys(atlas).length > 0 ? atlas : null;
-      }
-    }
+      },
+    },
   ];
 }

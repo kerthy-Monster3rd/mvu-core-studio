@@ -2,13 +2,13 @@ import type {
   DomainEventInput,
   PluginExecutionContext,
   PluginMutationOutput,
-  WorldDomainSnapshot
+  WorldDomainSnapshot,
 } from "@mvu/protocol";
 import {
   MAX_ANOMALY_RULES,
   type StressAnomaliesDelta,
   type StressAnomaliesState,
-  type TabooSaveRoll
+  type TabooSaveRoll,
 } from "./schema.js";
 
 function clampInt(value: number, min: number, max: number): number {
@@ -25,7 +25,8 @@ function readD20WisdomModifier(ctx: PluginExecutionContext): number {
   if (!isRecord(combat)) return 0;
   const attrs = isRecord(combat.attributes) ? combat.attributes : null;
   const wis = attrs && typeof attrs.wis === "number" && Number.isFinite(attrs.wis) ? attrs.wis : 10;
-  const pb = typeof combat.pb === "number" && Number.isFinite(combat.pb) ? clampInt(combat.pb, 0, 10) : 0;
+  const pb =
+    typeof combat.pb === "number" && Number.isFinite(combat.pb) ? clampInt(combat.pb, 0, 10) : 0;
   const wisMod = Math.floor((wis - 10) / 2);
   return wisMod + pb;
 }
@@ -33,14 +34,11 @@ function readD20WisdomModifier(ctx: PluginExecutionContext): number {
 export function createInitialStressAnomaliesState(): StressAnomaliesState {
   return {
     realmTitle: "午夜镜廊怪谈",
-    rules: [
-      "守则1：午夜钟响后不得直视镜中倒影",
-      "守则2：听到走廊低语时必须报出正确姓名"
-    ],
+    rules: ["守则1：午夜钟响后不得直视镜中倒影", "守则2：听到走廊低语时必须报出正确姓名"],
     contamination: 0,
     cluesFound: 0,
     cleared: false,
-    lastSaveRoll: null
+    lastSaveRoll: null,
   };
 }
 
@@ -75,7 +73,7 @@ export function migrateStressAnomaliesState(oldState: unknown): StressAnomaliesS
         modifier: clampInt(r.modifier, -10, 20),
         total: clampInt(r.total, -10, 40),
         dc: clampInt(r.dc, 1, 30),
-        passed: r.passed
+        passed: r.passed,
       };
     }
   }
@@ -90,14 +88,14 @@ export function migrateStressAnomaliesState(oldState: unknown): StressAnomaliesS
       typeof oldState.contamination === "number" ? clampInt(oldState.contamination, 0, 100) : 0,
     cluesFound: typeof oldState.cluesFound === "number" ? clampInt(oldState.cluesFound, 0, 20) : 0,
     cleared: typeof oldState.cleared === "boolean" ? oldState.cleared : false,
-    lastSaveRoll
+    lastSaveRoll,
   };
 }
 
 export function reduceStressAnomaliesState(
   prev: StressAnomaliesState,
   delta: StressAnomaliesDelta,
-  _world: WorldDomainSnapshot
+  _world: WorldDomainSnapshot,
 ): StressAnomaliesState {
   const nextRules =
     delta.addRule && delta.addRule.trim() && !prev.rules.includes(delta.addRule.trim())
@@ -108,7 +106,7 @@ export function reduceStressAnomaliesState(
     rules: nextRules,
     contamination: clampInt(prev.contamination + (delta.contaminationDelta ?? 0), 0, 100),
     cluesFound: clampInt(prev.cluesFound + (delta.cluesDelta ?? 0), 0, 20),
-    cleared: delta.cleared !== undefined ? delta.cleared : prev.cleared
+    cleared: delta.cleared !== undefined ? delta.cleared : prev.cleared,
   };
 }
 
@@ -116,7 +114,7 @@ export function handleStressAnomaliesAction(
   prev: StressAnomaliesState,
   actionType: string,
   params: Readonly<Record<string, unknown>>,
-  ctx: PluginExecutionContext
+  ctx: PluginExecutionContext,
 ): PluginMutationOutput<StressAnomaliesState> {
   if (actionType === "register_rule") {
     const rule = typeof params.rule === "string" ? params.rule.trim() : "";
@@ -128,23 +126,26 @@ export function handleStressAnomaliesAction(
     return {
       nextState: {
         ...prev,
-        rules: [...prev.rules, cleanRule]
+        rules: [...prev.rules, cleanRule],
       },
-      actionFacts: [{ summary: `记录怪谈守则：${cleanRule}`, tags: ["anomaly", "rule"] }]
+      actionFacts: [{ summary: `记录怪谈守则：${cleanRule}`, tags: ["anomaly", "rule"] }],
     };
   }
 
   if (actionType === "trigger_taboo") {
-    const taboo = typeof params.taboo === "string" && params.taboo.trim()
-      ? params.taboo.trim().slice(0, 80)
-      : "直视镜中倒影";
+    const taboo =
+      typeof params.taboo === "string" && params.taboo.trim()
+        ? params.taboo.trim().slice(0, 80)
+        : "直视镜中倒影";
     const dc = typeof params.dc === "number" ? clampInt(params.dc, 5, 25) : 13;
     const d20 = ctx.rng.rollDice(1, 20)[0] ?? 10;
     const modifier = readD20WisdomModifier(ctx);
     const total = d20 + modifier;
     const passed = total >= dc;
     const roll: TabooSaveRoll = { taboo, d20, modifier, total, dc, passed };
-    const nextContamination = passed ? prev.contamination : clampInt(prev.contamination + 25, 0, 100);
+    const nextContamination = passed
+      ? prev.contamination
+      : clampInt(prev.contamination + 25, 0, 100);
     const nextClues = passed ? clampInt(prev.cluesFound + 1, 0, 20) : prev.cluesFound;
 
     return {
@@ -152,14 +153,14 @@ export function handleStressAnomaliesAction(
         ...prev,
         contamination: nextContamination,
         cluesFound: nextClues,
-        lastSaveRoll: roll
+        lastSaveRoll: roll,
       },
       actionFacts: [
         {
           summary: `禁忌豁免「${taboo}」d20(${d20})+调整(${modifier})=${total} vs DC${dc} -> ${passed ? "豁免成功(+1线索)" : "污染+25"}`,
-          tags: ["anomaly", "d20_save"]
-        }
-      ]
+          tags: ["anomaly", "d20_save"],
+        },
+      ],
     };
   }
 
@@ -167,25 +168,26 @@ export function handleStressAnomaliesAction(
     if (prev.cleared) {
       return { rejected: true, reason: "Anomaly realm is already cleared" };
     }
-    const rewardGold = typeof params.rewardGold === "number" ? clampInt(params.rewardGold, 10, 5000) : 250;
+    const rewardGold =
+      typeof params.rewardGold === "number" ? clampInt(params.rewardGold, 10, 5000) : 250;
     const events: DomainEventInput[] = [
       {
         type: "mvu.gold.delta",
-        payload: { delta: rewardGold, reason: `通关怪谈副本「${prev.realmTitle}」奖励` }
-      }
+        payload: { delta: rewardGold, reason: `通关怪谈副本「${prev.realmTitle}」奖励` },
+      },
     ];
     return {
       nextState: {
         ...prev,
-        cleared: true
+        cleared: true,
       },
       events,
       actionFacts: [
         {
           summary: `怪谈副本「${prev.realmTitle}」通关结算，主世界奖励 +${rewardGold}G`,
-          tags: ["anomaly", "realm_clear"]
-        }
-      ]
+          tags: ["anomaly", "realm_clear"],
+        },
+      ],
     };
   }
 

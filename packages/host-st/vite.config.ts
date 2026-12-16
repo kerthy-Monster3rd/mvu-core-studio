@@ -8,7 +8,7 @@ const currentDir = dirname(fileURLToPath(import.meta.url));
 export default defineConfig({
   plugins: [react()],
   define: {
-    "process.env.NODE_ENV": JSON.stringify("production")
+    "process.env.NODE_ENV": JSON.stringify("production"),
   },
   build: {
     outDir: "dist",
@@ -18,12 +18,12 @@ export default defineConfig({
     lib: {
       entry: resolve(currentDir, "src/index.ts"),
       formats: ["es"],
-      fileName: () => "index.js"
+      fileName: () => "index.js",
     },
     rollupOptions: {
       output: {
-        chunkFileNames: "chunks/[name]-[hash].js"
-      }
-    }
-  }
+        chunkFileNames: "chunks/[name]-[hash].js",
+      },
+    },
+  },
 });

@@ -26,12 +26,7 @@ import {
   mixHex,
   resolveDioramaTheme,
 } from "@mvu/pixel-core";
-import type {
-  AtmoKey,
-  BiomeKey,
-  Hd2dPalette,
-  ToneRamp,
-} from "@mvu/pixel-core";
+import type { AtmoKey, BiomeKey, Hd2dPalette, ToneRamp } from "@mvu/pixel-core";
 import type {
   BeveledCardOpts,
   PerfTier,
@@ -53,7 +48,7 @@ function drawSoftEllipseGlow(
   rx: number,
   ry: number,
   hex: string,
-  maxAlpha: number
+  maxAlpha: number,
 ): void {
   if (rx < 2 || ry < 2 || maxAlpha <= 0) return;
   const layers: readonly (readonly [number, number])[] = [
@@ -79,14 +74,10 @@ function drawSoftEllipseGlow(
 
 export function createStageCanvasKernel(
   initialPrefs?: Partial<StageKernelPrefs>,
-  hostDoc?: Document | null
+  hostDoc?: Document | null,
 ): StageCanvasKernel {
   const doc: Document | null =
-    hostDoc !== undefined
-      ? hostDoc
-      : typeof document !== "undefined"
-        ? document
-        : null;
+    hostDoc !== undefined ? hostDoc : typeof document !== "undefined" ? document : null;
 
   const prefs: StageKernelPrefs = {
     paletteId: initialPrefs?.paletteId ?? "octopath_hd2d",
@@ -141,7 +132,7 @@ export function createStageCanvasKernel(
   function getPattern(
     ctx: CanvasRenderingContext2D,
     key: string,
-    buildCv: () => HTMLCanvasElement | null
+    buildCv: () => HTMLCanvasElement | null,
   ): CanvasPattern | null {
     let ctxMap = ctxPatCache.get(ctx);
     if (ctxMap && ctxMap.has(key)) {
@@ -170,7 +161,7 @@ export function createStageCanvasKernel(
     w: number,
     h: number,
     level: number,
-    colorHex: string
+    colorHex: string,
   ): void {
     const iw = Math.round(w);
     const ih = Math.round(h);
@@ -211,7 +202,7 @@ export function createStageCanvasKernel(
     lvTop: number,
     lvBot: number,
     colorHex: string,
-    bands = 5
+    bands = 5,
   ): void {
     const ix = Math.round(x);
     const iy = Math.round(y);
@@ -236,7 +227,7 @@ export function createStageCanvasKernel(
     h: number,
     step: number,
     colorHex: string,
-    reverse = false
+    reverse = false,
   ): void {
     const iw = Math.round(w);
     const ih = Math.round(h);
@@ -281,7 +272,7 @@ export function createStageCanvasKernel(
     flipX: boolean,
     lut: readonly (string | null)[],
     pal: Hd2dPalette,
-    opts: RenderGridRleOpts = {}
+    opts: RenderGridRleOpts = {},
   ): void {
     const rx = Math.round(ox);
     const ry = Math.round(oy);
@@ -369,7 +360,7 @@ export function createStageCanvasKernel(
     x1: number,
     y1: number,
     colorHex: string,
-    size = 1
+    size = 1,
   ): void {
     let ix0 = Math.round(x0);
     let iy0 = Math.round(y0);
@@ -403,7 +394,7 @@ export function createStageCanvasKernel(
     x1: number,
     y1: number,
     colorHex: string,
-    size = 1
+    size = 1,
   ): void {
     let ix0 = Math.round(x0);
     let iy0 = Math.round(y0);
@@ -441,7 +432,7 @@ export function createStageCanvasKernel(
     jitter: number,
     seed: number,
     colorHex: string,
-    size = 1
+    size = 1,
   ): void {
     const rng = makeRng(seed);
     let px = x0;
@@ -468,7 +459,7 @@ export function createStageCanvasKernel(
     cy: number,
     r: number,
     col: string,
-    inkHex: string | null = null
+    inkHex: string | null = null,
   ): void {
     const x = Math.round(cx);
     const y = Math.round(cy);
@@ -492,7 +483,7 @@ export function createStageCanvasKernel(
     pal: Hd2dPalette,
     hiCol: string,
     midCol: string,
-    coreCol: string | null = null
+    coreCol: string | null = null,
   ): void {
     const ix = Math.round(cx);
     const iy = Math.round(cy);
@@ -502,11 +493,7 @@ export function createStageCanvasKernel(
       ctx.fillStyle = pal.K0;
       ctx.fillRect(ix - sp - 1, iy + dy, sp * 2 + 3, 1);
       ctx.fillStyle =
-        coreCol && Math.abs(dy) < rad * 0.5
-          ? coreCol
-          : dy <= 0
-            ? hiCol
-            : midCol || hiCol;
+        coreCol && Math.abs(dy) < rad * 0.5 ? coreCol : dy <= 0 ? hiCol : midCol || hiCol;
       ctx.fillRect(ix - sp, iy + dy, sp * 2 + 1, 1);
     }
   }
@@ -518,7 +505,7 @@ export function createStageCanvasKernel(
     radius: number,
     density: number,
     colHi: string,
-    colMid: string
+    colMid: string,
   ): void {
     const r = Math.max(2, Math.round(radius));
     const r2 = r * r;
@@ -567,7 +554,7 @@ export function createStageCanvasKernel(
   function drawWith1pxRim(
     vCtx: CanvasRenderingContext2D,
     rimCol: string,
-    drawFn: (ctx: CanvasRenderingContext2D) => void
+    drawFn: (ctx: CanvasRenderingContext2D) => void,
   ): void {
     const cv = vCtx.canvas;
     if (!cv || !cv.width || !cv.height || !doc) {
@@ -620,7 +607,7 @@ export function createStageCanvasKernel(
     maxRy: number,
     prog: number,
     pal: Hd2dPalette,
-    tone: ToneRamp
+    tone: ToneRamp,
   ): void {
     if (prog <= 0 || prog >= 1) return;
     const p = easeOutExpo(prog);
@@ -652,7 +639,7 @@ export function createStageCanvasKernel(
     y: number,
     pal: Hd2dPalette,
     tone: ToneRamp,
-    scale = 1
+    scale = 1,
   ): void {
     const mat = WEAPON_ICONS_16[iconKey] || WEAPON_ICONS_16.relic;
     if (!mat) return;
@@ -690,7 +677,7 @@ export function createStageCanvasKernel(
     align: CanvasTextAlign = "center",
     font = '800 10px "JetBrains Mono","PingFang SC",monospace',
     strokePx = 2.6,
-    maxW: number | null = null
+    maxW: number | null = null,
   ): void {
     if (!text) return;
     ctx.save();
@@ -717,7 +704,7 @@ export function createStageCanvasKernel(
     text: string,
     pal: Hd2dPalette,
     tone: ToneRamp | null = null,
-    maxW: number | null = null
+    maxW: number | null = null,
   ): void {
     if (!text) return;
     ctx.save();
@@ -758,7 +745,7 @@ export function createStageCanvasKernel(
     y: number,
     hiCol: string,
     midCol: string,
-    inkCol: string
+    inkCol: string,
   ): void {
     const mat = PX_ICON_5[iconKey];
     if (!mat) return;
@@ -796,7 +783,7 @@ export function createStageCanvasKernel(
     midCol: string,
     inkCol: string,
     scale = 1,
-    align: "left" | "center" | "right" = "center"
+    align: "left" | "center" | "right" = "center",
   ): void {
     const s = String(text || "").toUpperCase();
     const sc = Math.max(1, Math.round(scale));
@@ -863,7 +850,7 @@ export function createStageCanvasKernel(
     cy: number,
     prog: number,
     pal: Hd2dPalette,
-    tone: ToneRamp
+    tone: ToneRamp,
   ): void {
     if (prog <= 0) return;
     const p = clamp(prog, 0, 1);
@@ -893,7 +880,7 @@ export function createStageCanvasKernel(
     indoor: boolean,
     seed: number,
     pal: Hd2dPalette,
-    paletteId?: string
+    paletteId?: string,
   ): HTMLCanvasElement | null {
     const normPalId = paletteRegistry.normalizePaletteId(paletteId || prefs.paletteId);
     const key = `${normPalId}|${biome}|${atmo}|${indoor ? "in" : "out"}|${seed & 255}|${vw}x${vh}`;
@@ -932,7 +919,7 @@ export function createStageCanvasKernel(
       midHi: mixHex(
         b.midHi,
         atmoKey === "day" ? a.skyGlow : tintTarget,
-        atmoKey === "day" ? 0.14 : tintWeight * 0.85
+        atmoKey === "day" ? 0.14 : tintWeight * 0.85,
       ),
       accent: mixHex(b.accent, tintTarget, litAccent),
       accentHi: mixHex(b.accentHi, a.skyGlow, atmoKey === "night" ? 0.16 : 0.22),
@@ -942,7 +929,7 @@ export function createStageCanvasKernel(
       groundHi: mixHex(
         b.groundHi,
         atmoKey === "day" ? a.skyGlow : tintTarget,
-        atmoKey === "day" ? 0.22 : gWeight * 0.7
+        atmoKey === "day" ? 0.22 : gWeight * 0.7,
       ),
     };
     const horizonY = Math.round(vh * 0.44);
@@ -1006,10 +993,30 @@ export function createStageCanvasKernel(
       const band2 = Math.max(4, Math.round(horizonY * 0.72));
       ctx.fillStyle = a.skyTop;
       ctx.fillRect(0, 0, vw, horizonY);
-      fillBayerBand(ctx, 0, Math.max(0, band1 - 4), vw, Math.max(6, band2 - band1 + 6), 2, 15, a.skyMid, 6);
+      fillBayerBand(
+        ctx,
+        0,
+        Math.max(0, band1 - 4),
+        vw,
+        Math.max(6, band2 - band1 + 6),
+        2,
+        15,
+        a.skyMid,
+        6,
+      );
       ctx.fillStyle = a.skyMid;
       ctx.fillRect(0, band2, vw, Math.max(1, horizonY - band2));
-      fillBayerBand(ctx, 0, Math.max(2, band2 - 5), vw, Math.max(6, horizonY - band2 + 5), 2, 15, a.skyLow, 6);
+      fillBayerBand(
+        ctx,
+        0,
+        Math.max(2, band2 - 5),
+        vw,
+        Math.max(6, horizonY - band2 + 5),
+        2,
+        15,
+        a.skyLow,
+        6,
+      );
       fillBayerBand(
         ctx,
         0,
@@ -1019,7 +1026,7 @@ export function createStageCanvasKernel(
         1,
         10,
         a.skyGlow,
-        5
+        5,
       );
 
       if (atmoKey === "night") {
@@ -1113,13 +1120,11 @@ export function createStageCanvasKernel(
       }
       for (let i = 0; i < propCnt; i++) {
         const px = Math.round(
-          ((i + 0.5) / propCnt) * vw + (rng() - 0.5) * (biomeKey === "forest" ? 7 : 10)
+          ((i + 0.5) / propCnt) * vw + (rng() - 0.5) * (biomeKey === "forest" ? 7 : 10),
         );
         const ph = Math.max(
           10,
-          Math.round(
-            horizonY * (biomeKey === "forest" ? 0.44 + rng() * 0.38 : 0.34 + rng() * 0.4)
-          )
+          Math.round(horizonY * (biomeKey === "forest" ? 0.44 + rng() * 0.38 : 0.34 + rng() * 0.4)),
         );
         if (biomeKey === "town") {
           const bw = 13 + Math.floor(rng() * 8);
@@ -1319,7 +1324,7 @@ export function createStageCanvasKernel(
       2,
       10,
       theme.groundB,
-      5
+      5,
     );
 
     if (biomeKey === "forest" && !indoor) {
@@ -1381,12 +1386,7 @@ export function createStageCanvasKernel(
           ctx.fillRect(bx, ly + 1, 1, Math.max(1, bandH));
           if ((bx + rowIdx * 7 + seed) % 5 === 0 && bandH > 1) {
             ctx.fillStyle = hexToRgbaString(theme.groundHi, 0.16);
-            ctx.fillRect(
-              bx + 2,
-              ly + 1,
-              Math.min(brickW - 3, vw - bx - 2),
-              Math.max(1, bandH - 1)
-            );
+            ctx.fillRect(bx + 2, ly + 1, Math.min(brickW - 3, vw - bx - 2), Math.max(1, bandH - 1));
           }
         }
         step = nextStep;
@@ -1408,14 +1408,13 @@ export function createStageCanvasKernel(
         Math.max(4, Math.round(wl.rx * 0.45)),
         Math.max(2, Math.round(wl.ry * 0.45)),
         a.lightCore,
-        wl.alpha * 0.85
+        wl.alpha * 0.85,
       );
     }
 
     if (!indoor && a.beam) {
       ctx.save();
-      const beamHex =
-        atmoKey === "night" ? a.farRim : atmoKey === "war" ? a.light : a.skyGlow;
+      const beamHex = atmoKey === "night" ? a.farRim : atmoKey === "war" ? a.light : a.skyGlow;
       const beamTopA = atmoKey === "day" ? 0.11 : atmoKey === "dusk" ? 0.11 : 0.08;
       const beamSpecs =
         atmoKey === "night"
@@ -1481,7 +1480,7 @@ export function createStageCanvasKernel(
     tSec: number,
     seed: number,
     pal: Hd2dPalette,
-    perfTier?: PerfTier
+    perfTier?: PerfTier,
   ): void {
     if (prefs.perfTier === "eco" || perfTier === "eco") return;
     const defaultPal = BUILTIN_PALETTES.octopath_hd2d;
@@ -1490,8 +1489,7 @@ export function createStageCanvasKernel(
     if (weather === "rain") {
       for (let i = 0; i < 16; i++) {
         const rx =
-          (((i * 23 + (seed % 37) - Math.floor(tSec * 48)) % (vw + 12)) + (vw + 12)) %
-            (vw + 12) -
+          ((((i * 23 + (seed % 37) - Math.floor(tSec * 48)) % (vw + 12)) + (vw + 12)) % (vw + 12)) -
           6;
         const ry = (i * 11 + Math.floor(tSec * 92)) % Math.max(1, vh - 6);
         drawPxLine(vCtx, rx, ry, rx - 3, ry + 5, i % 3 === 0 ? ramps.ice.hi : ramps.ice.mid, 1);
@@ -1518,7 +1516,7 @@ export function createStageCanvasKernel(
     } else {
       for (let i = 0; i < 10; i++) {
         const mx = Math.round(
-          (i * 37 + (seed % 19) + Math.sin(tSec * 1.4 + i) * 4 + tSec * 5) % vw
+          (i * 37 + (seed % 19) + Math.sin(tSec * 1.4 + i) * 4 + tSec * 5) % vw,
         );
         const my = Math.round(vh - 5 - ((i * 13 + tSec * 7) % Math.max(8, vh - 8)));
         vCtx.fillStyle = i % 3 === 0 ? ramps.holy.hi : pal.K3;
@@ -1536,7 +1534,7 @@ export function createStageCanvasKernel(
     pal: Hd2dPalette,
     tone: ToneRamp | null | undefined,
     opts?: PortraitDrawOpts,
-    archetype = "human"
+    archetype = "human",
   ): void {
     const g = acquireGrid(20, 20);
     const put = (x: number, y: number, v: number): void => {
@@ -1565,8 +1563,7 @@ export function createStageCanvasKernel(
 
     if (archetype === "slime") {
       const sq = o.breath ? 1 : 0;
-      const slimeRamp =
-        gHash % 3 === 0 ? ramps.poison : gHash % 3 === 1 ? ramps.ice : ramps.void;
+      const slimeRamp = gHash % 3 === 0 ? ramps.poison : gHash % 3 === 1 ? ramps.ice : ramps.void;
       const lut = [
         null,
         slimeRamp.hi,
@@ -1635,7 +1632,8 @@ export function createStageCanvasKernel(
       const snout = (genes.shoulder || 0) % 4;
       const crest = (genes.prop || 0) % 4;
       const eye = (genes.glint || 0) % 4;
-      const fur = PORTRAIT_BEAST_RAMPS[gHash % PORTRAIT_BEAST_RAMPS.length] ?? PORTRAIT_BEAST_RAMPS[0];
+      const fur =
+        PORTRAIT_BEAST_RAMPS[gHash % PORTRAIT_BEAST_RAMPS.length] ?? PORTRAIT_BEAST_RAMPS[0];
       if (!fur) return;
       const lut = [null, fur.hi, fur.mid, fur.dark, eyeInk, t.mid, glintHi, "#fff5e4", "#e07a68"];
       fill(3, 12, 12, 6, 3);
@@ -1802,8 +1800,7 @@ export function createStageCanvasKernel(
     const skin =
       PORTRAIT_SKIN_RAMPS[o.isFoe && gHash % 4 === 3 ? 3 : gHash % 3] ?? PORTRAIT_SKIN_RAMPS[0];
     const hair =
-      PORTRAIT_HAIR_RAMPS[(gHash + hd * 3) % PORTRAIT_HAIR_RAMPS.length] ??
-      PORTRAIT_HAIR_RAMPS[0];
+      PORTRAIT_HAIR_RAMPS[(gHash + hd * 3) % PORTRAIT_HAIR_RAMPS.length] ?? PORTRAIT_HAIR_RAMPS[0];
     if (!skin || !hair) return;
     const garbHi = t.hi || pal.GOLD.hi;
     const garbMid = t.mid || pal.GOLD.mid;
@@ -2016,7 +2013,7 @@ export function createStageCanvasKernel(
     h: number,
     pal: Hd2dPalette,
     tone: ToneRamp | null | undefined,
-    opts: BeveledCardOpts = {}
+    opts: BeveledCardOpts = {},
   ): void {
     const ix = Math.round(x);
     const iy = Math.round(y);
@@ -2054,7 +2051,7 @@ export function createStageCanvasKernel(
     h: number,
     pct: number,
     pal: Hd2dPalette,
-    opts: SegmentedBarOpts = {}
+    opts: SegmentedBarOpts = {},
   ): void {
     const ix = Math.round(x);
     const iy = Math.round(y);
@@ -2085,7 +2082,7 @@ export function createStageCanvasKernel(
     value: number | string | null | undefined,
     pal: Hd2dPalette,
     tone: ToneRamp | null | undefined,
-    opts: PixelDieOpts = {}
+    opts: PixelDieOpts = {},
   ): void {
     const ix = Math.round(cx);
     const iy = Math.round(cy);
@@ -2117,7 +2114,7 @@ export function createStageCanvasKernel(
       opts.isCrit ? pal.GOLD.hi : opts.isFumble ? pal.RED.hi : t.hi,
       pal.K0,
       1,
-      "center"
+      "center",
     );
   }
 

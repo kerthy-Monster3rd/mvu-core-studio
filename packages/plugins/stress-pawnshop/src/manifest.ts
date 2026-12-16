@@ -12,5 +12,5 @@ export const MODULE_MANIFEST: MvuModuleManifest = {
   defaultEnabled: true,
   order: 110,
   displayName: "当铺收纳",
-  description: "大本营 0-Token 模拟经营当铺验证模块（切入副本自动休眠）。"
+  description: "大本营 0-Token 模拟经营当铺验证模块（切入副本自动休眠）。",
 };

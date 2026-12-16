@@ -11,7 +11,7 @@ import {
   findAncestorCommittedFloor,
   markDownstreamStale,
   registerNewSwipe,
-  switchActiveSwipe
+  switchActiveSwipe,
 } from "./index.js";
 
 function makeCommittedEnvelope(
@@ -19,7 +19,7 @@ function makeCommittedEnvelope(
   swipeUid: string,
   content: string,
   hp: number,
-  updatedAtMs = 1000
+  updatedAtMs = 1000,
 ): SessionStateEnvelope {
   return {
     meta: {
@@ -28,9 +28,9 @@ function makeCommittedEnvelope(
       contentFingerprint: computeContentFingerprint(content),
       status: "committed",
       updatedAtMs,
-      schemaVersions: { stats: 1 }
+      schemaVersions: { stats: 1 },
     },
-    namespaces: { stats: { hp } }
+    namespaces: { stats: { hp } },
   };
 }
 
@@ -45,11 +45,29 @@ describe("@mvu/kernel timeline, identity, and 5-mode ancestor lookup", () => {
     const a2Env = makeCommittedEnvelope("turn-a2", "swipe-a2-0", "reply 2", 80, 2000);
     const floors: FloorRecord[] = [
       { turnUid: "u1", role: "user", status: "committed", content: "hi", state: null },
-      { turnUid: "turn-a1", role: "assistant", status: "committed", content: "reply 1", state: a1Env },
+      {
+        turnUid: "turn-a1",
+        role: "assistant",
+        status: "committed",
+        content: "reply 1",
+        state: a1Env,
+      },
       { turnUid: "u2", role: "user", status: "committed", content: "attack", state: null },
-      { turnUid: "turn-a2", role: "assistant", status: "committed", content: "reply 2", state: a2Env },
+      {
+        turnUid: "turn-a2",
+        role: "assistant",
+        status: "committed",
+        content: "reply 2",
+        state: a2Env,
+      },
       { turnUid: "u3", role: "user", status: "committed", content: "continue", state: null },
-      { turnUid: "turn-a3", role: "assistant", status: "sync_failed", content: "reply 3", state: null }
+      {
+        turnUid: "turn-a3",
+        role: "assistant",
+        status: "sync_failed",
+        content: "reply 3",
+        state: null,
+      },
     ];
 
     // Normal falls back past sync_failed tail to a2 and sets pending retry hint.
@@ -84,14 +102,14 @@ describe("@mvu/kernel timeline, identity, and 5-mode ancestor lookup", () => {
       content: "Swipe zero text",
       sendDate: "2026-12-12T05:16:08.100Z",
       status: "committed",
-      state: swipe0Env
+      state: swipe0Env,
     });
 
     // ST shallow-copies Swipe 0's extra onto newly created Swipe 1.
     const reg1 = registerNewSwipe(floor, {
       content: "Swipe one text",
       sendDate: "2026-12-12T05:16:10.250Z",
-      inheritedSwipeUid: "swipe-uid-0"
+      inheritedSwipeUid: "swipe-uid-0",
     });
     expect(reg1.detectedShallowCopyLeak).toBe(true);
     expect(reg1.createdSwipe.swipeUid).not.toBe("swipe-uid-0");
@@ -106,7 +124,7 @@ describe("@mvu/kernel timeline, identity, and 5-mode ancestor lookup", () => {
       reg1.floor,
       swipe1Uid,
       "committed",
-      makeCommittedEnvelope("turn-c1", swipe1Uid, "Swipe one text", 75, 2000)
+      makeCommittedEnvelope("turn-c1", swipe1Uid, "Swipe one text", 75, 2000),
     );
 
     // Round-trip switch 1 -> 0 -> 1 -> 0 preserves mirrored turnUid and separate state.
@@ -121,13 +139,13 @@ describe("@mvu/kernel timeline, identity, and 5-mode ancestor lookup", () => {
     const reg2 = registerNewSwipe(floor, {
       content: "Swipe two text",
       sendDate: "2026-12-12T05:16:12.468Z",
-      nextSwipeUid: "swipe-uid-2"
+      nextSwipeUid: "swipe-uid-2",
     });
     floor = applySwipeStateUpdate(
       reg2.floor,
       "swipe-uid-2",
       "committed",
-      makeCommittedEnvelope("turn-c1", "swipe-uid-2", "Swipe two text", 60, 3000)
+      makeCommittedEnvelope("turn-c1", "swipe-uid-2", "Swipe two text", 60, 3000),
     );
 
     // Delete middle Swipe 1: array collapses 3 -> 2 (Swipe 2 moves from index 2 to 1),
@@ -136,7 +154,7 @@ describe("@mvu/kernel timeline, identity, and 5-mode ancestor lookup", () => {
     expect(del.removedSwipe?.swipeUid).toBe(swipe1Uid);
     expect(del.survivingSwipeUids).toEqual(["swipe-uid-0", "swipe-uid-2"]);
     expect(del.floor.activeSwipeUid).toBe("swipe-uid-2");
-    expect(del.floor.swipes?.map(s => s.mirroredTurnUid)).toEqual(["turn-c1", "turn-c1"]);
+    expect(del.floor.swipes?.map((s) => s.mirroredTurnUid)).toEqual(["turn-c1", "turn-c1"]);
     expect(del.floor.state?.namespaces.stats).toEqual({ hp: 60 });
   });
 
@@ -147,7 +165,7 @@ describe("@mvu/kernel timeline, identity, and 5-mode ancestor lookup", () => {
       content: "Scene one",
       sendDate: "2026-12-12T05:01:00.000Z",
       status: "committed",
-      state: makeCommittedEnvelope("a1", "a1-s0", "Scene one", 100, 1000)
+      state: makeCommittedEnvelope("a1", "a1-s0", "Scene one", 100, 1000),
     });
     const a2 = createAssistantFloorRecord({
       turnUid: "a2",
@@ -155,7 +173,7 @@ describe("@mvu/kernel timeline, identity, and 5-mode ancestor lookup", () => {
       content: "Scene two",
       sendDate: "2026-12-12T05:02:00.000Z",
       status: "committed",
-      state: makeCommittedEnvelope("a2", "a2-s0", "Scene two", 85, 2000)
+      state: makeCommittedEnvelope("a2", "a2-s0", "Scene two", 85, 2000),
     });
     const a3 = createAssistantFloorRecord({
       turnUid: "a3",
@@ -163,7 +181,7 @@ describe("@mvu/kernel timeline, identity, and 5-mode ancestor lookup", () => {
       content: "Scene three",
       sendDate: "2026-12-12T05:03:00.000Z",
       status: "committed",
-      state: makeCommittedEnvelope("a3", "a3-s0", "Scene three", 70, 3000)
+      state: makeCommittedEnvelope("a3", "a3-s0", "Scene three", 70, 3000),
     });
     const floors: FloorRecord[] = [
       { turnUid: "u1", role: "user", status: "committed", content: "Go north", state: null },
@@ -171,7 +189,7 @@ describe("@mvu/kernel timeline, identity, and 5-mode ancestor lookup", () => {
       { turnUid: "u2", role: "user", status: "committed", content: "Open chest", state: null },
       a2,
       { turnUid: "u3", role: "user", status: "committed", content: "Leave room", state: null },
-      a3
+      a3,
     ];
 
     // Whitespace-only edit with identical normalized fingerprint does not trigger stale.
@@ -183,16 +201,16 @@ describe("@mvu/kernel timeline, identity, and 5-mode ancestor lookup", () => {
     const edited = editFloorContent(floors, "a1", "Scene one (rewritten)", 4500);
     expect(edited.changed).toBe(true);
     expect(edited.staleTurnUids).toEqual(["a1", "a2", "a3"]);
-    expect(edited.floors.find(f => f.turnUid === "a1")?.status).toBe("stale");
-    expect(edited.floors.find(f => f.turnUid === "a2")?.status).toBe("stale");
-    expect(edited.floors.find(f => f.turnUid === "a3")?.status).toBe("stale");
-    expect(edited.floors.find(f => f.turnUid === "a2")?.state?.meta.status).toBe("stale");
+    expect(edited.floors.find((f) => f.turnUid === "a1")?.status).toBe("stale");
+    expect(edited.floors.find((f) => f.turnUid === "a2")?.status).toBe("stale");
+    expect(edited.floors.find((f) => f.turnUid === "a3")?.status).toBe("stale");
+    expect(edited.floors.find((f) => f.turnUid === "a2")?.state?.meta.status).toBe("stale");
 
     // Deleting middle floor u2 leaves a1 committed and marks downstream a2 & a3 stale.
     const deleted = deleteFloorAndMarkDownstreamStale(floors, "u2", 5000);
     expect(deleted.changed).toBe(true);
-    expect(deleted.floors.map(f => f.turnUid)).toEqual(["u1", "a1", "a2", "u3", "a3"]);
-    expect(deleted.floors.find(f => f.turnUid === "a1")?.status).toBe("committed");
+    expect(deleted.floors.map((f) => f.turnUid)).toEqual(["u1", "a1", "a2", "u3", "a3"]);
+    expect(deleted.floors.find((f) => f.turnUid === "a1")?.status).toBe("committed");
     expect(deleted.staleTurnUids).toEqual(["a2", "a3"]);
     expect(findAncestorCommittedFloor(deleted.floors, "normal").ancestorFloor?.turnUid).toBe("a1");
 

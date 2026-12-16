@@ -2,7 +2,7 @@ import type {
   DomainEventInput,
   PluginExecutionContext,
   PluginMutationOutput,
-  WorldDomainSnapshot
+  WorldDomainSnapshot,
 } from "@mvu/protocol";
 import { isColdBlobRef } from "@mvu/protocol";
 import {
@@ -10,7 +10,7 @@ import {
   MAX_CRAFT_MATERIALS,
   MAX_CRAFTED_HISTORY,
   type StressCraftingDelta,
-  type StressCraftingState
+  type StressCraftingState,
 } from "./schema.js";
 
 function clampInt(value: number, min: number, max: number): number {
@@ -25,14 +25,14 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export function createInitialStressCraftingState(): StressCraftingState {
   return {
     materials: {
-      "星铁矿": 6,
-      "硬木": 4,
-      "灵晶": 3
+      星铁矿: 6,
+      硬木: 4,
+      灵晶: 3,
     },
     craftedItems: [],
     baseGridRef: null,
     baseGridSummary: "未建立营地蓝图",
-    gridRevision: 0
+    gridRevision: 0,
   };
 }
 
@@ -71,18 +71,21 @@ export function migrateStressCraftingState(oldState: unknown): StressCraftingSta
     typeof oldState.gridRevision === "number" ? clampInt(oldState.gridRevision, 0, 100_000) : 0;
 
   return {
-    materials: Object.keys(materials).length > 0 || isRecord(oldState.materials) ? materials : base.materials,
+    materials:
+      Object.keys(materials).length > 0 || isRecord(oldState.materials)
+        ? materials
+        : base.materials,
     craftedItems,
     baseGridRef,
     baseGridSummary,
-    gridRevision
+    gridRevision,
   };
 }
 
 export function reduceStressCraftingState(
   prev: StressCraftingState,
   delta: StressCraftingDelta,
-  _world: WorldDomainSnapshot
+  _world: WorldDomainSnapshot,
 ): StressCraftingState {
   const nextMaterials: Record<string, number> = { ...prev.materials };
   if (delta.materialGain) {
@@ -97,7 +100,7 @@ export function reduceStressCraftingState(
     ...prev,
     materials: nextMaterials,
     baseGridSummary:
-      delta.summaryNote !== undefined ? delta.summaryNote.slice(0, 120) : prev.baseGridSummary
+      delta.summaryNote !== undefined ? delta.summaryNote.slice(0, 120) : prev.baseGridSummary,
   };
 }
 
@@ -105,7 +108,7 @@ export function handleStressCraftingAction(
   prev: StressCraftingState,
   actionType: string,
   params: Readonly<Record<string, unknown>>,
-  _ctx: PluginExecutionContext
+  _ctx: PluginExecutionContext,
 ): PluginMutationOutput<StressCraftingState> {
   if (actionType === "gather_materials") {
     const rawName = typeof params.material === "string" ? params.material.trim() : "";
@@ -121,9 +124,11 @@ export function handleStressCraftingAction(
     return {
       nextState: {
         ...prev,
-        materials: { ...prev.materials, [key]: nextQty }
+        materials: { ...prev.materials, [key]: nextQty },
       },
-      actionFacts: [{ summary: `采集材料 ${key}+${qty}（现存 ${nextQty}）`, tags: ["crafting", "gather"] }]
+      actionFacts: [
+        { summary: `采集材料 ${key}+${qty}（现存 ${nextQty}）`, tags: ["crafting", "gather"] },
+      ],
     };
   }
 
@@ -138,7 +143,10 @@ export function handleStressCraftingAction(
     for (const [mat, cost] of Object.entries(recipe.costs)) {
       const owned = nextMaterials[mat] ?? 0;
       if (owned < cost) {
-        return { rejected: true, reason: `Insufficient material '${mat}': need ${cost}, have ${owned}` };
+        return {
+          rejected: true,
+          reason: `Insufficient material '${mat}': need ${cost}, have ${owned}`,
+        };
       }
       nextMaterials[mat] = owned - cost;
     }
@@ -154,14 +162,14 @@ export function handleStressCraftingAction(
           slot: recipe.slot,
           unitValue: recipe.unitValue,
           tier: recipe.tier,
-          listForSale
-        }
-      }
+          listForSale,
+        },
+      },
     ];
     if (equip && (recipe.slot === "weapon" || recipe.slot === "armor")) {
       events.push({
         type: "items.equip.changed",
-        payload: { slot: recipe.slot, itemName: recipe.itemName }
+        payload: { slot: recipe.slot, itemName: recipe.itemName },
       });
     }
 
@@ -170,15 +178,15 @@ export function handleStressCraftingAction(
       nextState: {
         ...prev,
         materials: nextMaterials,
-        craftedItems: nextCrafted
+        craftedItems: nextCrafted,
       },
       events,
       actionFacts: [
         {
           summary: `工坊锻造 ${recipe.itemName}${equip ? "（已装备）" : ""}${listForSale ? "（寄售当铺）" : ""}`,
-          tags: ["crafting", "forge"]
-        }
-      ]
+          tags: ["crafting", "forge"],
+        },
+      ],
     };
   }
 
@@ -189,21 +197,21 @@ export function handleStressCraftingAction(
     const summary =
       typeof params.summary === "string" && params.summary.trim()
         ? params.summary.trim().slice(0, 120)
-        : params.blobRef.fallbackSummary ?? `营地蓝图 rev.${prev.gridRevision + 1}`;
+        : (params.blobRef.fallbackSummary ?? `营地蓝图 rev.${prev.gridRevision + 1}`);
     const nextRevision = prev.gridRevision + 1;
     return {
       nextState: {
         ...prev,
         baseGridRef: params.blobRef,
         baseGridSummary: summary,
-        gridRevision: nextRevision
+        gridRevision: nextRevision,
       },
       actionFacts: [
         {
           summary: `更新营地大网格蓝图 rev.${nextRevision}（冷指针 ${params.blobRef.hash.slice(0, 8)}，${params.blobRef.byteLength}B）`,
-          tags: ["crafting", "grid", "cold_blob"]
-        }
-      ]
+          tags: ["crafting", "grid", "cold_blob"],
+        },
+      ],
     };
   }
 

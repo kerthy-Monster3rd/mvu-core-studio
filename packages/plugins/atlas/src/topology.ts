@@ -1,9 +1,4 @@
-import type {
-  AtlasBiome,
-  AtlasNode,
-  ChronicleEntry,
-  RosterCharacter
-} from "./schema.js";
+import type { AtlasBiome, AtlasNode, ChronicleEntry, RosterCharacter } from "./schema.js";
 import { MAX_CHRONICLE_PER_CHAR, MAX_KEYWORDS_PER_CHAR } from "./schema.js";
 
 export const GENERIC_CHAR_BLACKLIST: ReadonlySet<string> = new Set([
@@ -46,7 +41,7 @@ export const GENERIC_CHAR_BLACKLIST: ReadonlySet<string> = new Set([
   "队友",
   "敌人",
   "怪物",
-  "目标"
+  "目标",
 ]);
 
 export const GENERIC_LOC_BLACKLIST: ReadonlySet<string> = new Set([
@@ -112,7 +107,7 @@ export const GENERIC_LOC_BLACKLIST: ReadonlySet<string> = new Set([
   "北侧",
   "南侧",
   "东侧",
-  "西侧"
+  "西侧",
 ]);
 
 export interface KeyMeta {
@@ -184,7 +179,7 @@ const BASE_DIRS: readonly (readonly [number, number])[] = [
   [1, -1],
   [-1, -1],
   [1, 1],
-  [-1, 1]
+  [-1, 1],
 ];
 
 /**
@@ -194,24 +189,18 @@ const BASE_DIRS: readonly (readonly [number, number])[] = [
 export function findFreeCoord(
   origin: GridCoord | null,
   locName: string,
-  nodesMap: Readonly<Record<string, Pick<AtlasNode, "x" | "y">>>
+  nodesMap: Readonly<Record<string, Pick<AtlasNode, "x" | "y">>>,
 ): GridCoord {
   const ox = origin ? Math.round(origin.x) : 0;
   const oy = origin ? Math.round(origin.y) : 0;
-  const occ = new Set(
-    Object.values(nodesMap).map(n => `${Math.round(n.x)},${Math.round(n.y)}`)
-  );
+  const occ = new Set(Object.values(nodesMap).map((n) => `${Math.round(n.x)},${Math.round(n.y)}`));
   if (!origin && !occ.has("0,0")) {
     return { x: 0, y: 0 };
   }
 
-  const dirOffset = locName
-    ? parseInt(shortHash(locName), 36) % BASE_DIRS.length
-    : 0;
+  const dirOffset = locName ? parseInt(shortHash(locName), 36) % BASE_DIRS.length : 0;
   const dirs =
-    dirOffset > 0
-      ? [...BASE_DIRS.slice(dirOffset), ...BASE_DIRS.slice(0, dirOffset)]
-      : BASE_DIRS;
+    dirOffset > 0 ? [...BASE_DIRS.slice(dirOffset), ...BASE_DIRS.slice(0, dirOffset)] : BASE_DIRS;
 
   for (const [dx, dy] of dirs) {
     const cx = ox + dx;
@@ -235,7 +224,7 @@ export function findFreeCoord(
         [ox + r, oy + d],
         [ox - r, oy + d],
         [ox + d, oy - r],
-        [ox + d, oy + r]
+        [ox + d, oy + r],
       ];
       for (const [cx, cy] of ringPts) {
         if (!occ.has(`${cx},${cy}`)) {
@@ -254,7 +243,7 @@ export function extractLocationKeywords(locName: string): readonly string[] {
   const set = new Set<string>();
   const tierParts = raw
     .split(/[·•]+/)
-    .map(s => s.trim())
+    .map((s) => s.trim())
     .filter(Boolean);
   const targetScope = tierParts.length >= 2 ? tierParts.slice(1).join("·") : raw;
 
@@ -263,7 +252,7 @@ export function extractLocationKeywords(locName: string): readonly string[] {
   }
   for (const pt of targetScope
     .split(/[·•\-/\\|\s、，,：:]+/)
-    .map(s => s.trim())
+    .map((s) => s.trim())
     .filter(Boolean)) {
     if (pt.length >= 2 && !GENERIC_LOC_BLACKLIST.has(pt)) {
       set.add(pt);
@@ -277,7 +266,7 @@ export function extractLocationKeywords(locName: string): readonly string[] {
 
 export function cleanCharKeywords(
   rawList: readonly string[] | string | undefined,
-  charName: string
+  charName: string,
 ): readonly string[] {
   const out: string[] = [];
   const seen = new Set<string>();
@@ -313,13 +302,10 @@ export function cleanCharKeywords(
   return out.slice(0, MAX_KEYWORDS_PER_CHAR);
 }
 
-export function parseCharacterCardText(
-  rawText: string,
-  fallbackName = ""
-): ParsedCharacterCard {
+export function parseCharacterCardText(rawText: string, fallbackName = ""): ParsedCharacterCard {
   const lines = rawText
     .split(/\r?\n/)
-    .map(s => stripMdKeyPrefix(s.trim()))
+    .map((s) => stripMdKeyPrefix(s.trim()))
     .filter(Boolean);
 
   let name = "";
@@ -329,24 +315,14 @@ export function parseCharacterCardText(
       const m = line.match(/^目标[:：]\s*(.+)$/);
       if (m && m[1]) {
         const rawTarget = m[1].replace(/\*\*|__|`/g, "").trim();
-        const stripped = rawTarget
-          .replace(/\s*[\[【（(][^\]】）)]*[\]】）)]\s*/g, "")
-          .trim();
+        const stripped = rawTarget.replace(/\s*[\[【（(][^\]】）)]*[\]】）)]\s*/g, "").trim();
         if (stripped) {
           name = stripped;
         } else {
-          const innerParts = [
-            ...rawTarget.matchAll(/[\[【（(]([^\]】）)]+)[\]】）)]/g)
-          ]
-            .map(x => (x[1] ?? "").trim())
-            .filter(
-              t =>
-                t.length > 0 &&
-                !/^(?:友方|敌方|敌对|中立|阵营|NPC|平民)$/i.test(t)
-            );
-          name =
-            innerParts[0] ??
-            rawTarget.replace(/[\[【（(\]】）)]/g, "").trim();
+          const innerParts = [...rawTarget.matchAll(/[\[【（(]([^\]】）)]+)[\]】）)]/g)]
+            .map((x) => (x[1] ?? "").trim())
+            .filter((t) => t.length > 0 && !/^(?:友方|敌方|敌对|中立|阵营|NPC|平民)$/i.test(t));
+          name = innerParts[0] ?? rawTarget.replace(/[\[【（(\]】）)]/g, "").trim();
         }
         continue;
       }
@@ -358,29 +334,26 @@ export function parseCharacterCardText(
   }
 
   const resolvedName =
-    parseKeyMeta(name || fallbackName).core ||
-    name ||
-    fallbackName ||
-    `角色_${shortHash(rawText)}`;
+    parseKeyMeta(name || fallbackName).core || name || fallbackName || `角色_${shortHash(rawText)}`;
 
   return {
     name: resolvedName,
     keywords: cleanCharKeywords(rawKeywords, resolvedName),
-    dossier: lines.join("\n")
+    dossier: lines.join("\n"),
   };
 }
 
 export function mergeChronicleEntries(
   existingList: readonly ChronicleEntry[] | undefined,
   incomingList: readonly ChronicleEntry[] | undefined,
-  maxKeep: number = MAX_CHRONICLE_PER_CHAR
+  maxKeep: number = MAX_CHRONICLE_PER_CHAR,
 ): readonly ChronicleEntry[] {
   const merged: ChronicleEntry[] = existingList ? [...existingList] : [];
   for (const ev of incomingList ?? []) {
     const cleanText = ev.text.trim();
     if (!cleanText) continue;
     const cleanTime = ev.time.trim() || "近期";
-    if (!merged.some(x => x.time === cleanTime && x.text === cleanText)) {
+    if (!merged.some((x) => x.time === cleanTime && x.text === cleanText)) {
       merged.push({ time: cleanTime, text: cleanText });
     }
   }
@@ -390,17 +363,17 @@ export function mergeChronicleEntries(
 export function findRosterCharKey(
   roster: Readonly<Record<string, RosterCharacter>>,
   charName: string,
-  allowSubstr = true
+  allowSubstr = true,
 ): string | null {
   const raw = charName.trim();
   const reqCore = parseKeyMeta(raw).core;
   if (!reqCore) return null;
   if (Object.prototype.hasOwnProperty.call(roster, raw)) return raw;
   const keys = Object.keys(roster);
-  const exact = keys.find(k => parseKeyMeta(k).core === reqCore);
+  const exact = keys.find((k) => parseKeyMeta(k).core === reqCore);
   if (exact) return exact;
   if (allowSubstr && reqCore.length >= 2) {
-    const fuzzy = keys.filter(k => {
+    const fuzzy = keys.filter((k) => {
       const kc = parseKeyMeta(k).core;
       return kc.length >= 2 && (kc.includes(reqCore) || reqCore.includes(kc));
     });

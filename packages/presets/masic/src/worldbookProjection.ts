@@ -9,7 +9,7 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
  * domain-agnostic `WorldbookSyncEntry[]` for native branch worldbook sync.
  */
 export function buildMasicWorldbookSyncEntries(
-  namespaces: Readonly<Record<string, unknown>>
+  namespaces: Readonly<Record<string, unknown>>,
 ): readonly WorldbookSyncEntry[] {
   const rawAtlas = namespaces.atlas;
   if (!isPlainRecord(rawAtlas)) return [];
@@ -30,7 +30,7 @@ export function buildMasicWorldbookSyncEntries(
         keyTag: tag,
         keys: [name],
         content: body,
-        order: 50
+        order: 50,
       });
     }
   }
@@ -47,7 +47,7 @@ export function buildMasicWorldbookSyncEntries(
         : [];
       const keys = [
         name,
-        ...rawKeywords.map(k => k.trim()).filter(k => k.length > 0 && k !== name)
+        ...rawKeywords.map((k) => k.trim()).filter((k) => k.length > 0 && k !== name),
       ];
       let chronicle = "";
       if (Array.isArray(val.chronicle) && val.chronicle.length > 0) {
@@ -67,7 +67,7 @@ export function buildMasicWorldbookSyncEntries(
         keyTag: tag,
         keys,
         content: `${tag}\n${dossier}${chronicle}`,
-        order: 52
+        order: 52,
       });
     }
   }

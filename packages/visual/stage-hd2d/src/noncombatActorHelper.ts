@@ -1,6 +1,10 @@
 import { stripCampSuffix } from "@mvu/pixel-core";
 import type { Hd2dPalette, HumanRigDna, ToneKey, WorldAdapterRegistry } from "@mvu/pixel-core";
-import type { CharacterRenderer, CharacterRigFrameState, CharacterSafeRect } from "./characterRenderer.js";
+import type {
+  CharacterRenderer,
+  CharacterRigFrameState,
+  CharacterSafeRect,
+} from "./characterRenderer.js";
 import type { SpriteBankAdapter, SpriteTokenEntry, StageCanvasKernel } from "./types.js";
 
 /* ==================== L2 · MVU_NONCOMBAT_ACTOR_HELPER (v1.0.0 · 软接入骨架与木牌银行) ==================== */
@@ -39,7 +43,10 @@ export interface ActorTokenDrawResult {
 export interface NoncombatActorHelper {
   resolveActiveScopeId(): string;
   resolveBankEntry(name: string, scopeId?: string): SpriteTokenEntry | null;
-  drawActorToken(ctx: CanvasRenderingContext2D | null, opts?: ActorTokenDrawOpts): ActorTokenDrawResult;
+  drawActorToken(
+    ctx: CanvasRenderingContext2D | null,
+    opts?: ActorTokenDrawOpts,
+  ): ActorTokenDrawResult;
 }
 
 export function resolveActiveScopeId(worldAdapters: WorldAdapterRegistry): string {
@@ -64,7 +71,8 @@ export function resolveBankEntry(
     const cleanName = stripCampSuffix(rawName) || rawName;
     if (!rawName && !cleanName) return null;
     const activeScope = scopeId || resolveActiveScopeId(worldAdapters);
-    const names = cleanName && cleanName !== rawName ? [cleanName, rawName] : [cleanName || rawName];
+    const names =
+      cleanName && cleanName !== rawName ? [cleanName, rawName] : [cleanName || rawName];
 
     if (typeof spriteBank.getSpriteToken === "function") {
       if (activeScope) {
@@ -181,18 +189,28 @@ export function createNoncombatActorHelper(
           landSquash: 0,
           animPreset: pose === "victory" ? "float" : "idle",
         };
-        characterRenderer.drawRigOnMainCtx(ctx, dna, cx + jitter, cy + bob, pal, tone, toneKey, frameState, {
-          customRig: bankHit && bankHit.rig ? bankHit.rig : null,
-          maxDrawW,
-          maxDrawH,
-          renderP,
-          integerSnap,
-          safeRect,
-          flipX: facing === -1,
-          outlineMode: "cq02",
-          cqColorMode: opts.cqColorMode || (isHdMain ? "cq_orig" : "mvu"),
-          hitFlash: pose === "hurt" && Math.sin(tSec * 24) > 0.4,
-        });
+        characterRenderer.drawRigOnMainCtx(
+          ctx,
+          dna,
+          cx + jitter,
+          cy + bob,
+          pal,
+          tone,
+          toneKey,
+          frameState,
+          {
+            customRig: bankHit && bankHit.rig ? bankHit.rig : null,
+            maxDrawW,
+            maxDrawH,
+            renderP,
+            integerSnap,
+            safeRect,
+            flipX: facing === -1,
+            outlineMode: "cq02",
+            cqColorMode: opts.cqColorMode || (isHdMain ? "cq_orig" : "mvu"),
+            hitFlash: pose === "hurt" && Math.sin(tSec * 24) > 0.4,
+          },
+        );
         return { used: bankHit && bankHit.rig ? "sprite_bank_rig" : "cq_proc_rig", scopeId };
       } catch {
         // fall through to portrait20 fallback
@@ -200,7 +218,9 @@ export function createNoncombatActorHelper(
     }
 
     // 2) 零硬依赖降级：使用内核 20x20 木刻像素头像 + 2.5D 底座（高清主画布自动 2x 整数缩放）
-    const pxMul = isHdMain ? Math.max(1, Math.min(3, Math.floor(Math.min(maxDrawW, maxDrawH) / 26) || 2)) : 1;
+    const pxMul = isHdMain
+      ? Math.max(1, Math.min(3, Math.floor(Math.min(maxDrawW, maxDrawH) / 26) || 2))
+      : 1;
     const size = 20;
     const cardW = (size + 6) * pxMul;
     const cardH = (size + 8) * pxMul;

@@ -4,7 +4,7 @@ import type { StressPawnshopState } from "./schema.js";
 
 export function buildStressPawnshopPanel(
   state: StressPawnshopState,
-  _ctx: PluginReadContext
+  _ctx: PluginReadContext,
 ): DeclarativePanelSpec {
   const items = Object.values(state.stock);
   return {
@@ -19,11 +19,19 @@ export function buildStressPawnshopPanel(
         id: "overview",
         title: "经营概览",
         widgets: [
-          { kind: "stat_bar", label: "当铺声望", value: state.reputation, max: 100, tone: "primary" },
+          {
+            kind: "stat_bar",
+            label: "当铺声望",
+            value: state.reputation,
+            max: 100,
+            tone: "primary",
+          },
           { kind: "key_value", label: "累计营收", value: `${state.totalRevenue} G` },
           { kind: "key_value", label: "成交笔数", value: String(state.transactionsCount) },
-          ...(state.lastDeal ? [{ kind: "text" as const, content: `最近交易：${state.lastDeal}` }] : [])
-        ]
+          ...(state.lastDeal
+            ? [{ kind: "text" as const, content: `最近交易：${state.lastDeal}` }]
+            : []),
+        ],
       },
       {
         id: "stock",
@@ -31,7 +39,7 @@ export function buildStressPawnshopPanel(
         widgets: [
           {
             kind: "item_list",
-            items: items.map(item => ({
+            items: items.map((item) => ({
               id: item.name,
               label: `${item.name} ×${item.qty}`,
               detail: `${item.tier} · 估值 ${item.unitValue}G`,
@@ -39,12 +47,12 @@ export function buildStressPawnshopPanel(
                 label: "售出 1 件",
                 actionType: "sell_stock",
                 params: { itemName: item.name, qty: 1 },
-                tone: "primary"
-              }
-            }))
-          }
-        ]
-      }
-    ]
+                tone: "primary",
+              },
+            })),
+          },
+        ],
+      },
+    ],
   };
 }

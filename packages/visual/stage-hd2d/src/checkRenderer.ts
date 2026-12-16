@@ -113,7 +113,9 @@ export function createCheckRenderer(
   actorHelper?: NoncombatActorHelper | null,
 ): CheckRenderer {
   const parser = createNoncombatParser(kernel, worldAdapters);
-  const ownedCharRenderer = actorHelper ? null : createCharacterRenderer(kernel, worldAdapters, spriteBank);
+  const ownedCharRenderer = actorHelper
+    ? null
+    : createCharacterRenderer(kernel, worldAdapters, spriteBank);
   const helper: NoncombatActorHelper =
     actorHelper || createNoncombatActorHelper(kernel, worldAdapters, spriteBank, ownedCharRenderer);
 
@@ -220,7 +222,7 @@ export function createCheckRenderer(
     const displayVal = landed
       ? roll.naturalRoll !== null && roll.naturalRoll !== undefined
         ? roll.naturalRoll
-        : roll.total ?? 10
+        : (roll.total ?? 10)
       : ((Math.floor(simMs / 48) * 7 + bIdx * 3) % sides) + 1;
     const dieShake = landed && p < 0.68 ? Math.round(Math.sin((p - 0.55) * 90) * 2) : 0;
     if (landed && p < 0.8) {
@@ -243,7 +245,8 @@ export function createCheckRenderer(
 
     if (roll.advantageDelta) {
       const advTone = kernel.getTone(pal, roll.advantageDelta > 0 ? "GREEN" : "RED");
-      const advTxt = roll.advantageDelta > 0 ? `ADV+${roll.advantageDelta}` : `DIS${roll.advantageDelta}`;
+      const advTxt =
+        roll.advantageDelta > 0 ? `ADV+${roll.advantageDelta}` : `DIS${roll.advantageDelta}`;
       kernel.drawPixelText(
         vCtx,
         advTxt,
@@ -267,7 +270,8 @@ export function createCheckRenderer(
       roll.targetVal !== null && roll.targetVal !== undefined
         ? `${roll.vsType || "DC"} ${roll.targetVal}`
         : ev.catBadge;
-    const totalTxt = landed && roll.total !== null && roll.total !== undefined ? `TOT ${roll.total}` : "ROLL";
+    const totalTxt =
+      landed && roll.total !== null && roll.total !== undefined ? `TOT ${roll.total}` : "ROLL";
     const compactStamp =
       roll.outcome === "crit"
         ? "CRIT"
@@ -359,11 +363,19 @@ export function createCheckRenderer(
       role: hero.roleText,
       cx: Math.round(heroVx * sx),
       cy: Math.round(heroVy * sy),
-      maxDrawW: Math.min(Math.round(rect.w * 0.24), Math.max(40, Math.round((dieX - dieR - 6) * sx))),
+      maxDrawW: Math.min(
+        Math.round(rect.w * 0.24),
+        Math.max(40, Math.round((dieX - dieR - 6) * sx)),
+      ),
       maxDrawH: Math.max(44, Math.round(mainBodyH * 0.86)),
       hdMain: true,
       integerSnap: true,
-      safeRect: { x0: 4, y0: 4, x1: Math.max(48, Math.round((dieX - dieR - 4) * sx)), y1: mainBodyH },
+      safeRect: {
+        x0: 4,
+        y0: 4,
+        x1: Math.max(48, Math.round((dieX - dieR - 4) * sx)),
+        y1: mainBodyH,
+      },
       facing: 1,
       pose: landed ? ev.endPose : ev.actPose,
       tSec,
@@ -374,10 +386,16 @@ export function createCheckRenderer(
     kernel.drawCornerBadge(ctx, ev.catBadge || "CHECK", pal, cyanTone, Math.floor(rect.w * 0.42));
     ctx.fillStyle = pal.K3;
     ctx.font =
-      (metrics.isCompact ? "bold 10px" : "bold 11px") + ' "JetBrains Mono", "PingFang SC", sans-serif';
+      (metrics.isCompact ? "bold 10px" : "bold 11px") +
+      ' "JetBrains Mono", "PingFang SC", sans-serif';
     ctx.textBaseline = "middle";
     const footerTxt = landed && ev.effect ? `${ev.topic} · ${ev.effect}` : ev.topic;
-    ctx.fillText(String(footerTxt || ""), 8, rect.h - Math.round(footerH * sy * 0.48), Math.max(60, rect.w - 16));
+    ctx.fillText(
+      String(footerTxt || ""),
+      8,
+      rect.h - Math.round(footerH * sy * 0.48),
+      Math.max(60, rect.w - 16),
+    );
     ctx.restore();
 
     return { active: simMs < (durMs || getDurationMs(stageData)), beatIdx: bIdx, landed };

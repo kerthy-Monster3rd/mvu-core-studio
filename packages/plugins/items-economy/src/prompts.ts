@@ -6,7 +6,7 @@ export const MODULE_GM_PROMPT = [
   "【二、道具四分边界、物失规消与生产检定】",
   "耗材/素材与常规装备仅入道具；特色奇物入道具(详见器物志) + 器物志唯一附属源，载体归0/售出/损毁同轮附属规则立即失效（物失规消）。",
   "同名不同效/破损度须在括号区分（如 药水(回血) vs 药水(回蓝)）。生产过品质DC：自然1全损、未达DC损半、达标产出、自然20或超DC≥5精益求精。",
-  "</mvu_gm_ext_items>"
+  "</mvu_gm_ext_items>",
 ].join("\n");
 
 export const MODULE_EXTRACTION_HINT = [
@@ -14,5 +14,5 @@ export const MODULE_EXTRACTION_HINT = [
   "- inventoryAdd: { '<名称(简述)>': ±N }（增减数量，已有道具原样复用键名）",
   "- inventorySet: { '<名称(简述)>': N | null }",
   "- artifactCodexSet: { '<纯名>': { quality, charges, maxCharges, actionCost, orthogonalTags, effect } | null }",
-  "- equippedWeapon / equippedArmor（卸下写 '无'）"
+  "- equippedWeapon / equippedArmor（卸下写 '无'）",
 ].join("\n");

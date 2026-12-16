@@ -10,13 +10,7 @@ import type {
 } from "@mvu/pixel-core";
 
 export type WorkshopTabId =
-  | "char"
-  | "part"
-  | "worldpack"
-  | "freedraw"
-  | "img2rig"
-  | "subapi"
-  | "stage";
+  "char" | "part" | "worldpack" | "freedraw" | "img2rig" | "subapi" | "stage";
 
 export type FreeDrawTool = "pen" | "eraser" | "fill" | "eyedropper" | "line" | "rect";
 
@@ -53,19 +47,19 @@ export interface StudioStagePreviewAdapter {
   readonly previewWorldAsset?: (
     canvas: HTMLCanvasElement,
     asset: WorldPackAssetEntry,
-    elapsedMs: number
+    elapsedMs: number,
   ) => boolean;
   readonly previewTheaterText?: (
     canvas: HTMLCanvasElement,
     rawText: string,
-    elapsedMs: number
+    elapsedMs: number,
   ) => boolean;
 }
 
 export interface StudioPainterFetcher {
   readonly callLlm: (
     cfg: PainterConfig,
-    messages: readonly { readonly role: string; readonly content: string }[]
+    messages: readonly { readonly role: string; readonly content: string }[],
   ) => Promise<string>;
 }
 

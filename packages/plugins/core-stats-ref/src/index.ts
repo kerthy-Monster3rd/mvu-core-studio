@@ -91,7 +91,7 @@ function computeDerivedFlags(
   maxHp: number,
   stamina: number,
   load: number,
-  maxLoad: number
+  maxLoad: number,
 ): {
   readonly encumbered: boolean;
   readonly criticalHp: boolean;
@@ -129,7 +129,7 @@ function sanitizeInventory(raw: unknown): readonly InventoryItem[] {
       id: entry.id,
       name: entry.name,
       qty: Math.floor(entry.qty),
-      ...(weight !== undefined ? { weight } : {})
+      ...(weight !== undefined ? { weight } : {}),
     });
   }
   return items;
@@ -153,15 +153,17 @@ function sanitizeRelationships(raw: unknown): readonly RelationshipEntry[] {
       actorId: entry.actorId,
       name: entry.name,
       affinity,
-      tier: computeRelationshipTier(affinity)
+      tier: computeRelationshipTier(affinity),
     });
   }
   return entries;
 }
 
 function validateInventoryAdd(
-  raw: unknown
-): { readonly ok: true; readonly value: readonly InventoryAddOp[] } | { readonly ok: false; readonly reason: string } {
+  raw: unknown,
+):
+  | { readonly ok: true; readonly value: readonly InventoryAddOp[] }
+  | { readonly ok: false; readonly reason: string } {
   if (!Array.isArray(raw)) {
     return { ok: false, reason: "inventoryAdd must be an array" };
   }
@@ -186,15 +188,17 @@ function validateInventoryAdd(
       id: item.id,
       name: item.name,
       qty: Math.floor(item.qty),
-      ...(item.weight !== undefined ? { weight: item.weight } : {})
+      ...(item.weight !== undefined ? { weight: item.weight } : {}),
     });
   }
   return { ok: true, value: parsed };
 }
 
 function validateInventoryRemove(
-  raw: unknown
-): { readonly ok: true; readonly value: readonly InventoryRemoveOp[] } | { readonly ok: false; readonly reason: string } {
+  raw: unknown,
+):
+  | { readonly ok: true; readonly value: readonly InventoryRemoveOp[] }
+  | { readonly ok: false; readonly reason: string } {
   if (!Array.isArray(raw)) {
     return { ok: false, reason: "inventoryRemove must be an array" };
   }
@@ -218,8 +222,10 @@ function validateInventoryRemove(
 }
 
 function validateRelationshipDeltas(
-  raw: unknown
-): { readonly ok: true; readonly value: readonly RelationshipDeltaOp[] } | { readonly ok: false; readonly reason: string } {
+  raw: unknown,
+):
+  | { readonly ok: true; readonly value: readonly RelationshipDeltaOp[] }
+  | { readonly ok: false; readonly reason: string } {
   if (!Array.isArray(raw)) {
     return { ok: false, reason: "relationshipDeltas must be an array" };
   }
@@ -243,7 +249,7 @@ function validateRelationshipDeltas(
     parsed.push({
       actorId: item.actorId,
       ...(item.name !== undefined ? { name: item.name } : {}),
-      affinityDelta: item.affinityDelta
+      affinityDelta: item.affinityDelta,
     });
   }
   return { ok: true, value: parsed };
@@ -280,7 +286,7 @@ export function createCoreStatsRefPlugin(): MvuPlugin<CoreStatsState, CoreStatsD
       exhausted: false,
       derivedTags: [],
       inventory: [],
-      relationships: []
+      relationships: [],
     }),
     migrate(oldState: unknown, _fromVersion: number): CoreStatsState {
       const base = this.initialState();
@@ -306,7 +312,9 @@ export function createCoreStatsRefPlugin(): MvuPlugin<CoreStatsState, CoreStatsD
       const stamina = isFiniteInRange(oldState.stamina, 0, maxStamina)
         ? oldState.stamina
         : Math.min(base.stamina, maxStamina);
-      const gold = isFiniteInRange(oldState.gold, 0, 9_999_999) ? Math.floor(oldState.gold) : base.gold;
+      const gold = isFiniteInRange(oldState.gold, 0, 9_999_999)
+        ? Math.floor(oldState.gold)
+        : base.gold;
       const load = oldState.load;
       const maxLoad = oldState.maxLoad;
       const derived = computeDerivedFlags(hp, maxHp, stamina, load, maxLoad);
@@ -323,7 +331,7 @@ export function createCoreStatsRefPlugin(): MvuPlugin<CoreStatsState, CoreStatsD
         maxLoad,
         ...derived,
         inventory: sanitizeInventory(oldState.inventory),
-        relationships: sanitizeRelationships(oldState.relationships)
+        relationships: sanitizeRelationships(oldState.relationships),
       };
     },
     extractionSpec: {
@@ -331,7 +339,7 @@ export function createCoreStatsRefPlugin(): MvuPlugin<CoreStatsState, CoreStatsD
         "Extract optional deltas: hpDelta (-500..500), mpDelta (-500..500), staminaDelta (-500..500), goldDelta (-100000..100000), loadDelta (-200..200), inventoryAdd ([{id,name,qty,weight?}]), inventoryRemove ([{id,qty}]), relationshipDeltas ([{actorId,name?,affinityDelta:-50..50}]).",
       collectionCaps: {
         inventory: CORE_STATS_INVENTORY_CAP,
-        relationships: CORE_STATS_RELATIONSHIPS_CAP
+        relationships: CORE_STATS_RELATIONSHIPS_CAP,
       },
       validate(raw: unknown) {
         if (!isRecord(raw)) {
@@ -390,17 +398,21 @@ export function createCoreStatsRefPlugin(): MvuPlugin<CoreStatsState, CoreStatsD
             ...(loadDelta !== undefined ? { loadDelta } : {}),
             ...(inventoryAdd !== undefined ? { inventoryAdd } : {}),
             ...(inventoryRemove !== undefined ? { inventoryRemove } : {}),
-            ...(relationshipDeltas !== undefined ? { relationshipDeltas } : {})
-          }
+            ...(relationshipDeltas !== undefined ? { relationshipDeltas } : {}),
+          },
         };
-      }
+      },
     },
-    reduce(prev: CoreStatsState, delta: CoreStatsDelta, _world: WorldDomainSnapshot): CoreStatsState {
+    reduce(
+      prev: CoreStatsState,
+      delta: CoreStatsDelta,
+      _world: WorldDomainSnapshot,
+    ): CoreStatsState {
       const nextHp = Math.max(0, Math.min(prev.maxHp, prev.hp + (delta.hpDelta ?? 0)));
       const nextMp = Math.max(0, Math.min(prev.maxMp, prev.mp + (delta.mpDelta ?? 0)));
       const nextStamina = Math.max(
         0,
-        Math.min(prev.maxStamina, prev.stamina + (delta.staminaDelta ?? 0))
+        Math.min(prev.maxStamina, prev.stamina + (delta.staminaDelta ?? 0)),
       );
       const nextGold = Math.max(0, Math.floor(prev.gold + (delta.goldDelta ?? 0)));
       const nextLoad = Math.max(0, prev.load + (delta.loadDelta ?? 0));
@@ -418,14 +430,14 @@ export function createCoreStatsRefPlugin(): MvuPlugin<CoreStatsState, CoreStatsD
               ...existing,
               name: op.name,
               qty: Math.min(9999, existing.qty + op.qty),
-              ...(op.weight !== undefined ? { weight: op.weight } : {})
+              ...(op.weight !== undefined ? { weight: op.weight } : {}),
             });
           } else if (invMap.size < CORE_STATS_INVENTORY_CAP) {
             invMap.set(op.id, {
               id: op.id,
               name: op.name,
               qty: op.qty,
-              ...(op.weight !== undefined ? { weight: op.weight } : {})
+              ...(op.weight !== undefined ? { weight: op.weight } : {}),
             });
           }
         }
@@ -453,12 +465,15 @@ export function createCoreStatsRefPlugin(): MvuPlugin<CoreStatsState, CoreStatsD
         for (const op of delta.relationshipDeltas) {
           const existing = relMap.get(op.actorId);
           if (existing) {
-            const affinity = Math.max(-100, Math.min(100, Math.round(existing.affinity + op.affinityDelta)));
+            const affinity = Math.max(
+              -100,
+              Math.min(100, Math.round(existing.affinity + op.affinityDelta)),
+            );
             relMap.set(op.actorId, {
               actorId: existing.actorId,
               name: op.name ?? existing.name,
               affinity,
-              tier: computeRelationshipTier(affinity)
+              tier: computeRelationshipTier(affinity),
             });
           } else if (relMap.size < CORE_STATS_RELATIONSHIPS_CAP) {
             const affinity = Math.max(-100, Math.min(100, Math.round(op.affinityDelta)));
@@ -466,7 +481,7 @@ export function createCoreStatsRefPlugin(): MvuPlugin<CoreStatsState, CoreStatsD
               actorId: op.actorId,
               name: op.name ?? op.actorId,
               affinity,
-              tier: computeRelationshipTier(affinity)
+              tier: computeRelationshipTier(affinity),
             });
           }
         }
@@ -484,20 +499,26 @@ export function createCoreStatsRefPlugin(): MvuPlugin<CoreStatsState, CoreStatsD
         load: nextLoad,
         ...derived,
         inventory: nextInventory,
-        relationships: nextRelationships
+        relationships: nextRelationships,
       };
     },
     formatSummary(state: CoreStatsState): string {
-      const tags = state.derivedTags.map(t => `[${t}]`).join(" ");
+      const tags = state.derivedTags.map((t) => `[${t}]`).join(" ");
       const tagPart = tags.length > 0 ? ` ${tags}` : "";
-      const bagPart = state.inventory.length > 0 ? ` | Bag ${state.inventory.length}/${CORE_STATS_INVENTORY_CAP}` : "";
+      const bagPart =
+        state.inventory.length > 0
+          ? ` | Bag ${state.inventory.length}/${CORE_STATS_INVENTORY_CAP}`
+          : "";
       const relPart =
         state.relationships.length > 0
-          ? ` | Rel ${state.relationships.map(r => `${r.name}:${r.affinity}(${r.tier})`).join(",")}`
+          ? ` | Rel ${state.relationships.map((r) => `${r.name}:${r.affinity}(${r.tier})`).join(",")}`
           : "";
       return `HP ${state.hp}/${state.maxHp} | MP ${state.mp}/${state.maxMp} | STA ${state.stamina}/${state.maxStamina} | Gold ${state.gold} | Load ${state.load}/${state.maxLoad}${bagPart}${relPart}${tagPart}`;
     },
-    postCommit(committedState: Readonly<Record<string, unknown>>, _world: WorldDomainSnapshot): readonly StageCue[] {
+    postCommit(
+      committedState: Readonly<Record<string, unknown>>,
+      _world: WorldDomainSnapshot,
+    ): readonly StageCue[] {
       const own = committedState["core-stats-ref"];
       if (!isCoreStatsState(own)) {
         return [];
@@ -509,7 +530,7 @@ export function createCoreStatsRefPlugin(): MvuPlugin<CoreStatsState, CoreStatsD
           actors: ["player"],
           deltas: { hp: own.hp, maxHp: own.maxHp },
           tone: "critical",
-          tags: ["CRITICAL_HP"]
+          tags: ["CRITICAL_HP"],
         });
       }
       if (own.encumbered) {
@@ -518,7 +539,7 @@ export function createCoreStatsRefPlugin(): MvuPlugin<CoreStatsState, CoreStatsD
           actors: ["player"],
           deltas: { load: own.load, maxLoad: own.maxLoad },
           tone: "warning",
-          tags: ["ENCUMBERED"]
+          tags: ["ENCUMBERED"],
         });
       }
       if (own.exhausted) {
@@ -527,11 +548,11 @@ export function createCoreStatsRefPlugin(): MvuPlugin<CoreStatsState, CoreStatsD
           actors: ["player"],
           deltas: { stamina: own.stamina },
           tone: "warning",
-          tags: ["EXHAUSTED"]
+          tags: ["EXHAUSTED"],
         });
       }
       return cues;
-    }
+    },
   };
 }
 export * from "./cocSanity.js";

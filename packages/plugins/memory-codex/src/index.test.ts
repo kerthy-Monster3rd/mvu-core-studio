@@ -3,18 +3,14 @@ import type {
   DeterministicRng,
   PluginExecutionContext,
   PluginReadContext,
-  WorldDomainSnapshot
+  WorldDomainSnapshot,
 } from "@mvu/protocol";
-import {
-  createMemoryCodexPlugin,
-  MAX_MEMORY_RECORDS,
-  validateMemoryCodexDelta
-} from "./index.js";
+import { createMemoryCodexPlugin, MAX_MEMORY_RECORDS, validateMemoryCodexDelta } from "./index.js";
 
 const TEST_WORLD: WorldDomainSnapshot = {
   worldId: "w-mem",
   characterId: "char-mem",
-  loreEntries: []
+  loreEntries: [],
 };
 
 function makeReadCtx(realmId?: string): PluginReadContext {
@@ -24,7 +20,7 @@ function makeReadCtx(realmId?: string): PluginReadContext {
       ? { realmId, name: `Realm ${realmId}`, kind: "realm", createdAtMs: 0 }
       : null,
     logicalClock: { turn: 5, elapsedHours: 1, elapsedMinutes: 0 },
-    readNamespace: () => undefined
+    readNamespace: () => undefined,
   };
 }
 
@@ -33,7 +29,7 @@ function makeExecCtx(turn = 1, realmId?: string): PluginExecutionContext {
     nextFloat: () => 0.25,
     nextInt: (min: number) => min,
     rollDice: (count: number) => Array.from({ length: count }, () => 1),
-    pick: <T,>(items: readonly T[]): T => items[0] as T
+    pick: <T>(items: readonly T[]): T => items[0] as T,
   };
   return {
     ...makeReadCtx(realmId),
@@ -41,7 +37,7 @@ function makeExecCtx(turn = 1, realmId?: string): PluginExecutionContext {
     turnUid: `turn_${turn}`,
     swipeUid: `swipe_${turn}`,
     actionSeq: turn,
-    rng
+    rng,
   };
 }
 
@@ -61,11 +57,11 @@ describe("@mvu/plugin-memory-codex", () => {
               summary: `第 ${i} 回合的关键剧情摘要`,
               keywords: [`线索${i}`, "灰烬港"],
               importance: i === 1 ? 3 : 2,
-              pinned: i === 2
-            }
-          ]
+              pinned: i === 2,
+            },
+          ],
         },
-        makeExecCtx(i)
+        makeExecCtx(i),
       );
       if (out && "nextState" in out && !out.rejected) {
         state = out.nextState;
@@ -76,20 +72,20 @@ describe("@mvu/plugin-memory-codex", () => {
     const codex = plugin.buildCodexEntries?.(state, makeReadCtx()) ?? [];
 
     // Recent digest alwaysOn with latest 4 entries (事件3..事件6)
-    const recentEntry = codex.find(e => e.id === "memory-codex:recent-window");
+    const recentEntry = codex.find((e) => e.id === "memory-codex:recent-window");
     expect(recentEntry?.alwaysOn).toBe(true);
     expect(recentEntry?.content).toContain("事件6");
     expect(recentEntry?.content).toContain("事件3");
     expect(recentEntry?.content).not.toContain("事件1");
 
     // Older entry 事件1 is emitted as selective keyword entry
-    const oldEntry = codex.find(e => e.content.includes("事件1"));
+    const oldEntry = codex.find((e) => e.content.includes("事件1"));
     expect(oldEntry).toBeDefined();
     expect(oldEntry?.alwaysOn).toBe(false);
     expect(oldEntry?.keys).toContain("线索1");
 
     // Pinned entry 事件2 is alwaysOn
-    const pinnedEntry = codex.find(e => e.content.includes("事件2"));
+    const pinnedEntry = codex.find((e) => e.content.includes("事件2"));
     expect(pinnedEntry?.alwaysOn).toBe(true);
   });
 
@@ -107,11 +103,11 @@ describe("@mvu/plugin-memory-codex", () => {
             title: "核心誓约",
             summary: "绝不可遗忘的主线誓言",
             importance: 3,
-            pinned: true
-          }
-        ]
+            pinned: true,
+          },
+        ],
       },
-      TEST_WORLD
+      TEST_WORLD,
     );
 
     // Fill beyond MAX_MEMORY_RECORDS with importance 1 entries
@@ -123,18 +119,18 @@ describe("@mvu/plugin-memory-codex", () => {
             {
               title: `日常${i}`,
               summary: `琐碎记录 ${i}`,
-              importance: 1
-            }
-          ]
+              importance: 1,
+            },
+          ],
         },
-        TEST_WORLD
+        TEST_WORLD,
       );
     }
 
     expect(state.records).toHaveLength(MAX_MEMORY_RECORDS);
-    expect(state.records.some(r => r.id === "core_oath")).toBe(true);
+    expect(state.records.some((r) => r.id === "core_oath")).toBe(true);
     // Earliest low-importance record 日常0 was evicted
-    expect(state.records.some(r => r.title === "日常0")).toBe(false);
+    expect(state.records.some((r) => r.title === "日常0")).toBe(false);
   });
 
   it("supports 0-token actions, realm isolation, and cross-plugin event precipitation", () => {
@@ -148,9 +144,9 @@ describe("@mvu/plugin-memory-codex", () => {
         title: "副本密约",
         summary: "仅在赛博副本内有效的协议",
         keywords: ["密约"],
-        realmScoped: true
+        realmScoped: true,
       },
-      makeExecCtx(2, "realm_cyber")
+      makeExecCtx(2, "realm_cyber"),
     );
     expect(added && !added.rejected).toBe(true);
     if (!added || added.rejected) return;
@@ -170,13 +166,13 @@ describe("@mvu/plugin-memory-codex", () => {
         sourcePluginId: "mvu-base",
         hop: 0,
         type: "mvu.baseline.collapsed",
-        payload: { displayName: "理智" }
+        payload: { displayName: "理智" },
       },
-      makeExecCtx(3)
+      makeExecCtx(3),
     );
     expect(evOut && !evOut.rejected).toBe(true);
     if (!evOut || evOut.rejected) return;
-    expect(evOut.nextState.records.some(r => r.title.includes("理智"))).toBe(true);
+    expect(evOut.nextState.records.some((r) => r.title.includes("理智"))).toBe(true);
 
     // Panel renders cleanly
     const panel = plugin.buildDeclarativePanel?.(evOut.nextState, makeReadCtx());
@@ -186,14 +182,12 @@ describe("@mvu/plugin-memory-codex", () => {
   it("validates delta strictly", () => {
     expect(validateMemoryCodexDelta(null).ok).toBe(false);
     expect(validateMemoryCodexDelta({ recentWindow: 99 }).ok).toBe(false);
-    expect(
-      validateMemoryCodexDelta({ entries: [{ title: "", summary: "x" }] }).ok
-    ).toBe(false);
+    expect(validateMemoryCodexDelta({ entries: [{ title: "", summary: "x" }] }).ok).toBe(false);
     expect(
       validateMemoryCodexDelta({
         recentWindow: 5,
-        entries: [{ title: "标题", summary: "摘要", importance: 3 }]
-      }).ok
+        entries: [{ title: "标题", summary: "摘要", importance: 3 }],
+      }).ok,
     ).toBe(true);
   });
 });

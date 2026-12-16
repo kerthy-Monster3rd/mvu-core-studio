@@ -1,7 +1,4 @@
-import {
-  CUSTOM_VIEW_SOCKET_VERSION,
-  STAGE_RENDERER_SOCKET_VERSION,
-} from "@mvu/protocol";
+import { CUSTOM_VIEW_SOCKET_VERSION, STAGE_RENDERER_SOCKET_VERSION } from "@mvu/protocol";
 import type {
   CustomViewBridge,
   CustomViewMountTarget,
@@ -25,11 +22,7 @@ import { createCombatVfxExt } from "./combatVfxExt.js";
 import { createLootRenderer } from "./lootRenderer.js";
 import { createNoncombatActorHelper } from "./noncombatActorHelper.js";
 import { createNoncombatParser } from "./noncombatParser.js";
-import type {
-  CheckStageData,
-  LootStageData,
-  VignetteStageData,
-} from "./noncombatParser.js";
+import type { CheckStageData, LootStageData, VignetteStageData } from "./noncombatParser.js";
 import type {
   Hd2dTheaterKind,
   Hd2dTheaterScene,
@@ -194,7 +187,12 @@ function mapCueToKind(cue: StageCue): Hd2dTheaterKind {
   ) {
     return "fight";
   }
-  if (t.includes("character") || t.includes("debut") || t.includes("npc") || t.includes("portrait")) {
+  if (
+    t.includes("character") ||
+    t.includes("debut") ||
+    t.includes("npc") ||
+    t.includes("portrait")
+  ) {
     return "character";
   }
   if (t.includes("check") || t.includes("roll") || t.includes("dice") || t.includes("d20")) {
@@ -213,17 +211,12 @@ function mapCueToKind(cue: StageCue): Hd2dTheaterKind {
   return "vignette";
 }
 
-function compileScene(
-  suite: Hd2dTheaterSuite,
-  scene: Hd2dTheaterScene
-): CompiledTheaterScene {
+function compileScene(suite: Hd2dTheaterSuite, scene: Hd2dTheaterScene): CompiledTheaterScene {
   const rawText = scene.rawText ?? "";
   const payload = scene.payload ?? {};
 
   if (scene.kind === "fight") {
-    const parsedFight = rawText
-      ? suite.combatParser.parseRawFightBlock(rawText)
-      : payload;
+    const parsedFight = rawText ? suite.combatParser.parseRawFightBlock(rawText) : payload;
     const data = suite.combatRenderer.normalizeData("fight", parsedFight, {
       location: typeof payload.location === "string" ? payload.location : scene.title || undefined,
     });
@@ -298,7 +291,7 @@ export function renderCompiledSceneToCanvas(
   suite: Hd2dTheaterSuite,
   compiled: CompiledTheaterScene,
   canvas: HTMLCanvasElement,
-  elapsedMs: number
+  elapsedMs: number,
 ): boolean {
   const ctx = canvas.getContext("2d");
   if (!ctx) return false;
@@ -319,7 +312,7 @@ export function renderCompiledSceneToCanvas(
       rect,
       elapsedMs,
       compiled.durationMs,
-      compiled.data
+      compiled.data,
     );
   } else if (compiled.kind === "character") {
     suite.characterRenderer.renderFrame(
@@ -328,7 +321,7 @@ export function renderCompiledSceneToCanvas(
       rect,
       elapsedMs,
       compiled.durationMs,
-      compiled.data
+      compiled.data,
     );
   } else if (compiled.kind === "check") {
     suite.checkRenderer.renderFrame(
@@ -337,7 +330,7 @@ export function renderCompiledSceneToCanvas(
       rect,
       elapsedMs,
       compiled.durationMs,
-      compiled.data
+      compiled.data,
     );
   } else if (compiled.kind === "loot") {
     suite.lootRenderer.renderFrame(
@@ -346,7 +339,7 @@ export function renderCompiledSceneToCanvas(
       rect,
       elapsedMs,
       compiled.durationMs,
-      compiled.data
+      compiled.data,
     );
   } else {
     suite.vignetteRenderer.renderFrame(
@@ -355,7 +348,7 @@ export function renderCompiledSceneToCanvas(
       rect,
       elapsedMs,
       compiled.durationMs,
-      compiled.data
+      compiled.data,
     );
   }
 
@@ -380,7 +373,7 @@ export interface Hd2dStageRendererController extends StageRenderer {
  * routing StageRendererFrame & StageCue events into the HD-2D theater suite.
  */
 export function createHd2dStageRenderer(
-  options: Hd2dStageOptions = {}
+  options: Hd2dStageOptions = {},
 ): Hd2dStageRendererController {
   const suite = createHd2dTheaterSuite(options);
   const maxQueue = Math.max(1, options.maxQueueSize ?? 12);
@@ -416,7 +409,7 @@ export function createHd2dStageRenderer(
           kind: block.kind,
           title: block.tagName.toUpperCase(),
           rawText: block.rawBody,
-        })
+        }),
       );
     }
     return created;
@@ -536,7 +529,7 @@ export interface Hd2dStageCustomViewOptions extends Hd2dStageOptions {
  * HD-2D Canvas theater safely inside Shadow DOM without innerHTML or rem units.
  */
 export function createHd2dStageCustomView(
-  options: Hd2dStageCustomViewOptions = {}
+  options: Hd2dStageCustomViewOptions = {},
 ): CustomViewRenderer {
   let ownedController: Hd2dStageRendererController | null = null;
   let activeCleanup: (() => void) | null = null;
@@ -552,10 +545,7 @@ export function createHd2dStageCustomView(
     }
   };
 
-  const mount = (
-    container: CustomViewMountTarget,
-    bridge: CustomViewBridge
-  ): (() => void) => {
+  const mount = (container: CustomViewMountTarget, bridge: CustomViewBridge): (() => void) => {
     unmount();
 
     const hostEl = container as HTMLElement;

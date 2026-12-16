@@ -13,5 +13,5 @@ export const MODULE_MANIFEST: MvuModuleManifest = {
   order: 30,
   displayName: "Items, Artifact Codex & Economy",
   description:
-    "Masic v8.1.0 five-tier quality scale, artifact codex, carrier-depletion rule cleanup (物失规消), half-price trade conservation, and deterministic crafting."
+    "Masic v8.1.0 five-tier quality scale, artifact codex, carrier-depletion rule cleanup (物失规消), half-price trade conservation, and deterministic crafting.",
 };

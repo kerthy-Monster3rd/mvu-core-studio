@@ -650,7 +650,12 @@ export interface CombatSpriteDrawOpts {
   readonly hitFlash: boolean;
   readonly flipX: boolean;
   readonly integerSnap: boolean;
-  readonly safeRect: { readonly x0: number; readonly y0: number; readonly x1: number; readonly y1: number } | null;
+  readonly safeRect: {
+    readonly x0: number;
+    readonly y0: number;
+    readonly x1: number;
+    readonly y1: number;
+  } | null;
 }
 
 export interface CombatSpriteTokenEntry extends SpriteTokenEntry {
@@ -668,7 +673,10 @@ export interface CombatSpriteTokenEntry extends SpriteTokenEntry {
 }
 
 export interface CombatSpriteBankLike extends SpriteBankAdapter {
-  readonly resolve?: (raw: string, opts?: { readonly scopeId?: string }) => CombatSpriteTokenEntry | null;
+  readonly resolve?: (
+    raw: string,
+    opts?: { readonly scopeId?: string },
+  ) => CombatSpriteTokenEntry | null;
   readonly get?: (key: string) => CombatSpriteTokenEntry | null;
 }
 
@@ -940,13 +948,14 @@ export interface CombatRendererModule {
 
 /* ==================== Static Constants ==================== */
 
-const BIOME_META: Readonly<Record<BiomeKey, { readonly label: string; readonly weather: string }>> = {
-  ruins: { label: "古遗迹", weather: "dust" },
-  forest: { label: "迷雾林", weather: "rain" },
-  town: { label: "石砌镇", weather: "dust" },
-  mountain: { label: "雪山脊", weather: "snow" },
-  castle: { label: "黑曜堡", weather: "embers" },
-};
+const BIOME_META: Readonly<Record<BiomeKey, { readonly label: string; readonly weather: string }>> =
+  {
+    ruins: { label: "古遗迹", weather: "dust" },
+    forest: { label: "迷雾林", weather: "rain" },
+    town: { label: "石砌镇", weather: "dust" },
+    mountain: { label: "雪山脊", weather: "snow" },
+    castle: { label: "黑曜堡", weather: "embers" },
+  };
 
 export const COMBAT_BIOME_KEYS: readonly BiomeKey[] = [
   "ruins",
@@ -1048,15 +1057,15 @@ export const COMBAT_LABELS = {
 } as const;
 
 export const COMBAT_CADENCE_PROFILES: Readonly<Record<string, CombatCadenceProfile>> = {
-  snap: { key: "snap", windEnd: 0.20, hitCut: 0.22, actDur: 0.36, label: "瞬发" },
-  standard: { key: "standard", windEnd: 0.30, hitCut: 0.34, actDur: 0.42, label: "标准" },
+  snap: { key: "snap", windEnd: 0.2, hitCut: 0.22, actDur: 0.36, label: "瞬发" },
+  standard: { key: "standard", windEnd: 0.3, hitCut: 0.34, actDur: 0.42, label: "标准" },
   heavy_charge: { key: "heavy_charge", windEnd: 0.44, hitCut: 0.48, actDur: 0.36, label: "蓄力" },
-  delayed_burst: { key: "delayed_burst", windEnd: 0.34, hitCut: 0.50, actDur: 0.38, label: "延迟" },
+  delayed_burst: { key: "delayed_burst", windEnd: 0.34, hitCut: 0.5, actDur: 0.38, label: "延迟" },
 };
 
 const DEFAULT_CADENCE: CombatCadenceProfile = {
   key: "standard",
-  windEnd: 0.30,
+  windEnd: 0.3,
   hitCut: 0.34,
   actDur: 0.42,
   label: "标准",
@@ -1209,7 +1218,14 @@ interface UnitPose {
 /* ==================== Factory: createCombatRendererModule ==================== */
 
 export function createCombatRendererModule(deps: CombatRendererDeps): CombatRendererModule {
-  const { kernel: K, vfxExt: V, parser: P, worldAdapters: WA, spriteBank = null, stageHooks = null } = deps;
+  const {
+    kernel: K,
+    vfxExt: V,
+    parser: P,
+    worldAdapters: WA,
+    spriteBank = null,
+    stageHooks = null,
+  } = deps;
 
   let cqAssetRenderer: CqPixelRenderer | null = null;
   let cqScratchCv: HTMLCanvasElement | null = null;
@@ -1228,7 +1244,8 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
   ): boolean {
     if (!rig || !ctx) return false;
     if (!cqAssetRenderer) cqAssetRenderer = createRenderer();
-    const animatedRig = typeof opts.progress === "number" ? sampleEffectTracks(rig, opts.progress) : rig;
+    const animatedRig =
+      typeof opts.progress === "number" ? sampleEffectTracks(rig, opts.progress) : rig;
     const renderP = opts.renderP ?? 2;
     const res = cqAssetRenderer.renderToBuffer(animatedRig, {
       pixelScale: renderP,
@@ -1389,7 +1406,10 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
     return "";
   }
 
-  function lookupSpriteBankEntry(unitName: string, scopeId?: string): CombatSpriteTokenEntry | null {
+  function lookupSpriteBankEntry(
+    unitName: string,
+    scopeId?: string,
+  ): CombatSpriteTokenEntry | null {
     if (!spriteBank) return null;
     const raw = String(unitName || "").trim();
     if (!raw) return null;
@@ -1401,7 +1421,8 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
     if (typeof spriteBank.get === "function") {
       const entry =
         (activeScope
-          ? spriteBank.get(`${activeScope}::${raw}`) ?? (clean ? spriteBank.get(`${activeScope}::${clean}`) : null)
+          ? (spriteBank.get(`${activeScope}::${raw}`) ??
+            (clean ? spriteBank.get(`${activeScope}::${clean}`) : null))
           : null) ??
         spriteBank.get(raw) ??
         (clean ? spriteBank.get(clean) : null) ??
@@ -1413,8 +1434,8 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
     if (typeof spriteBank.getSpriteToken === "function") {
       const entry =
         (activeScope
-          ? spriteBank.getSpriteToken(`${activeScope}::${raw}`) ??
-            (clean ? spriteBank.getSpriteToken(`${activeScope}::${clean}`) : null)
+          ? (spriteBank.getSpriteToken(`${activeScope}::${raw}`) ??
+            (clean ? spriteBank.getSpriteToken(`${activeScope}::${clean}`) : null))
           : null) ??
         spriteBank.getSpriteToken(raw) ??
         (clean ? spriteBank.getSpriteToken(clean) : null) ??
@@ -1464,7 +1485,9 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
       const lock: CombatRecipeLock = recipeLock && typeof recipeLock === "object" ? recipeLock : {};
       const env = chaosMix ? null : composed;
       const matAllowed: readonly string[] =
-        env && env.allowedMaterials && env.allowedMaterials.length > 0 ? env.allowedMaterials : ALL_MAT;
+        env && env.allowedMaterials && env.allowedMaterials.length > 0
+          ? env.allowedMaterials
+          : ALL_MAT;
 
       let wPool: string[];
       let tPool: string[];
@@ -1514,7 +1537,9 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
         modPool = [...ALL_MOD];
       } else {
         const baseT = beat.baseTrajectory || "close_slash";
-        const baseM = matAllowed.includes(beat.baseMaterial) ? beat.baseMaterial : matAllowed[0] ?? "steel";
+        const baseM = matAllowed.includes(beat.baseMaterial)
+          ? beat.baseMaterial
+          : (matAllowed[0] ?? "steel");
         const wMap: Readonly<Record<string, readonly string[]>> = {
           close_slash: ["stance_brace", "converge"],
           cross_slash: ["stance_brace", "pulse_charge"],
@@ -1556,13 +1581,19 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
           holy_light: ["crystal_shards", "sparks_chips"],
           shadow_void: ["shock_motes", "embers_smoke"],
         };
-        wPool = filterAllowed(wMap[baseT] ?? ALL_WINDUP, env?.allowedWindups, ["converge", "stance_brace"]);
+        wPool = filterAllowed(wMap[baseT] ?? ALL_WINDUP, env?.allowedWindups, [
+          "converge",
+          "stance_brace",
+        ]);
         tPool = filterAllowed(TRAJ_FAMILY[baseT] ?? [baseT], env?.allowedTrajectories, [baseT]);
         mPool = [baseM];
         cPool = beat.baseCadence
           ? [beat.baseCadence, ...(beat.baseCadence === "snap" ? ["standard"] : ["snap"])]
           : ["standard", "snap"];
-        iPool = filterAllowed(iMap[baseM] ?? ALL_IMPACT, env?.allowedImpacts, ["cross_star", "shock_ring"]);
+        iPool = filterAllowed(iMap[baseM] ?? ALL_IMPACT, env?.allowedImpacts, [
+          "cross_star",
+          "shock_ring",
+        ]);
         aPool = filterAllowed(aMap[baseM] ?? ALL_AFTERMATH, env?.allowedAftermaths, [
           "sparks_chips",
           "dust_debris",
@@ -1573,7 +1604,9 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
             : [...ALL_MOD];
       }
 
-      const lockedVarMeta = lock.weaponVariant ? P.findWeaponVariantOwner(lock.weaponVariant) : null;
+      const lockedVarMeta = lock.weaponVariant
+        ? P.findWeaponVariantOwner(lock.weaponVariant)
+        : null;
       if (lockedVarMeta && !lock.trajectory) {
         const ownerArch = P.WEAPON_ARCHETYPES[lockedVarMeta.weaponKey];
         if (ownerArch && COMBAT_LABELS.trajectory[ownerArch.trajectory]) {
@@ -1581,10 +1614,16 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
         }
       }
       if (lock.windup && COMBAT_LABELS.windup[lock.windup]) wPool = [lock.windup];
-      if (lock.trajectory && (COMBAT_LABELS.trajectory[lock.trajectory] || WA.getCustomTrajectory(lock.trajectory))) {
+      if (
+        lock.trajectory &&
+        (COMBAT_LABELS.trajectory[lock.trajectory] || WA.getCustomTrajectory(lock.trajectory))
+      ) {
         tPool = [lock.trajectory];
       }
-      if (lock.material && (COMBAT_LABELS.material[lock.material] || WA.getCustomMaterial(lock.material))) {
+      if (
+        lock.material &&
+        (COMBAT_LABELS.material[lock.material] || WA.getCustomMaterial(lock.material))
+      ) {
         mPool = [lock.material];
       }
       if (lock.cadence && COMBAT_CADENCE_PROFILES[lock.cadence]) cPool = [lock.cadence];
@@ -1663,7 +1702,9 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
           : "bulwark";
       const effWeaponKey = lockedVarMeta ? lockedVarMeta.weaponKey : beat.weaponKey;
       let resolvedVariantId = lockedVarMeta ? lockedVarMeta.id : beat.weaponVariant || "";
-      let resolvedVariantLabel = lockedVarMeta ? lockedVarMeta.label : beat.weaponVariantLabel || "";
+      let resolvedVariantLabel = lockedVarMeta
+        ? lockedVarMeta.label
+        : beat.weaponVariantLabel || "";
       const vList = P.WEAPON_VARIANTS?.[effWeaponKey];
       if (!lockedVarMeta && !beat.weaponVariantExplicit && vList && vList.length > 0) {
         let usedV = sceneUsedVariantByWeapon.get(effWeaponKey);
@@ -1709,7 +1750,9 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
         labels: {
           windup: COMBAT_LABELS.windup[windup] ?? windup,
           trajectory:
-            COMBAT_LABELS.trajectory[picked.t] ?? WA.getCustomTrajectory(picked.t)?.label ?? picked.t,
+            COMBAT_LABELS.trajectory[picked.t] ??
+            WA.getCustomTrajectory(picked.t)?.label ??
+            picked.t,
           material:
             COMBAT_LABELS.material[picked.m] ?? WA.getCustomMaterial(picked.m)?.label ?? picked.m,
           cadence: cadence.label,
@@ -1763,7 +1806,7 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
               ? (h & 3) === 0
                 ? "GOLD"
                 : "RED"
-              : allyTones[(h >>> 24) % 3] ?? "CYAN";
+              : (allyTones[(h >>> 24) % 3] ?? "CYAN");
     return { ...unit, toneKey, frame: { chamfer, hatch, crown }, portrait };
   }
 
@@ -1789,7 +1832,8 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
     });
     const ctx = atomic.context;
     const ctl = atomic.control;
-    const fallbackBiome: BiomeKey = COMBAT_BIOME_KEYS[ctl.seed % COMBAT_BIOME_KEYS.length] ?? "ruins";
+    const fallbackBiome: BiomeKey =
+      COMBAT_BIOME_KEYS[ctl.seed % COMBAT_BIOME_KEYS.length] ?? "ruins";
     const biome: BiomeKey = isBiomeKey(ctx.propStyle)
       ? ctx.propStyle
       : isBiomeKey(ctx.biome)
@@ -1849,9 +1893,11 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
   function getPreviewMs(data: CombatNormalizedData, durMs: number): number {
     const evs = data.timeline.events;
     const bMs = data.timeline.beatMs;
-    let idx = evs.findIndex((b) => b.intensityTier >= 2 || b.killed || b.shieldBroken || b.isAssist);
+    let idx = evs.findIndex(
+      (b) => b.intensityTier >= 2 || b.killed || b.shieldBroken || b.isAssist,
+    );
     if (idx < 0) idx = 0;
-    const hc = evs[idx]?.recipe?.cadence?.hitCut ?? 0.40;
+    const hc = evs[idx]?.recipe?.cadence?.hitCut ?? 0.4;
     return Math.min(idx * bMs + Math.round(bMs * Math.min(0.85, hc + 0.12)), durMs - 40);
   }
 
@@ -1882,7 +1928,7 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
       if (b.isSelf || b.isAssist || b.isDotTick) return;
       const hc = b.recipe.cadence.hitCut;
       if (b.isMultiHit && b.outcome !== "miss" && b.outcome !== "fumble" && !b.fullAbsorb) {
-        const marks = [hc - 0.10, hc + 0.06, hc + 0.22].map((v) => K.clamp(v, 0.16, 0.78));
+        const marks = [hc - 0.1, hc + 0.06, hc + 0.22].map((v) => K.clamp(v, 0.16, 0.78));
         const finalStop = b.killed
           ? 145
           : b.outcome === "crit" || b.shieldBroken || b.vehicleBroken
@@ -1995,7 +2041,11 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
     vCtx.save();
     const bands: readonly (readonly [number, number, string])[] = [
       [rx, ry, `rgba(20,14,34,${(0.28 * alMul).toFixed(2)})`],
-      [Math.max(5, Math.round(rx * 0.72)), Math.max(1, ry - 1), `rgba(18,12,30,${(0.46 * alMul).toFixed(2)})`],
+      [
+        Math.max(5, Math.round(rx * 0.72)),
+        Math.max(1, ry - 1),
+        `rgba(18,12,30,${(0.46 * alMul).toFixed(2)})`,
+      ],
     ];
     for (const [brx, bry, col] of bands) {
       vCtx.fillStyle = col;
@@ -2022,8 +2072,28 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
     const narrow = Boolean(opts.compact);
     const isColossal = !unit.isSwarm && unit.sizeClass === "colossal";
     const isCompact = !unit.isSwarm && unit.sizeClass === "compact";
-    const tw = narrow ? (isColossal ? 30 : isCompact ? 24 : 26) : isColossal ? 36 : isCompact ? 26 : 30;
-    const th = narrow ? (isColossal ? 40 : isCompact ? 34 : 36) : isColossal ? 46 : isCompact ? 34 : 40;
+    const tw = narrow
+      ? isColossal
+        ? 30
+        : isCompact
+          ? 24
+          : 26
+      : isColossal
+        ? 36
+        : isCompact
+          ? 26
+          : 30;
+    const th = narrow
+      ? isColossal
+        ? 40
+        : isCompact
+          ? 34
+          : 36
+      : isColossal
+        ? 46
+        : isCompact
+          ? 34
+          : 40;
     const baseThick = narrow ? (isColossal ? 4 : 3) : isColossal ? 5 : 4;
     const sideThick = narrow ? 2 : isColossal ? 4 : 3;
     const hitFlash = Boolean(opts.hitFlash);
@@ -2116,8 +2186,30 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
           );
         }
 
-        K.drawJaggedLine(vCtx, ux - 1, splitY - 2, ux + tw, splitY - 5, 5, 2, unit.seed ^ 0xdead, outCol, 3);
-        K.drawJaggedLine(vCtx, ux, splitY - 3, ux + tw - 1, splitY - 6, 5, 2, unit.seed ^ 0xdead, pal.RED.mid, 1);
+        K.drawJaggedLine(
+          vCtx,
+          ux - 1,
+          splitY - 2,
+          ux + tw,
+          splitY - 5,
+          5,
+          2,
+          unit.seed ^ 0xdead,
+          outCol,
+          3,
+        );
+        K.drawJaggedLine(
+          vCtx,
+          ux,
+          splitY - 3,
+          ux + tw - 1,
+          splitY - 6,
+          5,
+          2,
+          unit.seed ^ 0xdead,
+          pal.RED.mid,
+          1,
+        );
         const chips: readonly (readonly [number, number])[] = [
           [-12, -2],
           [11, -1],
@@ -2148,7 +2240,15 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
       const crumbleH = Math.max(2, Math.round((th + baseThick) * frac));
       const topCut = y + th + baseThick - crumbleH;
       K.fillBayer(vCtx, x, topCut, tw, crumbleH, ditherLv, mat.body);
-      K.fillBayer(vCtx, x + 1, topCut, tw - 2, Math.min(3, crumbleH), Math.min(14, ditherLv + 3), mat.trimHi);
+      K.fillBayer(
+        vCtx,
+        x + 1,
+        topCut,
+        tw - 2,
+        Math.min(3, crumbleH),
+        Math.min(14, ditherLv + 3),
+        mat.trimHi,
+      );
       const rng = K.makeRng((unit.seed ^ 0x4f1a) >>> 0);
       for (let c = 0; c < 8; c++) {
         const rise = (1 - frac) * (10 + rng() * 14);
@@ -2358,7 +2458,12 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
       );
     }
 
-    if (!hitFlash && typeof opts.healSweepP === "number" && opts.healSweepP >= 0 && opts.healSweepP <= 1) {
+    if (
+      !hitFlash &&
+      typeof opts.healSweepP === "number" &&
+      opts.healSweepP >= 0 &&
+      opts.healSweepP <= 1
+    ) {
       const sweepTone = opts.healTone ?? pal.GREEN;
       const sy = Math.round(K.lerp(slotY + slotH - 4, slotY + 1, K.easeOutCubic(opts.healSweepP)));
       vCtx.fillStyle = outCol;
@@ -2385,8 +2490,20 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
       vCtx.fillRect(barX, barY, barW, barH);
       const segs = isColossal ? 7 : isCompact ? 5 : 6;
       const lit = Math.ceil(hpPct * segs);
-      const hpHi = isFoe ? pal.RED.hi : hpPct <= 0.35 ? pal.RED.hi : hpPct <= 0.65 ? pal.GOLD.hi : pal.GREEN.hi;
-      const hpMid = isFoe ? pal.RED.mid : hpPct <= 0.35 ? pal.RED.mid : hpPct <= 0.65 ? pal.GOLD.mid : pal.GREEN.mid;
+      const hpHi = isFoe
+        ? pal.RED.hi
+        : hpPct <= 0.35
+          ? pal.RED.hi
+          : hpPct <= 0.65
+            ? pal.GOLD.hi
+            : pal.GREEN.hi;
+      const hpMid = isFoe
+        ? pal.RED.mid
+        : hpPct <= 0.35
+          ? pal.RED.mid
+          : hpPct <= 0.65
+            ? pal.GOLD.mid
+            : pal.GREEN.mid;
       for (let s = 0; s < segs; s++) {
         const sx0 = barX + 1 + s * 4;
         if (sx0 + 3 <= barX + barW) {
@@ -2412,7 +2529,18 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
       }
       if (curHp > 0 && hpPct <= 0.55) {
         K.drawJaggedLine(vCtx, x + 3, y + 4, x + 16, y + 19, 4, 2, unit.seed ^ 0x311, outCol, 1);
-        K.drawJaggedLine(vCtx, x + 4, y + 4, x + 17, y + 19, 4, 2, unit.seed ^ 0x311, mat.trimHi, 1);
+        K.drawJaggedLine(
+          vCtx,
+          x + 4,
+          y + 4,
+          x + 17,
+          y + 19,
+          4,
+          2,
+          unit.seed ^ 0x311,
+          mat.trimHi,
+          1,
+        );
       }
       if (curHp > 0) {
         const stList = Array.isArray(unit.statuses) ? unit.statuses : [];
@@ -2465,7 +2593,7 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
           vCtx.fillRect(bx0, by0 + 2, 5, 1);
         }
       }
-      if (curHp > 0 && (unit.baselineLow || hpPct <= 0.30)) {
+      if (curHp > 0 && (unit.baselineLow || hpPct <= 0.3)) {
         const blink = Math.floor((opts.tSec ?? 0) * 6) % 2 === 0;
         vCtx.fillStyle = outCol;
         vCtx.fillRect(x - 1, y - 1, 6, 7);
@@ -2596,7 +2724,10 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
       const dt = age * (1 - 0.28 * prog);
       const px = Math.round(ox + (rng() - 0.5) * 8 + (Math.cos(ang) * spd + (cfg.biasX ?? 0)) * dt);
       let pyRaw =
-        oy + (rng() - 0.5) * 10 + (Math.sin(ang) * spd + (cfg.biasY ?? -22)) * dt + 0.5 * g * age * age;
+        oy +
+        (rng() - 0.5) * 10 +
+        (Math.sin(ang) * spd + (cfg.biasY ?? -22)) * dt +
+        0.5 * g * age * age;
       if (pyRaw > groundY) pyRaw = groundY - (pyRaw - groundY) * 0.35;
       const py = Math.round(pyRaw);
       const w = prog < 0.62 && i % 2 === 0 ? 3 : 2;
@@ -2792,7 +2923,8 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
     } else if (kind === "pulse_charge") {
       const dir = beat.side === "ally" ? 1 : -1;
       const rawBx = Math.round(fx.fromX - dir * 19);
-      const bx = rawBx < 6 || rawBx > vw - 6 ? K.clamp(Math.round(fx.fromX + dir * 17), 6, vw - 6) : rawBx;
+      const bx =
+        rawBx < 6 || rawBx > vw - 6 ? K.clamp(Math.round(fx.fromX + dir * 17), 6, vw - 6) : rawBx;
       const botY = Math.round(fx.fromY - 7);
       const barH = 24;
       const topY = botY - barH;
@@ -2918,7 +3050,9 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
     if (traj === "support_beam") {
       if (actP >= 0) {
         const hVar =
-          beat.recipe.weaponVariant || beat.weaponVariant || (mat === "holy_light" ? "holy_cross" : "heal_pack");
+          beat.recipe.weaponVariant ||
+          beat.weaponVariant ||
+          (mat === "holy_light" ? "holy_cross" : "heal_pack");
         const hTone = mat === "holy_light" || hVar.startsWith("holy_") ? pal.GOLD : pal.GREEN;
         const icx = Math.round(fx.targetX);
         const gy = Math.round(fx.targetY - 2);
@@ -2984,7 +3118,15 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
               [4, 10],
             ];
             for (const [ox, dy0] of drops) {
-              K.drawSolidDiamond(vCtx, icx + ox, chY + dy0 + Math.round(rise * 4), 1, pal, pal.K3, pal.GOLD.hi);
+              K.drawSolidDiamond(
+                vCtx,
+                icx + ox,
+                chY + dy0 + Math.round(rise * 4),
+                1,
+                pal,
+                pal.K3,
+                pal.GOLD.hi,
+              );
             }
           } else if (hVar === "holy_hymn") {
             const rings: readonly (readonly [number, number])[] = [
@@ -3009,7 +3151,16 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
               [0, -10],
             ];
             for (const [ox, oy] of stars) {
-              K.drawSolidDiamond(vCtx, icx + ox, cy + oy, 2, pal, pal.GOLD.hi, pal.GOLD.mid, pal.K3);
+              K.drawSolidDiamond(
+                vCtx,
+                icx + ox,
+                cy + oy,
+                2,
+                pal,
+                pal.GOLD.hi,
+                pal.GOLD.mid,
+                pal.K3,
+              );
             }
           } else {
             vCtx.fillStyle = pal.K0;
@@ -3149,7 +3300,15 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
       }
       if (actP >= 0) {
         if (mat === "thermal_smoke") {
-          V.drawSmokeBlast(vCtx, fx.targetX, fx.targetY, Math.round(10 * sc), actP, beat.beatSeed, pal);
+          V.drawSmokeBlast(
+            vCtx,
+            fx.targetX,
+            fx.targetY,
+            Math.round(10 * sc),
+            actP,
+            beat.beatSeed,
+            pal,
+          );
         } else if (mat === "thermal_flame") {
           V.drawFlamePillar(
             vCtx,
@@ -3164,9 +3323,26 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
             pal.GOLD,
           );
         } else if (mat === "caustic_mist") {
-          V.drawCqToxicSplash(vCtx, fx.targetX, fx.targetY, actP, sc * 1.05, beat.beatSeed ^ 0x8a1, pal);
+          V.drawCqToxicSplash(
+            vCtx,
+            fx.targetX,
+            fx.targetY,
+            actP,
+            sc * 1.05,
+            beat.beatSeed ^ 0x8a1,
+            pal,
+          );
         } else {
-          K.drawShockRing(vCtx, fx.targetX, fx.targetY - 2, Math.round(22 * sc), 6, actP, pal, mTone);
+          K.drawShockRing(
+            vCtx,
+            fx.targetX,
+            fx.targetY - 2,
+            Math.round(22 * sc),
+            6,
+            actP,
+            pal,
+            mTone,
+          );
         }
       }
       return;
@@ -3177,7 +3353,20 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
     const customTraj = WA.getCustomTrajectory(traj);
     if (customTraj) {
       try {
-        customTraj.draw(vCtx, { vw, fx, actP, preP, beat, pal, tone: mTone, sc, isHeavy, isMiss, K, vfxOverlays });
+        customTraj.draw(vCtx, {
+          vw,
+          fx,
+          actP,
+          preP,
+          beat,
+          pal,
+          tone: mTone,
+          sc,
+          isHeavy,
+          isMiss,
+          K,
+          vfxOverlays,
+        });
       } catch {
         // Ignore custom trajectory errors
       }
@@ -3219,7 +3408,19 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
         isHeavy,
       );
       K.drawWith1pxRim(vCtx, mTone.hi, (wCtx) =>
-        V.drawMeleeWeaponSweep(wCtx, fx.targetX - baseDir * 2, tgtMidY, baseDir, actP, sc, wKey, pal, mTone, isHeavy, vId),
+        V.drawMeleeWeaponSweep(
+          wCtx,
+          fx.targetX - baseDir * 2,
+          tgtMidY,
+          baseDir,
+          actP,
+          sc,
+          wKey,
+          pal,
+          mTone,
+          isHeavy,
+          vId,
+        ),
       );
     } else if (traj === "cross_slash") {
       const wKey = beat.recipe.weaponKeyOverride || beat.weaponKey || "blade_saber";
@@ -3237,7 +3438,19 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
         isHeavy,
       );
       K.drawWith1pxRim(vCtx, mTone.hi, (wCtx) => {
-        V.drawMeleeWeaponSweep(wCtx, fx.targetX - baseDir * 2, tgtMidY - 2, baseDir, actP, sc * 0.92, wKey, pal, mTone, isHeavy, vId);
+        V.drawMeleeWeaponSweep(
+          wCtx,
+          fx.targetX - baseDir * 2,
+          tgtMidY - 2,
+          baseDir,
+          actP,
+          sc * 0.92,
+          wKey,
+          pal,
+          mTone,
+          isHeavy,
+          vId,
+        );
         if (actP > 0.14) {
           V.drawMeleeWeaponSweep(
             wCtx,
@@ -3271,12 +3484,38 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
     } else if (traj === "linear_thrust") {
       const vId = beat.recipe.weaponVariant || beat.weaponVariant || "";
       K.drawWith1pxRim(vCtx, mTone.hi, (wCtx) =>
-        V.drawThrustCone(wCtx, fx.fromX, atkMidY, fx.targetX, tgtMidY, actP, baseDir, sc, pal, mTone, false, vId),
+        V.drawThrustCone(
+          wCtx,
+          fx.fromX,
+          atkMidY,
+          fx.targetX,
+          tgtMidY,
+          actP,
+          baseDir,
+          sc,
+          pal,
+          mTone,
+          false,
+          vId,
+        ),
       );
     } else if (traj === "rapier_thrust") {
       const vId = beat.recipe.weaponVariant || beat.weaponVariant || "";
       K.drawWith1pxRim(vCtx, mTone.hi, (wCtx) =>
-        V.drawThrustCone(wCtx, fx.fromX, atkMidY - 1, fx.targetX, tgtMidY - 1, actP, baseDir, sc * 0.94, pal, mTone, true, vId),
+        V.drawThrustCone(
+          wCtx,
+          fx.fromX,
+          atkMidY - 1,
+          fx.targetX,
+          tgtMidY - 1,
+          actP,
+          baseDir,
+          sc * 0.94,
+          pal,
+          mTone,
+          true,
+          vId,
+        ),
       );
     } else if (traj === "point_burst") {
       const vId = beat.recipe.weaponVariant || beat.weaponVariant || "";
@@ -3286,12 +3525,40 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
     } else if (traj === "arrow_shot") {
       const vId = beat.recipe.weaponVariant || beat.weaponVariant || "";
       K.drawWith1pxRim(vCtx, pal.K3, (wCtx) =>
-        V.drawArrowProjectile(wCtx, fx.fromX, atkMidY, fx.targetX, tgtMidY, baseDir, actP, sc, pal, mTone, 0, 6, true, vId),
+        V.drawArrowProjectile(
+          wCtx,
+          fx.fromX,
+          atkMidY,
+          fx.targetX,
+          tgtMidY,
+          baseDir,
+          actP,
+          sc,
+          pal,
+          mTone,
+          0,
+          6,
+          true,
+          vId,
+        ),
       );
     } else if (traj === "crossbow_bolt") {
       const vId = beat.recipe.weaponVariant || beat.weaponVariant || "";
       K.drawWith1pxRim(vCtx, pal.K3, (wCtx) =>
-        V.drawCrossbowBolt(wCtx, fx.fromX, atkMidY, fx.targetX, tgtMidY, baseDir, actP, sc, pal, mTone, 0, vId),
+        V.drawCrossbowBolt(
+          wCtx,
+          fx.fromX,
+          atkMidY,
+          fx.targetX,
+          tgtMidY,
+          baseDir,
+          actP,
+          sc,
+          pal,
+          mTone,
+          0,
+          vId,
+        ),
       );
     } else if (traj === "ballistic_scatter") {
       const vId = beat.recipe.weaponVariant || beat.weaponVariant || "";
@@ -3313,8 +3580,22 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
     } else if (traj === "arcane_bolt") {
       const vId = beat.recipe.weaponVariant || beat.weaponVariant || "";
       K.drawWith1pxRim(vCtx, pal.K3, (wCtx) => {
-        if (actP < 0.60) V.drawMaterializedStaff(wCtx, fx.fromX, atkMidY, baseDir, 1 - actP, pal, mTone, vId);
-        V.drawArcaneBolt(wCtx, fx.fromX, atkMidY, fx.targetX, tgtMidY, baseDir, actP, sc, beat.beatSeed, pal, mTone, mat);
+        if (actP < 0.6)
+          V.drawMaterializedStaff(wCtx, fx.fromX, atkMidY, baseDir, 1 - actP, pal, mTone, vId);
+        V.drawArcaneBolt(
+          wCtx,
+          fx.fromX,
+          atkMidY,
+          fx.targetX,
+          tgtMidY,
+          baseDir,
+          actP,
+          sc,
+          beat.beatSeed,
+          pal,
+          mTone,
+          mat,
+        );
       });
     } else if (traj === "arrow_volley") {
       const vId = beat.recipe.weaponVariant || beat.weaponVariant || "";
@@ -3325,19 +3606,45 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
       ];
       K.drawWith1pxRim(vCtx, pal.K3, (wCtx) => {
         if (actP < 0.65) {
-          V.drawMaterializedBow(wCtx, fx.fromX, atkMidY - 2, baseDir, 0, actP < 0.24 ? 1 - actP / 0.24 : 0, pal, mTone, vId);
+          V.drawMaterializedBow(
+            wCtx,
+            fx.fromX,
+            atkMidY - 2,
+            baseDir,
+            0,
+            actP < 0.24 ? 1 - actP / 0.24 : 0,
+            pal,
+            mTone,
+            vId,
+          );
         }
         for (const a of arrs) {
           const sp = K.clamp((actP - a.d) / 0.72, 0, 1);
           if (sp > 0 && sp < 1) {
-            V.drawArrowProjectile(wCtx, fx.fromX, atkMidY, fx.targetX, tgtMidY, baseDir, sp, sc * 0.9, pal, mTone, a.dy, a.arc, false, vId);
+            V.drawArrowProjectile(
+              wCtx,
+              fx.fromX,
+              atkMidY,
+              fx.targetX,
+              tgtMidY,
+              baseDir,
+              sp,
+              sc * 0.9,
+              pal,
+              mTone,
+              a.dy,
+              a.arc,
+              false,
+              vId,
+            );
           }
         }
       });
     } else if (traj === "multi_beam") {
       const vId = beat.recipe.weaponVariant || beat.weaponVariant || "";
       K.drawWith1pxRim(vCtx, pal.K3, (wCtx) => {
-        if (actP < 0.62) V.drawMaterializedStaff(wCtx, fx.fromX, atkMidY, baseDir, 1 - actP, pal, mTone, vId);
+        if (actP < 0.62)
+          V.drawMaterializedStaff(wCtx, fx.fromX, atkMidY, baseDir, 1 - actP, pal, mTone, vId);
         V.drawSpellBarrage(
           wCtx,
           fx.fromX,
@@ -3373,7 +3680,19 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
       );
     } else if (traj === "sky_drop") {
       K.drawWith1pxRim(vCtx, pal.K3, (wCtx) =>
-        V.drawSkyDropWeapon(wCtx, fx.targetX, fx.targetY, baseDir, actP, sc, mat, beat.beatSeed, pal, mTone, isHeavy),
+        V.drawSkyDropWeapon(
+          wCtx,
+          fx.targetX,
+          fx.targetY,
+          baseDir,
+          actP,
+          sc,
+          mat,
+          beat.beatSeed,
+          pal,
+          mTone,
+          isHeavy,
+        ),
       );
     } else if (traj === "chain_zigzag") {
       const stepIdx = Math.floor(actP * 10);
@@ -3381,13 +3700,13 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
       const sx = fx.fromX + baseDir * 8;
       const sy = atkMidY - 2;
       if (actP < 0.42) {
-        K.drawPixelSpark(vCtx, sx, sy, actP < 0.20 ? 4 : 2, pal.K3, pal.K0);
+        K.drawPixelSpark(vCtx, sx, sy, actP < 0.2 ? 4 : 2, pal.K3, pal.K0);
       }
       V.drawAngularLightning(vCtx, sx, sy, fx.targetX, tgtMidY, jSeed, pal, mTone, isHeavy, actP, {
         branches: isHeavy ? 3 : 2,
       });
       if (actP > 0.08 && actP < 0.78) {
-        const subP = K.clamp((actP - 0.08) / 0.70, 0, 1);
+        const subP = K.clamp((actP - 0.08) / 0.7, 0, 1);
         V.drawAngularLightning(
           vCtx,
           sx,
@@ -3402,16 +3721,36 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
           { branches: 1, amp: 6, noEndSpark: true },
         );
       }
-      if (actP >= 0.18 && actP < 0.80) {
+      if (actP >= 0.18 && actP < 0.8) {
         const groundP = K.clamp((actP - 0.18) / 0.62, 0, 1);
         if (groundP < 0.55) {
-          K.drawShockRing(vCtx, fx.targetX, fx.targetY - 2, Math.round(14 * sc), 4, groundP / 0.55, pal, pal.CYAN);
+          K.drawShockRing(
+            vCtx,
+            fx.targetX,
+            fx.targetY - 2,
+            Math.round(14 * sc),
+            4,
+            groundP / 0.55,
+            pal,
+            pal.CYAN,
+          );
         }
       }
     } else if (traj === "tether_lash") {
       const vId = beat.recipe.weaponVariant || beat.weaponVariant || "";
       K.drawWith1pxRim(vCtx, mTone.hi, (wCtx) =>
-        V.drawTetherLash(wCtx, fx.fromX, fx.fromY, fx.targetX, fx.targetY, baseDir, actP, pal, mTone, vId),
+        V.drawTetherLash(
+          wCtx,
+          fx.fromX,
+          fx.fromY,
+          fx.targetX,
+          fx.targetY,
+          baseDir,
+          actP,
+          pal,
+          mTone,
+          vId,
+        ),
       );
     } else if (traj === "shadow_rend") {
       const wVar = beat.recipe.weaponVariant || beat.weaponVariant || "warp_claws";
@@ -3422,7 +3761,10 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
         const rw = Math.max(3, Math.round(13 * sc * openP));
         const rh = Math.max(2, Math.round(7 * sc * openP));
         for (let dx = -rw; dx <= rw; dx++) {
-          const span = Math.max(0, Math.round(rh * Math.cos((dx / Math.max(1, rw)) * Math.PI * 0.5)));
+          const span = Math.max(
+            0,
+            Math.round(rh * Math.cos((dx / Math.max(1, rw)) * Math.PI * 0.5)),
+          );
           vCtx.fillStyle = pal.K0;
           vCtx.fillRect(icx + dx, icy - span - 2, 1, span * 2 + 5);
           vCtx.fillStyle = pal.VIOLET.mid;
@@ -3461,7 +3803,7 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
             vCtx.fillStyle = pal.K3;
             vCtx.fillRect(bx - len + 2, by, len * 2 - 4, 1);
           }
-          if (actP < 0.40) K.drawPixelSpark(vCtx, icx, icy, 5, pal.K3, pal.K0);
+          if (actP < 0.4) K.drawPixelSpark(vCtx, icx, icy, 5, pal.K3, pal.K0);
         }
       } else {
         const claws = [
@@ -3478,8 +3820,10 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
           for (let s = 0; s <= steps; s++) {
             const u = (s / steps) * 2 - 1;
             const curve = (1 - u * u) * 3.2 * baseDir;
-            const px = Math.round(fx.targetX + u * 11.5 * sc * baseDir * cl.tilt + curve + cl.off * 0.55);
-            const py = Math.round(tgtMidY + u * 13.5 * sc + cl.off * 0.40);
+            const px = Math.round(
+              fx.targetX + u * 11.5 * sc * baseDir * cl.tilt + curve + cl.off * 0.55,
+            );
+            const py = Math.round(tgtMidY + u * 13.5 * sc + cl.off * 0.4);
             const wt = Math.max(1, Math.round((1 - u * u) * cl.thick * fadeP));
             vCtx.fillStyle = s % 2 === 0 ? mTone.hi : mTone.mid;
             vCtx.fillRect(px - wt - 1, py, wt * 2 + 2, 1);
@@ -3496,12 +3840,24 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
     if (mat === "voltaic_arc" && actP < 0.76) {
       const vp = K.clamp(actP / 0.76, 0, 1);
       const vSeed = (beat.beatSeed + Math.floor(vp * 8) * 19) >>> 0;
-      V.drawAngularLightning(vCtx, fx.targetX - 13, tgtMidY - 11, fx.targetX + 13, tgtMidY + 11, vSeed, pal, pal.CYAN, false, vp, {
-        segs: 4,
-        amp: 4.5,
-        branches: 1,
-        noEndSpark: true,
-      });
+      V.drawAngularLightning(
+        vCtx,
+        fx.targetX - 13,
+        tgtMidY - 11,
+        fx.targetX + 13,
+        tgtMidY + 11,
+        vSeed,
+        pal,
+        pal.CYAN,
+        false,
+        vp,
+        {
+          segs: 4,
+          amp: 4.5,
+          branches: 1,
+          noEndSpark: true,
+        },
+      );
       if (vp > 0.14 && vp < 0.82) {
         V.drawAngularLightning(
           vCtx,
@@ -3517,9 +3873,22 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
           { segs: 4, amp: 3.5, branches: 0, noEndSpark: true },
         );
       }
-    } else if (mat === "cryo_shard" && actP < 0.70) {
-      V.drawFrostSpike(vCtx, fx.targetX, fx.targetY, Math.round(18 * sc * Math.sin(actP * Math.PI)), 3, 2, pal, pal.CYAN);
-    } else if (mat === "caustic_mist" && traj !== "arc_lob" && beat.recipe.impact !== "toxic_bloom") {
+    } else if (mat === "cryo_shard" && actP < 0.7) {
+      V.drawFrostSpike(
+        vCtx,
+        fx.targetX,
+        fx.targetY,
+        Math.round(18 * sc * Math.sin(actP * Math.PI)),
+        3,
+        2,
+        pal,
+        pal.CYAN,
+      );
+    } else if (
+      mat === "caustic_mist" &&
+      traj !== "arc_lob" &&
+      beat.recipe.impact !== "toxic_bloom"
+    ) {
       V.drawCqToxicSplash(vCtx, fx.targetX, fx.targetY, actP, sc * 0.9, beat.beatSeed ^ 0xc51, pal);
     } else if (mat === "holy_light" && actP < 0.74) {
       const env = Math.sin(K.clamp(actP / 0.74, 0, 1) * Math.PI);
@@ -3540,7 +3909,15 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
         [1, 1],
       ];
       for (const [dx, dy] of diags) {
-        K.drawPxLine(vCtx, icx + dx * 2, icy + dy * 2, icx + dx * diag, icy + dy * diag, pal.GOLD.hi, 1);
+        K.drawPxLine(
+          vCtx,
+          icx + dx * 2,
+          icy + dy * 2,
+          icx + dx * diag,
+          icy + dy * diag,
+          pal.GOLD.hi,
+          1,
+        );
       }
       vCtx.fillStyle = pal.K3;
       vCtx.fillRect(icx, icy - arm, 1, arm * 2 + 1);
@@ -3560,7 +3937,15 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
         pal.GOLD,
       );
     } else if (mat === "thermal_smoke" && traj !== "arc_lob" && actP < 0.65) {
-      K.drawDitheredCloud(vCtx, fx.targetX, tgtMidY - 4, Math.round(8 * sc), (1 - actP) * 0.85, pal.K2, pal.K0);
+      K.drawDitheredCloud(
+        vCtx,
+        fx.targetX,
+        tgtMidY - 4,
+        Math.round(8 * sc),
+        (1 - actP) * 0.85,
+        pal.K2,
+        pal.K0,
+      );
     }
     const cmOv = WA.getCustomMaterial(mat);
     if (cmOv && cmOv.overlay) {
@@ -3603,7 +3988,15 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
           pal.GOLD,
         );
       } else {
-        V.drawSmokeBlast(vCtx, fx.targetX, fx.targetY, Math.round(8 * sc), p, beat.beatSeed ^ 0x411, pal);
+        V.drawSmokeBlast(
+          vCtx,
+          fx.targetX,
+          fx.targetY,
+          Math.round(8 * sc),
+          p,
+          beat.beatSeed ^ 0x411,
+          pal,
+        );
       }
     } else if (kind === "shock_ring") {
       K.drawShockRing(
@@ -3668,12 +4061,24 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
         const wp = K.clamp(p / 0.78, 0, 1);
         const j = (beat.beatSeed + Math.floor(wp * 9) * 17) >>> 0;
         if (wp < 0.36) K.drawPixelSpark(vCtx, fx.targetX, tgtMidY, isHeavy ? 6 : 4, pal.K3, pal.K0);
-        V.drawAngularLightning(vCtx, fx.targetX - 15, tgtMidY - 12, fx.targetX + 15, tgtMidY + 12, j, pal, mTone, isHeavy, wp, {
-          segs: 5,
-          amp: 4.5,
-          branches: 2,
-          noEndSpark: true,
-        });
+        V.drawAngularLightning(
+          vCtx,
+          fx.targetX - 15,
+          tgtMidY - 12,
+          fx.targetX + 15,
+          tgtMidY + 12,
+          j,
+          pal,
+          mTone,
+          isHeavy,
+          wp,
+          {
+            segs: 5,
+            amp: 4.5,
+            branches: 2,
+            noEndSpark: true,
+          },
+        );
         V.drawAngularLightning(
           vCtx,
           fx.targetX + 14,
@@ -3713,7 +4118,12 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
           }
         }
         vCtx.fillStyle = pal.K3;
-        vCtx.fillRect(icx, icy - Math.max(1, Math.round(halfH * 0.38)), 1, Math.max(3, Math.round(halfH * 0.76)));
+        vCtx.fillRect(
+          icx,
+          icy - Math.max(1, Math.round(halfH * 0.38)),
+          1,
+          Math.max(3, Math.round(halfH * 0.76)),
+        );
         const sep = Math.round(halfH + 2 + p * 4);
         for (const sy of [-sep, sep]) {
           vCtx.fillStyle = pal.K0;
@@ -3769,18 +4179,40 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
     const anchorX = beat.isSelf ? fx.fromX : fx.targetX;
     const anchorY = beat.isSelf ? fx.fromY : fx.targetY;
     if (kind === "embers_smoke") {
-      evalBallisticDebris(vCtx, anchorX, anchorY - 20, anchorY, impAge, debrisCnt, beat.beatSeed ^ 0x303, pal, pal.GOLD, {
-        speed: 65,
-        biasY: -40,
-        gravity: 110,
-        withSmoke: true,
-      });
+      evalBallisticDebris(
+        vCtx,
+        anchorX,
+        anchorY - 20,
+        anchorY,
+        impAge,
+        debrisCnt,
+        beat.beatSeed ^ 0x303,
+        pal,
+        pal.GOLD,
+        {
+          speed: 65,
+          biasY: -40,
+          gravity: 110,
+          withSmoke: true,
+        },
+      );
     } else if (kind === "sparks_chips") {
-      evalBallisticDebris(vCtx, anchorX, anchorY - 20, anchorY, impAge, debrisCnt, beat.beatSeed ^ 0x301, pal, tone, {
-        speed: 75,
-        biasX: dir * 12,
-        gravity: 175,
-      });
+      evalBallisticDebris(
+        vCtx,
+        anchorX,
+        anchorY - 20,
+        anchorY,
+        impAge,
+        debrisCnt,
+        beat.beatSeed ^ 0x301,
+        pal,
+        tone,
+        {
+          speed: 75,
+          biasX: dir * 12,
+          gravity: 175,
+        },
+      );
     } else if (kind === "crystal_shards") {
       evalBallisticDebris(
         vCtx,
@@ -3795,18 +4227,40 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
         { speed: 54, biasY: -32, gravity: 65 },
       );
     } else if (kind === "acid_drip") {
-      evalBallisticDebris(vCtx, anchorX, anchorY - 16, anchorY, impAge, debrisCnt, beat.beatSeed ^ 0x306, pal, pal.GREEN, {
-        speed: 38,
-        biasY: 14,
-        gravity: 160,
-      });
+      evalBallisticDebris(
+        vCtx,
+        anchorX,
+        anchorY - 16,
+        anchorY,
+        impAge,
+        debrisCnt,
+        beat.beatSeed ^ 0x306,
+        pal,
+        pal.GREEN,
+        {
+          speed: 38,
+          biasY: 14,
+          gravity: 160,
+        },
+      );
     } else {
-      evalBallisticDebris(vCtx, anchorX, anchorY - 6, anchorY, impAge, debrisCnt, beat.beatSeed ^ 0x308, pal, tone, {
-        speed: 68,
-        biasY: -44,
-        gravity: 210,
-        withSmoke: beat.intensityTier >= 2,
-      });
+      evalBallisticDebris(
+        vCtx,
+        anchorX,
+        anchorY - 6,
+        anchorY,
+        impAge,
+        debrisCnt,
+        beat.beatSeed ^ 0x308,
+        pal,
+        tone,
+        {
+          speed: 68,
+          biasY: -44,
+          gravity: 210,
+          withSmoke: beat.intensityTier >= 2,
+        },
+      );
     }
   }
 
@@ -3818,7 +4272,7 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
     fx: CombatFxCoord,
     pal: Hd2dPalette,
   ): void {
-    if (beatT < hitCut - 0.02 || beatT > hitCut + 0.50) return;
+    if (beatT < hitCut - 0.02 || beatT > hitCut + 0.5) return;
     const p = K.clamp((beatT - hitCut) / 0.44, 0, 1);
     const defFaceDir = beat.targetSide === "foe" ? -1 : 1;
     const edgeX = fx.targetX + defFaceDir * 15;
@@ -3826,13 +4280,31 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
     if (beat.outcome === "miss" && beat.missKind === "deflect") {
       const arcP = K.clamp(p / 0.78, 0, 1);
       if (arcP < 1) {
-        V.drawWrapShield(vCtx, "bulwark", fx.targetX, fx.targetY, defFaceDir, 0.35 + arcP * 0.65, arcP, pal, pal.GOLD, {
-          fade: arcP > 0.72 ? 1 - (arcP - 0.72) / 0.28 : 1,
-        });
+        V.drawWrapShield(
+          vCtx,
+          "bulwark",
+          fx.targetX,
+          fx.targetY,
+          defFaceDir,
+          0.35 + arcP * 0.65,
+          arcP,
+          pal,
+          pal.GOLD,
+          {
+            fade: arcP > 0.72 ? 1 - (arcP - 0.72) / 0.28 : 1,
+          },
+        );
         const clashX = edgeX + defFaceDir * 5;
         const clashY = midY - 1;
-        if (arcP < 0.40) {
-          K.drawPixelSpark(vCtx, clashX, clashY, Math.round(5 * (1 - arcP / 0.40) + 2), pal.K3, pal.K0);
+        if (arcP < 0.4) {
+          K.drawPixelSpark(
+            vCtx,
+            clashX,
+            clashY,
+            Math.round(5 * (1 - arcP / 0.4) + 2),
+            pal.K3,
+            pal.K0,
+          );
         }
         const sparks: readonly (readonly [number, number])[] = [
           [-0.95, 14],
@@ -3857,7 +4329,14 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
     if (beat.outcome === "miss" && beat.missKind === "resist") {
       K.drawShockRing(vCtx, fx.targetX, fx.targetY - 2, 18, 5, p, pal, pal.CYAN);
       if (p < 0.55) {
-        K.drawPixelSpark(vCtx, fx.targetX, midY, Math.max(2, Math.round(5 * (1 - p / 0.55))), pal.CYAN.hi, pal.K0);
+        K.drawPixelSpark(
+          vCtx,
+          fx.targetX,
+          midY,
+          Math.max(2, Math.round(5 * (1 - p / 0.55))),
+          pal.CYAN.hi,
+          pal.K0,
+        );
       }
       return;
     }
@@ -3879,10 +4358,21 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
     if (beat.shieldBroken || beat.vehicleBroken) {
       const brkTone = beat.vehicleBroken ? pal.GOLD : pal.CYAN;
       if (p < 0.36) {
-        V.drawWrapShield(vCtx, "bulwark", fx.targetX, fx.targetY, defFaceDir, 0.5, p * 2, pal, brkTone, {
-          fade: 1 - p / 0.36,
-          cracking: true,
-        });
+        V.drawWrapShield(
+          vCtx,
+          "bulwark",
+          fx.targetX,
+          fx.targetY,
+          defFaceDir,
+          0.5,
+          p * 2,
+          pal,
+          brkTone,
+          {
+            fade: 1 - p / 0.36,
+            cracking: true,
+          },
+        );
       }
       evalBallisticDebris(
         vCtx,
@@ -3903,7 +4393,9 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
       const icx = Math.round(fx.targetX);
       const icy = Math.round(midY);
       const matTone = resolveMaterialTone(beat.recipe.material, pal, pal.VIOLET);
-      const coreHi = ["steel", "kinetic_shock"].includes(beat.recipe.material) ? pal.VIOLET.hi : matTone.hi;
+      const coreHi = ["steel", "kinetic_shock"].includes(beat.recipe.material)
+        ? pal.VIOLET.hi
+        : matTone.hi;
 
       if (tp < 0.62) {
         const shFade = 1 - tp / 0.62;
@@ -3950,14 +4442,32 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
       };
 
       if (tp < 0.58) {
-        const p1 = K.easeOutExpo(Math.min(1, tp / 0.30));
-        drawVertPhaseRing(edgeX, icy, Math.round(2 + p1 * 2), Math.round(5 + p1 * 7), 1 - tp / 0.58, pal.K3, pal.VIOLET.hi);
+        const p1 = K.easeOutExpo(Math.min(1, tp / 0.3));
+        drawVertPhaseRing(
+          edgeX,
+          icy,
+          Math.round(2 + p1 * 2),
+          Math.round(5 + p1 * 7),
+          1 - tp / 0.58,
+          pal.K3,
+          pal.VIOLET.hi,
+        );
       }
       if (tp >= 0.08 && tp < 0.84) {
         const p2 = K.clamp((tp - 0.08) / 0.76, 0, 1);
         const rExp = K.easeOutExpo(Math.min(1, p2 * 1.9));
-        const ringX = Math.round(K.lerp(edgeX + atkDir * 4, icx + atkDir * 4, K.easeOutCubic(Math.min(1, p2 * 2.2))));
-        drawVertPhaseRing(ringX, icy, Math.round(3 + rExp * 4), Math.round(7 + rExp * 9), 1 - p2, coreHi, pal.VIOLET.mid);
+        const ringX = Math.round(
+          K.lerp(edgeX + atkDir * 4, icx + atkDir * 4, K.easeOutCubic(Math.min(1, p2 * 2.2))),
+        );
+        drawVertPhaseRing(
+          ringX,
+          icy,
+          Math.round(3 + rExp * 4),
+          Math.round(7 + rExp * 9),
+          1 - p2,
+          coreHi,
+          pal.VIOLET.mid,
+        );
       }
 
       if (tp < 0.76) {
@@ -3981,7 +4491,7 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
             vCtx.fillRect(bx - (sx > 0 ? 3 : 0), by, 4, 1);
             vCtx.fillRect(bx, by - (sy > 0 ? 3 : 0), 1, 4);
           }
-          if (tp < 0.40) {
+          if (tp < 0.4) {
             vCtx.fillStyle = pal.K0;
             vCtx.fillRect(icx - 3, icy - 3, 7, 7);
             vCtx.fillStyle = pal.VIOLET.mid;
@@ -4006,8 +4516,8 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
   ): void {
     const art = beat.artifact;
     if (!art || beatT < 0.03 || beatT > 0.58) return;
-    const inP = beatT < 0.13 ? K.easeOutCubic((beatT - 0.03) / 0.10) : 1;
-    const outP = beatT > 0.48 ? 1 - (beatT - 0.48) / 0.10 : 1;
+    const inP = beatT < 0.13 ? K.easeOutCubic((beatT - 0.03) / 0.1) : 1;
+    const outP = beatT > 0.48 ? 1 - (beatT - 0.48) / 0.1 : 1;
     const alpha = K.clamp(inP * outP, 0, 1);
     if (alpha <= 0.05) return;
     const qTones = [pal.K2, pal.GREEN.mid, pal.CYAN.mid, pal.VIOLET.mid, pal.GOLD.mid];
@@ -4021,8 +4531,13 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
     const shortName = art.name.length > 9 ? `${art.name.slice(0, 9)}…` : art.name;
     const label = `${shortName}${art.charges ? ` [${art.charges}]` : ""}`;
     const tw = Math.ceil(ctx.measureText(label).width);
-    const subLine = art.fieldHazard ? `${art.modeLabel}·${art.fieldHazard.label}` : beat.weaponLabel || art.modeLabel;
-    const boxW = Math.min(Math.max(88, w - 12), 26 + Math.max(tw, Math.ceil(ctx.measureText(subLine).width)) + 10);
+    const subLine = art.fieldHazard
+      ? `${art.modeLabel}·${art.fieldHazard.label}`
+      : beat.weaponLabel || art.modeLabel;
+    const boxW = Math.min(
+      Math.max(88, w - 12),
+      26 + Math.max(tw, Math.ceil(ctx.measureText(subLine).width)) + 10,
+    );
     const boxH = 22;
     const bx = K.clamp(Math.round(atkScreenX - boxW / 2), 6, Math.max(6, w - boxW - 6));
     const maxTopY = Math.max(minTopY, h - boxH - 4);
@@ -4036,7 +4551,9 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
     ctx.fillStyle = pal.K1;
     ctx.fillRect(bx + 2, by + 2, 18, 18);
     ctx.imageSmoothingEnabled = false;
-    if (!(art.customIconRig && drawCqRigAssetOnMain(ctx, art.customIconRig, bx + 11, by + 11, 16, 16))) {
+    if (
+      !(art.customIconRig && drawCqRigAssetOnMain(ctx, art.customIconRig, bx + 11, by + 11, 16, 16))
+    ) {
       K.drawMatrix16(ctx, art.iconKey, bx + 3, by + 3, pal, iconTone, 1);
     }
     ctx.fillStyle = hiCol;
@@ -4158,7 +4675,17 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
   function getUnitHalfWidth(unit: CombatVisualUnit | undefined, narrow: boolean): number {
     const isColossal = !unit?.isSwarm && unit?.sizeClass === "colossal";
     const isCompact = !unit?.isSwarm && unit?.sizeClass === "compact";
-    const tw = narrow ? (isColossal ? 30 : isCompact ? 24 : 26) : isColossal ? 36 : isCompact ? 26 : 30;
+    const tw = narrow
+      ? isColossal
+        ? 30
+        : isCompact
+          ? 24
+          : 26
+      : isColossal
+        ? 36
+        : isCompact
+          ? 26
+          : 30;
     const sideThick = narrow ? 2 : isColossal ? 4 : 3;
     const swarmExtra = unit?.isSwarm ? (narrow ? 6 : 10) : 0;
     return Math.ceil(tw * 0.5) + sideThick + swarmExtra;
@@ -4170,7 +4697,11 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
     allies: readonly CombatVisualUnit[],
     foes: readonly CombatVisualUnit[],
     metrics: StageMetrics,
-  ): { readonly horizonY: number; readonly allyPos: UnitPosition[]; readonly foePos: UnitPosition[] } {
+  ): {
+    readonly horizonY: number;
+    readonly allyPos: UnitPosition[];
+    readonly foePos: UnitPosition[];
+  } {
     const narrow = Boolean(metrics.isCompact) || vw < 170;
     const safeBox = metrics.safeBox;
     const horizonY = Math.round(vh * 0.44);
@@ -4281,7 +4812,14 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
     // 镜头震屏上限（手机窄屏 1~4px，桌面宽屏 2~6px）
     let shakeX = 0;
     let shakeY = 0;
-    if (inActive && !beat.isSelf && !beat.isAssist && !beat.isDotTick && beatT >= hitCut && beatT <= hitCut + 0.24) {
+    if (
+      inActive &&
+      !beat.isSelf &&
+      !beat.isAssist &&
+      !beat.isDotTick &&
+      beatT >= hitCut &&
+      beatT <= hitCut + 0.24
+    ) {
       const dec = 1 - (beatT - hitCut) / 0.24;
       let amp = I.shake;
       if (isNoHit) amp = isMiss && beat.missKind === "deflect" ? 1 : 0;
@@ -4302,7 +4840,11 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
               ? 5
               : 4;
         const maxShakeY = isNarrowView ? 1 : 2;
-        shakeX = K.clamp(Math.round(Math.sin(simMs * 0.46) * amp * moveScale * dec), -maxShakeX, maxShakeX);
+        shakeX = K.clamp(
+          Math.round(Math.sin(simMs * 0.46) * amp * moveScale * dec),
+          -maxShakeX,
+          maxShakeX,
+        );
         shakeY =
           amp >= 3
             ? K.clamp(Math.round(-Math.min(2, amp * 0.5) * moveScale * dec), -maxShakeY, maxShakeY)
@@ -4346,7 +4888,11 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
           intensity: 0.65,
           ramp: isSh
             ? resolveElemRamp("cryo_shard", pal, pal.CYAN)
-            : resolveElemRamp(rec.material === "holy_light" ? "holy_light" : "caustic_mist", pal, pal.GREEN),
+            : resolveElemRamp(
+                rec.material === "holy_light" ? "holy_light" : "caustic_mist",
+                pal,
+                pal.GREEN,
+              ),
         };
       } else if (beatT < hitCut) {
         atmoFocus = {
@@ -4355,16 +4901,16 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
           focusX: atkPos.x,
           focusY: atkPos.y,
           windP: K.clamp(beatT / Math.max(0.05, hitCut), 0, 1),
-          intensity: 0.45 + (I.tier >= 2 ? 0.30 : 0.10),
+          intensity: 0.45 + (I.tier >= 2 ? 0.3 : 0.1),
           ramp: beat.trueDmg ? resolveElemRamp("shadow_void", pal, pal.VIOLET) : matElemRamp,
         };
-      } else if (!isNoHit && beatT < hitCut + 0.30) {
+      } else if (!isNoHit && beatT < hitCut + 0.3) {
         atmoFocus = {
           active: true,
           mode: "impact",
           focusX: defPos.x,
           focusY: defPos.y,
-          intensity: 0.60 * (1 - (beatT - hitCut) / 0.30),
+          intensity: 0.6 * (1 - (beatT - hitCut) / 0.3),
           ramp: matElemRamp,
         };
       }
@@ -4393,7 +4939,7 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
         p.isActive = true;
         p.breath = 0;
         if (beat.isSelf && beat.defenseEvent === "support_heal") {
-          p.healSweepP = K.clamp((beatT - 0.16) / 0.60, 0, 1);
+          p.healSweepP = K.clamp((beatT - 0.16) / 0.6, 0, 1);
           return p;
         }
         const isMelee = [
@@ -4428,7 +4974,7 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
               : -Math.round(Math.sin(k * Math.PI * 0.65) * 4 * moveScale);
           p.afterDx = Math.round(p.dx * 0.45);
         } else if (beatT < 0.88) {
-          const k = K.easeOutCubic(K.clamp((beatT - (hitCut + 0.24)) / 0.20, 0, 1));
+          const k = K.easeOutCubic(K.clamp((beatT - (hitCut + 0.24)) / 0.2, 0, 1));
           p.dx = Math.round(K.lerp(lunge, 0, k)) * uDir;
         }
       }
@@ -4436,7 +4982,7 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
         p.healSweepP = K.clamp((beatT - hitCut) / 0.45, 0, 1);
         return p;
       }
-      if (isDef && !beat.isAssist && beatT >= hitCut && beatT <= 0.90) {
+      if (isDef && !beat.isAssist && beatT >= hitCut && beatT <= 0.9) {
         const hp = K.clamp((beatT - hitCut) / 0.44, 0, 1);
         if (isNoHit) {
           if (isFumble) p.dx = 0;
@@ -4451,7 +4997,11 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
           p.dx = -Math.round(Math.max(2, 3 * moveScale) * Math.sin(hp * Math.PI)) * uDir;
         } else {
           const wKnock =
-            beat.artifact?.weaponWeight === "heavy" ? 2 : beat.artifact?.weaponWeight === "light" ? -1 : 0;
+            beat.artifact?.weaponWeight === "heavy"
+              ? 2
+              : beat.artifact?.weaponWeight === "light"
+                ? -1
+                : 0;
           const knock = Math.max(
             1,
             Math.round(
@@ -4464,12 +5014,24 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
           p.dx = -knock * uDir;
           p.liftY = I.lift > 0 && hp < 0.34 ? -Math.max(1, Math.round(I.lift * moveScale)) : 0;
           const flashAge = beatT - hitCut;
-          const isBigFlash = Boolean(beat.killed || isCrit || beat.shieldBroken || beat.vehicleBroken);
-          const flashDur = isBigFlash ? 0.11 : I.tier >= 2 || beat.trueDmg ? 0.08 : I.tier >= 1 ? 0.06 : 0.04;
+          const isBigFlash = Boolean(
+            beat.killed || isCrit || beat.shieldBroken || beat.vehicleBroken,
+          );
+          const flashDur = isBigFlash
+            ? 0.11
+            : I.tier >= 2 || beat.trueDmg
+              ? 0.08
+              : I.tier >= 1
+                ? 0.06
+                : 0.04;
           if (flashAge >= 0 && flashAge <= flashDur) {
             p.hitFlash = true;
             if (isBigFlash && flashAge > 0.045) {
-              p.flashHex = beat.shieldBroken ? pal.CYAN.hi : beat.trueDmg ? pal.VIOLET.hi : pal.GOLD.hi;
+              p.flashHex = beat.shieldBroken
+                ? pal.CYAN.hi
+                : beat.trueDmg
+                  ? pal.VIOLET.hi
+                  : pal.GOLD.hi;
             } else {
               p.flashHex = pal.K3;
             }
@@ -4564,7 +5126,8 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
       const atkKick =
         item.pose.isActive && inActive && beatT >= cad.windEnd && beatT <= hitCut + 0.28
           ? Math.sin(
-              K.clamp((beatT - cad.windEnd) / Math.max(0.1, hitCut + 0.28 - cad.windEnd), 0, 1) * Math.PI,
+              K.clamp((beatT - cad.windEnd) / Math.max(0.1, hitCut + 0.28 - cad.windEnd), 0, 1) *
+                Math.PI,
             )
           : 0;
       drawHeavyCarvedToken(vCtx, item.u, drawX, item.pos.y, item.hp, item.sh, item.vh, pal, {
@@ -4590,7 +5153,10 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
       if (item.pose.isActive && ditherLv >= 16 && !isDowned) {
         const bob = Math.floor(tSec * 7) % 2;
         const ax = drawX;
-        const ay = Math.max(6, Math.round(item.pos.y - (isCompactStage ? 44 : 49) + item.pose.liftY + bob));
+        const ay = Math.max(
+          6,
+          Math.round(item.pos.y - (isCompactStage ? 44 : 49) + item.pose.liftY + bob),
+        );
         const aCol = item.u.side === "foe" ? pal.RED : tone;
         vCtx.fillStyle = pal.K0;
         vCtx.fillRect(ax - 3, ay - 1, 7, 3);
@@ -4629,15 +5195,30 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
         targetY: defPos.y,
       };
       const customHandled =
-        stageHooks?.drawCustomFx?.(vCtx, { vw, vh, beat, beatT, fx: fxCoord, pal, tone, tSec, K }) === true;
+        stageHooks?.drawCustomFx?.(vCtx, {
+          vw,
+          vh,
+          beat,
+          beatT,
+          fx: fxCoord,
+          pal,
+          tone,
+          tSec,
+          K,
+        }) === true;
       if (!customHandled) {
         const wMul =
-          beat.artifact?.weaponWeight === "heavy" ? 1.12 : beat.artifact?.weaponWeight === "light" ? 0.90 : 1.0;
+          beat.artifact?.weaponWeight === "heavy"
+            ? 1.12
+            : beat.artifact?.weaponWeight === "light"
+              ? 0.9
+              : 1.0;
         const stageFxScale = K.clamp(0.72 + 0.28 * moveScale, 0.72, 1.0);
-        const sc = (isNoHit || beat.fullAbsorb ? 0.80 : I.scale) * wMul * stageFxScale;
+        const sc = (isNoHit || beat.fullAbsorb ? 0.8 : I.scale) * wMul * stageFxScale;
         const isHeavy = !isNoHit && !beat.fullAbsorb && I.tier >= 2;
         const windP = beatT < cad.windEnd ? K.clamp(beatT / Math.max(0.05, cad.windEnd), 0, 1) : -1;
-        const preP = beatT < hitCut ? K.clamp((beatT - 0.08) / Math.max(0.08, hitCut - 0.08), 0, 1) : 1;
+        const preP =
+          beatT < hitCut ? K.clamp((beatT - 0.08) / Math.max(0.08, hitCut - 0.08), 0, 1) : 1;
 
         renderWindup(vCtx, vw, rec.windup, windP, beat, fxCoord, pal, tone, sc);
         if (beat.isActiveSkill && windP > 0.05 && windP < 1) {
@@ -4655,7 +5236,9 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
         }
 
         if (beat.isMultiHit && !isNoHit && !beat.fullAbsorb && !beat.isSelf && !beat.isAssist) {
-          const marks = [hitCut - 0.08, hitCut + 0.08, hitCut + 0.24].map((v) => K.clamp(v, 0.16, 0.78));
+          const marks = [hitCut - 0.08, hitCut + 0.08, hitCut + 0.24].map((v) =>
+            K.clamp(v, 0.16, 0.78),
+          );
           marks.forEach((m, k) => {
             const mp = beatT >= m && beatT <= m + 0.24 ? K.clamp((beatT - m) / 0.24, 0, 1) : -1;
             if (mp >= 0) {
@@ -4784,10 +5367,10 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
           !beat.isAssist &&
           (isClimax || isHeavyEmph || isStdEmph)
         ) {
-          const emphDur = isExecuteEmph ? 0.42 : isClimax ? 0.34 : isHeavyEmph ? 0.28 : 0.20;
+          const emphDur = isExecuteEmph ? 0.42 : isClimax ? 0.34 : isHeavyEmph ? 0.28 : 0.2;
           if (beatT >= hitCut && beatT < hitCut + emphDur) {
             const ep = K.clamp((beatT - hitCut) / emphDur, 0, 1);
-            const fadeOut = ep > 0.60 ? 1 - (ep - 0.60) / 0.40 : 1;
+            const fadeOut = ep > 0.6 ? 1 - (ep - 0.6) / 0.4 : 1;
             const ramp = beat.vehicleBroken
               ? resolveElemRamp("holy_light", pal, pal.GOLD)
               : beat.shieldBroken
@@ -4795,9 +5378,17 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
                 : beat.trueDmg
                   ? resolveElemRamp("shadow_void", pal, pal.VIOLET)
                   : matElemRamp;
-            const vigMax = isExecuteEmph ? 0.45 : isCrit || isBreakEmph ? 0.36 : isHeavyEmph ? 0.24 : 0.12;
+            const vigMax = isExecuteEmph
+              ? 0.45
+              : isCrit || isBreakEmph
+                ? 0.36
+                : isHeavyEmph
+                  ? 0.24
+                  : 0.12;
             const letterboxAmt =
-              isExecuteEmph || isBreakEmph || isCrit ? K.easeOutCubic(Math.min(1, ep * 3.5)) * fadeOut : 0;
+              isExecuteEmph || isBreakEmph || isCrit
+                ? K.easeOutCubic(Math.min(1, ep * 3.5)) * fadeOut
+                : 0;
             impactVignetteCfg = {
               vigAlpha: vigMax * fadeOut,
               letterboxAmt,
@@ -4831,8 +5422,12 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
     // 原生像素层 HUD（集群 XN 角标 + 像素点阵数值/5x5徽记 + 像素封缄印）
     for (const item of drawQueue) {
       if (!item.u.isSwarm || item.hp <= 0) continue;
-      const liveCnt = Math.max(1, Math.ceil((item.hp / Math.max(1, item.u.maxHp)) * Math.max(3, item.u.countMax)));
-      const isCol = item.u.swarmState === "collapsed" || item.hp / Math.max(1, item.u.maxHp) <= 0.35;
+      const liveCnt = Math.max(
+        1,
+        Math.ceil((item.hp / Math.max(1, item.u.maxHp)) * Math.max(3, item.u.countMax)),
+      );
+      const isCol =
+        item.u.swarmState === "collapsed" || item.hp / Math.max(1, item.u.maxHp) <= 0.35;
       const tag = `X${liveCnt}`;
       const tw = K.measurePixelText(tag, 1) + 4;
       const uHalfW = item.pos.halfW || getUnitHalfWidth(item.u, isCompactStage);
@@ -4864,7 +5459,11 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
       const lift = Math.round(
         popT < 0.24 ? K.easeOutExpo(popT / 0.24) * 10 : 10 - K.easeInQuad((popT - 0.24) / 0.76) * 3,
       );
-      const px = K.clamp(Math.round(defPos.x), Math.min(22, safeBox.x0 + 12), Math.max(22, vw - 22));
+      const px = K.clamp(
+        Math.round(defPos.x),
+        Math.min(22, safeBox.x0 + 12),
+        Math.max(22, vw - 22),
+      );
       const py = K.clamp(Math.round(defPos.y - (isCompactStage ? 38 : 44) - lift), 12, vh - 14);
 
       if (
@@ -4875,12 +5474,22 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
         !beat.isAssist &&
         beat.multiParts.length > 1
       ) {
-        const marks = [hitCut - 0.08, hitCut + 0.08, hitCut + 0.24].map((v) => K.clamp(v, 0.16, 0.78));
+        const marks = [hitCut - 0.08, hitCut + 0.08, hitCut + 0.24].map((v) =>
+          K.clamp(v, 0.16, 0.78),
+        );
         marks.forEach((mk, k) => {
           if (beatT < mk || beatT > mk + 0.34) return;
           const pt = K.clamp((beatT - mk) / 0.34, 0, 1);
-          const mx = K.clamp(Math.round(defPos.x + (k - 1) * Math.round(10 * moveScale)), 16, vw - 16);
-          const my = K.clamp(Math.round(defPos.y - 36 - k * 4 - Math.sin(pt * Math.PI) * 5), 12, vh - 12);
+          const mx = K.clamp(
+            Math.round(defPos.x + (k - 1) * Math.round(10 * moveScale)),
+            16,
+            vw - 16,
+          );
+          const my = K.clamp(
+            Math.round(defPos.y - 36 - k * 4 - Math.sin(pt * Math.PI) * 5),
+            12,
+            vh - 12,
+          );
           const partVal = beat.multiParts[k] ?? 1;
           K.drawPixelText(
             vCtx,
@@ -4907,10 +5516,26 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
         K.drawPixelText(vCtx, `+${beat.dmg}`, px + 4, py, pal.K3, pal.CYAN.hi, pal.K0, 1, "center");
       } else if (beat.defenseEvent === "support_heal") {
         K.drawPixelIcon5(vCtx, "heal", px - 13, py - 2, pal.K3, pal.GREEN.hi, pal.K0);
-        K.drawPixelText(vCtx, `+${beat.dmg}`, px + 4, py, pal.K3, pal.GREEN.hi, pal.K0, 1, "center");
+        K.drawPixelText(
+          vCtx,
+          `+${beat.dmg}`,
+          px + 4,
+          py,
+          pal.K3,
+          pal.GREEN.hi,
+          pal.K0,
+          1,
+          "center",
+        );
       } else if (isMiss) {
-        const mLbl = beat.missKind === "deflect" ? "GUARD" : beat.missKind === "resist" ? "RESIST" : "MISS";
-        const mCol = beat.missKind === "deflect" ? pal.GOLD.hi : beat.missKind === "resist" ? pal.CYAN.hi : pal.K2;
+        const mLbl =
+          beat.missKind === "deflect" ? "GUARD" : beat.missKind === "resist" ? "RESIST" : "MISS";
+        const mCol =
+          beat.missKind === "deflect"
+            ? pal.GOLD.hi
+            : beat.missKind === "resist"
+              ? pal.CYAN.hi
+              : pal.K2;
         K.drawPixelText(vCtx, mLbl, px, py, pal.K3, mCol, pal.K0, 1, "center");
       } else if (beat.outcome === "fumble") {
         K.drawPixelText(vCtx, "FAIL", px, py, pal.K3, pal.RED.mid, pal.K0, 1, "center");
@@ -4941,12 +5566,33 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
           minNumX <= maxNumX
             ? K.clamp(Math.round(defPos.x), minNumX, maxNumX)
             : Math.round((safeBox.x0 + safeBox.x1) * 0.5);
-        const numPy = K.clamp(py, Math.max(12, safeBox.y0 + halfH), Math.max(12, safeBox.y1 - halfH));
+        const numPy = K.clamp(
+          py,
+          Math.max(12, safeBox.y0 + halfH),
+          Math.max(12, safeBox.y1 - halfH),
+        );
         if (isCrit && popT < 0.45) {
-          K.drawPixelSpark(vCtx, numPx, numPy, Math.round(9 * moveScale * (1 - popT)), pal.GOLD.hi, pal.K0);
+          K.drawPixelSpark(
+            vCtx,
+            numPx,
+            numPy,
+            Math.round(9 * moveScale * (1 - popT)),
+            pal.GOLD.hi,
+            pal.K0,
+          );
         }
-        if (beat.trueDmg) K.drawPixelIcon5(vCtx, "true_d", numPx - halfW - 8, numPy - 2, pal.K3, pal.VIOLET.hi, pal.K0);
-        else if (isCrit) K.drawPixelIcon5(vCtx, "crit", numPx - halfW - 8, numPy - 2, pal.K3, tone.hi, pal.K0);
+        if (beat.trueDmg)
+          K.drawPixelIcon5(
+            vCtx,
+            "true_d",
+            numPx - halfW - 8,
+            numPy - 2,
+            pal.K3,
+            pal.VIOLET.hi,
+            pal.K0,
+          );
+        else if (isCrit)
+          K.drawPixelIcon5(vCtx, "crit", numPx - halfW - 8, numPy - 2, pal.K3, tone.hi, pal.K0);
         K.drawPixelText(
           vCtx,
           numStr,
@@ -4964,15 +5610,31 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
 
       if (beatT >= hitCut + 0.16) {
         const sp = K.clamp((beatT - (hitCut + 0.16)) / 0.24, 0, 1);
-        const sealY = Math.round(vh * 0.50);
+        const sealY = Math.round(vh * 0.5);
         if (beat.killed) {
-          K.drawPixelSeal(vCtx, beat.zeroHpBehavior === "downed" ? "DOWN" : "KO", vw * 0.5, sealY, sp, pal, tone);
+          K.drawPixelSeal(
+            vCtx,
+            beat.zeroHpBehavior === "downed" ? "DOWN" : "KO",
+            vw * 0.5,
+            sealY,
+            sp,
+            pal,
+            tone,
+          );
         } else if (beat.vehicleBroken) {
           K.drawPixelSeal(vCtx, "ARMOR", vw * 0.5, sealY, sp, pal, pal.GOLD);
         } else if (beat.shieldBroken) {
           K.drawPixelSeal(vCtx, "BREAK", vw * 0.5, sealY, sp, pal, pal.CYAN);
         } else if (beat.trueDmg) {
-          K.drawPixelSeal(vCtx, isCrit ? "TRUE CRIT" : "TRUE", vw * 0.5, sealY, sp, pal, pal.VIOLET);
+          K.drawPixelSeal(
+            vCtx,
+            isCrit ? "TRUE CRIT" : "TRUE",
+            vw * 0.5,
+            sealY,
+            sp,
+            pal,
+            pal.VIOLET,
+          );
         } else if (isCrit) {
           K.drawPixelSeal(vCtx, "CRIT", vw * 0.5, sealY, sp, pal, tone);
         }
@@ -5112,7 +5774,7 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
       );
     }
 
-    const actorShort = (beat.isDotTick ? beat.defName ?? "" : beat.atkName ?? "").slice(0, 6);
+    const actorShort = (beat.isDotTick ? (beat.defName ?? "") : (beat.atkName ?? "")).slice(0, 6);
     const moveShort = String(beat.move || "").slice(0, isCompactStage ? 10 : 12);
     let pillTxt = "";
     if (beat.killed) pillTxt = beat.zeroHpBehavior === "downed" ? "DOWN" : "KO";
@@ -5122,7 +5784,8 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
     else if (beat.spawnedHazard) pillTxt = "FIELD";
     else if (beat.outcome === "crit") pillTxt = "CRIT";
     else if (beat.outcome === "miss") {
-      pillTxt = beat.missKind === "deflect" ? "GUARD" : beat.missKind === "resist" ? "RESIST" : "MISS";
+      pillTxt =
+        beat.missKind === "deflect" ? "GUARD" : beat.missKind === "resist" ? "RESIST" : "MISS";
     } else if (beat.trueDmg) pillTxt = "TRUE";
     else if (beat.isAoe) pillTxt = "AOE";
     const advDelta = beat.roll?.advantageDelta ?? 0;
@@ -5130,10 +5793,27 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
     else if (advDelta < 0) pillTxt = pillTxt ? `DIS·${pillTxt}` : "DIS-";
 
     if (tickerStyle === "tactical") {
-      drawUpperPopoutSkillSlot(ctx, w, beat, beatIdx, totalBeats, beatT, inActive, pal, tone, actorShort, moveShort, pillTxt);
+      drawUpperPopoutSkillSlot(
+        ctx,
+        w,
+        beat,
+        beatIdx,
+        totalBeats,
+        beatT,
+        inActive,
+        pal,
+        tone,
+        actorShort,
+        moveShort,
+        pillTxt,
+      );
     } else if (tickerStyle === "float" && inActive && beatT >= 0.06 && beatT <= 0.78) {
       const floatW = Math.min(84, w - 12);
-      const bx = K.clamp(Math.round(ox + atkPos.x * 2 - floatW * 0.5), 6, Math.max(6, w - floatW - 6));
+      const bx = K.clamp(
+        Math.round(ox + atkPos.x * 2 - floatW * 0.5),
+        6,
+        Math.max(6, w - floatW - 6),
+      );
       const by = Math.max(24, oy + atkPos.y * 2 - 96);
       ctx.fillStyle = pal.K0;
       ctx.fillRect(bx, by - 8, floatW, 15);
@@ -5178,7 +5858,7 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
       statusTag: beat.spawnedHazard
         ? beat.spawnedHazard.label
         : beat.isControl
-          ? beat.controlLabel ?? "控场"
+          ? (beat.controlLabel ?? "控场")
           : beat.isAssist
             ? "友方支援"
             : I.label,

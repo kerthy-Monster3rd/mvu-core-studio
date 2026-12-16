@@ -4,7 +4,7 @@ import type { ItemsEconomyState } from "./schema.js";
 
 export function buildItemsEconomyCodexEntries(
   state: ItemsEconomyState,
-  _ctx: PluginReadContext
+  _ctx: PluginReadContext,
 ): readonly DynamicCodexEntry[] {
   const entries: DynamicCodexEntry[] = [];
   for (const [name, artifact] of Object.entries(state.artifactCodex)) {
@@ -18,7 +18,7 @@ export function buildItemsEconomyCodexEntries(
       keys: [name],
       priority: 60,
       content,
-      tags: ["artifact", artifact.quality]
+      tags: ["artifact", artifact.quality],
     });
   }
   return entries;

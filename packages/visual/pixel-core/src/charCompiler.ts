@@ -9,7 +9,14 @@ import type { ChatPromptMessage, ColorThemeKey, CqRig, Hd2dPalette, ToneRamp } f
 export const COMPILER_VER = "3.0.0-pure-chassis-compiler";
 
 export const VALID_HEAD_BASES = ["female", "universal", "male"] as const;
-export const VALID_FACES = ["smile", "determined", "cold", "glow", "scarred", "visor_scan"] as const;
+export const VALID_FACES = [
+  "smile",
+  "determined",
+  "cold",
+  "glow",
+  "scarred",
+  "visor_scan",
+] as const;
 export const VALID_GARBS = ["neutral"] as const;
 export const VALID_HAIRS = ["none"] as const;
 export const VALID_HEADWEARS = ["none"] as const;
@@ -150,7 +157,9 @@ export function extractStoryAppearance(
   if (Array.isArray(meta.keywords) && meta.keywords.length) {
     chunks.push("关键词:" + meta.keywords.slice(0, 5).join("/"));
   }
-  const raw = String(storyText || "").replace(/\r\n/g, "\n").trim();
+  const raw = String(storyText || "")
+    .replace(/\r\n/g, "\n")
+    .trim();
   if (raw) chunks.push("描述:" + raw.slice(0, 220));
   return chunks.join(" | ").slice(0, 320);
 }
@@ -203,7 +212,8 @@ export function buildSubApiBlueprintPrompt(
     typeof opts.systemPromptOverride === "string" && opts.systemPromptOverride.trim()
       ? opts.systemPromptOverride.trim()
       : getDefaultSubSystemPrompt();
-  const bibleBlock = opts.injectBible !== false ? formatBibleAppendText(opts.aestheticBibleText) : "";
+  const bibleBlock =
+    opts.injectBible !== false ? formatBibleAppendText(opts.aestheticBibleText) : "";
   const sys = customSys + bibleBlock;
   const avoidNote =
     Array.isArray(usedSignatures) && usedSignatures.length

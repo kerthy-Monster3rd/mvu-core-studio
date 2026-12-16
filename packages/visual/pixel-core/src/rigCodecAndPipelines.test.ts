@@ -58,7 +58,8 @@ function makeSyntheticCharaPng(base64Payload: string): Uint8Array {
   const textBytes = new Uint8Array(key.length + 1 + base64Payload.length);
   for (let i = 0; i < key.length; i++) textBytes[i] = key.charCodeAt(i);
   textBytes[key.length] = 0;
-  for (let i = 0; i < base64Payload.length; i++) textBytes[key.length + 1 + i] = base64Payload.charCodeAt(i);
+  for (let i = 0; i < base64Payload.length; i++)
+    textBytes[key.length + 1 + i] = base64Payload.charCodeAt(i);
 
   return new Uint8Array([
     ...sig,
@@ -76,7 +77,8 @@ function encodeUtf8ToBase64(text: string): string {
     if (cp > 0xffff) i++;
     if (cp < 0x80) bytes.push(cp);
     else if (cp < 0x800) bytes.push(0xc0 | (cp >> 6), 0x80 | (cp & 0x3f));
-    else if (cp < 0x10000) bytes.push(0xe0 | (cp >> 12), 0x80 | ((cp >> 6) & 0x3f), 0x80 | (cp & 0x3f));
+    else if (cp < 0x10000)
+      bytes.push(0xe0 | (cp >> 12), 0x80 | ((cp >> 6) & 0x3f), 0x80 | (cp & 0x3f));
     else {
       bytes.push(
         0xf0 | (cp >> 18),
@@ -287,7 +289,10 @@ describe("charCompiler & subapiPainter pure pipelines", () => {
     const codec = { formatIsolatedRefForPrompt, parseLlmJsonSafe, compileYDeltaSlot };
     const pal = BUILTIN_PALETTES.octopath_hd2d!;
     const baseRig = buildHumanRig({}, pal, pal.CYAN, "CYAN");
-    const cases: Array<{ creationMode: "character_token" | "world_pack_asset"; subMode: "full_rig" | "part_patch" | "items" }> = [
+    const cases: Array<{
+      creationMode: "character_token" | "world_pack_asset";
+      subMode: "full_rig" | "part_patch" | "items";
+    }> = [
       { creationMode: "character_token", subMode: "full_rig" },
       { creationMode: "character_token", subMode: "part_patch" },
       { creationMode: "world_pack_asset", subMode: "items" },
@@ -305,7 +310,12 @@ describe("charCompiler & subapiPainter pure pipelines", () => {
       expect(msgs[0]?.role).toBe("system");
       expect(msgs[1]?.role).toBe("user");
 
-      const mockRaw = buildMockLlmResponse("测试绘制需求", c.creationMode, c.subMode, () => 1700000000000);
+      const mockRaw = buildMockLlmResponse(
+        "测试绘制需求",
+        c.creationMode,
+        c.subMode,
+        () => 1700000000000,
+      );
       const parsed = parseAndRepairLlmOutput(mockRaw, {
         creationMode: c.creationMode,
         subMode: c.subMode,

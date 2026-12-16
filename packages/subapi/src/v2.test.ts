@@ -5,7 +5,7 @@ import {
   buildSubApiPrompt,
   cleanAndValidateSubApiReply,
   createSubApiOrchestrator,
-  filterExtractableSubApiPlugins
+  filterExtractableSubApiPlugins,
 } from "./index.js";
 import type { SubApiPluginTarget } from "./index.js";
 
@@ -19,7 +19,7 @@ function createInstantScheduler(): SchedulerLike {
     },
     clearTimeout(): void {
       // noop
-    }
+    },
   };
 }
 
@@ -30,7 +30,7 @@ function makeNumericPlugin(
     readonly extractionMode?: "subapi" | "hybrid" | "none";
     readonly order?: number;
     readonly enabled?: boolean;
-  }
+  },
 ): SubApiPluginTarget {
   return {
     id,
@@ -38,7 +38,7 @@ function makeNumericPlugin(
     manifest: {
       ...(opts?.criticality ? { criticality: opts.criticality } : {}),
       ...(opts?.extractionMode ? { extractionMode: opts.extractionMode } : {}),
-      ...(opts?.order !== undefined ? { order: opts.order } : {})
+      ...(opts?.order !== undefined ? { order: opts.order } : {}),
     },
     extractionSpec: {
       promptHint: `Extract numeric delta (-100..100) for ${id}.`,
@@ -52,8 +52,8 @@ function makeNumericPlugin(
           return { ok: false, reason: "delta must be finite in -100..100" };
         }
         return { ok: true, value: { delta } };
-      }
-    }
+      },
+    },
   };
 }
 
@@ -65,7 +65,7 @@ describe("@mvu/subapi V2 (STEP-02)", () => {
     const pDisabled = makeNumericPlugin("disabled-mod", { enabled: false, order: 1 });
 
     const filtered = filterExtractableSubApiPlugins([pZ, pNone, pDisabled, pA]);
-    expect(filtered.extractable.map(p => p.id)).toEqual(["a-base", "z-combat"]);
+    expect(filtered.extractable.map((p) => p.id)).toEqual(["a-base", "z-combat"]);
     expect(filtered.skippedIds).toEqual(["craft-local", "disabled-mod"]);
 
     const prompt1 = buildSubApiPrompt({
@@ -80,8 +80,8 @@ describe("@mvu/subapi V2 (STEP-02)", () => {
         { id: "c2", slot: "slot2_after_dsl", enabled: true, content: "[SLOT2_AFTER_DSL]" },
         { id: "c3", slot: "slot3_before_scene", enabled: true, content: "[SLOT3_BEFORE_SCENE]" },
         { id: "c4", slot: "slot4_tail", enabled: true, content: "[SLOT4_TAIL]" },
-        { id: "c5", slot: "slot1_head", enabled: false, content: "[DISABLED_SLOT]" }
-      ]
+        { id: "c5", slot: "slot1_head", enabled: false, content: "[DISABLED_SLOT]" },
+      ],
     });
 
     const prompt2 = buildSubApiPrompt({
@@ -95,8 +95,8 @@ describe("@mvu/subapi V2 (STEP-02)", () => {
         { id: "c1", slot: "slot1_head", enabled: true, content: "[SLOT1_HEAD]" },
         { id: "c2", slot: "slot2_after_dsl", enabled: true, content: "[SLOT2_AFTER_DSL]" },
         { id: "c3", slot: "slot3_before_scene", enabled: true, content: "[SLOT3_BEFORE_SCENE]" },
-        { id: "c4", slot: "slot4_tail", enabled: true, content: "[SLOT4_TAIL]" }
-      ]
+        { id: "c4", slot: "slot4_tail", enabled: true, content: "[SLOT4_TAIL]" },
+      ],
     });
 
     // Byte-identical systemPrompt regardless of plugin registration order
@@ -124,7 +124,7 @@ describe("@mvu/subapi V2 (STEP-02)", () => {
       requestSubApi: async () => {
         called++;
         return { rawText: "{}", channel: "mock" };
-      }
+      },
     });
 
     const res = await orch.executeNow({
@@ -132,8 +132,8 @@ describe("@mvu/subapi V2 (STEP-02)", () => {
       latestStory: "Crafted 3 arrows locally.",
       plugins: [
         makeNumericPlugin("local-craft", { extractionMode: "none" }),
-        makeNumericPlugin("off-combat", { enabled: false })
-      ]
+        makeNumericPlugin("off-combat", { enabled: false }),
+      ],
     });
 
     expect(called).toBe(0);
@@ -154,10 +154,10 @@ describe("@mvu/subapi V2 (STEP-02)", () => {
       JSON.stringify({
         deltas: {
           "combat-core": { delta: -25 },
-          "flavor-mood": { delta: 9999 }
-        }
+          "flavor-mood": { delta: 9999 },
+        },
       }),
-      [criticalPlugin, optionalPlugin]
+      [criticalPlugin, optionalPlugin],
     );
 
     expect(res.ok).toBe(true);
@@ -172,10 +172,10 @@ describe("@mvu/subapi V2 (STEP-02)", () => {
       JSON.stringify({
         deltas: {
           "combat-core": { delta: 9999 },
-          "flavor-mood": { delta: 5 }
-        }
+          "flavor-mood": { delta: 5 },
+        },
       }),
-      [criticalPlugin, optionalPlugin]
+      [criticalPlugin, optionalPlugin],
     );
     expect(critFail.ok).toBe(false);
     if (!critFail.ok) {
@@ -190,26 +190,26 @@ describe("@mvu/subapi V2 (STEP-02)", () => {
     const orch = createSubApiOrchestrator({
       scheduler: createInstantScheduler(),
       maxRepairAttempts: SUBAPI_RECOMMENDED_REPAIR_ATTEMPTS,
-      requestSubApi: async req => {
+      requestSubApi: async (req) => {
         callCount++;
         observedUserPrompts.push(req.userPrompt);
         if (callCount === 1) {
           return {
-            rawText: "{\"deltas\":{\"combat-core\":{\"delta\":9999}}}",
-            channel: "mock"
+            rawText: '{"deltas":{"combat-core":{"delta":9999}}}',
+            channel: "mock",
           };
         }
         return {
-          rawText: "{\"deltas\":{\"combat-core\":{\"delta\":-18}}}",
-          channel: "mock"
+          rawText: '{"deltas":{"combat-core":{"delta":-18}}}',
+          channel: "mock",
         };
-      }
+      },
     });
 
     const res = await orch.executeNow({
       ancestorSummary: "HP 100",
       latestStory: "Goblin slashed player for 18 damage.",
-      plugins: [makeNumericPlugin("combat-core", { criticality: "critical" })]
+      plugins: [makeNumericPlugin("combat-core", { criticality: "critical" })],
     });
 
     expect(callCount).toBe(2);
@@ -243,7 +243,7 @@ describe("@mvu/subapi V2 (STEP-02)", () => {
               title: "Charter",
               defaultEnabled: true,
               order: 10,
-              content: "<custom_verbatim_charter>CHARTER_BODY</custom_verbatim_charter>"
+              content: "<custom_verbatim_charter>CHARTER_BODY</custom_verbatim_charter>",
             },
             {
               id: "pack:dsl",
@@ -254,7 +254,7 @@ describe("@mvu/subapi V2 (STEP-02)", () => {
               defaultEnabled: true,
               order: 20,
               linkedPluginId: "mvu-base",
-              content: "<mvu_dsl_core>DSL_BODY</mvu_dsl_core>"
+              content: "<mvu_dsl_core>DSL_BODY</mvu_dsl_core>",
             },
             {
               id: "pack:tail",
@@ -264,17 +264,19 @@ describe("@mvu/subapi V2 (STEP-02)", () => {
               title: "Tail",
               defaultEnabled: true,
               order: 400,
-              content: "<compiler_tail_lock>TAIL_BODY</compiler_tail_lock>"
-            }
-          ]
-        }
+              content: "<compiler_tail_lock>TAIL_BODY</compiler_tail_lock>",
+            },
+          ],
+        },
       ],
       promptOverrides: {
-        "pack:dsl": { content: "<mvu_dsl_core>EDITED_DSL</mvu_dsl_core>" }
-      }
+        "pack:dsl": { content: "<mvu_dsl_core>EDITED_DSL</mvu_dsl_core>" },
+      },
     });
 
-    expect(built.systemPrompt).toContain("<custom_verbatim_charter>CHARTER_BODY</custom_verbatim_charter>");
+    expect(built.systemPrompt).toContain(
+      "<custom_verbatim_charter>CHARTER_BODY</custom_verbatim_charter>",
+    );
     expect(built.systemPrompt).not.toContain("You are a deterministic RPG state extractor.");
     expect(built.systemPrompt).toContain("<mvu_dsl_core>EDITED_DSL</mvu_dsl_core>");
     expect(built.userPrompt).toContain("<compiler_tail_lock>TAIL_BODY</compiler_tail_lock>");
@@ -290,28 +292,28 @@ describe("@mvu/subapi V2 (STEP-02)", () => {
         toggleable: true,
         defaultEnabled: true,
         order: 10,
-        customViewSlots: []
+        customViewSlots: [],
       },
       extractionSpec: {
         promptHint: "plugin-a",
         collectionCaps: {},
-        validate: raw => ({ ok: true, value: raw })
+        validate: (raw) => ({ ok: true, value: raw }),
       },
       dslRoute: {
         pluginId: "plugin-a",
         pathPrefixes: ["env."],
-        translate: call =>
+        translate: (call) =>
           call.method === "set" && call.path === "env.location" && typeof call.args[0] === "string"
             ? { location: call.args[0] }
-            : null
-      }
+            : null,
+      },
     };
 
     const dslReply = [
       "<think>internal reasoning</think>",
       "<UpdateVariable>",
       "_.set('env.location', 'Harbor');",
-      "</UpdateVariable>"
+      "</UpdateVariable>",
     ].join("\n");
 
     const cleaned = cleanAndValidateSubApiReply(dslReply, [pluginA]);
@@ -321,7 +323,9 @@ describe("@mvu/subapi V2 (STEP-02)", () => {
       expect(cleaned.deltas["plugin-a"]).toEqual({ location: "Harbor" });
     }
 
-    const emptyCleaned = cleanAndValidateSubApiReply("<UpdateVariable></UpdateVariable>", [pluginA]);
+    const emptyCleaned = cleanAndValidateSubApiReply("<UpdateVariable></UpdateVariable>", [
+      pluginA,
+    ]);
     expect(emptyCleaned.ok).toBe(true);
     if (emptyCleaned.ok) {
       expect(emptyCleaned.stage).toBe("update_variable_dsl");

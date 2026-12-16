@@ -10,7 +10,7 @@ import { cleanCharKeywords, extractLocationKeywords } from "./topology.js";
  */
 export function buildAtlasCodexEntries(
   state: AtlasPluginState,
-  _ctx: PluginReadContext
+  _ctx: PluginReadContext,
 ): readonly DynamicCodexEntry[] {
   const entries: DynamicCodexEntry[] = [];
 
@@ -28,7 +28,7 @@ export function buildAtlasCodexEntries(
       keys,
       priority: 50,
       content: `[LOC_DOSSIER // ${node.name}]${desc}${dangerTag}`,
-      tags: ["atlas", "location", node.biome, node.danger]
+      tags: ["atlas", "location", node.biome, node.danger],
     });
   }
 
@@ -39,7 +39,7 @@ export function buildAtlasCodexEntries(
     }
     const chronicleLines =
       ch.chronicle.length > 0
-        ? `\n【近期经历】\n${ch.chronicle.map(ev => `- [${ev.time || "近期"}] ${ev.text}`).join("\n")}`
+        ? `\n【近期经历】\n${ch.chronicle.map((ev) => `- [${ev.time || "近期"}] ${ev.text}`).join("\n")}`
         : "";
     entries.push({
       id: `${MODULE_ID}:char:${ch.name}`,
@@ -48,7 +48,7 @@ export function buildAtlasCodexEntries(
       keys,
       priority: 52,
       content: `[CHAR_DOSSIER // ${ch.name}]\n${ch.dossier}${chronicleLines}`,
-      tags: ["atlas", "character"]
+      tags: ["atlas", "character"],
     });
   }
 

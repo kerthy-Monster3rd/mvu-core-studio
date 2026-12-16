@@ -1,8 +1,5 @@
 import type { BeforeGenerateEvent, GenerateMode } from "@mvu/protocol";
-import {
-  DEFAULT_SWIPE_DEBOUNCE_MS,
-  EXTENSION_SETTINGS_KEY
-} from "@mvu/protocol";
+import { DEFAULT_SWIPE_DEBOUNCE_MS, EXTENSION_SETTINGS_KEY } from "@mvu/protocol";
 import { deepFreeze } from "../safety.js";
 
 export interface ProbeAGoldenFixture {
@@ -150,7 +147,7 @@ export const GOLDEN_PROBE_A_SUBAPI_AND_ABORT: ProbeAGoldenFixture = deepFreeze({
     serverMessageCount: 1,
     roles: ["user"],
     emittedGenStartedCount: 0,
-    leakedPromptMarker: false
+    leakedPromptMarker: false,
   },
   quietFallbackChannel: {
     channelName: "quiet_fallback",
@@ -159,24 +156,24 @@ export const GOLDEN_PROBE_A_SUBAPI_AND_ABORT: ProbeAGoldenFixture = deepFreeze({
       mode: "normal",
       dryRun: false,
       rawType: "quiet",
-      quietReentrancyDepth: 0
+      quietReentrancyDepth: 0,
     },
     quietPromptSample: "[QUIET_PROBE] extract state delta",
-    expectedSkippedByGuard: true
+    expectedSkippedByGuard: true,
   },
   concurrencyOverlap: {
     subChannelStartMs: 1797052426814,
     subChannelEndMs: 1797052428101,
     mainGenerateStartMs: 1797052427448,
     mainGenerateEndMs: 1797052427555,
-    overlappedClientSide: true
+    overlappedClientSide: true,
   },
   abortBehavior: {
     clientAbortTriggerMs: 350,
     clientObservedAbortMs: 351,
     serverAbortedBeforeEnd: false,
-    lockedSwipeDebounceMs: DEFAULT_SWIPE_DEBOUNCE_MS
-  }
+    lockedSwipeDebounceMs: DEFAULT_SWIPE_DEBOUNCE_MS,
+  },
 });
 
 export const GOLDEN_PROBE_B_GENERATION_MATRIX: ProbeBGoldenFixture = deepFreeze({
@@ -191,7 +188,7 @@ export const GOLDEN_PROBE_B_GENERATION_MATRIX: ProbeBGoldenFixture = deepFreeze(
       dryRun: true,
       quietReentrancyDepth: 0,
       expectedSkippedByGuard: true,
-      expectedShouldWriteBack: true
+      expectedShouldWriteBack: true,
     },
     {
       label: "normal_live",
@@ -201,7 +198,7 @@ export const GOLDEN_PROBE_B_GENERATION_MATRIX: ProbeBGoldenFixture = deepFreeze(
       dryRun: false,
       quietReentrancyDepth: 0,
       expectedSkippedByGuard: false,
-      expectedShouldWriteBack: true
+      expectedShouldWriteBack: true,
     },
     {
       label: "swipe_live",
@@ -211,7 +208,7 @@ export const GOLDEN_PROBE_B_GENERATION_MATRIX: ProbeBGoldenFixture = deepFreeze(
       dryRun: false,
       quietReentrancyDepth: 0,
       expectedSkippedByGuard: false,
-      expectedShouldWriteBack: true
+      expectedShouldWriteBack: true,
     },
     {
       label: "regenerate_live",
@@ -221,7 +218,7 @@ export const GOLDEN_PROBE_B_GENERATION_MATRIX: ProbeBGoldenFixture = deepFreeze(
       dryRun: false,
       quietReentrancyDepth: 0,
       expectedSkippedByGuard: false,
-      expectedShouldWriteBack: true
+      expectedShouldWriteBack: true,
     },
     {
       label: "continue_live",
@@ -231,7 +228,7 @@ export const GOLDEN_PROBE_B_GENERATION_MATRIX: ProbeBGoldenFixture = deepFreeze(
       dryRun: false,
       quietReentrancyDepth: 0,
       expectedSkippedByGuard: false,
-      expectedShouldWriteBack: true
+      expectedShouldWriteBack: true,
     },
     {
       label: "impersonate_live",
@@ -241,7 +238,7 @@ export const GOLDEN_PROBE_B_GENERATION_MATRIX: ProbeBGoldenFixture = deepFreeze(
       dryRun: false,
       quietReentrancyDepth: 0,
       expectedSkippedByGuard: false,
-      expectedShouldWriteBack: false
+      expectedShouldWriteBack: false,
     },
     {
       label: "quiet_subapi_fallback",
@@ -251,9 +248,9 @@ export const GOLDEN_PROBE_B_GENERATION_MATRIX: ProbeBGoldenFixture = deepFreeze(
       dryRun: false,
       quietReentrancyDepth: 0,
       expectedSkippedByGuard: true,
-      expectedShouldWriteBack: true
-    }
-  ]
+      expectedShouldWriteBack: true,
+    },
+  ],
 });
 
 export const GOLDEN_PROBE_C_SWIPE_LIFECYCLE: ProbeCGoldenFixture = deepFreeze({
@@ -265,17 +262,17 @@ export const GOLDEN_PROBE_C_SWIPE_LIFECYCLE: ProbeCGoldenFixture = deepFreeze({
   initialSwipe0: {
     swipeUid: "swipe-uid-0",
     sendDate: "2026-12-12T05:16:08.100Z",
-    content: "Seraphina draws her lantern as mist rolls over the cobbles."
+    content: "Seraphina draws her lantern as mist rolls over the cobbles.",
   },
   newlyGeneratedSwipe1: {
     shallowCopiedSwipeUid: "swipe-uid-0",
     sendDate: "2026-12-12T05:16:10.250Z",
-    content: "Seraphina checks the iron gate and listens for approaching boots."
+    content: "Seraphina checks the iron gate and listens for approaching boots.",
   },
   newlyGeneratedSwipe2: {
     swipeUid: "swipe-uid-2",
     sendDate: "2026-12-12T05:16:12.468Z",
-    content: "Seraphina raises her staff, igniting a pale blue ward against the gale."
+    content: "Seraphina raises her staff, igniting a pale blue ward against the gale.",
   },
   roundTripSwitchSequence: [1, 0, 1, 0],
   deletedMiddleSwipeIndex: 1,
@@ -283,8 +280,8 @@ export const GOLDEN_PROBE_C_SWIPE_LIFECYCLE: ProbeCGoldenFixture = deepFreeze({
     activeSwipeIndex: 1,
     sendDate: "2026-12-12T05:16:12.468Z",
     survivingSwipeCount: 2,
-    survivingSwipeUids: ["swipe-uid-0", "swipe-uid-2"]
-  }
+    survivingSwipeUids: ["swipe-uid-0", "swipe-uid-2"],
+  },
 });
 
 export const GOLDEN_PROBE_D_HOST_ST_BUNDLE: ProbeDGoldenFixture = deepFreeze({
@@ -294,7 +291,7 @@ export const GOLDEN_PROBE_D_HOST_ST_BUNDLE: ProbeDGoldenFixture = deepFreeze({
   runtimeProcessEnvRefs: 0,
   extensionMounted: true,
   consoleErrorCount: 0,
-  pageErrorCount: 0
+  pageErrorCount: 0,
 });
 
 export const GOLDEN_PROBE_E_VIEWPORT_AND_CHAT_RESET: ProbeEGoldenFixture = deepFreeze({
@@ -312,7 +309,7 @@ export const GOLDEN_PROBE_E_VIEWPORT_AND_CHAT_RESET: ProbeEGoldenFixture = deepF
   promptStoreKey: EXTENSION_SETTINGS_KEY,
   promptValueBeforeChatSwitch: "MVU_STATE_BEFORE_SWITCH",
   promptValueAfterChatSwitch: "",
-  samePromptContainerRefAfterClearChat: false
+  samePromptContainerRefAfterClearChat: false,
 });
 
 export const GOLDEN_PROBE_F_ST_RELEASE_FF_ONLY: ProbeFGoldenFixture = deepFreeze({
@@ -323,7 +320,7 @@ export const GOLDEN_PROBE_F_ST_RELEASE_FF_ONLY: ProbeFGoldenFixture = deepFreeze
   v002Files: ["index.js", "manifest.json"],
   removedLegacyFiles: ["legacy-v1.txt"],
   ffOnlyPullExitCode: 0,
-  forcePushUsed: false
+  forcePushUsed: false,
 });
 
 export const M0_GOLDEN_REPLAY_SUITE: M0GoldenReplaySuite = deepFreeze({
@@ -332,12 +329,12 @@ export const M0_GOLDEN_REPLAY_SUITE: M0GoldenReplaySuite = deepFreeze({
     stCommit: "82b64a4",
     viewport: "390x844",
     consoleErrors: 0,
-    pageErrors: 0
+    pageErrors: 0,
   },
   probeA: GOLDEN_PROBE_A_SUBAPI_AND_ABORT,
   probeB: GOLDEN_PROBE_B_GENERATION_MATRIX,
   probeC: GOLDEN_PROBE_C_SWIPE_LIFECYCLE,
   probeD: GOLDEN_PROBE_D_HOST_ST_BUNDLE,
   probeE: GOLDEN_PROBE_E_VIEWPORT_AND_CHAT_RESET,
-  probeF: GOLDEN_PROBE_F_ST_RELEASE_FF_ONLY
+  probeF: GOLDEN_PROBE_F_ST_RELEASE_FF_ONLY,
 });

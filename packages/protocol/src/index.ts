@@ -37,7 +37,7 @@ export function createLogicalAbortController(): AbortControllerLike {
     },
     removeEventListener(_type: "abort", listener: () => void): void {
       listeners.delete(listener);
-    }
+    },
   };
 
   return {
@@ -51,7 +51,7 @@ export function createLogicalAbortController(): AbortControllerLike {
       for (const listener of snapshot) {
         listener();
       }
-    }
+    },
   };
 }
 
@@ -93,22 +93,12 @@ export const DEFAULT_SWIPE_DEBOUNCE_MS = 600;
 export const DEFAULT_WAL_MAX_ENTRIES_PER_CHAT = 3;
 export const DEFAULT_WAL_LOCALSTORAGE_LRU_CAP = 6;
 
-export type GenerateMode =
-  | "normal"
-  | "swipe"
-  | "regenerate"
-  | "continue"
-  | "impersonate";
+export type GenerateMode = "normal" | "swipe" | "regenerate" | "continue" | "impersonate";
 
 export type FloorRole = "user" | "assistant" | "system";
 
 export type FloorStatus =
-  | "idle"
-  | "streaming"
-  | "syncing_state"
-  | "committed"
-  | "sync_failed"
-  | "stale";
+  "idle" | "streaming" | "syncing_state" | "committed" | "sync_failed" | "stale";
 
 export interface TurnMeta {
   readonly turnUid: string;
@@ -231,7 +221,11 @@ export type WorldImportResult<T> =
 export interface ExtractionSpec<TDelta = unknown> {
   readonly promptHint: string;
   readonly collectionCaps: Readonly<Record<string, number>>;
-  readonly validate: (raw: unknown) => { readonly ok: true; readonly value: TDelta } | { readonly ok: false; readonly reason: string };
+  readonly validate: (
+    raw: unknown,
+  ) =>
+    | { readonly ok: true; readonly value: TDelta }
+    | { readonly ok: false; readonly reason: string };
 }
 
 export interface MvuPlugin<TState = unknown, TDelta = unknown> {
@@ -245,7 +239,7 @@ export interface MvuPlugin<TState = unknown, TDelta = unknown> {
   readonly formatSummary: (state: TState) => string;
   readonly postCommit?: (
     committedState: Readonly<Record<string, unknown>>,
-    world: WorldDomainSnapshot
+    world: WorldDomainSnapshot,
   ) => readonly StageCue[];
 }
 
@@ -261,9 +255,7 @@ export interface PluginCircuitState {
 }
 
 export type SnapshotEncodeFailureReason =
-  | "NON_SERIALIZABLE"
-  | "EXCEEDED_HARD_LIMIT"
-  | "INVALID_ENVELOPE";
+  "NON_SERIALIZABLE" | "EXCEEDED_HARD_LIMIT" | "INVALID_ENVELOPE";
 
 export interface SnapshotEncodeResult {
   readonly ok: boolean;
@@ -282,9 +274,7 @@ export interface SnapshotStorageCodec {
 }
 
 export type TokenInvalidationReason =
-  | "CHAT_EPOCH_MISMATCH"
-  | "GENERATION_SUPERSEDED"
-  | "SIGNAL_ABORTED";
+  "CHAT_EPOCH_MISMATCH" | "GENERATION_SUPERSEDED" | "SIGNAL_ABORTED";
 
 export interface ConcurrencyToken {
   readonly chatEpoch: number;
@@ -295,8 +285,7 @@ export interface ConcurrencyToken {
 }
 
 export type TokenValidationResult =
-  | { readonly valid: true }
-  | { readonly valid: false; readonly reason: TokenInvalidationReason };
+  { readonly valid: true } | { readonly valid: false; readonly reason: TokenInvalidationReason };
 
 export interface WalEntry {
   readonly chatId: string;
@@ -372,4 +361,3 @@ export interface HostAdapter {
 }
 
 export * from "./v2.js";
-

@@ -3,7 +3,7 @@ import type {
   DomainEvent,
   DomainEventInput,
   PluginExecutionContext,
-  PluginMutationOutput
+  PluginMutationOutput,
 } from "@mvu/protocol";
 import type {
   AtlasCharacterDelta,
@@ -14,7 +14,7 @@ import type {
   AtlasNode,
   AtlasPluginState,
   ChronicleEntry,
-  RosterCharacter
+  RosterCharacter,
 } from "./schema.js";
 import {
   isAtlasBiome,
@@ -23,7 +23,7 @@ import {
   MAX_ATLAS_NODES,
   MAX_CHRONICLE_PER_CHAR,
   MAX_PENDING_LORE_KEYS,
-  MAX_ROSTER_CHARS
+  MAX_ROSTER_CHARS,
 } from "./schema.js";
 import {
   cleanCharKeywords,
@@ -32,7 +32,7 @@ import {
   inferBiome,
   mergeChronicleEntries,
   parseCharacterCardText,
-  parseKeyMeta
+  parseKeyMeta,
 } from "./topology.js";
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
@@ -45,9 +45,7 @@ function isIgnoredLocation(loc: string): boolean {
 }
 
 function hasEdge(edges: readonly AtlasEdge[], a: string, b: string): boolean {
-  return edges.some(
-    e => (e.from === a && e.to === b) || (e.from === b && e.to === a)
-  );
+  return edges.some((e) => (e.from === a && e.to === b) || (e.from === b && e.to === a));
 }
 
 function pickFallbackLocation(nodes: Readonly<Record<string, AtlasNode>>): string {
@@ -69,7 +67,7 @@ function upsertLocation(
     readonly inCombat?: boolean;
     readonly danger?: AtlasDangerLevel;
     readonly connectedFrom?: string;
-  }
+  },
 ): { readonly state: AtlasPluginState; readonly locationChanged: boolean } {
   const loc = rawLocation.trim();
   if (isIgnoredLocation(loc)) {
@@ -95,7 +93,7 @@ function upsertLocation(
     if (Object.keys(nodes).length >= MAX_ATLAS_NODES) {
       return { state, locationChanged: false };
     }
-    const anchorNode = prevAnchorName ? nodes[prevAnchorName] ?? null : null;
+    const anchorNode = prevAnchorName ? (nodes[prevAnchorName] ?? null) : null;
     const coord = findFreeCoord(anchorNode, loc, nodes);
     nodes[loc] = {
       name: loc,
@@ -107,15 +105,15 @@ function upsertLocation(
       firstTime: time,
       lastTime: time,
       visitCount: 1,
-      locked: false
+      locked: false,
     };
   } else {
     nodes[loc] = {
       ...existing,
-      danger: isDanger ? "danger" : options.danger ?? existing.danger,
+      danger: isDanger ? "danger" : (options.danger ?? existing.danger),
       summary: summary.length > 0 ? summary : existing.summary,
       lastTime: time !== "未知" ? time : existing.lastTime,
-      visitCount: existing.visitCount + 1
+      visitCount: existing.visitCount + 1,
     };
   }
 
@@ -135,15 +133,15 @@ function upsertLocation(
       ...state,
       currentLocation: loc,
       nodes,
-      edges
+      edges,
     },
-    locationChanged
+    locationChanged,
   };
 }
 
 function upsertCharacter(
   state: AtlasPluginState,
-  input: AtlasCharacterDelta
+  input: AtlasCharacterDelta,
 ): { readonly state: AtlasPluginState; readonly charName: string | null } {
   const parsedFromCard =
     typeof input.rawCard === "string" && input.rawCard.trim().length > 0
@@ -166,25 +164,19 @@ function upsertCharacter(
 
   const keywords = cleanCharKeywords(
     input.keywords ?? parsedFromCard?.keywords ?? prev?.keywords ?? [],
-    targetKey
+    targetKey,
   );
-  const dossier = (
-    input.dossier ??
-    parsedFromCard?.dossier ??
-    prev?.dossier ??
-    ""
-  ).trim();
-  const locked =
-    typeof input.locked === "boolean" ? input.locked : (prev?.locked ?? false);
+  const dossier = (input.dossier ?? parsedFromCard?.dossier ?? prev?.dossier ?? "").trim();
+  const locked = typeof input.locked === "boolean" ? input.locked : (prev?.locked ?? false);
 
   // Absorb matching pendingLore entries (exact core or unique substring match)
   const nextPending: Record<string, readonly ChronicleEntry[]> = {
-    ...state.pendingLore
+    ...state.pendingLore,
   };
   let absorbedLore: readonly ChronicleEntry[] = [];
   const otherCores = Object.keys(state.roster)
-    .filter(k => k !== targetKey)
-    .map(k => parseKeyMeta(k).core);
+    .filter((k) => k !== targetKey)
+    .map((k) => parseKeyMeta(k).core);
 
   for (const pk of Object.keys(nextPending)) {
     const isExact = pk === coreName || pk === targetKey;
@@ -193,15 +185,9 @@ function upsertCharacter(
       coreName.length >= 2 &&
       pk.length >= 2 &&
       (coreName.includes(pk) || pk.includes(coreName)) &&
-      !otherCores.some(
-        oc => oc.length > 0 && (oc === pk || oc.includes(pk) || pk.includes(oc))
-      );
+      !otherCores.some((oc) => oc.length > 0 && (oc === pk || oc.includes(pk) || pk.includes(oc)));
     if (isExact || isUniqueSub) {
-      absorbedLore = mergeChronicleEntries(
-        absorbedLore,
-        nextPending[pk],
-        MAX_CHRONICLE_PER_CHAR
-      );
+      absorbedLore = mergeChronicleEntries(absorbedLore, nextPending[pk], MAX_CHRONICLE_PER_CHAR);
       delete nextPending[pk];
     }
   }
@@ -209,7 +195,7 @@ function upsertCharacter(
   const nextChronicle = mergeChronicleEntries(
     prev?.chronicle,
     absorbedLore,
-    MAX_CHRONICLE_PER_CHAR
+    MAX_CHRONICLE_PER_CHAR,
   );
 
   const nextRoster: Record<string, RosterCharacter> = {
@@ -219,24 +205,21 @@ function upsertCharacter(
       keywords,
       dossier,
       chronicle: nextChronicle,
-      locked
-    }
+      locked,
+    },
   };
 
   return {
     state: {
       ...state,
       roster: nextRoster,
-      pendingLore: nextPending
+      pendingLore: nextPending,
     },
-    charName: targetKey
+    charName: targetKey,
   };
 }
 
-function appendLoreEntry(
-  state: AtlasPluginState,
-  input: AtlasLoreDelta
-): AtlasPluginState {
+function appendLoreEntry(state: AtlasPluginState, input: AtlasLoreDelta): AtlasPluginState {
   const cleanText = input.text.trim();
   const reqCore = parseKeyMeta(input.name).core;
   if (!reqCore || !cleanText) {
@@ -250,7 +233,7 @@ function appendLoreEntry(
     const nextChronicle = mergeChronicleEntries(
       cur.chronicle,
       [{ time: timeStr, text: cleanText }],
-      MAX_CHRONICLE_PER_CHAR
+      MAX_CHRONICLE_PER_CHAR,
     );
     return {
       ...state,
@@ -258,14 +241,14 @@ function appendLoreEntry(
         ...state.roster,
         [matchedKey]: {
           ...cur,
-          chronicle: nextChronicle
-        }
-      }
+          chronicle: nextChronicle,
+        },
+      },
     };
   }
 
   const nextPending: Record<string, readonly ChronicleEntry[]> = {
-    ...state.pendingLore
+    ...state.pendingLore,
   };
   if (
     !Object.prototype.hasOwnProperty.call(nextPending, reqCore) &&
@@ -276,11 +259,11 @@ function appendLoreEntry(
   nextPending[reqCore] = mergeChronicleEntries(
     nextPending[reqCore],
     [{ time: timeStr, text: cleanText }],
-    MAX_CHRONICLE_PER_CHAR
+    MAX_CHRONICLE_PER_CHAR,
   );
   return {
     ...state,
-    pendingLore: nextPending
+    pendingLore: nextPending,
   };
 }
 
@@ -290,7 +273,7 @@ export function createInitialAtlasState(): AtlasPluginState {
     nodes: {},
     edges: [],
     roster: {},
-    pendingLore: {}
+    pendingLore: {},
   };
 }
 
@@ -319,7 +302,7 @@ export function migrateAtlasState(oldState: unknown): AtlasPluginState {
           typeof v.visitCount === "number" && Number.isFinite(v.visitCount) && v.visitCount >= 1
             ? Math.floor(v.visitCount)
             : 1,
-        locked: typeof v.locked === "boolean" ? v.locked : false
+        locked: typeof v.locked === "boolean" ? v.locked : false,
       };
     }
   }
@@ -350,36 +333,33 @@ export function migrateAtlasState(oldState: unknown): AtlasPluginState {
       const rawChron = Array.isArray(v.chronicle)
         ? v.chronicle
             .filter(isPlainRecord)
-            .map(ev => ({
+            .map((ev) => ({
               time: typeof ev.time === "string" ? ev.time : "近期",
-              text: typeof ev.text === "string" ? ev.text : ""
+              text: typeof ev.text === "string" ? ev.text : "",
             }))
-            .filter(ev => ev.text.trim().length > 0)
+            .filter((ev) => ev.text.trim().length > 0)
         : [];
       roster[name] = {
         name,
         keywords: cleanCharKeywords(rawKw, name),
         dossier: typeof v.dossier === "string" ? v.dossier : "",
         chronicle: mergeChronicleEntries([], rawChron, MAX_CHRONICLE_PER_CHAR),
-        locked: typeof v.locked === "boolean" ? v.locked : false
+        locked: typeof v.locked === "boolean" ? v.locked : false,
       };
     }
   }
 
   const pendingLore: Record<string, readonly ChronicleEntry[]> = {};
   if (isPlainRecord(oldState.pendingLore)) {
-    for (const [k, list] of Object.entries(oldState.pendingLore).slice(
-      0,
-      MAX_PENDING_LORE_KEYS
-    )) {
+    for (const [k, list] of Object.entries(oldState.pendingLore).slice(0, MAX_PENDING_LORE_KEYS)) {
       if (!Array.isArray(list)) continue;
       const entries = list
         .filter(isPlainRecord)
-        .map(ev => ({
+        .map((ev) => ({
           time: typeof ev.time === "string" ? ev.time : "近期",
-          text: typeof ev.text === "string" ? ev.text : ""
+          text: typeof ev.text === "string" ? ev.text : "",
         }))
-        .filter(ev => ev.text.trim().length > 0);
+        .filter((ev) => ev.text.trim().length > 0);
       if (entries.length > 0) {
         pendingLore[k] = mergeChronicleEntries([], entries, MAX_CHRONICLE_PER_CHAR);
       }
@@ -395,14 +375,11 @@ export function migrateAtlasState(oldState: unknown): AtlasPluginState {
     nodes,
     edges,
     roster,
-    pendingLore
+    pendingLore,
   };
 }
 
-export function reduceAtlasState(
-  prev: AtlasPluginState,
-  delta: AtlasDelta
-): AtlasPluginState {
+export function reduceAtlasState(prev: AtlasPluginState, delta: AtlasDelta): AtlasPluginState {
   let state = prev;
 
   if (typeof delta.location === "string" && !isIgnoredLocation(delta.location)) {
@@ -411,7 +388,7 @@ export function reduceAtlasState(
       ...(delta.time !== undefined ? { time: delta.time } : {}),
       ...(delta.inCombat !== undefined ? { inCombat: delta.inCombat } : {}),
       ...(delta.danger !== undefined ? { danger: delta.danger } : {}),
-      ...(delta.connectedFrom !== undefined ? { connectedFrom: delta.connectedFrom } : {})
+      ...(delta.connectedFrom !== undefined ? { connectedFrom: delta.connectedFrom } : {}),
     }).state;
   } else if (
     (delta.inCombat === true || delta.danger === "danger") &&
@@ -424,8 +401,8 @@ export function reduceAtlasState(
         ...state,
         nodes: {
           ...state.nodes,
-          [cur.name]: { ...cur, danger: "danger" }
-        }
+          [cur.name]: { ...cur, danger: "danger" },
+        },
       };
     }
   }
@@ -448,25 +425,22 @@ export function reduceAtlasState(
 export function reduceAtlasStateV2(
   prev: AtlasPluginState,
   delta: AtlasDelta,
-  _ctx: PluginExecutionContext
+  _ctx: PluginExecutionContext,
 ): PluginMutationOutput<AtlasPluginState> {
   const nextState = reduceAtlasState(prev, delta);
   const events: DomainEventInput[] = [];
-  if (
-    nextState.currentLocation &&
-    nextState.currentLocation !== prev.currentLocation
-  ) {
+  if (nextState.currentLocation && nextState.currentLocation !== prev.currentLocation) {
     events.push({
       type: "atlas.location.changed",
       payload: {
         from: prev.currentLocation,
-        to: nextState.currentLocation
-      }
+        to: nextState.currentLocation,
+      },
     });
   }
   return {
     nextState,
-    ...(events.length > 0 ? { events } : {})
+    ...(events.length > 0 ? { events } : {}),
   };
 }
 
@@ -474,18 +448,16 @@ export function handleAtlasAction(
   prev: AtlasPluginState,
   actionType: string,
   params: Readonly<Record<string, unknown>>,
-  _ctx: PluginExecutionContext
+  _ctx: PluginExecutionContext,
 ): PluginMutationOutput<AtlasPluginState> {
   switch (actionType) {
     case "travel_to":
     case "select_location": {
-      const locName =
-        typeof params.location === "string" ? params.location.trim() : "";
+      const locName = typeof params.location === "string" ? params.location.trim() : "";
       if (isIgnoredLocation(locName)) {
         return { rejected: true, reason: "地点名称不能为空或无效。" };
       }
-      const summary =
-        typeof params.summary === "string" ? params.summary : undefined;
+      const summary = typeof params.summary === "string" ? params.summary : undefined;
       const time = typeof params.time === "string" ? params.time : undefined;
       const danger = isAtlasDangerLevel(params.danger) ? params.danger : undefined;
       const connectedFrom =
@@ -495,33 +467,32 @@ export function handleAtlasAction(
         ...(summary !== undefined ? { summary } : {}),
         ...(time !== undefined ? { time } : {}),
         ...(danger !== undefined ? { danger } : {}),
-        ...(connectedFrom !== undefined ? { connectedFrom } : {})
+        ...(connectedFrom !== undefined ? { connectedFrom } : {}),
       });
       const facts: ActionFactInput[] = [
         {
           summary: `移动到地点「${locName}」`,
           tags: ["atlas", "travel"],
-          payload: { location: locName }
-        }
+          payload: { location: locName },
+        },
       ];
       const events: DomainEventInput[] = locationChanged
         ? [
             {
               type: "atlas.location.changed",
-              payload: { from: prev.currentLocation, to: locName }
-            }
+              payload: { from: prev.currentLocation, to: locName },
+            },
           ]
         : [];
       return {
         nextState,
         actionFacts: facts,
-        ...(events.length > 0 ? { events } : {})
+        ...(events.length > 0 ? { events } : {}),
       };
     }
 
     case "remove_location": {
-      const locName =
-        typeof params.location === "string" ? params.location.trim() : "";
+      const locName = typeof params.location === "string" ? params.location.trim() : "";
       const target = prev.nodes[locName];
       if (!target) {
         return { rejected: true, reason: `地标「${locName}」不存在。` };
@@ -531,33 +502,28 @@ export function handleAtlasAction(
       }
       const nextNodes: Record<string, AtlasNode> = { ...prev.nodes };
       delete nextNodes[locName];
-      const nextEdges = prev.edges.filter(
-        e => e.from !== locName && e.to !== locName
-      );
+      const nextEdges = prev.edges.filter((e) => e.from !== locName && e.to !== locName);
       const nextCurrent =
-        prev.currentLocation === locName
-          ? pickFallbackLocation(nextNodes)
-          : prev.currentLocation;
+        prev.currentLocation === locName ? pickFallbackLocation(nextNodes) : prev.currentLocation;
       return {
         nextState: {
           ...prev,
           currentLocation: nextCurrent,
           nodes: nextNodes,
-          edges: nextEdges
+          edges: nextEdges,
         },
         actionFacts: [
           {
             summary: `移除地标「${locName}」`,
             tags: ["atlas", "remove_location"],
-            payload: { location: locName }
-          }
-        ]
+            payload: { location: locName },
+          },
+        ],
       };
     }
 
     case "toggle_location_lock": {
-      const locName =
-        typeof params.location === "string" ? params.location.trim() : "";
+      const locName = typeof params.location === "string" ? params.location.trim() : "";
       const target = prev.nodes[locName];
       if (!target) {
         return { rejected: true, reason: `地标「${locName}」不存在。` };
@@ -568,27 +534,24 @@ export function handleAtlasAction(
           ...prev,
           nodes: {
             ...prev.nodes,
-            [locName]: { ...target, locked: nextLocked }
-          }
+            [locName]: { ...target, locked: nextLocked },
+          },
         },
         actionFacts: [
           {
             summary: `${nextLocked ? "锁定" : "解锁"}地标「${locName}」`,
             tags: ["atlas", "lock"],
-            payload: { location: locName, locked: nextLocked }
-          }
-        ]
+            payload: { location: locName, locked: nextLocked },
+          },
+        ],
       };
     }
 
     case "upsert_character": {
-      const rawCard =
-        typeof params.rawCard === "string" ? params.rawCard : undefined;
+      const rawCard = typeof params.rawCard === "string" ? params.rawCard : undefined;
       const name = typeof params.name === "string" ? params.name : undefined;
-      const dossier =
-        typeof params.dossier === "string" ? params.dossier : undefined;
-      const locked =
-        typeof params.locked === "boolean" ? params.locked : undefined;
+      const dossier = typeof params.dossier === "string" ? params.dossier : undefined;
+      const locked = typeof params.locked === "boolean" ? params.locked : undefined;
       const keywords = Array.isArray(params.keywords)
         ? params.keywords.filter((x): x is string => typeof x === "string")
         : typeof params.keywords === "string"
@@ -599,7 +562,7 @@ export function handleAtlasAction(
         ...(name !== undefined ? { name } : {}),
         ...(dossier !== undefined ? { dossier } : {}),
         ...(locked !== undefined ? { locked } : {}),
-        ...(keywords !== undefined ? { keywords } : {})
+        ...(keywords !== undefined ? { keywords } : {}),
       });
       if (!charName) {
         return { rejected: true, reason: "角色建档缺少有效名称或超出角色志上限。" };
@@ -610,9 +573,9 @@ export function handleAtlasAction(
           {
             summary: `收录角色「${charName}」`,
             tags: ["atlas", "roster"],
-            payload: { name: charName }
-          }
-        ]
+            payload: { name: charName },
+          },
+        ],
       };
     }
 
@@ -626,7 +589,7 @@ export function handleAtlasAction(
       const nextState = appendLoreEntry(prev, {
         name,
         text,
-        ...(time !== undefined ? { time } : {})
+        ...(time !== undefined ? { time } : {}),
       });
       return {
         nextState,
@@ -634,9 +597,9 @@ export function handleAtlasAction(
           {
             summary: `记录「${name}」经历：${text.slice(0, 48)}`,
             tags: ["atlas", "lore"],
-            payload: { name }
-          }
-        ]
+            payload: { name },
+          },
+        ],
       };
     }
 
@@ -653,16 +616,16 @@ export function handleAtlasAction(
           ...prev,
           roster: {
             ...prev.roster,
-            [key]: { ...cur, locked: nextLocked }
-          }
+            [key]: { ...cur, locked: nextLocked },
+          },
         },
         actionFacts: [
           {
             summary: `${nextLocked ? "永久保留" : "取消保留"}角色「${key}」`,
             tags: ["atlas", "roster_lock"],
-            payload: { name: key, locked: nextLocked }
-          }
-        ]
+            payload: { name: key, locked: nextLocked },
+          },
+        ],
       };
     }
 
@@ -680,15 +643,15 @@ export function handleAtlasAction(
       return {
         nextState: {
           ...prev,
-          roster: nextRoster
+          roster: nextRoster,
         },
         actionFacts: [
           {
             summary: `移除角色「${key}」`,
             tags: ["atlas", "remove_character"],
-            payload: { name: key }
-          }
-        ]
+            payload: { name: key },
+          },
+        ],
       };
     }
 
@@ -700,12 +663,9 @@ export function handleAtlasAction(
 export function handleAtlasEvent(
   prev: AtlasPluginState,
   event: DomainEvent,
-  _ctx: PluginExecutionContext
+  _ctx: PluginExecutionContext,
 ): PluginMutationOutput<AtlasPluginState> {
-  if (
-    event.type === "mvu.location.changed" ||
-    event.type === "atlas.record_location"
-  ) {
+  if (event.type === "mvu.location.changed" || event.type === "atlas.record_location") {
     const loc =
       typeof event.payload.location === "string"
         ? event.payload.location
@@ -715,15 +675,13 @@ export function handleAtlasEvent(
     if (isIgnoredLocation(loc)) {
       return { nextState: prev };
     }
-    const summary =
-      typeof event.payload.summary === "string" ? event.payload.summary : undefined;
-    const time =
-      typeof event.payload.time === "string" ? event.payload.time : undefined;
+    const summary = typeof event.payload.summary === "string" ? event.payload.summary : undefined;
+    const time = typeof event.payload.time === "string" ? event.payload.time : undefined;
     const inCombat = event.payload.inCombat === true;
     const { state } = upsertLocation(prev, loc, {
       ...(summary !== undefined ? { summary } : {}),
       ...(time !== undefined ? { time } : {}),
-      ...(inCombat ? { inCombat: true } : {})
+      ...(inCombat ? { inCombat: true } : {}),
     });
     return { nextState: state };
   }
@@ -742,9 +700,9 @@ export function handleAtlasEvent(
         ...prev,
         nodes: {
           ...prev.nodes,
-          [cur.name]: { ...cur, danger: "danger" }
-        }
-      }
+          [cur.name]: { ...cur, danger: "danger" },
+        },
+      },
     };
   }
 
@@ -759,8 +717,8 @@ export function handleAtlasEvent(
       nextState: appendLoreEntry(prev, {
         name,
         text,
-        ...(time !== undefined ? { time } : {})
-      })
+        ...(time !== undefined ? { time } : {}),
+      }),
     };
   }
 

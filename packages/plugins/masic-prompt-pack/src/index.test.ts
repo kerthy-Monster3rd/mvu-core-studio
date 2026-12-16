@@ -11,7 +11,7 @@ import {
   VERBATIM_SIGNATURES,
   VERBATIM_SUBAPI_ANOMALY_PATCH_PROMPT,
   VERBATIM_SUBAPI_CHARTER_PROMPT,
-  VERBATIM_SUBAPI_TAIL_LOCK_PROMPT
+  VERBATIM_SUBAPI_TAIL_LOCK_PROMPT,
 } from "./index.js";
 
 function computeFnv1a(str: string): string {
@@ -34,7 +34,7 @@ describe("@mvu/plugin-masic-prompt-pack verbatim integrity", () => {
       ["MVU_DSL_EXT_ITEMS", VERBATIM_MVU_DSL_EXT_ITEMS],
       ["SUBAPI_CHARTER_PROMPT", VERBATIM_SUBAPI_CHARTER_PROMPT],
       ["SUBAPI_ANOMALY_PATCH_PROMPT", VERBATIM_SUBAPI_ANOMALY_PATCH_PROMPT],
-      ["SUBAPI_TAIL_LOCK_PROMPT", VERBATIM_SUBAPI_TAIL_LOCK_PROMPT]
+      ["SUBAPI_TAIL_LOCK_PROMPT", VERBATIM_SUBAPI_TAIL_LOCK_PROMPT],
     ];
 
     for (const [key, content] of entries) {
@@ -47,14 +47,14 @@ describe("@mvu/plugin-masic-prompt-pack verbatim integrity", () => {
 
   it("strictly separates Main AI (main_gm) and Sub-API (sub_api) prompt packs", () => {
     expect(MASIC_V810_MAIN_GM_PACK.sections).toHaveLength(3);
-    expect(MASIC_V810_MAIN_GM_PACK.sections.every(s => s.target === "main_gm")).toBe(true);
+    expect(MASIC_V810_MAIN_GM_PACK.sections.every((s) => s.target === "main_gm")).toBe(true);
 
     expect(MASIC_V810_SUBAPI_PACK.sections).toHaveLength(6);
-    expect(MASIC_V810_SUBAPI_PACK.sections.every(s => s.target === "sub_api")).toBe(true);
+    expect(MASIC_V810_SUBAPI_PACK.sections.every((s) => s.target === "sub_api")).toBe(true);
 
     // Ensure combat & items sections stay linked to their corresponding toggleable plugins
-    const combatGm = MASIC_V810_MAIN_GM_PACK.sections.find(s => s.id === "masic:gm:combat");
-    const combatDsl = MASIC_V810_SUBAPI_PACK.sections.find(s => s.id === "masic:dsl:combat");
+    const combatGm = MASIC_V810_MAIN_GM_PACK.sections.find((s) => s.id === "masic:gm:combat");
+    const combatDsl = MASIC_V810_SUBAPI_PACK.sections.find((s) => s.id === "masic:dsl:combat");
     expect(combatGm?.linkedPluginId).toBe("d20-combat");
     expect(combatDsl?.linkedPluginId).toBe("d20-combat");
   });

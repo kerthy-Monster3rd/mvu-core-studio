@@ -7,7 +7,7 @@ import {
   TimeTagCard,
   CustomTagCardFallback,
   segmentStructuredMessage,
-  resolveUiThemeId
+  resolveUiThemeId,
 } from "@mvu/ui";
 import type { MvuUiThemeId, StructuredMessageSegment, StructuredTagRegistry } from "@mvu/ui";
 import { computeContentFingerprint } from "@mvu/kernel";
@@ -42,7 +42,7 @@ export interface MountedFloorSlot {
 export interface StNativeFloorRenderer {
   readonly syncFloors: (
     messages: readonly { readonly messageIndex: number; readonly content: string }[],
-    theme?: MvuUiThemeId
+    theme?: MvuUiThemeId,
   ) => number;
   readonly dispose: () => void;
 }
@@ -54,15 +54,15 @@ export interface StNativeFloorRenderer {
  */
 export function extractNativeFloorCardSegments(
   text: string,
-  tagRegistry?: StructuredTagRegistry
+  tagRegistry?: StructuredTagRegistry,
 ): readonly StructuredMessageSegment[] {
-  const extraTagNames = tagRegistry?.list().map(r => r.tagName);
+  const extraTagNames = tagRegistry?.list().map((r) => r.tagName);
   return segmentStructuredMessage(text, extraTagNames).filter(
-    seg =>
+    (seg) =>
       seg.kind === "fight" ||
       seg.kind === "character" ||
       seg.kind === "time" ||
-      seg.kind === "custom"
+      seg.kind === "custom",
   );
 }
 
@@ -92,18 +92,18 @@ function FloorCardsView(props: {
             { key: `x-${idx}` },
             renderer.render(seg.raw, {
               tagName: seg.tagName,
-              unclosed: seg.unclosed
-            })
+              unclosed: seg.unclosed,
+            }),
           );
         }
         return createElement(CustomTagCardFallback, {
           key: `x-${idx}`,
           tagName: seg.tagName,
-          raw: seg.raw
+          raw: seg.raw,
         });
       }
       return null;
-    })
+    }),
   );
 }
 
@@ -114,7 +114,7 @@ function FloorCardsView(props: {
 export function createStNativeFloorRenderer(
   getChatContainer: () => ParentNode | null = () =>
     typeof document !== "undefined" ? document.getElementById("chat") : null,
-  tagRegistry?: StructuredTagRegistry
+  tagRegistry?: StructuredTagRegistry,
 ): StNativeFloorRenderer {
   const slots = new Map<number, MountedFloorSlot>();
 
@@ -128,7 +128,7 @@ export function createStNativeFloorRenderer(
 
   const syncFloors = (
     messages: readonly { readonly messageIndex: number; readonly content: string }[],
-    theme: MvuUiThemeId = "default"
+    theme: MvuUiThemeId = "default",
   ): number => {
     const container = getChatContainer();
     if (!container) return 0;
@@ -178,7 +178,13 @@ export function createStNativeFloorRenderer(
       }
 
       const root = createRoot(mountPoint);
-      root.render(createElement(FloorCardsView, { segments, theme: resolvedTheme, ...(tagRegistry ? { tagRegistry } : {}) }));
+      root.render(
+        createElement(FloorCardsView, {
+          segments,
+          theme: resolvedTheme,
+          ...(tagRegistry ? { tagRegistry } : {}),
+        }),
+      );
       slots.set(msg.messageIndex, { hostEl, root, fingerprint: fp });
       mountedCount++;
     }

@@ -31,23 +31,16 @@ export function isPlainObject(value: unknown): value is Record<string, unknown> 
  * circular references, non-plain objects (Date/Map/Set/RegExp/class instances),
  * and excessive nesting depth.
  */
-export function assertJsonSerializable(
-  value: unknown,
-  maxDepth = 32
-): SerializationCheckResult {
+export function assertJsonSerializable(value: unknown, maxDepth = 32): SerializationCheckResult {
   const activeStack = new Set<object>();
 
-  const inspect = (
-    current: unknown,
-    path: string,
-    depth: number
-  ): SerializationCheckResult => {
+  const inspect = (current: unknown, path: string, depth: number): SerializationCheckResult => {
     if (depth > maxDepth) {
       return {
         ok: false,
         reason: "MAX_DEPTH_EXCEEDED",
         path,
-        detail: `Nesting depth exceeded limit (${maxDepth})`
+        detail: `Nesting depth exceeded limit (${maxDepth})`,
       };
     }
 
@@ -65,7 +58,7 @@ export function assertJsonSerializable(
           ok: false,
           reason: "NON_FINITE_NUMBER",
           path,
-          detail: `Non-finite number (${String(current)}) is not allowed`
+          detail: `Non-finite number (${String(current)}) is not allowed`,
         };
       }
       return { ok: true };
@@ -75,7 +68,7 @@ export function assertJsonSerializable(
         ok: false,
         reason: "BIGINT",
         path,
-        detail: "BigInt values are not JSON-serializable"
+        detail: "BigInt values are not JSON-serializable",
       };
     }
     if (kind === "symbol") {
@@ -83,7 +76,7 @@ export function assertJsonSerializable(
         ok: false,
         reason: "SYMBOL",
         path,
-        detail: "Symbol values are not JSON-serializable"
+        detail: "Symbol values are not JSON-serializable",
       };
     }
     if (kind === "function") {
@@ -91,7 +84,7 @@ export function assertJsonSerializable(
         ok: false,
         reason: "FUNCTION",
         path,
-        detail: "Function values are not JSON-serializable"
+        detail: "Function values are not JSON-serializable",
       };
     }
     if (kind === "undefined") {
@@ -99,7 +92,7 @@ export function assertJsonSerializable(
         ok: false,
         reason: "UNDEFINED_VALUE",
         path,
-        detail: "Undefined values are not permitted in persisted state"
+        detail: "Undefined values are not permitted in persisted state",
       };
     }
 
@@ -109,7 +102,7 @@ export function assertJsonSerializable(
           ok: false,
           reason: "CIRCULAR_REFERENCE",
           path,
-          detail: "Circular reference detected"
+          detail: "Circular reference detected",
         };
       }
 
@@ -131,7 +124,7 @@ export function assertJsonSerializable(
           ok: false,
           reason: "UNSUPPORTED_OBJECT",
           path,
-          detail: "Only plain JSON objects and arrays are allowed"
+          detail: "Only plain JSON objects and arrays are allowed",
         };
       }
 
@@ -152,7 +145,7 @@ export function assertJsonSerializable(
       ok: false,
       reason: "UNSUPPORTED_OBJECT",
       path,
-      detail: "Unsupported value type"
+      detail: "Unsupported value type",
     };
   };
 
@@ -212,7 +205,7 @@ export function deepClonePlain(value: unknown, maxDepth = 32): unknown {
       return current;
     }
     if (Array.isArray(current)) {
-      return current.map(item => cloneRec(item));
+      return current.map((item) => cloneRec(item));
     }
     if (isPlainObject(current)) {
       const out: Record<string, unknown> = {};

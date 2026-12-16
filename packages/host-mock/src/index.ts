@@ -12,17 +12,10 @@ import type {
   StageCue,
   SubApiRequest,
   SubApiResponse,
-  WorldDomainSnapshot
+  WorldDomainSnapshot,
 } from "@mvu/protocol";
-import {
-  EXTENSION_SETTINGS_KEY,
-  createLogicalAbortController
-} from "@mvu/protocol";
-import {
-  buildIsolatedWorldDomain,
-  createWalEntry,
-  isPlainObject
-} from "@mvu/kernel";
+import { EXTENSION_SETTINGS_KEY, createLogicalAbortController } from "@mvu/protocol";
+import { buildIsolatedWorldDomain, createWalEntry, isPlainObject } from "@mvu/kernel";
 import { createCoreStatsRefPlugin } from "@mvu/plugin-core-stats-ref";
 import { createMvuBasePlugin } from "@mvu/plugin-mvu-base";
 import { createD20CombatPlugin } from "@mvu/plugin-d20-combat";
@@ -40,14 +33,14 @@ import {
   createStageRendererRegistry,
   exportPortableSave,
   importPortableSave,
-  mountMvuShadowShell
+  mountMvuShadowShell,
 } from "@mvu/ui";
 import type { ShellMessage } from "@mvu/ui";
 import {
   createMemoryLlmSessionStore,
   createOpenAiCompatiblePrimaryTransport,
   createOpenAiCompatibleSubApiTransport,
-  validateLlmEndpointUrl
+  validateLlmEndpointUrl,
 } from "./llmTransport.js";
 import type {
   FetchLike,
@@ -59,30 +52,25 @@ import type {
   StandaloneLlmMode,
   StandaloneLlmPublicConfig,
   StandaloneLlmSessionUpdate,
-  ValidateLlmUrlResult
+  ValidateLlmUrlResult,
 } from "./llmTransport.js";
 import {
   STAGED_DRAFT_STORAGE_PREFIX,
-  createStagedDraftPersistenceStore
+  createStagedDraftPersistenceStore,
 } from "./stagedDraftStorage.js";
 import type { StagedDraftPersistenceStore } from "./stagedDraftStorage.js";
-import {
-  createMockScenarioController,
-  createScriptedMockResponder
-} from "./scenario.js";
+import { createMockScenarioController, createScriptedMockResponder } from "./scenario.js";
 import type {
   MockScenarioController,
   MockScenarioControllerOptions,
   MockTurnOutcome,
-  PrimaryTurnOutcome
+  PrimaryTurnOutcome,
 } from "./scenario.js";
-import {
-  runPluginConformanceSuite
-} from "./pluginConformance.js";
+import { runPluginConformanceSuite } from "./pluginConformance.js";
 import type {
   PluginConformanceCheckItem,
   PluginConformanceOptions,
-  PluginConformanceReport
+  PluginConformanceReport,
 } from "./pluginConformance.js";
 import {
   BUILTIN_SAMPLE_CARD_JSON,
@@ -90,19 +78,15 @@ import {
   CUE_TIMELINE_STAGE_RENDERER_ID,
   QUEST_LOG_DEMO_PLUGIN_ID,
   createCueTimelineStageRenderer,
-  createQuestLogDemoPlugin
+  createQuestLogDemoPlugin,
 } from "./mockTestPlugins.js";
-import type {
-  CueTimelineEntry,
-  QuestLogDemoDelta,
-  QuestLogDemoState
-} from "./mockTestPlugins.js";
+import type { CueTimelineEntry, QuestLogDemoDelta, QuestLogDemoState } from "./mockTestPlugins.js";
 import { SimulatedTavernApp } from "./SimulatedTavernApp.js";
 import type {
   MockChaosMode,
   SimulatedChatMeta,
   SimulatedTavernActions,
-  SimulatedTavernViewState
+  SimulatedTavernViewState,
 } from "./SimulatedTavernApp.js";
 
 export type {
@@ -115,39 +99,36 @@ export type {
   StandaloneLlmMode,
   StandaloneLlmPublicConfig,
   StandaloneLlmSessionUpdate,
-  ValidateLlmUrlResult
+  ValidateLlmUrlResult,
 };
 export {
   validateLlmEndpointUrl,
   createOpenAiCompatiblePrimaryTransport,
   createOpenAiCompatibleSubApiTransport,
-  createMemoryLlmSessionStore
+  createMemoryLlmSessionStore,
 };
 export type { StagedDraftPersistenceStore };
-export {
-  STAGED_DRAFT_STORAGE_PREFIX,
-  createStagedDraftPersistenceStore
-};
+export { STAGED_DRAFT_STORAGE_PREFIX, createStagedDraftPersistenceStore };
 export type {
   MockTurnOutcome,
   PrimaryTurnOutcome,
   MockScenarioControllerOptions,
-  MockScenarioController
+  MockScenarioController,
 };
 export {
   createScriptedMockResponder,
-  createMockScenarioController
+  createMockScenarioController,
 } from "./scenario.js";
 export type {
   PluginConformanceCheckItem,
   PluginConformanceOptions,
-  PluginConformanceReport
+  PluginConformanceReport,
 } from "./pluginConformance.js";
 export { runPluginConformanceSuite } from "./pluginConformance.js";
 export type {
   CueTimelineEntry,
   QuestLogDemoDelta,
-  QuestLogDemoState
+  QuestLogDemoState,
 } from "./mockTestPlugins.js";
 export {
   BUILTIN_SAMPLE_CARD_JSON,
@@ -155,25 +136,25 @@ export {
   CUE_TIMELINE_STAGE_RENDERER_ID,
   QUEST_LOG_DEMO_PLUGIN_ID,
   createCueTimelineStageRenderer,
-  createQuestLogDemoPlugin
+  createQuestLogDemoPlugin,
 } from "./mockTestPlugins.js";
 export type {
   MockChaosMode,
   SimulatedChatMeta,
   SimulatedTavernActions,
-  SimulatedTavernViewState
+  SimulatedTavernViewState,
 } from "./SimulatedTavernApp.js";
 export type {
   LazyVisualPackStatus,
   LoadedHd2dStagePack,
   LoadedStudioPaintPack,
   VisualLazyManager,
-  VisualLazyState
+  VisualLazyState,
 } from "./visualLazyLoader.js";
 export {
   createVisualLazyManager,
   loadHd2dStagePack,
-  loadStudioPaintPack
+  loadStudioPaintPack,
 } from "./visualLazyLoader.js";
 import { createVisualLazyManager } from "./visualLazyLoader.js";
 
@@ -188,7 +169,7 @@ export interface CreateMockHostAdapterOptions {
 }
 
 export function createMockHostAdapter(
-  options: CreateMockHostAdapterOptions = {}
+  options: CreateMockHostAdapterOptions = {},
 ): HostAdapter & { getSnapshot(): MockHostState } {
   const promptContexts = new Map<string, string>();
   let saveCount = 0;
@@ -196,11 +177,11 @@ export function createMockHostAdapter(
   const scheduler: SchedulerLike = options.scheduler ?? {
     now: () => Date.now(),
     setTimeout: (cb, ms) => globalThis.setTimeout(cb, ms),
-    clearTimeout: handle => {
+    clearTimeout: (handle) => {
       if (typeof handle === "number") {
         globalThis.clearTimeout(handle);
       }
-    }
+    },
   };
 
   const responder = options.responder ?? createScriptedMockResponder();
@@ -230,9 +211,9 @@ export function createMockHostAdapter(
     getSnapshot(): MockHostState {
       return {
         promptContexts: new Map(promptContexts),
-        saveCount
+        saveCount,
       };
-    }
+    },
   };
 }
 
@@ -255,7 +236,7 @@ export function bootHostMock(): (() => void) | null {
   let questFaultEnabled = false;
   const enabledPlugins = {
     coreStats: true,
-    questLog: true
+    questLog: true,
   };
   let activeWorld: WorldDomainSnapshot = buildIsolatedWorldDomain({});
   let importNotice: string | null = null;
@@ -265,10 +246,10 @@ export function bootHostMock(): (() => void) | null {
 
   const llmSessionStore = createMemoryLlmSessionStore();
   const openAiPrimaryTransport = createOpenAiCompatiblePrimaryTransport(() =>
-    llmSessionStore.getPrimaryEndpoint()
+    llmSessionStore.getPrimaryEndpoint(),
   );
   const openAiSubApiTransport = createOpenAiCompatibleSubApiTransport(() =>
-    llmSessionStore.getSubApiEndpoint()
+    llmSessionStore.getSubApiEndpoint(),
   );
   const coldBlobStore = createBrowserColdBlobStore();
   const stagedDraftStore = createStagedDraftPersistenceStore();
@@ -284,7 +265,7 @@ export function bootHostMock(): (() => void) | null {
       return openAiSubApiTransport(req);
     }
     if (chaosMode === "slow_500ms") {
-      await new Promise<void>(resolve => {
+      await new Promise<void>((resolve) => {
         globalThis.setTimeout(resolve, 500);
       });
     }
@@ -294,7 +275,7 @@ export function bootHostMock(): (() => void) | null {
     if (chaosMode === "break_json") {
       return {
         rawText: "<think>chaos broken json</think> {{{ invalid",
-        channel: "mock"
+        channel: "mock",
       };
     }
     if (chaosMode === "think_noise") {
@@ -304,11 +285,11 @@ export function bootHostMock(): (() => void) | null {
           JSON.stringify({
             deltas: {
               "core-stats-ref": { hpDelta: -15, goldDelta: 10 },
-              [QUEST_LOG_DEMO_PLUGIN_ID]: { progressDelta: 25, eventNote: "遗迹线索 +25%" }
-            }
+              [QUEST_LOG_DEMO_PLUGIN_ID]: { progressDelta: 25, eventNote: "遗迹线索 +25%" },
+            },
           }) +
           "<think>unclosed tail",
-        channel: "mock"
+        channel: "mock",
       };
     }
     const baseRes = await baseResponder(req);
@@ -319,7 +300,7 @@ export function bootHostMock(): (() => void) | null {
         if (enabledPlugins.questLog && !(QUEST_LOG_DEMO_PLUGIN_ID in nextDeltas)) {
           nextDeltas[QUEST_LOG_DEMO_PLUGIN_ID] = {
             progressDelta: 20,
-            eventNote: "剧情推进"
+            eventNote: "剧情推进",
           };
         }
         return { rawText: JSON.stringify({ deltas: nextDeltas }), channel: baseRes.channel };
@@ -335,7 +316,7 @@ export function bootHostMock(): (() => void) | null {
 
   const coreStatsPlugin = createCoreStatsRefPlugin();
   const questDemoPlugin = createQuestLogDemoPlugin({
-    shouldThrow: () => questFaultEnabled
+    shouldThrow: () => questFaultEnabled,
   });
   const mvuBasePlugin = createMvuBasePlugin();
   const d20CombatPlugin = createD20CombatPlugin();
@@ -344,7 +325,7 @@ export function bootHostMock(): (() => void) | null {
   const memoryCodexPlugin = createMemoryCodexPlugin();
 
   const stageRegistry = createStageRendererRegistry(createNeutralCardStageRenderer());
-  const cueTimelineRenderer = createCueTimelineStageRenderer(entries => {
+  const cueTimelineRenderer = createCueTimelineStageRenderer((entries) => {
     cueTimeline = entries;
   });
   stageRegistry.register(cueTimelineRenderer);
@@ -360,7 +341,7 @@ export function bootHostMock(): (() => void) | null {
     const scenario = createMockScenarioController({
       host: adapter,
       world: activeWorld,
-      stageRendererRegistry: stageRegistry
+      stageRendererRegistry: stageRegistry,
     });
     if (enabledPlugins.coreStats) scenario.registerPlugin(coreStatsPlugin);
     if (enabledPlugins.questLog) scenario.registerPlugin(questDemoPlugin);
@@ -375,7 +356,7 @@ export function bootHostMock(): (() => void) | null {
       id,
       scenario.getKernelEngine().getStagedDraftManager(),
       "turn_0",
-      "swipe_turn_0_0"
+      "swipe_turn_0_0",
     );
 
     const session: SimulatedChatSession = {
@@ -387,11 +368,11 @@ export function bootHostMock(): (() => void) | null {
         {
           id: `${id}-welcome`,
           role: "system",
-          text: `**${title}** 已就绪。可直接输入剧情，或点左上角「返回酒馆」体验多聊切换、OpenAI 兼容直连、动态副本、拓扑地图与 .mvusave.json 便携存档。`
-        }
+          text: `**${title}** 已就绪。可直接输入剧情，或点左上角「返回酒馆」体验多聊切换、OpenAI 兼容直连、动态副本、拓扑地图与 .mvusave.json 便携存档。`,
+        },
       ],
       lastCues: [],
-      syncStatus: "idle"
+      syncStatus: "idle",
     };
     sessions.set(id, session);
     return session;
@@ -428,7 +409,7 @@ export function bootHostMock(): (() => void) | null {
         last.sendDate ?? new Date().toISOString(),
         last.content,
         last.state,
-        session.adapter.scheduler.now()
+        session.adapter.scheduler.now(),
       );
       await walStore.append(entry);
       walNotice = `WAL 已写入 (${walStore.getBackend()})`;
@@ -450,8 +431,10 @@ export function bootHostMock(): (() => void) | null {
         const res = session.scenario.dispatchAction(pluginId, actionType, params);
         stagedDraftStore.save(session.id, session.scenario.serializeStagedDraft());
         syncAllViews();
-        return res.ok ? { ok: true } : { ok: false, reason: res.reason ?? res.failureCode ?? "DISPATCH_FAILED" };
-      }
+        return res.ok
+          ? { ok: true }
+          : { ok: false, reason: res.reason ?? res.failureCode ?? "DISPATCH_FAILED" };
+      },
     });
 
   const syncAllViews = () => {
@@ -459,10 +442,10 @@ export function bootHostMock(): (() => void) | null {
     const summary = session.scenario.getActiveSummary();
     const injectedPrompt =
       session.adapter.getSnapshot().promptContexts.get(EXTENSION_SETTINGS_KEY) ?? "";
-    const chats: SimulatedChatMeta[] = [...sessions.values()].map(s => ({
+    const chats: SimulatedChatMeta[] = [...sessions.values()].map((s) => ({
       id: s.id,
       title: s.title,
-      floorCount: s.scenario.getFloors().length
+      floorCount: s.scenario.getFloors().length,
     }));
 
     const pluginSummaries = session.scenario.getPluginSummaries();
@@ -491,7 +474,7 @@ export function bootHostMock(): (() => void) | null {
       modules: v2Modules,
       realms,
       activeRealmId,
-      stagedDraft
+      stagedDraft,
     });
 
     const viewState: SimulatedTavernViewState = {
@@ -519,7 +502,7 @@ export function bootHostMock(): (() => void) | null {
       stagedDraft,
       portableSaveNotice,
       exportedSaveJson,
-      visualLazyState: visualLazy.getState()
+      visualLazyState: visualLazy.getState(),
     };
 
     appRoot.render(createElement(SimulatedTavernApp, { state: viewState, actions }));
@@ -529,7 +512,7 @@ export function bootHostMock(): (() => void) | null {
     const session = getActiveSession();
     session.uiMessages = [
       ...session.uiMessages,
-      { id: `u-${Date.now()}-${session.uiMessages.length}`, role: "user", text }
+      { id: `u-${Date.now()}-${session.uiMessages.length}`, role: "user", text },
     ];
     session.syncStatus = "syncing_state";
     syncAllViews();
@@ -538,10 +521,10 @@ export function bootHostMock(): (() => void) | null {
     if (llmMode === "openai_compatible") {
       const recentMessages: OpenAiChatMessage[] = session.uiMessages
         .slice(-8)
-        .filter(m => m.role === "user" || m.role === "assistant")
-        .map(m => ({
+        .filter((m) => m.role === "user" || m.role === "assistant")
+        .map((m) => ({
           role: m.role === "user" ? "user" : "assistant",
-          content: m.text
+          content: m.text,
         }));
 
       void session.scenario
@@ -556,8 +539,8 @@ export function bootHostMock(): (() => void) | null {
               role: "assistant",
               turnUid: outcome.turnUid,
               status: outcome.status,
-              text: assistantText
-            }
+              text: assistantText,
+            },
           ];
           if (outcome.status === "committed") {
             stagedDraftStore.clear(session.id);
@@ -565,22 +548,22 @@ export function bootHostMock(): (() => void) | null {
           }
           syncAllViews();
         })
-        .catch(err => {
+        .catch((err) => {
           session.syncStatus = "sync_failed";
           session.uiMessages = [
             ...session.uiMessages,
             {
               id: `err-${Date.now()}`,
               role: "system",
-              text: `**直连 LLM 请求失败**：${err instanceof Error ? err.message : String(err)}`
-            }
+              text: `**直连 LLM 请求失败**：${err instanceof Error ? err.message : String(err)}`,
+            },
           ];
           syncAllViews();
         });
       return;
     }
 
-    void session.scenario.submitAssistantTurn(text).then(async outcome => {
+    void session.scenario.submitAssistantTurn(text).then(async (outcome) => {
       session.syncStatus = outcome.status;
       session.lastCues = outcome.cues;
       const replyBody =
@@ -594,8 +577,8 @@ export function bootHostMock(): (() => void) | null {
           role: "assistant",
           turnUid: outcome.turnUid,
           status: outcome.status,
-          text: replyBody
-        }
+          text: replyBody,
+        },
       ];
       if (outcome.status === "committed") {
         stagedDraftStore.clear(session.id);
@@ -607,14 +590,14 @@ export function bootHostMock(): (() => void) | null {
 
   const handleSwipeFloor = (turnUid: string) => {
     const session = getActiveSession();
-    const target = session.scenario.getFloors().find(f => f.turnUid === turnUid);
+    const target = session.scenario.getFloors().find((f) => f.turnUid === turnUid);
     if (!target) return;
     session.syncStatus = "syncing_state";
     syncAllViews();
 
     void session.scenario
       .swipeAssistantFloor(turnUid, `重刷分支 · ${target.content}`, { debounced: false })
-      .then(async outcome => {
+      .then(async (outcome) => {
         session.syncStatus = outcome.status;
         session.lastCues = outcome.cues;
         session.uiMessages = [
@@ -624,8 +607,8 @@ export function bootHostMock(): (() => void) | null {
             role: "assistant",
             turnUid: outcome.turnUid,
             status: outcome.status,
-            text: `**重刷完成** (${outcome.swipeUid})：${outcome.summary}`
-          }
+            text: `**重刷完成** (${outcome.swipeUid})：${outcome.summary}`,
+          },
         ];
         if (outcome.status === "committed") {
           await persistLatestWal(session);
@@ -639,20 +622,17 @@ export function bootHostMock(): (() => void) | null {
     session.syncStatus = "syncing_state";
     syncAllViews();
 
-    void session.scenario.retryFailedFloor(turnUid).then(async outcome => {
+    void session.scenario.retryFailedFloor(turnUid).then(async (outcome) => {
       session.syncStatus = outcome.status;
       session.lastCues = outcome.cues;
-      session.uiMessages = session.uiMessages.map(m =>
+      session.uiMessages = session.uiMessages.map((m) =>
         m.turnUid === turnUid
           ? {
               ...m,
               status: outcome.status,
-              text:
-                outcome.status === "committed"
-                  ? `**重算成功**：${outcome.summary}`
-                  : m.text
+              text: outcome.status === "committed" ? `**重算成功**：${outcome.summary}` : m.text,
             }
-          : m
+          : m,
       );
       if (outcome.status === "committed") {
         await persistLatestWal(session);
@@ -679,7 +659,7 @@ export function bootHostMock(): (() => void) | null {
       const last = floors[floors.length - 1];
       if (last) handleSwipeFloor(last.turnUid);
     },
-    onRetryFailed: turnUid => {
+    onRetryFailed: (turnUid) => {
       if (turnUid) {
         handleRetryOrRecompute(turnUid);
       }
@@ -698,9 +678,9 @@ export function bootHostMock(): (() => void) | null {
       getActiveSession().scenario.setModuleEnabled(pluginId, enabled);
       syncAllViews();
     },
-    onSwitchRealm: realmId => {
+    onSwitchRealm: (realmId) => {
       const session = getActiveSession();
-      const target = session.scenario.listRealms().find(r => r.realmId === realmId);
+      const target = session.scenario.listRealms().find((r) => r.realmId === realmId);
       if (target) {
         session.scenario.enterRealm(target);
       } else {
@@ -708,7 +688,7 @@ export function bootHostMock(): (() => void) | null {
       }
       syncAllViews();
     },
-    onCreateRealm: name => {
+    onCreateRealm: (name) => {
       getActiveSession().scenario.createDynamicRealm(name);
       syncAllViews();
     },
@@ -719,7 +699,7 @@ export function bootHostMock(): (() => void) | null {
       syncAllViews();
     },
     onLoadHd2dStage: () => {
-      void visualLazy.ensureHd2dStage().then(pack => {
+      void visualLazy.ensureHd2dStage().then((pack) => {
         stageRegistry.register(pack.stageRenderer);
         stageRegistry.setActive(pack.stageRenderer.id);
         activeStageId = pack.stageRenderer.id;
@@ -728,18 +708,18 @@ export function bootHostMock(): (() => void) | null {
       });
     },
     onLoadStudioPaint: () => {
-      void visualLazy.ensureStudioPaint().then(pack => {
+      void visualLazy.ensureStudioPaint().then((pack) => {
         customViewRegistry.register(pack.studioView);
         syncAllViews();
       });
-    }
+    },
   });
 
   const actions: SimulatedTavernActions = {
     onOpenShell: () => {
       shell.setExpanded(true);
     },
-    onSelectChat: nextId => {
+    onSelectChat: (nextId) => {
       if (!sessions.has(nextId) || nextId === activeChatId) return;
       getActiveSession().adapter.setPromptContext(EXTENSION_SETTINGS_KEY, "");
       activeChatId = nextId;
@@ -766,14 +746,14 @@ export function bootHostMock(): (() => void) | null {
       session.syncStatus = "stale";
       syncAllViews();
     },
-    onDeleteFloor: turnUid => {
+    onDeleteFloor: (turnUid) => {
       const session = getActiveSession();
       session.scenario.deleteFloor(turnUid);
-      session.uiMessages = session.uiMessages.filter(m => m.turnUid !== turnUid);
+      session.uiMessages = session.uiMessages.filter((m) => m.turnUid !== turnUid);
       syncAllViews();
     },
     onRetryOrRecompute: handleRetryOrRecompute,
-    onChangeChaosMode: mode => {
+    onChangeChaosMode: (mode) => {
       chaosMode = mode;
       syncAllViews();
     },
@@ -790,18 +770,18 @@ export function bootHostMock(): (() => void) | null {
       }
       syncAllViews();
     },
-    onToggleQuestFault: enabled => {
+    onToggleQuestFault: (enabled) => {
       questFaultEnabled = enabled;
       syncAllViews();
     },
-    onSelectStageRenderer: stageId => {
+    onSelectStageRenderer: (stageId) => {
       if (stageRegistry.setActive(stageId)) {
         activeStageId = stageId;
         syncAllViews();
       }
     },
     onLoadHd2dStage: () => {
-      void visualLazy.ensureHd2dStage().then(pack => {
+      void visualLazy.ensureHd2dStage().then((pack) => {
         stageRegistry.register(pack.stageRenderer);
         stageRegistry.setActive(pack.stageRenderer.id);
         activeStageId = pack.stageRenderer.id;
@@ -810,7 +790,7 @@ export function bootHostMock(): (() => void) | null {
       });
     },
     onLoadStudioPaint: () => {
-      void visualLazy.ensureStudioPaint().then(pack => {
+      void visualLazy.ensureStudioPaint().then((pack) => {
         customViewRegistry.register(pack.studioView);
         syncAllViews();
       });
@@ -821,8 +801,8 @@ export function bootHostMock(): (() => void) | null {
         reports.push(
           runPluginConformanceSuite(coreStatsPlugin, {
             sampleDelta: { hpDelta: -10, goldDelta: 25 },
-            world: activeWorld
-          })
+            world: activeWorld,
+          }),
         );
       }
       if (enabledPlugins.questLog) {
@@ -831,8 +811,8 @@ export function bootHostMock(): (() => void) | null {
         reports.push(
           runPluginConformanceSuite(questDemoPlugin, {
             sampleDelta: { progressDelta: 30, eventNote: "自检样本推进" },
-            world: activeWorld
-          })
+            world: activeWorld,
+          }),
         );
         questFaultEnabled = prevFault;
       }
@@ -844,7 +824,7 @@ export function bootHostMock(): (() => void) | null {
       const wbRes = importWorldbookJson(BUILTIN_SAMPLE_WORLDBOOK_JSON);
       activeWorld = buildIsolatedWorldDomain({
         ...(cardRes.ok ? { card: cardRes.data } : {}),
-        ...(wbRes.ok ? { worldbook: wbRes.data } : {})
+        ...(wbRes.ok ? { worldbook: wbRes.data } : {}),
       });
       importNotice = "已载入内置奇幻角色卡（莉拉）与 2 条世界书规则。";
       syncAllViews();
@@ -858,7 +838,7 @@ export function bootHostMock(): (() => void) | null {
         const wbRes = wbParsed !== undefined ? importWorldbookJson(wbParsed) : null;
         activeWorld = buildIsolatedWorldDomain({
           ...(cardRes && cardRes.ok ? { card: cardRes.data } : {}),
-          ...(wbRes && wbRes.ok ? { worldbook: wbRes.data } : {})
+          ...(wbRes && wbRes.ok ? { worldbook: wbRes.data } : {}),
         });
         importNotice = `自定义导入完成：loreEntries=${activeWorld.loreEntries.length}`;
       } catch (err) {
@@ -870,21 +850,21 @@ export function bootHostMock(): (() => void) | null {
       const session = getActiveSession();
       const floors = session.scenario.getFloors();
       const hostSnapshots: HostMessageSnapshot[] = floors
-        .filter(f => f.role === "assistant")
+        .filter((f) => f.role === "assistant")
         .map((f, idx) => ({
           messageIndex: idx,
           role: "assistant",
           sendDate: f.sendDate ?? "",
           content: f.content,
           activeSwipeIndex: 0,
-          existingEnvelope: null
+          existingEnvelope: null,
         }));
-      void walStore.recoverForChat(session.id, hostSnapshots).then(plan => {
+      void walStore.recoverForChat(session.id, hostSnapshots).then((plan) => {
         walNotice = `模拟杀后台刷新：补写恢复 ${plan.recoveries.length} 条，安全丢弃 ${plan.discards.length} 条`;
         syncAllViews();
       });
     },
-    onUpdateLlmConfig: patch => {
+    onUpdateLlmConfig: (patch) => {
       llmSessionStore.update(patch);
       syncAllViews();
     },
@@ -899,16 +879,16 @@ export function bootHostMock(): (() => void) | null {
     onCreateDynamicRealm: (name, rulesPrompt) => {
       getActiveSession().scenario.createDynamicRealm(
         name,
-        rulesPrompt !== undefined ? { rulesPrompt } : undefined
+        rulesPrompt !== undefined ? { rulesPrompt } : undefined,
       );
       syncAllViews();
     },
-    onSwitchRealm: realmId => {
+    onSwitchRealm: (realmId) => {
       const session = getActiveSession();
       if (realmId === null) {
         session.scenario.exitRealm();
       } else {
-        const target = session.scenario.listRealms().find(r => r.realmId === realmId);
+        const target = session.scenario.listRealms().find((r) => r.realmId === realmId);
         if (target) {
           session.scenario.enterRealm(target);
         }
@@ -927,17 +907,17 @@ export function bootHostMock(): (() => void) | null {
           moduleToggles: session.scenario.getModuleToggles(),
           realms: session.scenario.listRealms(),
           activeRealmId: session.scenario.getActiveRealm()?.realmId ?? null,
-          stagedDraft: session.scenario.getStagedDraft()
+          stagedDraft: session.scenario.getStagedDraft(),
         },
-        coldBlobStore
-      ).then(res => {
+        coldBlobStore,
+      ).then((res) => {
         exportedSaveJson = res.json;
         portableSaveNotice = `已导出 .mvusave.json (${(res.byteLength / 1024).toFixed(1)} KB, 冷分片=${res.embeddedBlobCount}, 缺失=${res.missingBlobHashes.length})`;
         syncAllViews();
       });
     },
-    onImportPortableSave: rawJson => {
-      void importPortableSave(rawJson, coldBlobStore).then(res => {
+    onImportPortableSave: (rawJson) => {
+      void importPortableSave(rawJson, coldBlobStore).then((res) => {
         if (!res.ok) {
           portableSaveNotice = `导入失败 (${res.reason}): ${res.detail}`;
           syncAllViews();
@@ -946,13 +926,14 @@ export function bootHostMock(): (() => void) | null {
         const session = getActiveSession();
         activeWorld = res.data.worldDomain;
         session.scenario.restoreFromPortableSave(res.data);
-        session.uiMessages = res.data.messages.map(m => ({ ...m }));
+        session.uiMessages = res.data.messages.map((m) => ({ ...m }));
         stagedDraftStore.save(session.id, session.scenario.serializeStagedDraft());
-        portableSaveNotice = `导入成功：恢复 ${res.data.floors.length} 楼 + ${res.restoredBlobCount} 冷分片` +
+        portableSaveNotice =
+          `导入成功：恢复 ${res.data.floors.length} 楼 + ${res.restoredBlobCount} 冷分片` +
           (res.warnings.length > 0 ? `（降级警告 ${res.warnings.length} 条）` : "");
         syncAllViews();
       });
-    }
+    },
   };
 
   syncAllViews();

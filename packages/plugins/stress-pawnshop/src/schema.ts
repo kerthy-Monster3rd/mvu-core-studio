@@ -25,7 +25,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 export function validateStressPawnshopDelta(
-  raw: unknown
+  raw: unknown,
 ):
   | { readonly ok: true; readonly value: StressPawnshopDelta }
   | { readonly ok: false; readonly reason: string } {
@@ -47,7 +47,7 @@ export function validateStressPawnshopDelta(
     ok: true,
     value: {
       ...(rep !== undefined ? { reputationDelta: rep } : {}),
-      ...(note !== undefined ? { note } : {})
-    }
+      ...(note !== undefined ? { note } : {}),
+    },
   };
 }

@@ -13,7 +13,7 @@ import type {
   PluginCircuitState,
   RealmStateSlot,
   StageCue,
-  StagedDraftState
+  StagedDraftState,
 } from "@mvu/protocol";
 import type { SubApiCustomPromptEntry, SubApiDiagnosticEntry } from "@mvu/subapi";
 import shellCss from "./shell.css?inline";
@@ -25,7 +25,7 @@ import { StatusDrawer } from "./StatusDrawer.js";
 import type {
   UiModuleToggleItem,
   UiSubApiProfileOption,
-  UiVisualPackStatus
+  UiVisualPackStatus,
 } from "./StatusDrawer.js";
 import type { ParsedCharacterData } from "./structuredTags.js";
 import { resolveUiThemeId } from "./themes.js";
@@ -154,17 +154,17 @@ function MvuShellView(props: InternalShellViewProps) {
 
   const activeMessages = props.messages ?? props.initialMessages ?? [];
 
-  const stageCustomViews = (props.customViews ?? []).filter(v => v.slot === "stage");
-  const drawerCustomViews = (props.customViews ?? []).filter(v => v.slot === "drawer_tab");
+  const stageCustomViews = (props.customViews ?? []).filter((v) => v.slot === "stage");
+  const drawerCustomViews = (props.customViews ?? []).filter((v) => v.slot === "drawer_tab");
 
   const syncStatus: FloorStatus = props.syncStatus ?? "idle";
   const syncBadge = formatSyncBadge(syncStatus);
   const hasFailedFloor =
     syncStatus === "sync_failed" ||
-    activeMessages.some(m => m.role === "assistant" && m.status === "sync_failed");
+    activeMessages.some((m) => m.role === "assistant" && m.status === "sync_failed");
   const lastFailedTurnUid = [...activeMessages]
     .reverse()
-    .find(m => m.role === "assistant" && m.status === "sync_failed")?.turnUid;
+    .find((m) => m.role === "assistant" && m.status === "sync_failed")?.turnUid;
 
   useEffect(() => {
     props.registerController({
@@ -172,7 +172,7 @@ function MvuShellView(props: InternalShellViewProps) {
         setExpanded(next);
         props.onExpandChange?.(next);
       },
-      clearMarkdownCache: () => {}
+      clearMarkdownCache: () => {},
     });
   }, [props.registerController, props.onExpandChange]);
 
@@ -287,7 +287,7 @@ function MvuShellView(props: InternalShellViewProps) {
 
       {stageCustomViews.length > 0 && props.createCustomViewBridge ? (
         <div className="mvu-stage-cviews" data-mvu-stage-custom-views="true">
-          {stageCustomViews.map(view => (
+          {stageCustomViews.map((view) => (
             <CustomViewHost
               key={view.id}
               renderer={view}
@@ -332,28 +332,56 @@ function MvuShellView(props: InternalShellViewProps) {
             ? { createCustomViewBridge: props.createCustomViewBridge }
             : {})}
           {...(props.subApiProfiles ? { subApiProfiles: props.subApiProfiles } : {})}
-          {...(props.subApiProfileId !== undefined ? { subApiProfileId: props.subApiProfileId } : {})}
-          {...(props.onSelectSubApiProfile ? { onSelectSubApiProfile: props.onSelectSubApiProfile } : {})}
-          {...(props.paintApiProfileId !== undefined ? { paintApiProfileId: props.paintApiProfileId } : {})}
-          {...(props.onSelectPaintApiProfile ? { onSelectPaintApiProfile: props.onSelectPaintApiProfile } : {})}
-          {...(props.includePluginGmPrompts !== undefined ? { includePluginGmPrompts: props.includePluginGmPrompts } : {})}
-          {...(props.onToggleIncludePluginGmPrompts ? { onToggleIncludePluginGmPrompts: props.onToggleIncludePluginGmPrompts } : {})}
+          {...(props.subApiProfileId !== undefined
+            ? { subApiProfileId: props.subApiProfileId }
+            : {})}
+          {...(props.onSelectSubApiProfile
+            ? { onSelectSubApiProfile: props.onSelectSubApiProfile }
+            : {})}
+          {...(props.paintApiProfileId !== undefined
+            ? { paintApiProfileId: props.paintApiProfileId }
+            : {})}
+          {...(props.onSelectPaintApiProfile
+            ? { onSelectPaintApiProfile: props.onSelectPaintApiProfile }
+            : {})}
+          {...(props.includePluginGmPrompts !== undefined
+            ? { includePluginGmPrompts: props.includePluginGmPrompts }
+            : {})}
+          {...(props.onToggleIncludePluginGmPrompts
+            ? { onToggleIncludePluginGmPrompts: props.onToggleIncludePluginGmPrompts }
+            : {})}
           {...(props.subApiPromptPacks ? { subApiPromptPacks: props.subApiPromptPacks } : {})}
-          {...(props.subApiPromptOverrides ? { subApiPromptOverrides: props.subApiPromptOverrides } : {})}
-          {...(props.onUpdatePromptOverride ? { onUpdatePromptOverride: props.onUpdatePromptOverride } : {})}
-          {...(props.onResetPromptOverride ? { onResetPromptOverride: props.onResetPromptOverride } : {})}
+          {...(props.subApiPromptOverrides
+            ? { subApiPromptOverrides: props.subApiPromptOverrides }
+            : {})}
+          {...(props.onUpdatePromptOverride
+            ? { onUpdatePromptOverride: props.onUpdatePromptOverride }
+            : {})}
+          {...(props.onResetPromptOverride
+            ? { onResetPromptOverride: props.onResetPromptOverride }
+            : {})}
           {...(props.subApiCustomPrompts ? { subApiCustomPrompts: props.subApiCustomPrompts } : {})}
-          {...(props.onChangeSubApiCustomPrompts ? { onChangeSubApiCustomPrompts: props.onChangeSubApiCustomPrompts } : {})}
-          {...(props.subApiExtraNote !== undefined ? { subApiExtraNote: props.subApiExtraNote } : {})}
-          {...(props.onChangeSubApiExtraNote ? { onChangeSubApiExtraNote: props.onChangeSubApiExtraNote } : {})}
-          {...(props.onRecompileCurrentFloor ? { onRecompileCurrentFloor: props.onRecompileCurrentFloor } : {})}
+          {...(props.onChangeSubApiCustomPrompts
+            ? { onChangeSubApiCustomPrompts: props.onChangeSubApiCustomPrompts }
+            : {})}
+          {...(props.subApiExtraNote !== undefined
+            ? { subApiExtraNote: props.subApiExtraNote }
+            : {})}
+          {...(props.onChangeSubApiExtraNote
+            ? { onChangeSubApiExtraNote: props.onChangeSubApiExtraNote }
+            : {})}
+          {...(props.onRecompileCurrentFloor
+            ? { onRecompileCurrentFloor: props.onRecompileCurrentFloor }
+            : {})}
           {...(props.hd2dStageStatus ? { hd2dStageStatus: props.hd2dStageStatus } : {})}
           {...(props.studioPaintStatus ? { studioPaintStatus: props.studioPaintStatus } : {})}
           {...(props.visualNotice !== undefined ? { visualNotice: props.visualNotice } : {})}
           {...(props.onLoadHd2dStage ? { onLoadHd2dStage: props.onLoadHd2dStage } : {})}
           {...(props.onLoadStudioPaint ? { onLoadStudioPaint: props.onLoadStudioPaint } : {})}
           {...(props.stateSnapshot !== undefined ? { stateSnapshot: props.stateSnapshot } : {})}
-          {...(props.worldbookStatus !== undefined ? { worldbookStatus: props.worldbookStatus } : {})}
+          {...(props.worldbookStatus !== undefined
+            ? { worldbookStatus: props.worldbookStatus }
+            : {})}
         />
       </div>
     </div>
@@ -362,7 +390,7 @@ function MvuShellView(props: InternalShellViewProps) {
 
 export function mountMvuShadowShell(
   parent: HTMLElement,
-  props: MvuShadowShellProps
+  props: MvuShadowShellProps,
 ): MountedShadowShell {
   const hostElement = document.createElement("div");
   hostElement.id = "mvu-core-studio-shadow-host";
@@ -393,7 +421,7 @@ export function mountMvuShadowShell(
     clearMarkdownCache: () => void;
   } = {
     setExpanded: () => {},
-    clearMarkdownCache: () => {}
+    clearMarkdownCache: () => {},
   };
 
   let currentProps: MvuShadowShellProps = { ...props };
@@ -403,10 +431,10 @@ export function mountMvuShadowShell(
     root.render(
       <MvuShellView
         {...currentProps}
-        registerController={nextCtrl => {
+        registerController={(nextCtrl) => {
           controller = nextCtrl;
         }}
-      />
+      />,
     );
   };
 
@@ -436,6 +464,6 @@ export function mountMvuShadowShell(
       hostElement.removeEventListener("keypress", stopKeyBubble, false);
       root.unmount();
       hostElement.remove();
-    }
+    },
   };
 }

@@ -15,6 +15,6 @@ export const MODULE_MANIFEST: MvuModuleManifest = {
   description:
     "Masic v8.1.0 D20 combat, AC/DC derivation, shield/vehicle absorption, 20-level EXP progression, swarm collapse, and short/long rest mechanics.",
   denoiseRules: [
-    { tagName: "fight", minDepth: 4, mode: "collapse", placeholder: "[战斗演出已折叠]" }
-  ]
+    { tagName: "fight", minDepth: 4, mode: "collapse", placeholder: "[战斗演出已折叠]" },
+  ],
 };

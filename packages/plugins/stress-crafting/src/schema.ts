@@ -19,7 +19,7 @@ export const CRAFT_RECIPES: Readonly<Record<string, CraftRecipe>> = {
     slot: "weapon",
     unitValue: 180,
     tier: "稀有",
-    costs: { "星铁矿": 2, "硬木": 1 }
+    costs: { 星铁矿: 2, 硬木: 1 },
   },
   iron_bastion: {
     id: "iron_bastion",
@@ -27,7 +27,7 @@ export const CRAFT_RECIPES: Readonly<Record<string, CraftRecipe>> = {
     slot: "armor",
     unitValue: 200,
     tier: "稀有",
-    costs: { "星铁矿": 3 }
+    costs: { 星铁矿: 3 },
   },
   ward_lantern: {
     id: "ward_lantern",
@@ -35,8 +35,8 @@ export const CRAFT_RECIPES: Readonly<Record<string, CraftRecipe>> = {
     slot: "utility",
     unitValue: 110,
     tier: "精良",
-    costs: { "硬木": 1, "灵晶": 1 }
-  }
+    costs: { 硬木: 1, 灵晶: 1 },
+  },
 };
 
 export interface StressCraftingState {
@@ -57,7 +57,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 export function validateStressCraftingDelta(
-  raw: unknown
+  raw: unknown,
 ):
   | { readonly ok: true; readonly value: StressCraftingDelta }
   | { readonly ok: false; readonly reason: string } {
@@ -85,7 +85,7 @@ export function validateStressCraftingDelta(
     ok: true,
     value: {
       ...(materialGain ? { materialGain } : {}),
-      ...(summaryNote !== undefined ? { summaryNote } : {})
-    }
+      ...(summaryNote !== undefined ? { summaryNote } : {}),
+    },
   };
 }

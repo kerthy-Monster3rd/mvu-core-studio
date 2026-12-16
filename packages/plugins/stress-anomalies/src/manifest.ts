@@ -12,5 +12,5 @@ export const MODULE_MANIFEST: MvuModuleManifest = {
   defaultEnabled: true,
   order: 120,
   displayName: "规则怪谈副本",
-  description: "仅在动态副本作用域激活的规则怪谈与 D20 禁忌豁免验证模块。"
+  description: "仅在动态副本作用域激活的规则怪谈与 D20 禁忌豁免验证模块。",
 };

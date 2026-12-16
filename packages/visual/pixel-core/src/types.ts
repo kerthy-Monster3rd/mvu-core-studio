@@ -19,7 +19,8 @@ export type BoneRole =
   | "hair"
   | "accessory"
   | "static";
-export type AutoAnimPreset = "sheen_sweep" | "flicker" | "pulse_expand" | "jitter_arc" | "spin_slash" | "";
+export type AutoAnimPreset =
+  "sheen_sweep" | "flicker" | "pulse_expand" | "jitter_arc" | "spin_slash" | "";
 export type EaseName =
   | "linear"
   | "easeInQuad"

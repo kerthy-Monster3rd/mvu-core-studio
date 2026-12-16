@@ -5,10 +5,7 @@ import type { Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createStructuredTagRegistry } from "@mvu/ui";
 import type { StructuredTagRegistry } from "@mvu/ui";
-import {
-  createStNativeFloorRenderer,
-  extractNativeFloorCardSegments
-} from "./stFloorMount.js";
+import { createStNativeFloorRenderer, extractNativeFloorCardSegments } from "./stFloorMount.js";
 
 interface RenderedRootRecord {
   readonly container: object;
@@ -24,7 +21,7 @@ vi.mock("react-dom/client", () => ({
     const record: RenderedRootRecord = {
       container,
       htmlHistory: [],
-      unmountCount: 0
+      unmountCount: 0,
     };
     rootRecords.push(record);
     rootRecordByContainer.set(container, record);
@@ -36,9 +33,9 @@ vi.mock("react-dom/client", () => ({
       },
       unmount(): void {
         record.unmountCount += 1;
-      }
+      },
     };
-  }
+  },
 }));
 
 class MockShadowRoot {
@@ -146,18 +143,16 @@ class MockElement {
     if (mesMatch) {
       const targetId = mesMatch[1];
       return this.findDescendant(
-        el => el.hasClass("mes") && el.getAttribute("mesid") === targetId
+        (el) => el.hasClass("mes") && el.getAttribute("mesid") === targetId,
       );
     }
     if (selector === ".mes_text") {
-      return this.findDescendant(el => el.hasClass("mes_text"));
+      return this.findDescendant((el) => el.hasClass("mes_text"));
     }
     const hostMatch = /^\[data-mvu-floor-card-host="(-?\d+)"\]$/.exec(selector);
     if (hostMatch) {
       const targetIdx = hostMatch[1];
-      return this.findDescendant(
-        el => el.getAttribute("data-mvu-floor-card-host") === targetIdx
-      );
+      return this.findDescendant((el) => el.getAttribute("data-mvu-floor-card-host") === targetIdx);
     }
     return null;
   }
@@ -195,7 +190,7 @@ class MockDocument {
 
 function createMesNode(
   mesId: number,
-  options: { readonly includeMesText?: boolean; readonly trailingSibling?: boolean } = {}
+  options: { readonly includeMesText?: boolean; readonly trailingSibling?: boolean } = {},
 ): { readonly mesEl: MockElement; readonly mesTextEl: MockElement | null } {
   const { includeMesText = true, trailingSibling = false } = options;
   const mesEl = new MockElement("div");
@@ -232,7 +227,7 @@ const SAMPLE_ALL_TAGS = [
   "<time>第1日 黄昏 18:10 | 灰港码头</time>",
   "<fight>类型：结算 | 项目：拾荒\n变动：金币 +5</fight>",
   "<character>目标：老船长【友方】\n职业：领航员</character>",
-  "<director_notes>仅限预设内部使用的导演备注</director_notes>"
+  "<director_notes>仅限预设内部使用的导演备注</director_notes>",
 ].join("\n");
 
 describe("@mvu/host-st stFloorMount", () => {
@@ -249,7 +244,7 @@ describe("@mvu/host-st stFloorMount", () => {
     Object.defineProperty(globalThis, "document", {
       value: mockDoc,
       configurable: true,
-      writable: true
+      writable: true,
     });
   });
 
@@ -263,20 +258,20 @@ describe("@mvu/host-st stFloorMount", () => {
 
   it("extractNativeFloorCardSegments keeps protocol and custom tags while excluding director_notes", () => {
     const defaultSegments = extractNativeFloorCardSegments(SAMPLE_ALL_TAGS);
-    expect(defaultSegments.map(seg => seg.kind)).toEqual(["time", "fight", "character"]);
+    expect(defaultSegments.map((seg) => seg.kind)).toEqual(["time", "fight", "character"]);
 
     const registry = createStructuredTagRegistry();
     registry.register({
       id: "test-lore-card",
       tagName: "lore_card",
-      render: raw => createElement("span", { className: "custom-lore" }, raw)
+      render: (raw) => createElement("span", { className: "custom-lore" }, raw),
     });
 
     const withCustom = extractNativeFloorCardSegments(
       `${SAMPLE_ALL_TAGS}\n<lore_card>失落的灯塔日志</lore_card>`,
-      registry
+      registry,
     );
-    expect(withCustom.map(seg => seg.kind)).toEqual(["time", "fight", "character", "custom"]);
+    expect(withCustom.map((seg) => seg.kind)).toEqual(["time", "fight", "character", "custom"]);
   });
 
   it("mounts Shadow DOM cards beneath .mes_text without mutating .mes_text and renders all tag types", () => {
@@ -285,12 +280,12 @@ describe("@mvu/host-st stFloorMount", () => {
       id: "test-lore-card-mount",
       tagName: "lore_card",
       render: (raw, ctx) =>
-        createElement("span", { "data-custom-tag": ctx.tagName }, `LORE:${raw}`)
+        createElement("span", { "data-custom-tag": ctx.tagName }, `LORE:${raw}`),
     });
 
     const { mesEl, mesTextEl } = createMesNode(3, {
       includeMesText: true,
-      trailingSibling: true
+      trailingSibling: true,
     });
     chatContainer.appendChild(mesEl);
 
@@ -299,10 +294,10 @@ describe("@mvu/host-st stFloorMount", () => {
       [
         {
           messageIndex: 3,
-          content: `${SAMPLE_ALL_TAGS}\n<lore_card>潮汐密文</lore_card>`
-        }
+          content: `${SAMPLE_ALL_TAGS}\n<lore_card>潮汐密文</lore_card>`,
+        },
       ],
-      "hd2d"
+      "hd2d",
     );
 
     expect(mounted).toBe(1);
@@ -336,9 +331,9 @@ describe("@mvu/host-st stFloorMount", () => {
         {
           id: "test-mystery-box",
           tagName: "mystery_box",
-          render: () => null
-        }
-      ]
+          render: () => null,
+        },
+      ],
     };
 
     const { mesEl } = createMesNode(1);
@@ -348,8 +343,8 @@ describe("@mvu/host-st stFloorMount", () => {
     const mounted = renderer.syncFloors([
       {
         messageIndex: 1,
-        content: "<mystery_box>封印内容</mystery_box>"
-      }
+        content: "<mystery_box>封印内容</mystery_box>",
+      },
     ]);
 
     expect(mounted).toBe(1);
@@ -392,14 +387,20 @@ describe("@mvu/host-st stFloorMount", () => {
 
     const renderer = createStNativeFloorRenderer();
     expect(
-      renderer.syncFloors([{ messageIndex: 2, content: "<time>第1日 08:00 | 营地</time>" }], "default")
+      renderer.syncFloors(
+        [{ messageIndex: 2, content: "<time>第1日 08:00 | 营地</time>" }],
+        "default",
+      ),
     ).toBe(1);
     const initialHost = mesEl.querySelector('[data-mvu-floor-card-host="2"]');
     expect(rootRecords).toHaveLength(1);
 
     // 1. Content change triggers unmount + remount
     expect(
-      renderer.syncFloors([{ messageIndex: 2, content: "<time>第1日 12:00 | 森林</time>" }], "default")
+      renderer.syncFloors(
+        [{ messageIndex: 2, content: "<time>第1日 12:00 | 森林</time>" }],
+        "default",
+      ),
     ).toBe(1);
     expect(rootRecords).toHaveLength(2);
     expect(rootRecords[0]?.unmountCount).toBe(1);
@@ -407,7 +408,10 @@ describe("@mvu/host-st stFloorMount", () => {
 
     // 2. Theme change triggers unmount + remount even with identical content
     expect(
-      renderer.syncFloors([{ messageIndex: 2, content: "<time>第1日 12:00 | 森林</time>" }], "cyber")
+      renderer.syncFloors(
+        [{ messageIndex: 2, content: "<time>第1日 12:00 | 森林</time>" }],
+        "cyber",
+      ),
     ).toBe(1);
     expect(rootRecords).toHaveLength(3);
     expect(rootRecords[1]?.unmountCount).toBe(1);
@@ -421,7 +425,10 @@ describe("@mvu/host-st stFloorMount", () => {
     cyberHost?.remove();
     expect(cyberHost?.isConnected).toBe(false);
     expect(
-      renderer.syncFloors([{ messageIndex: 2, content: "<time>第1日 12:00 | 森林</time>" }], "cyber")
+      renderer.syncFloors(
+        [{ messageIndex: 2, content: "<time>第1日 12:00 | 森林</time>" }],
+        "cyber",
+      ),
     ).toBe(1);
     expect(rootRecords).toHaveLength(4);
     expect(rootRecords[2]?.unmountCount).toBe(1);
@@ -435,7 +442,7 @@ describe("@mvu/host-st stFloorMount", () => {
     // Missing container from explicit callback
     const nullContainerRenderer = createStNativeFloorRenderer(() => null);
     expect(
-      nullContainerRenderer.syncFloors([{ messageIndex: 0, content: "<time>第1日 | 城门</time>" }])
+      nullContainerRenderer.syncFloors([{ messageIndex: 0, content: "<time>第1日 | 城门</time>" }]),
     ).toBe(0);
 
     // Missing .mes[mesid] node is skipped safely; malformed .mes without .mes_text appends directly
@@ -445,7 +452,7 @@ describe("@mvu/host-st stFloorMount", () => {
     const renderer = createStNativeFloorRenderer();
     const mounted = renderer.syncFloors([
       { messageIndex: 99, content: "<time>第1日 | 不存在的楼层</time>" },
-      { messageIndex: 5, content: "<time>第1日 | 无文本子节点楼层</time>" }
+      { messageIndex: 5, content: "<time>第1日 | 无文本子节点楼层</time>" },
     ]);
 
     expect(mounted).toBe(1);
@@ -457,7 +464,7 @@ describe("@mvu/host-st stFloorMount", () => {
     Reflect.deleteProperty(globalThis, "document");
     const headlessRenderer = createStNativeFloorRenderer();
     expect(
-      headlessRenderer.syncFloors([{ messageIndex: 5, content: "<time>第1日 | 无DOM</time>" }])
+      headlessRenderer.syncFloors([{ messageIndex: 5, content: "<time>第1日 | 无DOM</time>" }]),
     ).toBe(0);
   });
 
@@ -471,8 +478,8 @@ describe("@mvu/host-st stFloorMount", () => {
     expect(
       renderer.syncFloors([
         { messageIndex: 0, content: "<time>第1日 | A</time>" },
-        { messageIndex: 1, content: "<time>第1日 | B</time>" }
-      ])
+        { messageIndex: 1, content: "<time>第1日 | B</time>" },
+      ]),
     ).toBe(2);
     expect(rootRecords).toHaveLength(2);
 
@@ -480,8 +487,8 @@ describe("@mvu/host-st stFloorMount", () => {
     expect(
       renderer.syncFloors([
         { messageIndex: 0, content: "普通纯文本回复" },
-        { messageIndex: 1, content: "<time>第1日 | B</time>" }
-      ])
+        { messageIndex: 1, content: "<time>第1日 | B</time>" },
+      ]),
     ).toBe(1);
     expect(rootRecords[0]?.unmountCount).toBe(1);
     expect(mes0.querySelector('[data-mvu-floor-card-host="0"]')).toBeNull();
@@ -493,9 +500,7 @@ describe("@mvu/host-st stFloorMount", () => {
     expect(mes1.querySelector('[data-mvu-floor-card-host="1"]')).toBeNull();
 
     // Re-mount floor 0 and verify dispose() cleans up and is idempotent
-    expect(
-      renderer.syncFloors([{ messageIndex: 0, content: "<time>第2日 | C</time>" }])
-    ).toBe(1);
+    expect(renderer.syncFloors([{ messageIndex: 0, content: "<time>第2日 | C</time>" }])).toBe(1);
     expect(rootRecords).toHaveLength(3);
     renderer.dispose();
     expect(rootRecords[2]?.unmountCount).toBe(1);

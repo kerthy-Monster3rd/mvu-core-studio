@@ -4,7 +4,7 @@ import type { StressCraftingState } from "./schema.js";
 
 export function buildStressCraftingCodexEntries(
   state: StressCraftingState,
-  _ctx: PluginReadContext
+  _ctx: PluginReadContext,
 ): readonly DynamicCodexEntry[] {
   const mats = Object.entries(state.materials)
     .filter(([, qty]) => qty > 0)
@@ -18,7 +18,7 @@ export function buildStressCraftingCodexEntries(
       keys: ["工坊", "合成", "锻造", "营地", "蓝图"],
       priority: 38,
       content: `[生存工坊] 营地蓝图 rev.${state.gridRevision}（${state.baseGridSummary}）| 库存材料：${mats || "空"}`,
-      tags: ["hub", "crafting"]
-    }
+      tags: ["hub", "crafting"],
+    },
   ];
 }

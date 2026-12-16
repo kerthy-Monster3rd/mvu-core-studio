@@ -13,5 +13,5 @@ export const MODULE_MANIFEST: MvuModuleManifest = {
   order: 50,
   displayName: "剧情记忆库范本 (Memory Codex)",
   description:
-    "标准 V2 剧情记忆插件范本：按回合摘要沉淀、重要度驱逐上限、最近窗口常驻摘要与关键词/置顶按需召回。"
+    "标准 V2 剧情记忆插件范本：按回合摘要沉淀、重要度驱逐上限、最近窗口常驻摘要与关键词/置顶按需召回。",
 };

@@ -15,7 +15,7 @@ export const ATLAS_BIOMES = [
   "ruin",
   "mountain",
   "town",
-  "landmark"
+  "landmark",
 ] as const;
 
 export type AtlasBiome = (typeof ATLAS_BIOMES)[number];
@@ -36,7 +36,7 @@ export const BIOME_META: Readonly<Record<AtlasBiome, AtlasBiomeMeta>> = {
   ruin: { label: "遗迹/神殿", stroke: "#c084fc", fill: "#1b1026", sym: "遗" },
   mountain: { label: "山岳/高地", stroke: "#94a3b8", fill: "#141a21", sym: "山" },
   town: { label: "聚落/街区", stroke: "#00ff66", fill: "#0c1d13", sym: "镇" },
-  landmark: { label: "地标", stroke: "#34d399", fill: "#0c1d13", sym: "◈" }
+  landmark: { label: "地标", stroke: "#34d399", fill: "#0c1d13", sym: "◈" },
 };
 
 export interface AtlasNode {
@@ -112,10 +112,7 @@ function isBoundedString(value: unknown, maxLen: number): value is string {
 }
 
 export function isAtlasBiome(value: unknown): value is AtlasBiome {
-  return (
-    typeof value === "string" &&
-    (ATLAS_BIOMES as readonly string[]).includes(value)
-  );
+  return typeof value === "string" && (ATLAS_BIOMES as readonly string[]).includes(value);
 }
 
 export function isAtlasDangerLevel(value: unknown): value is AtlasDangerLevel {
@@ -249,7 +246,7 @@ export function validateAtlasDelta(raw: unknown): AtlasDeltaValidationResult {
       ...(raw.danger !== undefined ? { danger: raw.danger } : {}),
       ...(raw.connectedFrom !== undefined ? { connectedFrom: raw.connectedFrom } : {}),
       ...(characters !== undefined ? { characters } : {}),
-      ...(loreEvents !== undefined ? { loreEvents } : {})
-    }
+      ...(loreEvents !== undefined ? { loreEvents } : {}),
+    },
   };
 }

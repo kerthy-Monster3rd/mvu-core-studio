@@ -2,14 +2,14 @@ import type {
   DeclarativeListItem,
   DeclarativePanelSection,
   DeclarativePanelSpec,
-  PluginReadContext
+  PluginReadContext,
 } from "@mvu/protocol";
 import { MODULE_ID } from "./manifest.js";
 import type { ItemsEconomyState } from "./schema.js";
 
 export function buildItemsEconomyPanel(
   state: ItemsEconomyState,
-  _ctx: PluginReadContext
+  _ctx: PluginReadContext,
 ): DeclarativePanelSpec {
   const invItems: DeclarativeListItem[] = Object.entries(state.inventory).map(([name, qty]) => ({
     id: name,
@@ -18,8 +18,8 @@ export function buildItemsEconomyPanel(
       label: "使用-1",
       actionType: "consume_item",
       params: { itemName: name, qty: 1 },
-      tone: "default"
-    }
+      tone: "default",
+    },
   }));
 
   const artifactItems: DeclarativeListItem[] = Object.entries(state.artifactCodex).map(
@@ -32,9 +32,9 @@ export function buildItemsEconomyPanel(
         actionType: "use_artifact_charge",
         params: { artifactName: name, cost: 1 },
         tone: "primary",
-        disabled: art.charges <= 0
-      }
-    })
+        disabled: art.charges <= 0,
+      },
+    }),
   );
 
   const sections: DeclarativePanelSection[] = [
@@ -51,17 +51,17 @@ export function buildItemsEconomyPanel(
               label: "卸下武器",
               actionType: "unequip_item",
               params: { slot: "weapon" },
-              tone: "default"
+              tone: "default",
             },
             {
               label: "卸下防具",
               actionType: "unequip_item",
               params: { slot: "armor" },
-              tone: "default"
-            }
-          ]
-        }
-      ]
+              tone: "default",
+            },
+          ],
+        },
+      ],
     },
     {
       id: "inventory",
@@ -69,15 +69,15 @@ export function buildItemsEconomyPanel(
       widgets:
         invItems.length > 0
           ? [{ kind: "item_list", items: invItems }]
-          : [{ kind: "text", content: "背包为空" }]
-    }
+          : [{ kind: "text", content: "背包为空" }],
+    },
   ];
 
   if (artifactItems.length > 0) {
     sections.push({
       id: "artifact_codex",
       title: `器物志 (${artifactItems.length})`,
-      widgets: [{ kind: "item_list", items: artifactItems }]
+      widgets: [{ kind: "item_list", items: artifactItems }],
     });
   }
 
@@ -88,6 +88,6 @@ export function buildItemsEconomyPanel(
     subtitle: `${invItems.length} 件道具 / ${artifactItems.length} 件奇物`,
     order: 30,
     badge: `🎒${invItems.length}`,
-    sections
+    sections,
   };
 }

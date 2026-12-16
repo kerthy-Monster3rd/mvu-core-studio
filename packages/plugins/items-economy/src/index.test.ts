@@ -6,19 +6,16 @@ import {
   DEFAULT_LEVEL_UP_SKILL_ITEM,
   DEFAULT_LEVEL_UP_STAT_ITEM,
   QUALITY_TIER_SPECS,
-  resolveCraftingCheck
+  resolveCraftingCheck,
 } from "./index.js";
 
 const TEST_WORLD: WorldDomainSnapshot = {
   worldId: "test_world",
   characterId: "test_char",
-  loreEntries: []
+  loreEntries: [],
 };
 
-function makeCtx(
-  mvuBaseGold?: number,
-  diceVal = 12
-): PluginExecutionContext {
+function makeCtx(mvuBaseGold?: number, diceVal = 12): PluginExecutionContext {
   return {
     world: TEST_WORLD,
     activeRealm: null,
@@ -32,21 +29,18 @@ function makeCtx(
       nextFloat: () => 0.5,
       nextInt: (min: number) => min,
       rollDice: (count: number) => Array.from({ length: count }, () => diceVal),
-      pick: <T>(items: readonly T[]) => items[0] as T
-    }
+      pick: <T>(items: readonly T[]) => items[0] as T,
+    },
   };
 }
 
-function makeEvent(
-  type: string,
-  payload: Readonly<Record<string, unknown>>
-): DomainEvent {
+function makeEvent(type: string, payload: Readonly<Record<string, unknown>>): DomainEvent {
   return {
     eventId: "ev_1",
     sourcePluginId: "test",
     hop: 1,
     type,
-    payload
+    payload,
   };
 }
 
@@ -71,7 +65,7 @@ describe("@mvu/plugin-items-economy", () => {
       s0,
       "buy_item",
       { itemName: "【精良】霜语(1d8|斩击/冰)", unitPrice: 120, qty: 1 },
-      makeCtx(50)
+      makeCtx(50),
     );
     expect(failBuy.rejected).toBe(true);
 
@@ -80,28 +74,28 @@ describe("@mvu/plugin-items-economy", () => {
       s0,
       "buy_item",
       { itemName: "【精良】霜语(1d8|斩击/冰)", unitPrice: 120, qty: 1 },
-      makeCtx(200)
+      makeCtx(200),
     );
     expect(okBuy.rejected).toBeFalsy();
     if (!okBuy.rejected) {
       expect(okBuy.nextState.inventory["【精良】霜语(1d8|斩击/冰)"]).toBe(1);
-      expect(okBuy.events?.some(e => e.type === "mvu.gold.delta" && e.payload.delta === -120)).toBe(
-        true
-      );
+      expect(
+        okBuy.events?.some((e) => e.type === "mvu.gold.delta" && e.payload.delta === -120),
+      ).toBe(true);
 
       // Sell returns half-price (+60) -> net -60 (zero arbitrage)
       const sellRes = plugin.handleAction!(
         okBuy.nextState,
         "sell_item",
         { itemName: "霜语", basePrice: 120, qty: 1 },
-        makeCtx(80)
+        makeCtx(80),
       );
       expect(sellRes.rejected).toBeFalsy();
       if (!sellRes.rejected) {
         expect(Object.keys(sellRes.nextState.inventory).length).toBe(0);
-        expect(sellRes.events?.some(e => e.type === "mvu.gold.delta" && e.payload.delta === 60)).toBe(
-          true
-        );
+        expect(
+          sellRes.events?.some((e) => e.type === "mvu.gold.delta" && e.payload.delta === 60),
+        ).toBe(true);
       }
     }
   });
@@ -117,7 +111,7 @@ describe("@mvu/plugin-items-economy", () => {
         inventoryAdd: {
           "药水(回血)": 2,
           "药水(回蓝)": 1,
-          "【普通】失重尖叫鸡(详见器物志)": 1
+          "【普通】失重尖叫鸡(详见器物志)": 1,
         },
         artifactCodexSet: {
           失重尖叫鸡: {
@@ -126,11 +120,11 @@ describe("@mvu/plugin-items-economy", () => {
             maxCharges: 2,
             actionCost: "[附赠]",
             orthogonalTags: ["控制", "AOE"],
-            effect: "3米重力倒转3秒"
-          }
-        }
+            effect: "3米重力倒转3秒",
+          },
+        },
       },
-      TEST_WORLD
+      TEST_WORLD,
     );
 
     expect(s1.inventory["药水(回血)"]).toBe(2);
@@ -142,7 +136,7 @@ describe("@mvu/plugin-items-economy", () => {
       s1,
       "use_artifact_charge",
       { artifactName: "失重尖叫鸡", cost: 1 },
-      ctx
+      ctx,
     );
     expect(used.rejected).toBeFalsy();
     if (!used.rejected) {
@@ -152,15 +146,15 @@ describe("@mvu/plugin-items-economy", () => {
       const depleted = plugin.reduceV2!(
         used.nextState,
         { inventoryAdd: { "【普通】失重尖叫鸡(详见器物志)": -1 } },
-        ctx
+        ctx,
       );
       if (!("rejected" in depleted && depleted.rejected) && "nextState" in depleted) {
         expect("【普通】失重尖叫鸡(详见器物志)" in depleted.nextState.inventory).toBe(false);
         expect("失重尖叫鸡" in depleted.nextState.artifactCodex).toBe(false);
         expect(
           depleted.events?.some(
-            e => e.type === "items.carrier.depleted" && e.payload.coreName === "失重尖叫鸡"
-          )
+            (e) => e.type === "items.carrier.depleted" && e.payload.coreName === "失重尖叫鸡",
+          ),
         ).toBe(true);
       }
     }
@@ -177,11 +171,7 @@ describe("@mvu/plugin-items-economy", () => {
 
     const plugin = createItemsEconomyPlugin();
     const ctx = makeCtx(100, 18);
-    const s0 = plugin.reduce(
-      plugin.initialState(),
-      { inventoryAdd: { 精铁锭: 4 } },
-      TEST_WORLD
-    );
+    const s0 = plugin.reduce(plugin.initialState(), { inventoryAdd: { 精铁锭: 4 } }, TEST_WORLD);
 
     const craftRes = plugin.handleAction!(
       s0,
@@ -192,9 +182,9 @@ describe("@mvu/plugin-items-economy", () => {
         outputItemName: "【精良】长剑(1d8+1|斩击)",
         quality: "精良",
         modifier: 2,
-        explicitRoll: 18
+        explicitRoll: 18,
       },
-      ctx
+      ctx,
     );
     expect(craftRes.rejected).toBeFalsy();
     if (!craftRes.rejected) {
@@ -206,7 +196,7 @@ describe("@mvu/plugin-items-economy", () => {
     const lvOut = plugin.handleEvent!(
       s0,
       makeEvent("combat.level_up", { fromLvl: 1, toLvl: 3, gained: 2, evenLevels: 1 }),
-      ctx
+      ctx,
     );
     expect(lvOut.rejected).toBeFalsy();
     if (!lvOut.rejected) {

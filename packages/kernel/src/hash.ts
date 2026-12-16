@@ -53,7 +53,7 @@ export function createMulberry32(seed: number): () => number {
 export function createTurnPrng(
   turnUid: string,
   swipeUid: string,
-  salt = "mvu-turn-prng-v1"
+  salt = "mvu-turn-prng-v1",
 ): () => number {
   const seed = fnv1a32(`${salt}\u001f${turnUid}\u001f${swipeUid}`);
   return createMulberry32(seed);
@@ -62,11 +62,7 @@ export function createTurnPrng(
 /**
  * Pure TS deterministic UID helper for zero-DOM kernel and replay tests.
  */
-export function createDeterministicUid(
-  prefix: string,
-  seedInput: string,
-  counter = 0
-): string {
+export function createDeterministicUid(prefix: string, seedInput: string, counter = 0): string {
   const safePrefix = prefix.replace(/[^a-zA-Z0-9_-]/g, "") || "uid";
   const digest = computeContentFingerprint(`${safePrefix}:${counter}:${seedInput}`);
   return `${safePrefix}-${digest}`;

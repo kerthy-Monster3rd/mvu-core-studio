@@ -3,7 +3,7 @@ import type {
   DeclarativePanelSection,
   DeclarativePanelSpec,
   DeclarativePanelWidget,
-  PluginReadContext
+  PluginReadContext,
 } from "@mvu/protocol";
 import { MODULE_ID } from "./manifest.js";
 import type { MvuBaseState } from "./schema.js";
@@ -11,13 +11,13 @@ import { isDebuffAlert } from "./tags.js";
 
 export function buildMvuBasePanel(
   state: MvuBaseState,
-  _ctx: PluginReadContext
+  _ctx: PluginReadContext,
 ): DeclarativePanelSpec {
   const envWidgets: DeclarativePanelWidget[] = [
     { kind: "key_value", label: "时间", value: state.env.time },
     { kind: "key_value", label: "地点", value: state.env.location },
     { kind: "key_value", label: "当前目标", value: state.env.currentGoal },
-    { kind: "key_value", label: "金钱", value: String(state.gold) }
+    { kind: "key_value", label: "金钱", value: String(state.gold) },
   ];
 
   for (const meter of Object.values(state.baselineMeters)) {
@@ -26,7 +26,8 @@ export function buildMvuBasePanel(
       label: `${meter.displayName}(底线)`,
       value: meter.current,
       max: meter.max,
-      tone: meter.current <= 0 ? "danger" : meter.current <= meter.max * 0.3 ? "warning" : "primary"
+      tone:
+        meter.current <= 0 ? "danger" : meter.current <= meter.max * 0.3 ? "warning" : "primary",
     });
   }
 
@@ -34,8 +35,8 @@ export function buildMvuBasePanel(
     {
       id: "core_env",
       title: `${state.protagonistName} · 环境与资产`,
-      widgets: envWidgets
-    }
+      widgets: envWidgets,
+    },
   ];
 
   const buffEntries = Object.entries(state.buffs);
@@ -46,9 +47,9 @@ export function buildMvuBasePanel(
       widgets: [
         {
           kind: "tag_list",
-          tags: buffEntries.map(([k, v]) => `${isDebuffAlert(v) ? "⚠ " : ""}${k}: ${v}`)
-        }
-      ]
+          tags: buffEntries.map(([k, v]) => `${isDebuffAlert(v) ? "⚠ " : ""}${k}: ${v}`),
+        },
+      ],
     });
   }
 
@@ -61,14 +62,14 @@ export function buildMvuBasePanel(
       actionType: "advance_task_clock",
       params: { taskId: id, progressDelta: 1 },
       tone: "primary",
-      disabled: task.progress >= task.maxProgress
-    }
+      disabled: task.progress >= task.maxProgress,
+    },
   }));
   if (taskItems.length > 0) {
     sections.push({
       id: "tasks",
       title: "双轨任务钟",
-      widgets: [{ kind: "item_list", items: taskItems }]
+      widgets: [{ kind: "item_list", items: taskItems }],
     });
   }
 
@@ -79,6 +80,6 @@ export function buildMvuBasePanel(
     subtitle: state.env.location,
     order: 10,
     badge: `💰${state.gold}`,
-    sections
+    sections,
   };
 }

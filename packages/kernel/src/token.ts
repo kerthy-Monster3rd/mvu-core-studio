@@ -2,12 +2,9 @@ import type {
   AbortControllerLike,
   ConcurrencyToken,
   FloorStatus,
-  TokenValidationResult
+  TokenValidationResult,
 } from "@mvu/protocol";
-import {
-  DEFAULT_SWIPE_DEBOUNCE_MS,
-  createLogicalAbortController
-} from "@mvu/protocol";
+import { DEFAULT_SWIPE_DEBOUNCE_MS, createLogicalAbortController } from "@mvu/protocol";
 
 const ALLOWED_STATUS_TRANSITIONS: Readonly<Record<FloorStatus, ReadonlySet<FloorStatus>>> = {
   idle: new Set<FloorStatus>(["streaming", "syncing_state"]),
@@ -15,7 +12,7 @@ const ALLOWED_STATUS_TRANSITIONS: Readonly<Record<FloorStatus, ReadonlySet<Floor
   syncing_state: new Set<FloorStatus>(["committed", "sync_failed", "stale"]),
   committed: new Set<FloorStatus>(["stale", "syncing_state"]),
   sync_failed: new Set<FloorStatus>(["syncing_state", "stale"]),
-  stale: new Set<FloorStatus>(["syncing_state"])
+  stale: new Set<FloorStatus>(["syncing_state"]),
 };
 
 export function canTransitionFloorStatus(from: FloorStatus, to: FloorStatus): boolean {
@@ -69,7 +66,7 @@ interface ActiveRequestEntry {
  * + AbortControllerLike (bridged to native AbortController in host-st).
  */
 export function createConcurrencyTokenManager(
-  options?: ConcurrencyTokenManagerOptions
+  options?: ConcurrencyTokenManagerOptions,
 ): ConcurrencyTokenManager {
   const abortFactory = options?.createAbortController ?? createLogicalAbortController;
   const swipeDebounceMs = options?.swipeDebounceMs ?? DEFAULT_SWIPE_DEBOUNCE_MS;
@@ -121,7 +118,7 @@ export function createConcurrencyTokenManager(
         generationToken,
         floorTurnUid: input.floorTurnUid,
         swipeUid: input.swipeUid,
-        signal: controller.signal
+        signal: controller.signal,
       };
       activeRequests.set(generationToken, { token, controller });
       return token;
@@ -172,6 +169,6 @@ export function createConcurrencyTokenManager(
     dispose(): void {
       latestGenByFloor.clear();
       abortAllActive("disposed");
-    }
+    },
   };
 }

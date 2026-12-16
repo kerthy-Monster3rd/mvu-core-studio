@@ -2,7 +2,7 @@ import type {
   BeforeGenerateEvent,
   FloorRecord,
   GenerateMode,
-  SessionStateEnvelope
+  SessionStateEnvelope,
 } from "@mvu/protocol";
 import { computeContentFingerprint } from "./hash.js";
 
@@ -11,11 +11,7 @@ import { computeContentFingerprint } from "./hash.js";
  * per CONTRACTS.md §3.1.
  */
 export function shouldSkipBeforeGenerate(event: BeforeGenerateEvent): boolean {
-  return (
-    event.dryRun ||
-    event.rawType === "quiet" ||
-    event.quietReentrancyDepth > 0
-  );
+  return event.dryRun || event.rawType === "quiet" || event.quietReentrancyDepth > 0;
 }
 
 export interface AncestorLookupResult {
@@ -33,7 +29,7 @@ export interface AncestorLookupResult {
 export function findAncestorCommittedFloor(
   floors: readonly FloorRecord[],
   mode: GenerateMode,
-  targetFloorIndex?: number
+  targetFloorIndex?: number,
 ): AncestorLookupResult {
   let scanEnd = floors.length - 1;
   if (mode === "swipe" || mode === "regenerate" || mode === "continue") {
@@ -69,7 +65,7 @@ export function findAncestorCommittedFloor(
     mode,
     ancestorFloor,
     ancestorState: ancestorFloor ? ancestorFloor.state : null,
-    shouldWriteBack: mode !== "impersonate"
+    shouldWriteBack: mode !== "impersonate",
   };
 }
 
@@ -93,7 +89,7 @@ export interface PromptContextPlan {
 export function buildPromptContextPlan(
   floors: readonly FloorRecord[],
   mode: GenerateMode,
-  targetFloorIndex?: number
+  targetFloorIndex?: number,
 ): PromptContextPlan {
   const lookup = findAncestorCommittedFloor(floors, mode, targetFloorIndex);
 
@@ -117,14 +113,11 @@ export function buildPromptContextPlan(
     ancestorState: lookup.ancestorState,
     shouldWriteBack: lookup.shouldWriteBack,
     clearPrompt: lookup.ancestorFloor === null,
-    hasPendingRetryHint
+    hasPendingRetryHint,
   };
 }
 
-function markSingleAssistantFloorStale(
-  floor: FloorRecord,
-  updatedAtMs: number
-): FloorRecord {
+function markSingleAssistantFloorStale(floor: FloorRecord, updatedAtMs: number): FloorRecord {
   if (floor.role !== "assistant") {
     return floor;
   }
@@ -137,14 +130,14 @@ function markSingleAssistantFloorStale(
         meta: {
           ...floor.state.meta,
           status: "stale",
-          updatedAtMs
+          updatedAtMs,
         },
-        namespaces: floor.state.namespaces
+        namespaces: floor.state.namespaces,
       }
     : null;
 
   const activeSwipeUid = floor.activeSwipeUid;
-  const nextSwipes = floor.swipes?.map(slot => {
+  const nextSwipes = floor.swipes?.map((slot) => {
     if (activeSwipeUid !== undefined && slot.swipeUid !== activeSwipeUid) {
       return slot;
     }
@@ -153,15 +146,15 @@ function markSingleAssistantFloorStale(
           meta: {
             ...slot.state.meta,
             status: "stale",
-            updatedAtMs
+            updatedAtMs,
           },
-          namespaces: slot.state.namespaces
+          namespaces: slot.state.namespaces,
         }
       : null;
     return {
       ...slot,
       status: "stale" as const,
-      state: nextSlotState
+      state: nextSlotState,
     };
   });
 
@@ -169,7 +162,7 @@ function markSingleAssistantFloorStale(
     ...floor,
     status: "stale",
     state: nextState,
-    ...(nextSwipes ? { swipes: nextSwipes } : {})
+    ...(nextSwipes ? { swipes: nextSwipes } : {}),
   };
 }
 
@@ -187,14 +180,14 @@ export function markDownstreamStale(
   floors: readonly FloorRecord[],
   anchorTurnUid: string,
   updatedAtMs: number,
-  options?: { readonly includeAnchor?: boolean }
+  options?: { readonly includeAnchor?: boolean },
 ): TimelineMutationResult {
-  const anchorIdx = floors.findIndex(floor => floor.turnUid === anchorTurnUid);
+  const anchorIdx = floors.findIndex((floor) => floor.turnUid === anchorTurnUid);
   if (anchorIdx < 0) {
     return {
       floors: [...floors],
       staleTurnUids: [],
-      changed: false
+      changed: false,
     };
   }
 
@@ -213,7 +206,7 @@ export function markDownstreamStale(
   return {
     floors: nextFloors,
     staleTurnUids,
-    changed: staleTurnUids.length > 0
+    changed: staleTurnUids.length > 0,
   };
 }
 
@@ -226,14 +219,14 @@ export function editFloorContent(
   floors: readonly FloorRecord[],
   targetTurnUid: string,
   newContent: string,
-  updatedAtMs: number
+  updatedAtMs: number,
 ): TimelineMutationResult {
-  const targetIdx = floors.findIndex(floor => floor.turnUid === targetTurnUid);
+  const targetIdx = floors.findIndex((floor) => floor.turnUid === targetTurnUid);
   if (targetIdx < 0) {
     return {
       floors: [...floors],
       staleTurnUids: [],
-      changed: false
+      changed: false,
     };
   }
 
@@ -242,7 +235,7 @@ export function editFloorContent(
     return {
       floors: [...floors],
       staleTurnUids: [],
-      changed: false
+      changed: false,
     };
   }
 
@@ -252,7 +245,7 @@ export function editFloorContent(
     return {
       floors: [...floors],
       staleTurnUids: [],
-      changed: false
+      changed: false,
     };
   }
 
@@ -263,7 +256,7 @@ export function editFloorContent(
     }
 
     if (idx === targetIdx) {
-      const updatedSwipes = floor.swipes?.map(slot => {
+      const updatedSwipes = floor.swipes?.map((slot) => {
         if (floor.activeSwipeUid !== undefined && slot.swipeUid !== floor.activeSwipeUid) {
           return slot;
         }
@@ -273,9 +266,9 @@ export function editFloorContent(
                 ...slot.state.meta,
                 contentFingerprint: nextFingerprint,
                 status: floor.role === "assistant" ? "stale" : slot.state.meta.status,
-                updatedAtMs
+                updatedAtMs,
               },
-              namespaces: slot.state.namespaces
+              namespaces: slot.state.namespaces,
             }
           : null;
         return {
@@ -283,7 +276,7 @@ export function editFloorContent(
           content: newContent,
           contentFingerprint: nextFingerprint,
           status: floor.role === "assistant" ? ("stale" as const) : slot.status,
-          state: nextSlotState
+          state: nextSlotState,
         };
       });
 
@@ -295,9 +288,9 @@ export function editFloorContent(
                 ...floor.state.meta,
                 contentFingerprint: nextFingerprint,
                 status: "stale",
-                updatedAtMs
+                updatedAtMs,
               },
-              namespaces: floor.state.namespaces
+              namespaces: floor.state.namespaces,
             }
           : null;
         return {
@@ -305,14 +298,14 @@ export function editFloorContent(
           content: newContent,
           status: "stale" as const,
           state: nextState,
-          ...(updatedSwipes ? { swipes: updatedSwipes } : {})
+          ...(updatedSwipes ? { swipes: updatedSwipes } : {}),
         };
       }
 
       return {
         ...floor,
         content: newContent,
-        ...(updatedSwipes ? { swipes: updatedSwipes } : {})
+        ...(updatedSwipes ? { swipes: updatedSwipes } : {}),
       };
     }
 
@@ -327,7 +320,7 @@ export function editFloorContent(
   return {
     floors: nextFloors,
     staleTurnUids,
-    changed: true
+    changed: true,
   };
 }
 
@@ -338,14 +331,14 @@ export function editFloorContent(
 export function deleteFloorAndMarkDownstreamStale(
   floors: readonly FloorRecord[],
   deletedTurnUid: string,
-  updatedAtMs: number
+  updatedAtMs: number,
 ): TimelineMutationResult {
-  const deleteIdx = floors.findIndex(floor => floor.turnUid === deletedTurnUid);
+  const deleteIdx = floors.findIndex((floor) => floor.turnUid === deletedTurnUid);
   if (deleteIdx < 0) {
     return {
       floors: [...floors],
       staleTurnUids: [],
-      changed: false
+      changed: false,
     };
   }
 
@@ -368,6 +361,6 @@ export function deleteFloorAndMarkDownstreamStale(
   return {
     floors: nextFloors,
     staleTurnUids,
-    changed: true
+    changed: true,
   };
 }

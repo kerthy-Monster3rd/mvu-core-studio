@@ -5,7 +5,7 @@ import {
   WAL_IDB_DB_NAME,
   WAL_IDB_STORE_NAME,
   WAL_LOCALSTORAGE_KEY,
-  createBrowserWalStore
+  createBrowserWalStore,
 } from "./walStore.js";
 
 function makeWalEntry(chatId: string, seq: number, content?: string): WalEntry {
@@ -17,18 +17,18 @@ function makeWalEntry(chatId: string, seq: number, content?: string): WalEntry {
       contentFingerprint: computeContentFingerprint(text),
       status: "committed",
       updatedAtMs: 1_000 * seq,
-      schemaVersions: { "core-stats-ref": 2 }
+      schemaVersions: { "core-stats-ref": 2 },
     },
     namespaces: {
-      "core-stats-ref": { hp: 100 - seq }
-    }
+      "core-stats-ref": { hp: 100 - seq },
+    },
   };
   return createWalEntry(
     chatId,
     `2026-12-15T00:00:${String(seq).padStart(2, "0")}Z`,
     text,
     envelope,
-    1_000 * seq
+    1_000 * seq,
   );
 }
 
@@ -92,7 +92,7 @@ class MockIdbObjectStore {
       result: undefined,
       error: null,
       onsuccess: null,
-      onerror: null
+      onerror: null,
     };
     queueMicrotask(() => {
       if (this.flags.failGet) {
@@ -106,12 +106,15 @@ class MockIdbObjectStore {
     return req;
   }
 
-  put(value: { readonly chatId: string; readonly entries: readonly WalEntry[] }): MockIdbRequest<undefined> {
+  put(value: {
+    readonly chatId: string;
+    readonly entries: readonly WalEntry[];
+  }): MockIdbRequest<undefined> {
     const req: MockIdbRequest<undefined> = {
       result: undefined,
       error: null,
       onsuccess: null,
-      onerror: null
+      onerror: null,
     };
     queueMicrotask(() => {
       if (this.flags.failPut) {
@@ -130,11 +133,13 @@ class MockIdbObjectStore {
       result: undefined,
       error: null,
       onsuccess: null,
-      onerror: null
+      onerror: null,
     };
     queueMicrotask(() => {
       if (this.flags.failDelete) {
-        req.error = this.flags.failDeleteNullError ? null : new Error("Simulated IDB delete failure");
+        req.error = this.flags.failDeleteNullError
+          ? null
+          : new Error("Simulated IDB delete failure");
         req.onerror?.();
         return;
       }
@@ -152,7 +157,7 @@ class MockIdbDatabase {
   createStoreCalls = 0;
 
   readonly objectStoreNames = {
-    contains: (name: string): boolean => this.stores.has(name)
+    contains: (name: string): boolean => this.stores.has(name),
   };
 
   constructor(flags: MockIdbFailureFlags) {
@@ -175,7 +180,7 @@ class MockIdbDatabase {
           this.stores.set(target, records);
         }
         return new MockIdbObjectStore(records, this.flags);
-      }
+      },
     };
   }
 
@@ -195,7 +200,7 @@ class MockIdbFactory {
     failPut: false,
     failPutNullError: false,
     failDelete: false,
-    failDeleteNullError: false
+    failDeleteNullError: false,
   };
 
   open(dbName: string): MockIdbOpenRequest {
@@ -211,7 +216,7 @@ class MockIdbFactory {
       error: null,
       onupgradeneeded: null,
       onsuccess: null,
-      onerror: null
+      onerror: null,
     };
 
     queueMicrotask(() => {
@@ -237,7 +242,7 @@ describe("@mvu/ui walStore", () => {
       Object.defineProperty(globalThis, "indexedDB", {
         value: idb,
         configurable: true,
-        writable: true
+        writable: true,
       });
     } else {
       Reflect.deleteProperty(globalThis, "indexedDB");
@@ -247,7 +252,7 @@ describe("@mvu/ui walStore", () => {
       Object.defineProperty(globalThis, "localStorage", {
         value: ls,
         configurable: true,
-        writable: true
+        writable: true,
       });
     } else {
       Reflect.deleteProperty(globalThis, "localStorage");
@@ -287,10 +292,7 @@ describe("@mvu/ui walStore", () => {
     await store.append(makeWalEntry("chat-b", 1));
 
     const listA = await store.listForChat("chat-a");
-    expect(listA.map(e => e.envelope.meta.turnUid)).toEqual([
-      "turn_chat-a_2",
-      "turn_chat-a_3"
-    ]);
+    expect(listA.map((e) => e.envelope.meta.turnUid)).toEqual(["turn_chat-a_2", "turn_chat-a_3"]);
     const listB = await store.listForChat("chat-b");
     expect(listB).toHaveLength(1);
     expect(await store.listForChat("chat-empty")).toEqual([]);
@@ -299,7 +301,9 @@ describe("@mvu/ui walStore", () => {
     const db = mockIdb.databases.get(WAL_IDB_DB_NAME);
     expect(db).toBeDefined();
     expect(db?.createStoreCalls).toBe(1);
-    db?.stores.get(WAL_IDB_STORE_NAME)?.set("chat-corrupt", { chatId: "chat-corrupt", entries: "bad" });
+    db?.stores
+      .get(WAL_IDB_STORE_NAME)
+      ?.set("chat-corrupt", { chatId: "chat-corrupt", entries: "bad" });
     expect(await store.listForChat("chat-corrupt")).toEqual([]);
 
     // Clear chat-a while keeping chat-b intact
@@ -381,7 +385,7 @@ describe("@mvu/ui walStore", () => {
     const customKey = "custom_wal_test_key";
     const store = createBrowserWalStore({
       localStorageKey: customKey,
-      globalLruCap: 3
+      globalLruCap: 3,
     });
     expect(store.getBackend()).toBe("localstorage");
 
@@ -407,8 +411,8 @@ describe("@mvu/ui walStore", () => {
     const listX = await store.listForChat("chat-x");
     const listY = await store.listForChat("chat-y");
     expect(listX.length + listY.length).toBe(3);
-    expect(listX.map(e => e.envelope.meta.turnUid)).toEqual(["turn_chat-x_3"]);
-    expect(listY.map(e => e.envelope.meta.turnUid)).toEqual(["turn_chat-y_2", "turn_chat-y_4"]);
+    expect(listX.map((e) => e.envelope.meta.turnUid)).toEqual(["turn_chat-x_3"]);
+    expect(listY.map((e) => e.envelope.meta.turnUid)).toEqual(["turn_chat-y_2", "turn_chat-y_4"]);
 
     // Clear chat-x preserves chat-y in localStorage
     await store.clearChat("chat-x");
@@ -434,7 +438,7 @@ describe("@mvu/ui walStore", () => {
     expect(store.getBackend()).toBe("memory");
 
     const memEntries = await store.listForChat("chat-q");
-    expect(memEntries.map(e => e.envelope.meta.turnUid)).toEqual(["turn_chat-q_2"]);
+    expect(memEntries.map((e) => e.envelope.meta.turnUid)).toEqual(["turn_chat-q_2"]);
 
     // clearChat on memory backend clears the bucket
     await store.clearChat("chat-q");
@@ -458,9 +462,9 @@ describe("@mvu/ui walStore", () => {
     await store.append(makeWalEntry("chat-mem", 3));
 
     const entries = await store.listForChat("chat-mem");
-    expect(entries.map(e => e.envelope.meta.turnUid)).toEqual([
+    expect(entries.map((e) => e.envelope.meta.turnUid)).toEqual([
       "turn_chat-mem_2",
-      "turn_chat-mem_3"
+      "turn_chat-mem_3",
     ]);
 
     store.dispose();
@@ -482,8 +486,8 @@ describe("@mvu/ui walStore", () => {
         sendDate: "2026-12-15T00:00:02Z",
         content: "floor two",
         activeSwipeIndex: 0,
-        existingEnvelope: null
-      }
+        existingEnvelope: null,
+      },
     ];
 
     // Partial recovery: 1 recovered, 1 discarded -> WAL is NOT auto-cleared

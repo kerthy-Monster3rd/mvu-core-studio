@@ -52,15 +52,12 @@ export function isMemoryImportance(value: unknown): value is MemoryImportance {
 
 export function clampRecentWindow(value: number): number {
   if (!Number.isFinite(value)) return DEFAULT_RECENT_WINDOW;
-  return Math.max(
-    MIN_RECENT_WINDOW,
-    Math.min(MAX_RECENT_WINDOW, Math.floor(value))
-  );
+  return Math.max(MIN_RECENT_WINDOW, Math.min(MAX_RECENT_WINDOW, Math.floor(value)));
 }
 
 export function normalizeMemoryKeywords(
   raw: readonly string[] | string | undefined,
-  title: string
+  title: string,
 ): readonly string[] {
   const out: string[] = [];
   const seen = new Set<string>();
@@ -115,10 +112,7 @@ function isValidMemoryEntryDelta(value: unknown): value is MemoryEntryDelta {
   if (value.pinned !== undefined && typeof value.pinned !== "boolean") {
     return false;
   }
-  if (
-    value.time !== undefined &&
-    (typeof value.time !== "string" || value.time.length > 64)
-  ) {
+  if (value.time !== undefined && (typeof value.time !== "string" || value.time.length > 64)) {
     return false;
   }
   if (value.realmScoped !== undefined && typeof value.realmScoped !== "boolean") {
@@ -143,9 +137,7 @@ export type MemoryCodexDeltaValidationResult =
   | { readonly ok: true; readonly value: MemoryCodexDelta }
   | { readonly ok: false; readonly reason: string };
 
-export function validateMemoryCodexDelta(
-  raw: unknown
-): MemoryCodexDeltaValidationResult {
+export function validateMemoryCodexDelta(raw: unknown): MemoryCodexDeltaValidationResult {
   if (!isPlainRecord(raw)) {
     return { ok: false, reason: "memory-codex delta must be a plain object." };
   }
@@ -174,7 +166,7 @@ export function validateMemoryCodexDelta(
     ) {
       return {
         ok: false,
-        reason: `memory-codex.recentWindow must be between ${MIN_RECENT_WINDOW} and ${MAX_RECENT_WINDOW}.`
+        reason: `memory-codex.recentWindow must be between ${MIN_RECENT_WINDOW} and ${MAX_RECENT_WINDOW}.`,
       };
     }
     recentWindow = Math.floor(raw.recentWindow);
@@ -184,7 +176,7 @@ export function validateMemoryCodexDelta(
     ok: true,
     value: {
       ...(entries !== undefined ? { entries } : {}),
-      ...(recentWindow !== undefined ? { recentWindow } : {})
-    }
+      ...(recentWindow !== undefined ? { recentWindow } : {}),
+    },
   };
 }

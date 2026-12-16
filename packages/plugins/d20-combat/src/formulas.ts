@@ -24,7 +24,7 @@ export const DEFAULT_EXP_CURVE: readonly ExpCurveRow[] = [
   { lvl: 17, exp: 225000, pb: 6 },
   { lvl: 18, exp: 265000, pb: 6 },
   { lvl: 19, exp: 305000, pb: 6 },
-  { lvl: 20, exp: 355000, pb: 6 }
+  { lvl: 20, exp: 355000, pb: 6 },
 ];
 
 export function attrMod(score: number): number {
@@ -37,7 +37,7 @@ export function computeAnomalyDC(pb: number, wis: number, con: number): number {
 
 export function resolveExpRow(
   exp: number,
-  curve: readonly ExpCurveRow[] = DEFAULT_EXP_CURVE
+  curve: readonly ExpCurveRow[] = DEFAULT_EXP_CURVE,
 ): ExpCurveRow {
   let target = curve[0] ?? { lvl: 1, exp: 0, pb: 2 };
   for (const row of curve) {
@@ -60,7 +60,7 @@ export function computeArmorAC(
   armorStr: string,
   attrs: D20Attributes,
   buffs: Readonly<Record<string, string>> | null = null,
-  enemyCores: readonly string[] | null = null
+  enemyCores: readonly string[] | null = null,
 ): number | null {
   const armor = armorStr.trim();
   if (!armor) {
@@ -77,12 +77,13 @@ export function computeArmorAC(
 
   const dexMod = attrMod(attrs.dex);
   const dexCapMatch = armor.match(
-    /(?:敏调|敏捷调整值|敏捷|DEX)\s*[（(,，:：|｜/]?\s*(?:上限|至多|max)\s*[:：]?\s*\+?\s*(\d+)/i
+    /(?:敏调|敏捷调整值|敏捷|DEX)\s*[（(,，:：|｜/]?\s*(?:上限|至多|max)\s*[:：]?\s*\+?\s*(\d+)/i,
   );
   const anyStatCapMatch = armor.match(
-    /(?:力调|体调|智调|感调|魅调|属性调|调整值|STR|CON|INT|WIS|CHA)\s*[（(,，:：|｜/]?\s*(?:上限|至多|max)\s*[:：]?\s*\+?\s*(\d+)/i
+    /(?:力调|体调|智调|感调|魅调|属性调|调整值|STR|CON|INT|WIS|CHA)\s*[（(,，:：|｜/]?\s*(?:上限|至多|max)\s*[:：]?\s*\+?\s*(\d+)/i,
   );
-  const explicitDexCap = dexCapMatch && dexCapMatch[1] !== undefined ? Number(dexCapMatch[1]) : null;
+  const explicitDexCap =
+    dexCapMatch && dexCapMatch[1] !== undefined ? Number(dexCapMatch[1]) : null;
   const explicitOtherCap =
     anyStatCapMatch && anyStatCapMatch[1] !== undefined ? Number(anyStatCapMatch[1]) : null;
   const isMedArmor = /中甲|中护/.test(armor);
@@ -100,7 +101,10 @@ export function computeArmorAC(
   let dexMatched = false;
   let otherStatMatched = false;
 
-  if (/\+\s*(?:敏调|敏捷调整值|敏捷|DEX)/i.test(armor) && (!isHeavyArmor || explicitDexCap !== null)) {
+  if (
+    /\+\s*(?:敏调|敏捷调整值|敏捷|DEX)/i.test(armor) &&
+    (!isHeavyArmor || explicitDexCap !== null)
+  ) {
     statBonus += Math.min(dexMod, dexCap);
     dexMatched = true;
   }
@@ -110,7 +114,7 @@ export function computeArmorAC(
     { re: /\+\s*(?:体调|体质调整值|体质|CON)/i, mod: attrMod(attrs.con) },
     { re: /\+\s*(?:智调|智力调整值|智力|INT)/i, mod: attrMod(attrs.int) },
     { re: /\+\s*(?:感调|感知调整值|感知|WIS)/i, mod: attrMod(attrs.wis) },
-    { re: /\+\s*(?:魅调|魅力调整值|魅力|CHA)/i, mod: attrMod(attrs.cha) }
+    { re: /\+\s*(?:魅调|魅力调整值|魅力|CHA)/i, mod: attrMod(attrs.cha) },
   ];
   for (const rule of otherRules) {
     if (rule.re.test(armor)) {
@@ -156,7 +160,7 @@ export function computeEffectiveArmorAC(
   attrs: D20Attributes,
   buffs: Readonly<Record<string, string>> | null,
   enemyCores: readonly string[] | null,
-  defaultArmor: string = DEFAULT_ARMOR
+  defaultArmor: string = DEFAULT_ARMOR,
 ): number {
   const explicit = computeArmorAC(armorStr, attrs, buffs, enemyCores);
   if (explicit !== null) {
@@ -173,8 +177,7 @@ const RE_TAG_SHIELD = /[（(]\s*护盾\s*[）)]/;
 const RE_TAG_VEHICLE = /[（(]\s*载具\s*[）)]/;
 const RE_SHIELD_VAL_NAMED =
   /((?:剩余|护盾值?|吸收|点数|耐久度?)\s*[:：]?\s*)(\d+)(?![\d.]|\s*(?:%|倍|回合|轮|分钟|小时|天|秒|次))/;
-const RE_SHIELD_VAL_LEAD =
-  /^(\s*)(\d+)(?![\d.]|\s*(?:回合|轮|分钟|小时|天|秒|%|倍|次))/;
+const RE_SHIELD_VAL_LEAD = /^(\s*)(\d+)(?![\d.]|\s*(?:回合|轮|分钟|小时|天|秒|%|倍|次))/;
 const RE_SHIELD_VAL_UNIT =
   /()(\d+)(?=\s*(?:点|HP|耐久)(?![\d.]|\s*(?:%|倍|回合|轮|分钟|小时|天|秒|次)))/i;
 
@@ -200,14 +203,14 @@ export interface AbsorptionPreview {
  */
 export function simulateShieldVehicleAbsorption(
   amount: number,
-  buffs: Readonly<Record<string, string>> | null
+  buffs: Readonly<Record<string, string>> | null,
 ): AbsorptionPreview {
   const safeAmount = Math.max(0, Math.round(amount));
   if (safeAmount <= 0 || !buffs) {
     return {
       absorbedByShield: 0,
       absorbedByVehicle: 0,
-      overflowToHp: safeAmount
+      overflowToHp: safeAmount,
     };
   }
   let remain = safeAmount;
@@ -237,7 +240,7 @@ export function simulateShieldVehicleAbsorption(
   return {
     absorbedByShield,
     absorbedByVehicle,
-    overflowToHp: remain
+    overflowToHp: remain,
   };
 }
 

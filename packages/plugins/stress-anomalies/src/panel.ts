@@ -4,7 +4,7 @@ import type { StressAnomaliesState } from "./schema.js";
 
 export function buildStressAnomaliesPanel(
   state: StressAnomaliesState,
-  _ctx: PluginReadContext
+  _ctx: PluginReadContext,
 ): DeclarativePanelSpec {
   return {
     panelId: `${MODULE_ID}-panel`,
@@ -18,7 +18,13 @@ export function buildStressAnomaliesPanel(
         id: "status",
         title: "副本状态",
         widgets: [
-          { kind: "stat_bar", label: "精神污染", value: state.contamination, max: 100, tone: "danger" },
+          {
+            kind: "stat_bar",
+            label: "精神污染",
+            value: state.contamination,
+            max: 100,
+            tone: "danger",
+          },
           { kind: "key_value", label: "收集线索", value: String(state.cluesFound) },
           {
             kind: "action_row",
@@ -27,19 +33,19 @@ export function buildStressAnomaliesPanel(
                 label: "触发禁忌豁免 (D20)",
                 actionType: "trigger_taboo",
                 params: { taboo: "直视镜中倒影", dc: 13 },
-                tone: "warning"
+                tone: "warning",
               },
               {
                 label: "通关结算回写",
                 actionType: "clear_realm",
                 params: { rewardGold: 250 },
                 tone: "primary",
-                disabled: state.cleared
-              }
-            ]
-          }
-        ]
-      }
-    ]
+                disabled: state.cleared,
+              },
+            ],
+          },
+        ],
+      },
+    ],
   };
 }

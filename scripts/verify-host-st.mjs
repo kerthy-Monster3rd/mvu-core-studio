@@ -19,7 +19,7 @@ if (entryName.includes("/") || entryName.includes("..")) {
 }
 if (manifest.css) {
   throw new Error(
-    `host-st styles must be injected into ShadowRoot; manifest.json must not declare 'css': ${manifest.css}`
+    `host-st styles must be injected into ShadowRoot; manifest.json must not declare 'css': ${manifest.css}`,
   );
 }
 
@@ -36,11 +36,11 @@ if (code.trim().length === 0) {
 const scanProcessEnv = (label, sourceCode) => {
   const sf = ts.createSourceFile(label, sourceCode, ts.ScriptTarget.ES2022, true, ts.ScriptKind.JS);
   const hits = [];
-  const isProcessExpr = expr =>
+  const isProcessExpr = (expr) =>
     (ts.isIdentifier(expr) && expr.text === "process") ||
     (ts.isPropertyAccessExpression(expr) && expr.name.text === "process");
 
-  const walk = node => {
+  const walk = (node) => {
     if (
       ts.isPropertyAccessExpression(node) &&
       isProcessExpr(node.expression) &&
@@ -64,7 +64,7 @@ const scanProcessEnv = (label, sourceCode) => {
 const entryHits = scanProcessEnv(entryName, code);
 if (entryHits.length > 0) {
   throw new Error(
-    `${entryName} still contains runtime process.env access (${entryHits.length} hit(s))`
+    `${entryName} still contains runtime process.env access (${entryHits.length} hit(s))`,
   );
 }
 
@@ -92,7 +92,7 @@ for (const e of entries) {
       const chunkHits = scanProcessEnv(`chunks/${ce.name}`, chunkCode);
       if (chunkHits.length > 0) {
         throw new Error(
-          `chunks/${ce.name} still contains runtime process.env access (${chunkHits.length} hit(s))`
+          `chunks/${ce.name} still contains runtime process.env access (${chunkHits.length} hit(s))`,
         );
       }
       chunkNames.push(`chunks/${ce.name}`);
@@ -104,7 +104,7 @@ for (const e of entries) {
 
 if (unexpected.length > 0) {
   throw new Error(
-    `Unexpected file(s)/dir(s) in host-st dist (strict whitelist: manifest.json, ${entryName}, chunks/*.js): ${unexpected.join(", ")}`
+    `Unexpected file(s)/dir(s) in host-st dist (strict whitelist: manifest.json, ${entryName}, chunks/*.js): ${unexpected.join(", ")}`,
   );
 }
 
@@ -112,7 +112,7 @@ if (unexpected.length > 0) {
 const MAX_LAZY_ENTRY_BYTES = 4 * 1024;
 if (code.length > MAX_LAZY_ENTRY_BYTES) {
   throw new Error(
-    `host-st lazy entry ${entryName} exceeded ${MAX_LAZY_ENTRY_BYTES} bytes budget (got ${code.length} bytes)`
+    `host-st lazy entry ${entryName} exceeded ${MAX_LAZY_ENTRY_BYTES} bytes budget (got ${code.length} bytes)`,
   );
 }
 
@@ -120,7 +120,9 @@ const shellCssPath = path.resolve("packages/ui/src/shell.css");
 const shellCss = fs.readFileSync(shellCssPath, "utf8");
 for (const requiredRule of [":host", "max-width: 100vw", "overflow-x: hidden", "max-width: 100%"]) {
   if (!shellCss.includes(requiredRule)) {
-    throw new Error(`shell.css missing required 390x844 mobile/Shadow DOM guard: '${requiredRule}'`);
+    throw new Error(
+      `shell.css missing required 390x844 mobile/Shadow DOM guard: '${requiredRule}'`,
+    );
   }
 }
 for (const m of shellCss.matchAll(/min-width\s*:\s*(\d+)px/g)) {
@@ -138,10 +140,12 @@ const scaffold = generateModuleFiles({
   criticality: "optional",
   dslMethod: "san",
   dslPrefix: "理智.",
-  diceD100: 4
+  diceD100: 4,
 });
 if (!scaffold.files.has("src/dslRoute.ts")) {
-  throw new Error("create-module.mjs failed to generate src/dslRoute.ts when dslMethod/dslPrefix provided");
+  throw new Error(
+    "create-module.mjs failed to generate src/dslRoute.ts when dslMethod/dslPrefix provided",
+  );
 }
 for (const [rel, content] of scaffold.files.entries()) {
   if (content.includes("as unknown as") || /:\s*any\b/.test(content)) {
@@ -150,5 +154,5 @@ for (const [rel, content] of scaffold.files.entries()) {
 }
 
 console.log(
-  `[host-st-verify] PASS: entry=${entryName} (${(code.length / 1024).toFixed(1)} KB), chunks=${chunkNames.length}, files=${entries.map(e => e.name).join(", ")}`
+  `[host-st-verify] PASS: entry=${entryName} (${(code.length / 1024).toFixed(1)} KB), chunks=${chunkNames.length}, files=${entries.map((e) => e.name).join(", ")}`,
 );

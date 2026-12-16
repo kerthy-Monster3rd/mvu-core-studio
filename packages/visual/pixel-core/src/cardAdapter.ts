@@ -314,7 +314,8 @@ export function parseMvuCharacterText(rawText: string): ImportedCardResult | nul
 export function adaptSillyTavernCard(cardObj: unknown): ImportedCardResult | null {
   if (!isRecord(cardObj)) return null;
   const hasNestedData = isRecord(cardObj.data);
-  const d: Record<string, unknown> = hasNestedData && isRecord(cardObj.data) ? cardObj.data : cardObj;
+  const d: Record<string, unknown> =
+    hasNestedData && isRecord(cardObj.data) ? cardObj.data : cardObj;
   if (!d.name && !d.description && !d.personality) return null;
 
   const name = String(d.name || "未命名角色").trim();
@@ -329,7 +330,9 @@ export function adaptSillyTavernCard(cardObj: unknown): ImportedCardResult | nul
   // Camp inference
   let camp = "中立";
   if (/enemy|villain|boss|demon|敌方|反派|魔王|邪恶|首领|敌人/i.test(probe)) camp = "敌方";
-  else if (/ally|companion|hero|knight|paladin|friend|友方|同伴|盟友|骑士|勇者|伙伴|守护/i.test(probe)) {
+  else if (
+    /ally|companion|hero|knight|paladin|friend|友方|同伴|盟友|骑士|勇者|伙伴|守护/i.test(probe)
+  ) {
     camp = "友方";
   }
 
@@ -370,7 +373,11 @@ export function adaptSillyTavernCard(cardObj: unknown): ImportedCardResult | nul
   let quote = "";
   const qM = firstMes.match(/[“"「『]([^”"」』]{4,40})[”"」』]/);
   if (qM && qM[1]) quote = qM[1].trim();
-  else if (firstMes) quote = firstMes.replace(/\*[^*]*\*/g, "").trim().slice(0, 34);
+  else if (firstMes)
+    quote = firstMes
+      .replace(/\*[^*]*\*/g, "")
+      .trim()
+      .slice(0, 34);
 
   // Bilingual visual keyword hints
   const enHints: string[] = [];
@@ -492,7 +499,10 @@ export function parseImportedPayload(
         panel: "HP:64 | AC:16 | DC:14",
         keywords: ["自定义Rig", `${normRig.stageW}x${normRig.stageH}`],
         details: [
-          { k: "外观武装", v: `来自 CQPixelEngine v2.1 工坊导入，共 ${normRig.layers.length} 个骨骼部件层` },
+          {
+            k: "外观武装",
+            v: `来自 CQPixelEngine v2.1 工坊导入，共 ${normRig.layers.length} 个骨骼部件层`,
+          },
           { k: "典型台词", v: "已自动适配 02_character 剧场骨骼管线。" },
         ],
       },

@@ -4,7 +4,7 @@ import { SNAPSHOT_MAX_BYTES, SNAPSHOT_WARN_BYTES, utf8ByteLength } from "@mvu/pr
 import {
   FULL_SNAPSHOT_CODEC_ID,
   computeContentFingerprint,
-  createFullSnapshotCodec
+  createFullSnapshotCodec,
 } from "./index.js";
 
 function makeEnvelopeWithBlob(blob: string): SessionStateEnvelope {
@@ -15,14 +15,14 @@ function makeEnvelopeWithBlob(blob: string): SessionStateEnvelope {
       contentFingerprint: computeContentFingerprint("story content"),
       status: "committed",
       updatedAtMs: 1700000000000,
-      schemaVersions: { "core-stats-ref": 1 }
+      schemaVersions: { "core-stats-ref": 1 },
     },
     namespaces: {
       "core-stats-ref": {
         hp: 88,
-        note: blob
-      }
-    }
+        note: blob,
+      },
+    },
   };
 }
 
@@ -99,9 +99,9 @@ describe("@mvu/kernel SnapshotStorageCodec (V1 full snapshot)", () => {
         contentFingerprint: "abcd1234",
         status: "committed",
         updatedAtMs: 100,
-        schemaVersions: { p: 1 }
+        schemaVersions: { p: 1 },
       },
-      namespaces: { p: { hp: Number.NaN } }
+      namespaces: { p: { hp: Number.NaN } },
     };
     const encoded = codec.encode(badEnvelope);
     expect(encoded.ok).toBe(false);
@@ -118,10 +118,10 @@ describe("@mvu/kernel SnapshotStorageCodec (V1 full snapshot)", () => {
           contentFingerprint: "abc",
           status: "unknown_status",
           updatedAtMs: 100,
-          schemaVersions: { p: 1 }
+          schemaVersions: { p: 1 },
         },
-        namespaces: {}
-      })
+        namespaces: {},
+      }),
     ).toBeNull();
   });
 });

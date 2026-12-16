@@ -9,7 +9,7 @@ import type {
   PluginExecutionContext,
   PluginMutationOutput,
   PluginReadContext,
-  WorldDomainSnapshot
+  WorldDomainSnapshot,
 } from "@mvu/protocol";
 
 export const COC_SANITY_PLUGIN_ID = "coc-sanity" as const;
@@ -49,15 +49,15 @@ export const COC_SANITY_MANIFEST: MvuModuleManifest = {
     d100Count: 4,
     customDice: [
       { sides: 10, count: 2, label: "penalty_d10" },
-      { sides: 4, count: 2, label: "san_d4" }
-    ]
-  }
+      { sides: 4, count: 2, label: "san_d4" },
+    ],
+  },
 };
 
 export const COC_SANITY_GM_PROMPT = [
   "## COC d100 理智规则",
   "- 面对不可名状之物时使用 d100 检定（投掷值 <= 当前 SAN 为成功），严禁使用 d20。",
-  "- 使用 <sanity_check>...</sanity_check> 标签呈现理智检定结果。"
+  "- 使用 <sanity_check>...</sanity_check> 标签呈现理智检定结果。",
 ].join("\n");
 
 function clampInt(value: number, min: number, max: number): number {
@@ -75,7 +75,7 @@ export function createInitialCocSanityState(): CocSanityState {
     mythos: 0,
     madness: null,
     madnessRoundsRemaining: 0,
-    lastTrigger: ""
+    lastTrigger: "",
   };
 }
 
@@ -112,38 +112,53 @@ export function migrateCocSanityState(oldState: unknown): CocSanityState {
     mythos,
     madness: madnessRoundsRemaining > 0 ? madness : null,
     madnessRoundsRemaining: madness !== null ? madnessRoundsRemaining : 0,
-    lastTrigger
+    lastTrigger,
   };
 }
 
 export function validateCocSanityDelta(
-  raw: unknown
-): { readonly ok: true; readonly value: CocSanityDelta } | { readonly ok: false; readonly reason: string } {
+  raw: unknown,
+):
+  | { readonly ok: true; readonly value: CocSanityDelta }
+  | { readonly ok: false; readonly reason: string } {
   if (!isPlainRecord(raw)) {
     return { ok: false, reason: "CocSanityDelta must be a plain object" };
   }
   const sanityDelta = raw.sanityDelta;
   if (
     sanityDelta !== undefined &&
-    (typeof sanityDelta !== "number" || !Number.isFinite(sanityDelta) || sanityDelta < -99 || sanityDelta > 99)
+    (typeof sanityDelta !== "number" ||
+      !Number.isFinite(sanityDelta) ||
+      sanityDelta < -99 ||
+      sanityDelta > 99)
   ) {
     return { ok: false, reason: "sanityDelta must be finite within -99..99" };
   }
   const mythosDelta = raw.mythosDelta;
   if (
     mythosDelta !== undefined &&
-    (typeof mythosDelta !== "number" || !Number.isFinite(mythosDelta) || mythosDelta < 0 || mythosDelta > 99)
+    (typeof mythosDelta !== "number" ||
+      !Number.isFinite(mythosDelta) ||
+      mythosDelta < 0 ||
+      mythosDelta > 99)
   ) {
     return { ok: false, reason: "mythosDelta must be finite within 0..99" };
   }
   const madness = raw.madness;
-  if (madness !== undefined && madness !== null && (typeof madness !== "string" || madness.length > 80)) {
+  if (
+    madness !== undefined &&
+    madness !== null &&
+    (typeof madness !== "string" || madness.length > 80)
+  ) {
     return { ok: false, reason: "madness must be null or string <= 80 chars" };
   }
   const madnessRounds = raw.madnessRounds;
   if (
     madnessRounds !== undefined &&
-    (typeof madnessRounds !== "number" || !Number.isFinite(madnessRounds) || madnessRounds < 0 || madnessRounds > 99)
+    (typeof madnessRounds !== "number" ||
+      !Number.isFinite(madnessRounds) ||
+      madnessRounds < 0 ||
+      madnessRounds > 99)
   ) {
     return { ok: false, reason: "madnessRounds must be finite within 0..99" };
   }
@@ -158,15 +173,15 @@ export function validateCocSanityDelta(
       ...(mythosDelta !== undefined ? { mythosDelta } : {}),
       ...(madness !== undefined ? { madness } : {}),
       ...(madnessRounds !== undefined ? { madnessRounds } : {}),
-      ...(reason !== undefined ? { reason } : {})
-    }
+      ...(reason !== undefined ? { reason } : {}),
+    },
   };
 }
 
 export function reduceCocSanityState(
   prev: CocSanityState,
   delta: CocSanityDelta,
-  _world: WorldDomainSnapshot
+  _world: WorldDomainSnapshot,
 ): CocSanityState {
   const nextMythos = clampInt(prev.mythos + (delta.mythosDelta ?? 0), 0, 99);
   const nextMaxSan = clampInt(99 - nextMythos, 0, 99);
@@ -196,7 +211,7 @@ export function reduceCocSanityState(
     mythos: nextMythos,
     madness: nextMadness,
     madnessRoundsRemaining: nextMadness !== null ? nextMadnessRounds : 0,
-    lastTrigger: delta.reason !== undefined ? delta.reason : prev.lastTrigger
+    lastTrigger: delta.reason !== undefined ? delta.reason : prev.lastTrigger,
   };
 }
 
@@ -205,13 +220,21 @@ export const cocSanityDslRoute: DslRouteHandler = {
   methods: ["san"],
   pathPrefixes: ["理智."],
   translate(call) {
-    if (call.method === "san" && typeof call.args[0] === "number" && Number.isFinite(call.args[0])) {
+    if (
+      call.method === "san" &&
+      typeof call.args[0] === "number" &&
+      Number.isFinite(call.args[0])
+    ) {
       return {
         sanityDelta: call.args[0],
-        ...(typeof call.args[1] === "string" ? { reason: call.args[1].slice(0, 120) } : {})
+        ...(typeof call.args[1] === "string" ? { reason: call.args[1].slice(0, 120) } : {}),
       };
     }
-    if (call.method === "set" && call.path === "理智.临时疯狂" && typeof call.args[0] === "string") {
+    if (
+      call.method === "set" &&
+      call.path === "理智.临时疯狂" &&
+      typeof call.args[0] === "string"
+    ) {
       return { madness: call.args[0].slice(0, 80), madnessRounds: 3 };
     }
     if (call.method === "unset" && call.path === "理智.临时疯狂") {
@@ -226,14 +249,14 @@ export const cocSanityDslRoute: DslRouteHandler = {
       return { mythosDelta: Math.max(0, Math.round(call.args[0])) };
     }
     return null;
-  }
+  },
 };
 
 function handleCocSanityAction(
   prev: CocSanityState,
   actionType: string,
   params: Readonly<Record<string, unknown>>,
-  ctx: PluginExecutionContext
+  ctx: PluginExecutionContext,
 ): PluginMutationOutput<CocSanityState> {
   if (actionType === "sanity_check") {
     const passLoss =
@@ -244,7 +267,8 @@ function handleCocSanityAction(
       typeof params.failLoss === "number" && Number.isFinite(params.failLoss)
         ? clampInt(params.failLoss, 1, 50)
         : 6;
-    const label = typeof params.reason === "string" && params.reason.trim() ? params.reason.trim() : "理智检定";
+    const label =
+      typeof params.reason === "string" && params.reason.trim() ? params.reason.trim() : "理智检定";
 
     const roll = ctx.rng.rollDice(1, 100)[0] ?? 50;
     const passed = roll <= prev.san;
@@ -252,7 +276,7 @@ function handleCocSanityAction(
     const nextState = reduceCocSanityState(
       prev,
       { sanityDelta: -loss, reason: `${label} (d100=${roll})` },
-      ctx.world
+      ctx.world,
     );
 
     return {
@@ -260,15 +284,15 @@ function handleCocSanityAction(
       events: [
         {
           type: CORE_DOMAIN_EVENTS.RESOURCE_CHANGED,
-          payload: { resource: "san", delta: -loss, current: nextState.san, max: nextState.maxSan }
-        }
+          payload: { resource: "san", delta: -loss, current: nextState.san, max: nextState.maxSan },
+        },
       ],
       actionFacts: [
         {
           summary: `${label}: d100=${roll} vs SAN ${prev.san} -> ${passed ? "成功" : "失败"} (-${loss} SAN)`,
-          tags: ["coc", "sanity"]
-        }
-      ]
+          tags: ["coc", "sanity"],
+        },
+      ],
     };
   }
 
@@ -280,11 +304,13 @@ function handleCocSanityAction(
     const nextState = reduceCocSanityState(
       prev,
       { sanityDelta: gain, madness: null, reason: "心理安抚" },
-      ctx.world
+      ctx.world,
     );
     return {
       nextState,
-      actionFacts: [{ summary: `心理安抚恢复 +${gain} SAN，当前 ${nextState.san}/${nextState.maxSan}` }]
+      actionFacts: [
+        { summary: `心理安抚恢复 +${gain} SAN，当前 ${nextState.san}/${nextState.maxSan}` },
+      ],
     };
   }
 
@@ -294,9 +320,13 @@ function handleCocSanityAction(
 function handleCocSanityEvent(
   prev: CocSanityState,
   event: DomainEvent,
-  _ctx: PluginExecutionContext
+  _ctx: PluginExecutionContext,
 ): PluginMutationOutput<CocSanityState> {
-  if (event.type === CORE_DOMAIN_EVENTS.CLOCK_TICK && prev.madness !== null && prev.madnessRoundsRemaining > 0) {
+  if (
+    event.type === CORE_DOMAIN_EVENTS.CLOCK_TICK &&
+    prev.madness !== null &&
+    prev.madnessRoundsRemaining > 0
+  ) {
     const turnsDelta =
       typeof event.payload.turnsDelta === "number" && Number.isFinite(event.payload.turnsDelta)
         ? Math.max(1, Math.floor(event.payload.turnsDelta))
@@ -305,13 +335,13 @@ function handleCocSanityEvent(
     const nextState: CocSanityState = {
       ...prev,
       madness: remaining > 0 ? prev.madness : null,
-      madnessRoundsRemaining: remaining
+      madnessRoundsRemaining: remaining,
     };
     return {
       nextState,
       ...(remaining === 0
         ? { actionFacts: [{ summary: `临时疯狂状态「${prev.madness}」已自然消退` }] }
-        : {})
+        : {}),
     };
   }
   return { nextState: prev };
@@ -319,7 +349,7 @@ function handleCocSanityEvent(
 
 function buildCocSanityCodexEntries(
   state: CocSanityState,
-  ctx: PluginReadContext
+  ctx: PluginReadContext,
 ): readonly DynamicCodexEntry[] {
   if (!state.madness && state.mythos === 0) {
     return [];
@@ -335,15 +365,12 @@ function buildCocSanityCodexEntries(
       priority: 85,
       content: `SAN ${state.san}/${state.maxSan} | 克苏鲁神话 ${state.mythos}%${
         state.madness ? ` | 疯狂状态：${state.madness}（余${state.madnessRoundsRemaining}轮）` : ""
-      }`
-    }
+      }`,
+    },
   ];
 }
 
-function buildCocSanityPanel(
-  state: CocSanityState,
-  _ctx: PluginReadContext
-): DeclarativePanelSpec {
+function buildCocSanityPanel(state: CocSanityState, _ctx: PluginReadContext): DeclarativePanelSpec {
   return {
     panelId: `${COC_SANITY_PLUGIN_ID}-panel`,
     pluginId: COC_SANITY_PLUGIN_ID,
@@ -359,24 +386,33 @@ function buildCocSanityPanel(
             label: "理智 (SAN)",
             value: state.san,
             max: Math.max(1, state.maxSan),
-            tone: state.san <= 30 ? "danger" : state.san <= 50 ? "warning" : "primary"
+            tone: state.san <= 30 ? "danger" : state.san <= 50 ? "warning" : "primary",
           },
-          { kind: "key_value", label: "克苏鲁神话", value: `${state.mythos}% (上限 ${state.maxSan})` },
+          {
+            kind: "key_value",
+            label: "克苏鲁神话",
+            value: `${state.mythos}% (上限 ${state.maxSan})`,
+          },
           {
             kind: "key_value",
             label: "精神状态",
-            value: state.madness ? `${state.madness} (${state.madnessRoundsRemaining}轮)` : "清醒"
+            value: state.madness ? `${state.madness} (${state.madnessRoundsRemaining}轮)` : "清醒",
           },
           {
             kind: "action_row",
             actions: [
-              { label: "d100 理智检定", actionType: "sanity_check", params: { passLoss: 1, failLoss: 6 }, tone: "warning" },
-              { label: "安抚休整", actionType: "therapy", params: { amount: 3 }, tone: "primary" }
-            ]
-          }
-        ]
-      }
-    ]
+              {
+                label: "d100 理智检定",
+                actionType: "sanity_check",
+                params: { passLoss: 1, failLoss: 6 },
+                tone: "warning",
+              },
+              { label: "安抚休整", actionType: "therapy", params: { amount: 3 }, tone: "primary" },
+            ],
+          },
+        ],
+      },
+    ],
   };
 }
 
@@ -388,11 +424,12 @@ export function createCocSanityPlugin(): MvuPluginV2<CocSanityState, CocSanityDe
     manifest: COC_SANITY_MANIFEST,
     gmPrompt: COC_SANITY_GM_PROMPT,
     initialState: createInitialCocSanityState,
-    migrate: oldState => migrateCocSanityState(oldState),
+    migrate: (oldState) => migrateCocSanityState(oldState),
     extractionSpec: {
-      promptHint: "Extract sanityDelta (-99..99), mythosDelta (0..99), optional madness and reason.",
+      promptHint:
+        "Extract sanityDelta (-99..99), mythosDelta (0..99), optional madness and reason.",
       collectionCaps: {},
-      validate: validateCocSanityDelta
+      validate: validateCocSanityDelta,
     },
     reduce: reduceCocSanityState,
     handleAction: handleCocSanityAction,
@@ -400,7 +437,7 @@ export function createCocSanityPlugin(): MvuPluginV2<CocSanityState, CocSanityDe
     buildCodexEntries: buildCocSanityCodexEntries,
     buildDeclarativePanel: buildCocSanityPanel,
     dslRoute: cocSanityDslRoute,
-    formatSummary: state =>
-      `SAN ${state.san}/${state.maxSan} · 神话 ${state.mythos}%${state.madness ? ` [${state.madness}]` : ""}`
+    formatSummary: (state) =>
+      `SAN ${state.san}/${state.maxSan} · 神话 ${state.mythos}%${state.madness ? ` [${state.madness}]` : ""}`,
   };
 }

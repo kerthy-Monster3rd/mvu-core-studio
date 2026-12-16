@@ -1,8 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  CUSTOM_VIEW_SOCKET_VERSION,
-  STAGE_RENDERER_SOCKET_VERSION,
-} from "@mvu/protocol";
+import { CUSTOM_VIEW_SOCKET_VERSION, STAGE_RENDERER_SOCKET_VERSION } from "@mvu/protocol";
 import type { CustomViewBridge, StageRendererFrame } from "@mvu/protocol";
 import {
   HD2D_STAGE_RENDERER_ID,
@@ -201,8 +198,28 @@ describe("@mvu/stage-hd2d", () => {
     kernel.fillBayer(ctx, 0, 0, 32, 32, 8, pal.K2);
     kernel.drawPxLine(ctx, 2, 2, 20, 14, pal.K3, 1);
     kernel.drawPixelText(ctx, "CRIT 99!", 40, 20, pal.K3, tone.hi, pal.K0, 1, "center");
-    kernel.drawPortrait20(ctx, { shoulder: 1, head: 2, glint: 0, prop: 1 }, 10, 10, false, pal, tone, {}, "human");
-    kernel.drawPortrait20(ctx, { shoulder: 0, head: 1, glint: 2, prop: 0 }, 40, 10, true, pal, tone, {}, "slime");
+    kernel.drawPortrait20(
+      ctx,
+      { shoulder: 1, head: 2, glint: 0, prop: 1 },
+      10,
+      10,
+      false,
+      pal,
+      tone,
+      {},
+      "human",
+    );
+    kernel.drawPortrait20(
+      ctx,
+      { shoulder: 0, head: 1, glint: 2, prop: 0 },
+      40,
+      10,
+      true,
+      pal,
+      tone,
+      {},
+      "slime",
+    );
     kernel.drawBeveledCard(ctx, 4, 4, 60, 28, pal, tone, { active: true });
     kernel.drawSegmentedBar(ctx, 8, 22, 48, 6, 0.75, pal);
     kernel.drawPixelDie(ctx, 80, 24, 20, 19, pal, tone, { isCrit: true });
@@ -269,7 +286,7 @@ describe("@mvu/stage-hd2d", () => {
       suite,
       { kind: "fight", title: "COMBAT", durationMs: durMs, data: normalized },
       canvas,
-      Math.round(durMs * 0.4)
+      Math.round(durMs * 0.4),
     );
     expect(ok).toBe(true);
     expect(stats.fillRectCalls).toBeGreaterThan(50);
@@ -306,12 +323,7 @@ describe("@mvu/stage-hd2d", () => {
     expect(controller.getQueue()).toHaveLength(4);
     for (const compiled of [c1, c2, c3, c4]) {
       expect(compiled.durationMs).toBeGreaterThanOrEqual(1200);
-      const rendered = renderCompiledSceneToCanvas(
-        controller.suite,
-        compiled,
-        canvas,
-        500
-      );
+      const rendered = renderCompiledSceneToCanvas(controller.suite, compiled, canvas, 500);
       expect(rendered).toBe(true);
     }
     expect(stats.fillRectCalls).toBeGreaterThan(100);

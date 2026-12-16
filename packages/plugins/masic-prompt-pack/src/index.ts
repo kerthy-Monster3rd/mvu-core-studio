@@ -9,7 +9,7 @@ import {
   VERBATIM_SIGNATURES,
   VERBATIM_SUBAPI_ANOMALY_PATCH_PROMPT,
   VERBATIM_SUBAPI_CHARTER_PROMPT,
-  VERBATIM_SUBAPI_TAIL_LOCK_PROMPT
+  VERBATIM_SUBAPI_TAIL_LOCK_PROMPT,
 } from "./verbatimAssets.js";
 
 export type { VerbatimAssetSignature } from "./verbatimAssets.js";
@@ -23,7 +23,7 @@ export {
   VERBATIM_SUBAPI_CHARTER_PROMPT,
   VERBATIM_SUBAPI_ANOMALY_PATCH_PROMPT,
   VERBATIM_SUBAPI_TAIL_LOCK_PROMPT,
-  VERBATIM_SIGNATURES
+  VERBATIM_SIGNATURES,
 };
 
 export const MASIC_MAIN_GM_PACK_ID = "masic-v810-main-gm" as const;
@@ -39,7 +39,7 @@ export const MASIC_V810_MAIN_GM_SECTIONS: readonly MvuPromptSection[] = [
     defaultEnabled: true,
     order: 80,
     linkedPluginId: "mvu-base",
-    content: VERBATIM_MVU_GM_CORE
+    content: VERBATIM_MVU_GM_CORE,
   },
   {
     id: "masic:gm:combat",
@@ -50,7 +50,7 @@ export const MASIC_V810_MAIN_GM_SECTIONS: readonly MvuPromptSection[] = [
     defaultEnabled: true,
     order: 90,
     linkedPluginId: "d20-combat",
-    content: VERBATIM_MVU_GM_EXT_COMBAT
+    content: VERBATIM_MVU_GM_EXT_COMBAT,
   },
   {
     id: "masic:gm:items",
@@ -61,8 +61,8 @@ export const MASIC_V810_MAIN_GM_SECTIONS: readonly MvuPromptSection[] = [
     defaultEnabled: true,
     order: 95,
     linkedPluginId: "items-economy",
-    content: VERBATIM_MVU_GM_EXT_ITEMS
-  }
+    content: VERBATIM_MVU_GM_EXT_ITEMS,
+  },
 ];
 
 export const MASIC_V810_SUBAPI_SECTIONS: readonly MvuPromptSection[] = [
@@ -75,7 +75,7 @@ export const MASIC_V810_SUBAPI_SECTIONS: readonly MvuPromptSection[] = [
     description: "副 AI 静态前缀宪章，一字不改（可自定义编辑与一键还原）",
     defaultEnabled: true,
     order: 10,
-    content: VERBATIM_SUBAPI_CHARTER_PROMPT
+    content: VERBATIM_SUBAPI_CHARTER_PROMPT,
   },
   {
     id: "masic:dsl:core",
@@ -87,7 +87,7 @@ export const MASIC_V810_SUBAPI_SECTIONS: readonly MvuPromptSection[] = [
     defaultEnabled: true,
     order: 110,
     linkedPluginId: "mvu-base",
-    content: VERBATIM_MVU_DSL_CORE
+    content: VERBATIM_MVU_DSL_CORE,
   },
   {
     id: "masic:dsl:combat",
@@ -99,7 +99,7 @@ export const MASIC_V810_SUBAPI_SECTIONS: readonly MvuPromptSection[] = [
     defaultEnabled: true,
     order: 120,
     linkedPluginId: "d20-combat",
-    content: VERBATIM_MVU_DSL_EXT_COMBAT
+    content: VERBATIM_MVU_DSL_EXT_COMBAT,
   },
   {
     id: "masic:dsl:items",
@@ -111,7 +111,7 @@ export const MASIC_V810_SUBAPI_SECTIONS: readonly MvuPromptSection[] = [
     defaultEnabled: true,
     order: 125,
     linkedPluginId: "items-economy",
-    content: VERBATIM_MVU_DSL_EXT_ITEMS
+    content: VERBATIM_MVU_DSL_EXT_ITEMS,
   },
   {
     id: "masic:subapi:anomaly_patch",
@@ -122,7 +122,7 @@ export const MASIC_V810_SUBAPI_SECTIONS: readonly MvuPromptSection[] = [
     description: "副 AI 法典后静态补丁，一字不改（可自定义编辑与一键还原）",
     defaultEnabled: true,
     order: 200,
-    content: VERBATIM_SUBAPI_ANOMALY_PATCH_PROMPT
+    content: VERBATIM_SUBAPI_ANOMALY_PATCH_PROMPT,
   },
   {
     id: "masic:subapi:tail_lock",
@@ -133,29 +133,31 @@ export const MASIC_V810_SUBAPI_SECTIONS: readonly MvuPromptSection[] = [
     description: "副 AI 绝对末尾尾锚锁，一字不改（可自定义编辑与一键还原）",
     defaultEnabled: true,
     order: 400,
-    content: VERBATIM_SUBAPI_TAIL_LOCK_PROMPT
-  }
+    content: VERBATIM_SUBAPI_TAIL_LOCK_PROMPT,
+  },
 ];
 
 export const MASIC_V810_MAIN_GM_PACK: MvuPromptPack = {
   packId: MASIC_MAIN_GM_PACK_ID,
   version: "8.1.0",
   displayName: "Masic v8.1.0 主 AI 规则包（原版一字不改）",
-  description: "包含原版 UID=1/2/3 主 AI 裁决与面板协议，独立可开关、可编辑、可一键还原或完全让位于酒馆外部世界书。",
-  sections: MASIC_V810_MAIN_GM_SECTIONS
+  description:
+    "包含原版 UID=1/2/3 主 AI 裁决与面板协议，独立可开关、可编辑、可一键还原或完全让位于酒馆外部世界书。",
+  sections: MASIC_V810_MAIN_GM_SECTIONS,
 };
 
 export const MASIC_V810_SUBAPI_PACK: MvuPromptPack = {
   packId: MASIC_SUBAPI_PACK_ID,
   version: "8.1.0",
   displayName: "Masic v8.1.0 副 AI 编译与宪章包（原版一字不改）",
-  description: "包含原版 UID=4/5/6 变量编译法典及原生 3 套副 AI 编译器提示词（宪章/坍缩补丁/尾锚锁），支持双轨解析与自由编排。",
-  sections: MASIC_V810_SUBAPI_SECTIONS
+  description:
+    "包含原版 UID=4/5/6 变量编译法典及原生 3 套副 AI 编译器提示词（宪章/坍缩补丁/尾锚锁），支持双轨解析与自由编排。",
+  sections: MASIC_V810_SUBAPI_SECTIONS,
 };
 
 export const MASIC_V810_PROMPT_PACKS: readonly MvuPromptPack[] = [
   MASIC_V810_MAIN_GM_PACK,
-  MASIC_V810_SUBAPI_PACK
+  MASIC_V810_SUBAPI_PACK,
 ];
 
 export { createMasicDslRoutes } from "./masicDslRoutes.js";

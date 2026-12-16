@@ -6,17 +6,11 @@ import {
   formatPreRolledDicePool,
   generatePreRolledDicePool,
   mergeDicePoolSpecs,
-  validatePluginEventGraph
+  validatePluginEventGraph,
 } from "@mvu/kernel";
 import { compileUpdateVariableDslToDeltas } from "@mvu/subapi";
-import {
-  RichMessageContent,
-  createStructuredTagRegistry
-} from "@mvu/ui";
-import {
-  COC_SANITY_PLUGIN_ID,
-  createCocSanityPlugin
-} from "@mvu/plugin-core-stats-ref";
+import { RichMessageContent, createStructuredTagRegistry } from "@mvu/ui";
+import { COC_SANITY_PLUGIN_ID, createCocSanityPlugin } from "@mvu/plugin-core-stats-ref";
 import type { CocSanityState } from "@mvu/plugin-core-stats-ref";
 import { createD20CombatPlugin } from "@mvu/plugin-d20-combat";
 
@@ -29,7 +23,7 @@ describe("Phase 4 · End-to-End Non-D20 Heterogeneous Numerical System (Zero Cor
     const graphReport = validatePluginEventGraph([
       { id: "clock-driver", manifest: { emits: [CORE_DOMAIN_EVENTS.CLOCK_TICK] } },
       { id: cocPlugin.id, ...(cocPlugin.manifest ? { manifest: cocPlugin.manifest } : {}) },
-      { id: "hud-observer", manifest: { listens: [CORE_DOMAIN_EVENTS.RESOURCE_CHANGED] } }
+      { id: "hud-observer", manifest: { listens: [CORE_DOMAIN_EVENTS.RESOURCE_CHANGED] } },
     ]);
     expect(graphReport.ok).toBe(true);
     expect(graphReport.cycles).toHaveLength(0);
@@ -40,7 +34,7 @@ describe("Phase 4 · End-to-End Non-D20 Heterogeneous Numerical System (Zero Cor
     const dicePool = generatePreRolledDicePool({
       turnUid: "turn_arkham_01",
       swipeUid: "swipe_arkham_01",
-      ...mergedSpec
+      ...mergedSpec,
     });
     expect(dicePool.d20).toHaveLength(0);
     expect(dicePool.d100).toHaveLength(4);
@@ -56,17 +50,17 @@ describe("Phase 4 · End-to-End Non-D20 Heterogeneous Numerical System (Zero Cor
       "<UpdateVariable>",
       "_.san(-6, '目睹阿卡姆地下祭坛')",
       "_.add('理智.克苏鲁神话', 5)",
-      "</UpdateVariable>"
+      "</UpdateVariable>",
     ].join("\n");
     const compiled = compileUpdateVariableDslToDeltas(
       subApiOutput,
-      cocPlugin.dslRoute ? [cocPlugin.dslRoute] : []
+      cocPlugin.dslRoute ? [cocPlugin.dslRoute] : [],
     );
     expect(compiled.found).toBe(true);
     expect(compiled.deltas[COC_SANITY_PLUGIN_ID]).toEqual({
       sanityDelta: -6,
       reason: "目睹阿卡姆地下祭坛",
-      mythosDelta: 5
+      mythosDelta: 5,
     });
 
     // 4. Kernel Engine + Realm hot-switching (Hub D20 <-> Arkham COC d100)
@@ -74,8 +68,8 @@ describe("Phase 4 · End-to-End Non-D20 Heterogeneous Numerical System (Zero Cor
       world: {
         worldId: "world-phase4",
         characterId: "investigator-01",
-        loreEntries: []
-      }
+        loreEntries: [],
+      },
     });
     engine.registerPlugin(d20Plugin);
     engine.registerPlugin(cocPlugin);
@@ -91,7 +85,7 @@ describe("Phase 4 · End-to-End Non-D20 Heterogeneous Numerical System (Zero Cor
       kind: "realm",
       createdAtMs: 1_700_000_000_000,
       disabledModuleIds: ["d20-combat"],
-      enabledModuleIds: [COC_SANITY_PLUGIN_ID]
+      enabledModuleIds: [COC_SANITY_PLUGIN_ID],
     });
 
     expect(engine.getActivePluginIds()).toContain(COC_SANITY_PLUGIN_ID);
@@ -102,7 +96,7 @@ describe("Phase 4 · End-to-End Non-D20 Heterogeneous Numerical System (Zero Cor
       turnUid: "turn_arkham_01",
       swipeUid: "swipe_arkham_01",
       queryText: "理智 疯狂",
-      includePluginGmPrompts: true
+      includePluginGmPrompts: true,
     });
     expect(arkhamCtx.layerA.text).toContain("COC d100 理智规则");
 
@@ -113,7 +107,7 @@ describe("Phase 4 · End-to-End Non-D20 Heterogeneous Numerical System (Zero Cor
       content: "你在地下祭坛目睹了不可名状的雕像。",
       updatedAtMs: 1_700_000_001_000,
       ancestorState: null,
-      rawDeltas: compiled.deltas
+      rawDeltas: compiled.deltas,
     });
     expect(commitRes.status).toBe("committed");
     expect(commitRes.envelope).not.toBeNull();
@@ -134,12 +128,14 @@ describe("Phase 4 · End-to-End Non-D20 Heterogeneous Numerical System (Zero Cor
       baseEnvelope: commitRes.envelope,
       baseTurnUid: "turn_arkham_01",
       baseSwipeUid: "swipe_arkham_01",
-      nowMs: 1_700_000_002_000
+      nowMs: 1_700_000_002_000,
     });
     expect(actionRes.ok).toBe(true);
     expect(actionRes.emittedFacts.length).toBeGreaterThanOrEqual(1);
     expect(actionRes.emittedFacts[0]?.summary).toContain("d100=");
-    expect(actionRes.emittedEvents.some(e => e.type === CORE_DOMAIN_EVENTS.RESOURCE_CHANGED)).toBe(true);
+    expect(
+      actionRes.emittedEvents.some((e) => e.type === CORE_DOMAIN_EVENTS.RESOURCE_CHANGED),
+    ).toBe(true);
 
     // Tick logical clock by 3 turns -> temporary madness decays to null
     const tickRes = engine.tickClock({
@@ -147,7 +143,7 @@ describe("Phase 4 · End-to-End Non-D20 Heterogeneous Numerical System (Zero Cor
       baseEnvelope: commitRes.envelope,
       baseTurnUid: "turn_arkham_01",
       baseSwipeUid: "swipe_arkham_01",
-      nowMs: 1_700_000_003_000
+      nowMs: 1_700_000_003_000,
     });
     expect(tickRes.ok).toBe(true);
     const afterTick = tickRes.draftNamespaces[COC_SANITY_PLUGIN_ID] as CocSanityState;
@@ -165,18 +161,18 @@ describe("Phase 4 · End-to-End Non-D20 Heterogeneous Numerical System (Zero Cor
         id: "coc-sanity-tag-renderer",
         tagName: "sanity_check",
         title: "理智检定",
-        render: raw => (
+        render: (raw) => (
           <div className="mvu-tag-frame" data-coc-card="sanity">
             <span>SAN CHECK · {raw}</span>
           </div>
-        )
-      }
+        ),
+      },
     ]);
     const html = renderToStaticMarkup(
       <RichMessageContent
         text={`<sanity_check>d100 vs SAN ${afterTick.san}/${afterTick.maxSan} | 清醒</sanity_check>`}
         customTagRenderers={tagRegistry.list()}
-      />
+      />,
     );
     expect(html).toContain('data-mvu-custom-tag="sanity_check"');
     expect(html).toContain('data-coc-card="sanity"');

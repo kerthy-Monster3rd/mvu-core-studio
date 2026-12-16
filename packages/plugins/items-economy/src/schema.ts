@@ -1,16 +1,13 @@
 type ValidationResult<T> =
-  | { readonly ok: true; readonly value: T }
-  | { readonly ok: false; readonly reason: string };
+  { readonly ok: true; readonly value: T } | { readonly ok: false; readonly reason: string };
 
 export const MAX_INVENTORY_ITEMS = 64;
 export const MAX_ARTIFACT_CODEX = 24;
 
 export const DEFAULT_WEAPON = "无(徒手1d4钝击|力或敏)" as const;
 export const DEFAULT_ARMOR = "无(基础AC10+敏调)" as const;
-export const DEFAULT_LEVEL_UP_SKILL_ITEM =
-  "【精良】技能领悟卷轴(领悟或强化1技能)" as const;
-export const DEFAULT_LEVEL_UP_STAT_ITEM =
-  "【稀有】属性潜能结晶(任意属性+1)" as const;
+export const DEFAULT_LEVEL_UP_SKILL_ITEM = "【精良】技能领悟卷轴(领悟或强化1技能)" as const;
+export const DEFAULT_LEVEL_UP_STAT_ITEM = "【稀有】属性潜能结晶(任意属性+1)" as const;
 
 export type ItemQualityTier = "普通" | "精良" | "稀有" | "史诗" | "传说" | "唯一";
 
@@ -20,14 +17,10 @@ const VALID_QUALITIES: ReadonlySet<string> = new Set([
   "稀有",
   "史诗",
   "传说",
-  "唯一"
+  "唯一",
 ]);
 
-const FORBIDDEN_KEYS: ReadonlySet<string> = new Set([
-  "__proto__",
-  "prototype",
-  "constructor"
-]);
+const FORBIDDEN_KEYS: ReadonlySet<string> = new Set(["__proto__", "prototype", "constructor"]);
 
 export interface ArtifactCodexEntry {
   readonly name: string;
@@ -81,7 +74,7 @@ function readInt(
   value: unknown,
   min: number,
   max: number,
-  field: string
+  field: string,
 ): ValidationResult<number> {
   if (typeof value !== "number" || !Number.isFinite(value)) {
     return { ok: false, reason: `${field} must be a finite number` };
@@ -93,11 +86,7 @@ function readInt(
   return { ok: true, value: n };
 }
 
-function readString(
-  value: unknown,
-  maxLen: number,
-  field: string
-): ValidationResult<string> {
+function readString(value: unknown, maxLen: number, field: string): ValidationResult<string> {
   if (typeof value !== "string") {
     return { ok: false, reason: `${field} must be a string` };
   }
@@ -111,9 +100,7 @@ export function isItemQualityTier(value: unknown): value is ItemQualityTier {
   return typeof value === "string" && VALID_QUALITIES.has(value);
 }
 
-export function validateItemsEconomyDelta(
-  raw: unknown
-): ValidationResult<ItemsEconomyDelta> {
+export function validateItemsEconomyDelta(raw: unknown): ValidationResult<ItemsEconomyDelta> {
   if (!isPlainRecord(raw)) {
     return { ok: false, reason: "items-economy delta must be a plain object" };
   }
@@ -224,7 +211,7 @@ export function validateItemsEconomyDelta(
         if (
           !Array.isArray(v.orthogonalTags) ||
           v.orthogonalTags.length > 6 ||
-          !v.orthogonalTags.every(t => typeof t === "string" && t.length <= 20)
+          !v.orthogonalTags.every((t) => typeof t === "string" && t.length <= 20)
         ) {
           return { ok: false, reason: `artifactCodexSet.${key}.orthogonalTags is invalid` };
         }
@@ -260,7 +247,7 @@ export function validateItemsEconomyDelta(
       ...(inventorySet !== undefined ? { inventorySet } : {}),
       ...(artifactCodexSet !== undefined ? { artifactCodexSet } : {}),
       ...(equippedWeapon !== undefined ? { equippedWeapon } : {}),
-      ...(equippedArmor !== undefined ? { equippedArmor } : {})
-    }
+      ...(equippedArmor !== undefined ? { equippedArmor } : {}),
+    },
   };
 }

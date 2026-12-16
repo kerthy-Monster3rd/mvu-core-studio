@@ -3,13 +3,13 @@ import type {
   DomainEventInput,
   PluginExecutionContext,
   PluginMutationOutput,
-  WorldDomainSnapshot
+  WorldDomainSnapshot,
 } from "@mvu/protocol";
 import {
   MAX_PAWN_STOCK_ITEMS,
   type PawnStockItem,
   type StressPawnshopDelta,
-  type StressPawnshopState
+  type StressPawnshopState,
 } from "./schema.js";
 
 function clampInt(value: number, min: number, max: number): number {
@@ -24,13 +24,13 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export function createInitialStressPawnshopState(): StressPawnshopState {
   return {
     stock: {
-      "旧铜怀表": { name: "旧铜怀表", qty: 1, unitValue: 45, tier: "普通" },
-      "微光护符": { name: "微光护符", qty: 1, unitValue: 80, tier: "精良" }
+      旧铜怀表: { name: "旧铜怀表", qty: 1, unitValue: 45, tier: "普通" },
+      微光护符: { name: "微光护符", qty: 1, unitValue: 80, tier: "精良" },
     },
     totalRevenue: 0,
     transactionsCount: 0,
     reputation: 15,
-    lastDeal: ""
+    lastDeal: "",
   };
 }
 
@@ -44,10 +44,17 @@ export function migrateStressPawnshopState(oldState: unknown): StressPawnshopSta
     for (const [key, rawItem] of Object.entries(oldState.stock)) {
       if (count >= MAX_PAWN_STOCK_ITEMS) break;
       if (!isRecord(rawItem)) continue;
-      const name = typeof rawItem.name === "string" && rawItem.name.trim() ? rawItem.name.trim().slice(0, 48) : key.slice(0, 48);
+      const name =
+        typeof rawItem.name === "string" && rawItem.name.trim()
+          ? rawItem.name.trim().slice(0, 48)
+          : key.slice(0, 48);
       const qty = typeof rawItem.qty === "number" ? clampInt(rawItem.qty, 1, 999) : 1;
-      const unitValue = typeof rawItem.unitValue === "number" ? clampInt(rawItem.unitValue, 1, 100000) : 10;
-      const tier = typeof rawItem.tier === "string" && rawItem.tier.trim() ? rawItem.tier.trim().slice(0, 16) : "普通";
+      const unitValue =
+        typeof rawItem.unitValue === "number" ? clampInt(rawItem.unitValue, 1, 100000) : 10;
+      const tier =
+        typeof rawItem.tier === "string" && rawItem.tier.trim()
+          ? rawItem.tier.trim().slice(0, 16)
+          : "普通";
       stock[name] = { name, qty, unitValue, tier };
       count += 1;
     }
@@ -55,22 +62,32 @@ export function migrateStressPawnshopState(oldState: unknown): StressPawnshopSta
 
   return {
     stock: Object.keys(stock).length > 0 || isRecord(oldState.stock) ? stock : base.stock,
-    totalRevenue: typeof oldState.totalRevenue === "number" ? clampInt(oldState.totalRevenue, 0, 10_000_000) : base.totalRevenue,
-    transactionsCount: typeof oldState.transactionsCount === "number" ? clampInt(oldState.transactionsCount, 0, 100_000) : base.transactionsCount,
-    reputation: typeof oldState.reputation === "number" ? clampInt(oldState.reputation, 0, 100) : base.reputation,
-    lastDeal: typeof oldState.lastDeal === "string" ? oldState.lastDeal.slice(0, 120) : base.lastDeal
+    totalRevenue:
+      typeof oldState.totalRevenue === "number"
+        ? clampInt(oldState.totalRevenue, 0, 10_000_000)
+        : base.totalRevenue,
+    transactionsCount:
+      typeof oldState.transactionsCount === "number"
+        ? clampInt(oldState.transactionsCount, 0, 100_000)
+        : base.transactionsCount,
+    reputation:
+      typeof oldState.reputation === "number"
+        ? clampInt(oldState.reputation, 0, 100)
+        : base.reputation,
+    lastDeal:
+      typeof oldState.lastDeal === "string" ? oldState.lastDeal.slice(0, 120) : base.lastDeal,
   };
 }
 
 export function reduceStressPawnshopState(
   prev: StressPawnshopState,
   delta: StressPawnshopDelta,
-  _world: WorldDomainSnapshot
+  _world: WorldDomainSnapshot,
 ): StressPawnshopState {
   return {
     ...prev,
     reputation: clampInt(prev.reputation + (delta.reputationDelta ?? 0), 0, 100),
-    lastDeal: delta.note !== undefined ? delta.note.slice(0, 120) : prev.lastDeal
+    lastDeal: delta.note !== undefined ? delta.note.slice(0, 120) : prev.lastDeal,
   };
 }
 
@@ -78,16 +95,21 @@ export function handleStressPawnshopAction(
   prev: StressPawnshopState,
   actionType: string,
   params: Readonly<Record<string, unknown>>,
-  ctx: PluginExecutionContext
+  ctx: PluginExecutionContext,
 ): PluginMutationOutput<StressPawnshopState> {
   if (actionType === "pawn_intake") {
     const rawName = typeof params.itemName === "string" ? params.itemName.trim() : "";
     if (!rawName) return { rejected: true, reason: "pawn_intake requires non-empty itemName" };
     const name = rawName.slice(0, 48);
     const qty = typeof params.qty === "number" ? clampInt(params.qty, 1, 99) : 1;
-    const unitValue = typeof params.unitValue === "number" ? clampInt(params.unitValue, 1, 100000) : 0;
-    if (unitValue <= 0) return { rejected: true, reason: "pawn_intake requires positive unitValue" };
-    const tier = typeof params.tier === "string" && params.tier.trim() ? params.tier.trim().slice(0, 16) : "普通";
+    const unitValue =
+      typeof params.unitValue === "number" ? clampInt(params.unitValue, 1, 100000) : 0;
+    if (unitValue <= 0)
+      return { rejected: true, reason: "pawn_intake requires positive unitValue" };
+    const tier =
+      typeof params.tier === "string" && params.tier.trim()
+        ? params.tier.trim().slice(0, 16)
+        : "普通";
 
     const existing = prev.stock[name];
     if (!existing && Object.keys(prev.stock).length >= MAX_PAWN_STOCK_ITEMS) {
@@ -101,22 +123,22 @@ export function handleStressPawnshopAction(
         name,
         qty: (existing?.qty ?? 0) + qty,
         unitValue,
-        tier
-      }
+        tier,
+      },
     };
     const dealText = `收当 ${name}×${qty}（支出 ${buyCost}G）`;
     const events: DomainEventInput[] = [
-      { type: "mvu.gold.delta", payload: { delta: -buyCost, reason: dealText } }
+      { type: "mvu.gold.delta", payload: { delta: -buyCost, reason: dealText } },
     ];
     return {
       nextState: {
         ...prev,
         stock: nextStock,
         transactionsCount: prev.transactionsCount + 1,
-        lastDeal: dealText
+        lastDeal: dealText,
       },
       events,
-      actionFacts: [{ summary: dealText, tags: ["pawnshop", "intake"] }]
+      actionFacts: [{ summary: dealText, tags: ["pawnshop", "intake"] }],
     };
   }
 
@@ -126,7 +148,8 @@ export function handleStressPawnshopAction(
     if (!existing) return { rejected: true, reason: `Stock item '${rawName}' not found` };
     const qty = typeof params.qty === "number" ? clampInt(params.qty, 1, existing.qty) : 1;
     if (qty > existing.qty) return { rejected: true, reason: "Insufficient stock quantity" };
-    const markupPct = typeof params.markupPct === "number" ? clampInt(params.markupPct, 80, 200) : 120;
+    const markupPct =
+      typeof params.markupPct === "number" ? clampInt(params.markupPct, 80, 200) : 120;
     const revenue = Math.max(1, Math.round((existing.unitValue * qty * markupPct) / 100));
 
     const nextStock: Record<string, PawnStockItem> = { ...prev.stock };
@@ -138,7 +161,7 @@ export function handleStressPawnshopAction(
 
     const dealText = `售出 ${existing.name}×${qty}（收入 +${revenue}G）`;
     const events: DomainEventInput[] = [
-      { type: "mvu.gold.delta", payload: { delta: revenue, reason: dealText } }
+      { type: "mvu.gold.delta", payload: { delta: revenue, reason: dealText } },
     ];
     return {
       nextState: {
@@ -147,10 +170,10 @@ export function handleStressPawnshopAction(
         totalRevenue: prev.totalRevenue + revenue,
         transactionsCount: prev.transactionsCount + 1,
         reputation: clampInt(prev.reputation + 2, 0, 100),
-        lastDeal: dealText
+        lastDeal: dealText,
       },
       events,
-      actionFacts: [{ summary: dealText, tags: ["pawnshop", "sell"] }]
+      actionFacts: [{ summary: dealText, tags: ["pawnshop", "sell"] }],
     };
   }
 
@@ -166,11 +189,11 @@ export function handleStressPawnshopAction(
         ...prev,
         stock: {
           ...prev.stock,
-          [existing.name]: { ...existing, unitValue: appraised }
+          [existing.name]: { ...existing, unitValue: appraised },
         },
-        lastDeal: dealText
+        lastDeal: dealText,
       },
-      actionFacts: [{ summary: dealText, tags: ["pawnshop", "appraise"] }]
+      actionFacts: [{ summary: dealText, tags: ["pawnshop", "appraise"] }],
     };
   }
 
@@ -180,12 +203,16 @@ export function handleStressPawnshopAction(
 export function handleStressPawnshopEvent(
   prev: StressPawnshopState,
   event: DomainEvent,
-  _ctx: PluginExecutionContext
+  _ctx: PluginExecutionContext,
 ): PluginMutationOutput<StressPawnshopState> {
   if (event.type === "stress.crafting.forged") {
     const listForSale = event.payload.listForSale === true;
-    const itemName = typeof event.payload.itemName === "string" ? event.payload.itemName.trim() : "";
-    const unitValue = typeof event.payload.unitValue === "number" ? clampInt(event.payload.unitValue, 1, 100000) : 60;
+    const itemName =
+      typeof event.payload.itemName === "string" ? event.payload.itemName.trim() : "";
+    const unitValue =
+      typeof event.payload.unitValue === "number"
+        ? clampInt(event.payload.unitValue, 1, 100000)
+        : 60;
     const tier = typeof event.payload.tier === "string" ? event.payload.tier.slice(0, 16) : "精良";
     if (!listForSale || !itemName) return { nextState: prev };
     const existing = prev.stock[itemName];
@@ -201,11 +228,11 @@ export function handleStressPawnshopEvent(
             name: itemName,
             qty: (existing?.qty ?? 0) + 1,
             unitValue,
-            tier
-          }
+            tier,
+          },
         },
-        lastDeal: `工坊寄售入库：${itemName}`
-      }
+        lastDeal: `工坊寄售入库：${itemName}`,
+      },
     };
   }
   return { nextState: prev };

@@ -5,7 +5,7 @@ export const DEFAULT_RAW_REPLY_PREVIEW_CHARS = 600;
 
 export function truncateRawReply(
   raw: string,
-  maxChars: number = DEFAULT_RAW_REPLY_PREVIEW_CHARS
+  maxChars: number = DEFAULT_RAW_REPLY_PREVIEW_CHARS,
 ): string {
   if (raw.length <= maxChars) {
     return raw;
@@ -18,7 +18,7 @@ export function truncateRawReply(
  * Cleared on page refresh / dispose; never persisted to chat body.
  */
 export function createSubApiDiagnosticsBuffer(
-  maxEntries: number = DEFAULT_DIAGNOSTICS_MAX_ENTRIES
+  maxEntries: number = DEFAULT_DIAGNOSTICS_MAX_ENTRIES,
 ): SubApiDiagnosticsBuffer {
   const limit = Math.max(1, maxEntries);
   const entries: SubApiDiagnosticEntry[] = [];
@@ -30,7 +30,7 @@ export function createSubApiDiagnosticsBuffer(
       const full: SubApiDiagnosticEntry = {
         ...entry,
         id: `diag_${seq}`,
-        rawReplyPreview: truncateRawReply(entry.rawReplyPreview)
+        rawReplyPreview: truncateRawReply(entry.rawReplyPreview),
       };
       entries.push(full);
       if (entries.length > limit) {
@@ -46,6 +46,6 @@ export function createSubApiDiagnosticsBuffer(
     },
     clear(): void {
       entries.length = 0;
-    }
+    },
   };
 }

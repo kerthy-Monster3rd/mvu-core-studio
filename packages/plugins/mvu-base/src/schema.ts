@@ -1,6 +1,5 @@
 type ValidationResult<T> =
-  | { readonly ok: true; readonly value: T }
-  | { readonly ok: false; readonly reason: string };
+  { readonly ok: true; readonly value: T } | { readonly ok: false; readonly reason: string };
 import { isForbiddenKey } from "./tags.js";
 
 export const MAX_BUFFS = 32;
@@ -20,25 +19,12 @@ export const THREE_AXIS_FORMS = [
   "治疗",
   "召唤",
   "控制",
-  "异变"
+  "异变",
 ] as const;
 
-export const THREE_AXIS_ELEMENTS = [
-  "火",
-  "冰",
-  "雷",
-  "毒",
-  "光",
-  "暗",
-  "精神"
-] as const;
+export const THREE_AXIS_ELEMENTS = ["火", "冰", "雷", "毒", "光", "暗", "精神"] as const;
 
-export const THREE_AXIS_MECHANICS = [
-  "AOE",
-  "连击",
-  "DOT",
-  "穿盾真伤"
-] as const;
+export const THREE_AXIS_MECHANICS = ["AOE", "连击", "DOT", "穿盾真伤"] as const;
 
 export type RoleCamp = "友方" | "敌方" | "中立";
 
@@ -155,7 +141,7 @@ function readBoundedInt(
   value: unknown,
   min: number,
   max: number,
-  field: string
+  field: string,
 ): ValidationResult<number> {
   if (typeof value !== "number" || !Number.isFinite(value)) {
     return { ok: false, reason: `${field} must be a finite number` };
@@ -170,7 +156,7 @@ function readBoundedInt(
 function readBoundedString(
   value: unknown,
   maxLen: number,
-  field: string
+  field: string,
 ): ValidationResult<string> {
   if (typeof value !== "string") {
     return { ok: false, reason: `${field} must be a string` };
@@ -184,7 +170,7 @@ function readBoundedString(
 function validateSafeKeys(
   rec: Record<string, unknown>,
   maxEntries: number,
-  field: string
+  field: string,
 ): string | null {
   const keys = Object.keys(rec);
   if (keys.length > maxEntries) {
@@ -479,7 +465,7 @@ export function validateMvuBaseDelta(raw: unknown): ValidationResult<MvuBaseDelt
       ...(tasksSet !== undefined ? { tasksSet } : {}),
       ...(rolesSet !== undefined ? { rolesSet } : {}),
       ...(skillsSet !== undefined ? { skillsSet } : {}),
-      ...(loreAdd !== undefined ? { loreAdd } : {})
-    }
+      ...(loreAdd !== undefined ? { loreAdd } : {}),
+    },
   };
 }

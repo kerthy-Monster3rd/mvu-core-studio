@@ -101,7 +101,7 @@ function colorDistSq(
   const dr = r1 - r2;
   const dg = g1 - g2;
   const db = b1 - b2;
-  return 0.30 * dr * dr + 0.59 * dg * dg + 0.11 * db * db;
+  return 0.3 * dr * dr + 0.59 * dg * dg + 0.11 * db * db;
 }
 
 /**
@@ -221,7 +221,9 @@ export function quantizeColors(pixels: readonly RgbTriple[], maxColors = 16): Rg
 
   const firstSample = samples[0];
   if (!firstSample) return [];
-  const centers: Array<[number, number, number]> = [[firstSample[0], firstSample[1], firstSample[2]]];
+  const centers: Array<[number, number, number]> = [
+    [firstSample[0], firstSample[1], firstSample[2]],
+  ];
   while (centers.length < kMax) {
     let bestIdx = -1;
     let bestScore = -1;
@@ -300,7 +302,7 @@ export function buildMvuPaletteFromColors(
     const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
     if (sat > 0.36) {
       if (r > g + 40 && r > b + 40) out[k] = lum > 0.45 ? "#d93848" : "#7a1c28";
-      else if (b > r + 35) out[k] = lum > 0.50 ? "#3ab4d6" : "#174e66";
+      else if (b > r + 35) out[k] = lum > 0.5 ? "#3ab4d6" : "#174e66";
       else out[k] = lum > 0.55 ? "#e0aa45" : "#734c18";
     } else {
       const v = clamp(Math.round(lum * 225 + 16), 16, 238);
@@ -359,7 +361,8 @@ export function detectPixelGridScale(
 ): PixelGridDetectionResult | null {
   const cropW = maxX - minX + 1;
   const cropH = maxY - minY + 1;
-  const candidates = Array.isArray(opts.scales) && opts.scales.length ? opts.scales : [2, 3, 4, 5, 6, 8];
+  const candidates =
+    Array.isArray(opts.scales) && opts.scales.length ? opts.scales : [2, 3, 4, 5, 6, 8];
   const minScore = typeof opts.minScore === "number" ? opts.minScore : 0.93;
   const tolSq = 18 * 18;
   let best: PixelGridDetectionResult | null = null;
@@ -532,7 +535,9 @@ export function splitSemanticCqSlots(
   const bodyL = Math.round(fMinX) - 2;
   const bodyR = Math.round(fMaxX) + 2;
 
-  const slotGrid: string[][] = Array.from({ length: gSize }, () => new Array<string>(gSize).fill(""));
+  const slotGrid: string[][] = Array.from({ length: gSize }, () =>
+    new Array<string>(gSize).fill(""),
+  );
   const nonCoreMask: Uint8Array[] = Array.from({ length: gSize }, () => new Uint8Array(gSize));
 
   const getInfo = (x: number, y: number): SemanticAssignedColor | null => {
@@ -580,10 +585,18 @@ export function splitSemanticCqSlots(
       }
     }
   }
-  for (let y = Math.max(0, Math.floor(fMinY) - 1); y <= Math.min(gSize - 1, Math.ceil(fMaxY)); y++) {
+  for (
+    let y = Math.max(0, Math.floor(fMinY) - 1);
+    y <= Math.min(gSize - 1, Math.ceil(fMaxY));
+    y++
+  ) {
     const sgRow = slotGrid[y];
     if (!sgRow) continue;
-    for (let x = Math.max(0, Math.floor(fMinX) - 1); x <= Math.min(gSize - 1, Math.ceil(fMaxX) + 1); x++) {
+    for (
+      let x = Math.max(0, Math.floor(fMinX) - 1);
+      x <= Math.min(gSize - 1, Math.ceil(fMaxX) + 1);
+      x++
+    ) {
       if (sgRow[x]) continue;
       const info = getInfo(x, y);
       if (!info) continue;
@@ -596,7 +609,13 @@ export function splitSemanticCqSlots(
         for (const [dx, dy] of dirs4) {
           const nx = x + dx;
           const ny = y + dy;
-          if (nx >= 0 && nx < gSize && ny >= 0 && ny < gSize && slotGrid[ny]?.[nx] === "head_base") {
+          if (
+            nx >= 0 &&
+            nx < gSize &&
+            ny >= 0 &&
+            ny < gSize &&
+            slotGrid[ny]?.[nx] === "head_base"
+          ) {
             touchFace++;
           }
         }
@@ -613,16 +632,29 @@ export function splitSemanticCqSlots(
     const info = getInfo(x, y);
     if (!info) return false;
     if (info.channel === "hair") return true;
-    if ((info.channel === "trim" || info.channel === "accent") && info.s >= 0.16 && info.l >= 0.20 && info.l <= 0.90) {
+    if (
+      (info.channel === "trim" || info.channel === "accent") &&
+      info.s >= 0.16 &&
+      info.l >= 0.2 &&
+      info.l <= 0.9
+    ) {
       const inHairZone = x >= fMinX - 5 && x <= fMaxX + 5 && y >= fMinY - 7 && y <= neckY + 9;
       if (inHairZone && hairRefS >= 0.12 && hueDistLocal(info.h, hairRefH) <= 34) return true;
     }
     return false;
   };
-  for (let y = Math.max(0, Math.floor(fMinY) - 3); y <= Math.min(gSize - 1, Math.ceil(fMaxY) + 2); y++) {
+  for (
+    let y = Math.max(0, Math.floor(fMinY) - 3);
+    y <= Math.min(gSize - 1, Math.ceil(fMaxY) + 2);
+    y++
+  ) {
     const hvRow = hairVis[y];
     if (!hvRow) continue;
-    for (let x = Math.max(0, Math.floor(fMinX) - 3); x <= Math.min(gSize - 1, Math.ceil(fMaxX) + 3); x++) {
+    for (
+      let x = Math.max(0, Math.floor(fMinX) - 3);
+      x <= Math.min(gSize - 1, Math.ceil(fMaxX) + 3);
+      x++
+    ) {
       if (!hvRow[x] && isHairCandidate(x, y)) {
         hvRow[x] = 1;
         hairQueue.push([x, y]);
@@ -697,7 +729,14 @@ export function splitSemanticCqSlots(
         for (const [dx, dy] of dirs8) {
           const nx = cx + dx;
           const ny = cy + dy;
-          if (nx >= 0 && nx < gSize && ny >= 0 && ny < gSize && nonCoreMask[ny]?.[nx] && !vis[ny]?.[nx]) {
+          if (
+            nx >= 0 &&
+            nx < gSize &&
+            ny >= 0 &&
+            ny < gSize &&
+            nonCoreMask[ny]?.[nx] &&
+            !vis[ny]?.[nx]
+          ) {
             const nvRow = vis[ny];
             if (nvRow) nvRow[nx] = 1;
             q.push([nx, ny]);
@@ -1012,10 +1051,14 @@ export function quantizeAndSplitRgba(
   opts: QuantizeAndSplitOptions = {},
 ): QuantizeAndSplitResult {
   if (!rgba || srcW <= 0 || srcH <= 0) throw new Error("无效的图像像素数据");
-  const isAutoGrid = opts.gridSize === "auto" || opts.gridSize === undefined || opts.gridSize === null;
-  const isAutoColors = opts.maxColors === "auto" || opts.maxColors === undefined || opts.maxColors === null;
+  const isAutoGrid =
+    opts.gridSize === "auto" || opts.gridSize === undefined || opts.gridSize === null;
+  const isAutoColors =
+    opts.maxColors === "auto" || opts.maxColors === undefined || opts.maxColors === null;
   const requestedGrid = isAutoGrid ? 32 : clamp(Math.round(Number(opts.gridSize) || 32), 16, 96);
-  const requestedColors = isAutoColors ? 48 : clamp(Math.round(Number(opts.maxColors) || 16), 4, KEY_POOL.length);
+  const requestedColors = isAutoColors
+    ? 48
+    : clamp(Math.round(Number(opts.maxColors) || 16), 4, KEY_POOL.length);
   const bgMode: BgMode = opts.bgMode || "auto";
   const bgTolerance = clamp(Math.round(opts.bgTolerance || 34), 8, 80);
   const splitMode: SplitMode = opts.splitMode || "semantic_cq";
@@ -1047,7 +1090,9 @@ export function quantizeAndSplitRgba(
   const cropW = maxX - minX + 1;
   const cropH = maxY - minY + 1;
   const detectedGrid =
-    opts.pixelSnap !== false ? detectPixelGridScale(rgba, mask, srcW, srcH, minX, maxX, minY, maxY) : null;
+    opts.pixelSnap !== false
+      ? detectPixelGridScale(rgba, mask, srcW, srcH, minX, maxX, minY, maxY)
+      : null;
 
   let gridSize: number;
   let dstW: number;
@@ -1163,7 +1208,9 @@ export function quantizeAndSplitRgba(
     const ck = (p[0] << 16) | (p[1] << 8) | p[2];
     if (!exactColorMap.has(ck)) exactColorMap.set(ck, p);
   }
-  const exactPalettePreserved = Boolean(detectedGrid && isAutoColors && exactColorMap.size <= KEY_POOL.length);
+  const exactPalettePreserved = Boolean(
+    detectedGrid && isAutoColors && exactColorMap.size <= KEY_POOL.length,
+  );
   const centers: RgbTriple[] = exactPalettePreserved
     ? Array.from(exactColorMap.values())
     : quantizeColors(activePixels, requestedColors);
@@ -1237,10 +1284,14 @@ export function quantizeAndSplitRgba(
 
     if (rawIslands.length > 1) {
       const toStringRows = (g: string[] | string[][]): string[] =>
-        g.map((r) => (typeof r === "string" ? r : r.map((c) => (c && c !== "." ? c : ".")).join("")));
+        g.map((r) =>
+          typeof r === "string" ? r : r.map((c) => (c && c !== "." ? c : ".")).join(""),
+        );
       const mainIsland = rawIslands[0];
       if (mainIsland) {
-        const blank: string[][] = Array.from({ length: gridSize }, () => new Array<string>(gridSize).fill("."));
+        const blank: string[][] = Array.from({ length: gridSize }, () =>
+          new Array<string>(gridSize).fill("."),
+        );
         const mRows = toStringRows(mainIsland.grid);
         for (let ly = 0; ly < mRows.length; ly++) {
           const row = mRows[ly] ?? "";
@@ -1268,7 +1319,7 @@ export function quantizeAndSplitRgba(
 
     let sumX = 0;
     let cntX = 0;
-    const midStart = offY + Math.round(dstH * 0.40);
+    const midStart = offY + Math.round(dstH * 0.4);
     const midEnd = Math.min(gridSize - 1, offY + Math.round(dstH * 0.88));
     for (let y = midStart; y <= midEnd; y++) {
       const row = mainRows[y] ?? "";
@@ -1336,7 +1387,11 @@ export function quantizeAndSplitRgba(
       return base;
     };
 
-    const neckCoreHalf = clamp(Math.ceil((Number.isFinite(minCoreSpan) ? minCoreSpan : 4) * 0.45), 1, 3);
+    const neckCoreHalf = clamp(
+      Math.ceil((Number.isFinite(minCoreSpan) ? minCoreSpan : 4) * 0.45),
+      1,
+      3,
+    );
     const legsCrop = cropSubGrid(mainRows, legY, gridSize);
     const torsoCrop = cropWithCoreOverlap(mainRows, neckY, legY, legY, neckCoreHalf + 1);
     const headCrop = cropWithCoreOverlap(mainRows, 0, neckY, neckY, neckCoreHalf);
@@ -1454,7 +1509,7 @@ export function quantizeAndSplitRgba(
     stageW: gridSize,
     stageH: gridSize,
     outlineMode,
-    outlineRatio: 0.20,
+    outlineRatio: 0.2,
     palette,
     layers,
   });

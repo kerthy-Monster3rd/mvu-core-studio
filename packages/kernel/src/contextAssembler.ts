@@ -5,11 +5,15 @@ import type {
   LogicalClockState,
   MvuPromptOverrideMap,
   MvuPromptPack,
-  RealmStateSlot
+  RealmStateSlot,
 } from "@mvu/protocol";
 import { resolvePromptSection, utf8ByteLength } from "@mvu/protocol";
 import type { DenoisableMessage, HistoryDenoiseRule } from "./denoiser.js";
-import { DEFAULT_HISTORY_DENOISE_RULES, denoiseHistoryMessages, mergeHistoryDenoiseRules } from "./denoiser.js";
+import {
+  DEFAULT_HISTORY_DENOISE_RULES,
+  denoiseHistoryMessages,
+  mergeHistoryDenoiseRules,
+} from "./denoiser.js";
 import type { PreRolledDicePool } from "./rng.js";
 import { formatPreRolledDicePool } from "./rng.js";
 import { deepFreeze } from "./safety.js";
@@ -109,13 +113,13 @@ function normalizeStaticEntry(entry: ImportedWorldbookEntry): NormalizedCodexCan
     keys: entry.keys,
     alwaysOn: entry.constant,
     priority: entry.order,
-    content
+    content,
   };
 }
 
 function isDynamicEntryInScope(
   entry: DynamicCodexEntry,
-  activeRealm: RealmStateSlot | null
+  activeRealm: RealmStateSlot | null,
 ): boolean {
   if (entry.scope === "global") {
     return true;
@@ -159,9 +163,13 @@ export function assembleContext(input: ContextAssemblerInput): AssembledContext 
   const includedPluginIds: string[] = [];
 
   if (includeGmPrompts) {
-    const activePluginIdSet = new Set(input.activeModulePrompts.map(item => item.pluginId));
+    const activePluginIdSet = new Set(input.activeModulePrompts.map((item) => item.pluginId));
     const supersededPluginIds = new Set<string>();
-    const packCandidates: Array<{ readonly order: number; readonly id: string; readonly content: string }> = [];
+    const packCandidates: Array<{
+      readonly order: number;
+      readonly id: string;
+      readonly content: string;
+    }> = [];
 
     for (const pack of input.promptPacks ?? []) {
       for (const section of pack.sections) {
@@ -179,21 +187,28 @@ export function assembleContext(input: ContextAssemblerInput): AssembledContext 
         packCandidates.push({
           order: section.order,
           id: section.linkedPluginId ?? section.id,
-          content: trimmed
+          content: trimmed,
         });
       }
     }
 
-    const combinedLayerA: Array<{ readonly order: number; readonly id: string; readonly content: string; readonly raw: boolean }> = [
-      ...packCandidates.map(c => ({ ...c, raw: true })),
+    const combinedLayerA: Array<{
+      readonly order: number;
+      readonly id: string;
+      readonly content: string;
+      readonly raw: boolean;
+    }> = [
+      ...packCandidates.map((c) => ({ ...c, raw: true })),
       ...input.activeModulePrompts
-        .filter(item => !supersededPluginIds.has(item.pluginId) && item.gmPrompt.trim().length > 0)
-        .map(item => ({
+        .filter(
+          (item) => !supersededPluginIds.has(item.pluginId) && item.gmPrompt.trim().length > 0,
+        )
+        .map((item) => ({
           order: item.order,
           id: item.pluginId,
           content: item.gmPrompt.trim(),
-          raw: false
-        }))
+          raw: false,
+        })),
     ].sort((a, b) => {
       if (a.order !== b.order) return a.order - b.order;
       return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
@@ -226,7 +241,7 @@ export function assembleContext(input: ContextAssemblerInput): AssembledContext 
 
   const scanWindow = Math.max(1, Math.floor(input.codexScanWindow ?? 4));
   const recentSlice = denoisedMessages.slice(-scanWindow);
-  const haystackParts = recentSlice.map(m => m.content);
+  const haystackParts = recentSlice.map((m) => m.content);
   if (input.queryText && input.queryText.trim().length > 0) {
     haystackParts.push(input.queryText);
   }
@@ -250,7 +265,7 @@ export function assembleContext(input: ContextAssemblerInput): AssembledContext 
         keys: entry.keys,
         alwaysOn: Boolean(entry.alwaysOn),
         priority: entry.priority,
-        content
+        content,
       });
     }
   }
@@ -298,7 +313,7 @@ export function assembleContext(input: ContextAssemblerInput): AssembledContext 
 
   if (input.logicalClock) {
     layerCSections.push(
-      `[LOGICAL_CLOCK] Turn ${input.logicalClock.turn} | +${input.logicalClock.elapsedHours}h ${input.logicalClock.elapsedMinutes}m`
+      `[LOGICAL_CLOCK] Turn ${input.logicalClock.turn} | +${input.logicalClock.elapsedHours}h ${input.logicalClock.elapsedMinutes}m`,
     );
   }
 
@@ -313,7 +328,7 @@ export function assembleContext(input: ContextAssemblerInput): AssembledContext 
   const pendingFacts = input.pendingFacts ?? [];
   if (pendingFacts.length > 0) {
     const factLines = pendingFacts.map(
-      fact => `- (#${fact.seq} ${fact.pluginId}.${fact.actionType}) ${fact.summary}`
+      (fact) => `- (#${fact.seq} ${fact.pluginId}.${fact.actionType}) ${fact.summary}`,
     );
     layerCSections.push(`[EXECUTED_ACTIONS]\n${factLines.join("\n")}`);
   }
@@ -326,28 +341,28 @@ export function assembleContext(input: ContextAssemblerInput): AssembledContext 
   const layerCText = layerCSections.join("\n\n");
   const layerCBytes = utf8ByteLength(layerCText);
 
-  const combinedParts = [layerAText, layerBText, layerCText].filter(part => part.length > 0);
+  const combinedParts = [layerAText, layerBText, layerCText].filter((part) => part.length > 0);
   const combinedPrompt = combinedParts.join("\n\n");
 
   return deepFreeze({
     layerA: {
       text: layerAText,
       byteLength: layerABytes,
-      includedPluginIds
+      includedPluginIds,
     },
     layerB: {
       text: layerBText,
       byteLength: layerBBytes,
       denoisedMessages,
-      recalledCodexIds
+      recalledCodexIds,
     },
     layerC: {
       text: layerCText,
       byteLength: layerCBytes,
       pendingFactCount: pendingFacts.length,
-      dicePool
+      dicePool,
     },
     combinedPrompt,
-    totalBytes: utf8ByteLength(combinedPrompt)
+    totalBytes: utf8ByteLength(combinedPrompt),
   });
 }

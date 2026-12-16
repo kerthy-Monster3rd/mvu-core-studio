@@ -2,7 +2,7 @@ import type {
   ImportedCharacterCardData,
   ImportedWorldbookData,
   ImportedWorldbookEntry,
-  WorldImportResult
+  WorldImportResult,
 } from "@mvu/protocol";
 function fnv1aHex(input: string): string {
   let hash = 0x811c9dc5;
@@ -35,7 +35,7 @@ export const MAX_CARD_FIELD_CHARS = 4000;
 function readBoundedString(
   obj: Readonly<Record<string, unknown>>,
   key: string,
-  maxChars: number = MAX_CARD_FIELD_CHARS
+  maxChars: number = MAX_CARD_FIELD_CHARS,
 ): string {
   const val = obj[key];
   if (typeof val !== "string") return "";
@@ -59,8 +59,10 @@ function readStringArray(raw: unknown, maxItems: number, maxChars: number): read
 }
 
 function parseJsonOrObject(
-  raw: unknown
-): { readonly ok: true; readonly value: unknown } | { readonly ok: false; readonly reason: string } {
+  raw: unknown,
+):
+  | { readonly ok: true; readonly value: unknown }
+  | { readonly ok: false; readonly reason: string } {
   if (typeof raw === "string") {
     const trimmed = raw.trim();
     if (!trimmed) {
@@ -81,7 +83,7 @@ function parseJsonOrObject(
 
 function parseWorldbookEntryList(
   rawEntries: unknown,
-  warnings: string[]
+  warnings: string[],
 ): readonly ImportedWorldbookEntry[] {
   let rawList: unknown[] = [];
   if (Array.isArray(rawEntries)) {
@@ -104,10 +106,9 @@ function parseWorldbookEntryList(
     const content = readBoundedString(item, "content", MAX_LORE_ENTRY_CHARS);
     if (!content) continue;
 
-    const keys =
-      Array.isArray(item.keys)
-        ? readStringArray(item.keys, 32, 64)
-        : readStringArray(item.key, 32, 64);
+    const keys = Array.isArray(item.keys)
+      ? readStringArray(item.keys, 32, 64)
+      : readStringArray(item.key, 32, 64);
     const comment =
       readBoundedString(item, "comment", 128) ||
       readBoundedString(item, "name", 128) ||
@@ -136,7 +137,7 @@ function parseWorldbookEntryList(
       content,
       enabled,
       constant,
-      order
+      order,
     });
   }
 
@@ -149,7 +150,7 @@ function parseWorldbookEntryList(
  * Zero code execution; extracts only sanitized static world/character data.
  */
 export function importCharacterCardJson(
-  raw: unknown
+  raw: unknown,
 ): WorldImportResult<ImportedCharacterCardData> {
   const parsed = parseJsonOrObject(raw);
   if (!parsed.ok) return parsed;
@@ -203,9 +204,9 @@ export function importCharacterCardJson(
       scenario,
       firstMessage,
       tags,
-      embeddedLoreEntries
+      embeddedLoreEntries,
     }),
-    warnings
+    warnings,
   };
 }
 
@@ -213,9 +214,7 @@ export function importCharacterCardJson(
  * Pure-data SillyTavern Worldbook (Lorebook) JSON importer.
  * Supports keyed-object `entries` (`{ "0": {...} }`), array `entries`, or raw entry arrays.
  */
-export function importWorldbookJson(
-  raw: unknown
-): WorldImportResult<ImportedWorldbookData> {
+export function importWorldbookJson(raw: unknown): WorldImportResult<ImportedWorldbookData> {
   const parsed = parseJsonOrObject(raw);
   if (!parsed.ok) return parsed;
 
@@ -238,7 +237,7 @@ export function importWorldbookJson(
     return { ok: false, reason: "Worldbook contains no valid entries with content" };
   }
 
-  const fingerprintSeed = entries.map(e => `${e.uid}:${e.content.slice(0, 64)}`).join("|");
+  const fingerprintSeed = entries.map((e) => `${e.uid}:${e.content.slice(0, 64)}`).join("|");
   const worldId = `world_${fnv1aHex(`${name}:${fingerprintSeed}`)}`;
 
   return {
@@ -246,8 +245,8 @@ export function importWorldbookJson(
     data: deepFreeze({
       worldId,
       name,
-      entries
+      entries,
     }),
-    warnings
+    warnings,
   };
 }

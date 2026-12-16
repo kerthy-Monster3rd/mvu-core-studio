@@ -3,7 +3,7 @@ export {
   ATLAS_PLUGIN_ID,
   ATLAS_VIEW_ID,
   createAtlasCanvasViewRenderer,
-  releaseCanvasMemory
+  releaseCanvasMemory,
 } from "./atlasCanvasView.js";
 export type {
   AtlasCameraState,
@@ -12,7 +12,7 @@ export type {
   AtlasViewChronicleEntry,
   AtlasViewEdge,
   AtlasViewNode,
-  AtlasViewSnapshot
+  AtlasViewSnapshot,
 } from "./viewData.js";
 export {
   ATLAS_BIOME_VISUALS,
@@ -26,5 +26,5 @@ export {
   formatMapNodeLabel,
   hitTestAtlasNode,
   parseAtlasViewData,
-  projectAtlasPoint
+  projectAtlasPoint,
 } from "./viewData.js";

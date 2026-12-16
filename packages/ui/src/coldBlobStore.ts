@@ -4,7 +4,7 @@ import type {
   FloorStatus,
   RealmStateSlot,
   StagedDraftState,
-  WorldDomainSnapshot
+  WorldDomainSnapshot,
 } from "@mvu/protocol";
 import { isColdBlobRef, utf8ByteLength } from "@mvu/protocol";
 import { fnv1aHex, isPlainObject } from "@mvu/kernel";
@@ -54,7 +54,7 @@ export interface BrowserColdBlobStore {
   readonly put: (payload: string, options?: PutColdBlobOptions) => Promise<ColdBlobRef>;
   readonly putJson: (
     value: unknown,
-    options?: Omit<PutColdBlobOptions, "mimeType">
+    options?: Omit<PutColdBlobOptions, "mimeType">,
   ) => Promise<ColdBlobRef>;
   readonly get: (hash: string) => Promise<ColdBlobRecord | null>;
   readonly getByRef: (ref: ColdBlobRef) => Promise<ColdBlobReadResult>;
@@ -255,7 +255,7 @@ function idbListKeys(db: IDBDatabase): Promise<readonly string[]> {
  * - Fallback: in-memory Map when IndexedDB is unavailable or fails.
  */
 export function createBrowserColdBlobStore(
-  options: BrowserColdBlobStoreOptions = {}
+  options: BrowserColdBlobStoreOptions = {},
 ): BrowserColdBlobStore {
   const dbName = options.dbName ?? COLD_BLOB_IDB_DB_NAME;
   let backend: ColdBlobStorageBackend =
@@ -270,7 +270,7 @@ export function createBrowserColdBlobStore(
   async function tryGetDb(): Promise<IDBDatabase | null> {
     if (backend !== "indexeddb") return null;
     if (!dbPromise) {
-      dbPromise = openColdBlobDatabase(dbName).then(db => {
+      dbPromise = openColdBlobDatabase(dbName).then((db) => {
         openedDb = db;
         return db;
       });
@@ -295,7 +295,7 @@ export function createBrowserColdBlobStore(
       payload,
       createdAtMs: opts.createdAtMs ?? Date.now(),
       ...(opts.label !== undefined ? { label: opts.label } : {}),
-      ...(opts.fallbackSummary !== undefined ? { fallbackSummary: opts.fallbackSummary } : {})
+      ...(opts.fallbackSummary !== undefined ? { fallbackSummary: opts.fallbackSummary } : {}),
     };
 
     const db = await tryGetDb();
@@ -316,13 +316,13 @@ export function createBrowserColdBlobStore(
       byteLength,
       mimeType,
       ...(opts.label !== undefined ? { label: opts.label } : {}),
-      ...(opts.fallbackSummary !== undefined ? { fallbackSummary: opts.fallbackSummary } : {})
+      ...(opts.fallbackSummary !== undefined ? { fallbackSummary: opts.fallbackSummary } : {}),
     };
   }
 
   async function putJson(
     value: unknown,
-    opts: Omit<PutColdBlobOptions, "mimeType"> = {}
+    opts: Omit<PutColdBlobOptions, "mimeType"> = {},
   ): Promise<ColdBlobRef> {
     const serialized = JSON.stringify(value);
     if (typeof serialized !== "string") {
@@ -405,7 +405,7 @@ export function createBrowserColdBlobStore(
     has,
     delete: remove,
     listHashes,
-    dispose
+    dispose,
   };
 }
 
@@ -422,11 +422,11 @@ function computePortableSaveIntegrityHash(body: PortableSavePackageBody): string
  */
 export async function exportPortableSave(
   input: ExportPortableSaveInput,
-  coldBlobStore?: BrowserColdBlobStore
+  coldBlobStore?: BrowserColdBlobStore,
 ): Promise<ExportPortableSaveResult> {
   const referencedRefs = collectColdBlobRefs({
     floors: input.floors,
-    stagedDraft: input.stagedDraft ?? null
+    stagedDraft: input.stagedDraft ?? null,
   });
 
   const coldBlobs: PortableSaveColdBlobEntry[] = [];
@@ -447,7 +447,7 @@ export async function exportPortableSave(
         ...(read.record.label !== undefined ? { label: read.record.label } : {}),
         ...(read.record.fallbackSummary !== undefined
           ? { fallbackSummary: read.record.fallbackSummary }
-          : {})
+          : {}),
       });
     } else {
       missingBlobHashes.push(ref.hash);
@@ -468,13 +468,13 @@ export async function exportPortableSave(
     activeRealmId: input.activeRealmId ?? null,
     stagedDraft: input.stagedDraft ?? null,
     coldBlobs,
-    missingBlobHashes
+    missingBlobHashes,
   };
 
   const integrityHash = computePortableSaveIntegrityHash(body);
   const save: PortableSavePackage = {
     ...body,
-    integrityHash
+    integrityHash,
   };
   const json = JSON.stringify(save, null, 2);
 
@@ -483,7 +483,7 @@ export async function exportPortableSave(
     json,
     byteLength: utf8ByteLength(json),
     embeddedBlobCount: coldBlobs.length,
-    missingBlobHashes
+    missingBlobHashes,
   };
 }
 
@@ -520,7 +520,7 @@ function isPortableSaveColdBlobEntry(raw: unknown): raw is PortableSaveColdBlobE
  */
 export async function importPortableSave(
   rawJsonOrObj: string | unknown,
-  coldBlobStore?: BrowserColdBlobStore
+  coldBlobStore?: BrowserColdBlobStore,
 ): Promise<ImportPortableSaveResult> {
   let parsed: unknown;
   if (typeof rawJsonOrObj === "string") {
@@ -530,7 +530,7 @@ export async function importPortableSave(
       return {
         ok: false,
         reason: "INVALID_JSON",
-        detail: err instanceof Error ? err.message : String(err)
+        detail: err instanceof Error ? err.message : String(err),
       };
     }
   } else {
@@ -545,7 +545,7 @@ export async function importPortableSave(
     return {
       ok: false,
       reason: "INVALID_FORMAT",
-      detail: `Expected format "${MVU_PORTABLE_SAVE_FORMAT}", got ${String(parsed.format)}`
+      detail: `Expected format "${MVU_PORTABLE_SAVE_FORMAT}", got ${String(parsed.format)}`,
     };
   }
 
@@ -553,7 +553,7 @@ export async function importPortableSave(
     return {
       ok: false,
       reason: "UNSUPPORTED_VERSION",
-      detail: `Unsupported schemaVersion: ${String(parsed.schemaVersion)}`
+      detail: `Unsupported schemaVersion: ${String(parsed.schemaVersion)}`,
     };
   }
 
@@ -574,7 +574,7 @@ export async function importPortableSave(
     return {
       ok: false,
       reason: "INVALID_FORMAT",
-      detail: "Missing or malformed required portable save fields"
+      detail: "Missing or malformed required portable save fields",
     };
   }
 
@@ -583,7 +583,7 @@ export async function importPortableSave(
     return {
       ok: false,
       reason: "INVALID_FORMAT",
-      detail: "moduleToggles must be a record of booleans"
+      detail: "moduleToggles must be a record of booleans",
     };
   }
 
@@ -593,7 +593,7 @@ export async function importPortableSave(
       : null;
 
   const missingFromExport = parsed.missingBlobHashes.filter(
-    (h): h is string => typeof h === "string"
+    (h): h is string => typeof h === "string",
   );
 
   const validBlobEntries: PortableSaveColdBlobEntry[] = [];
@@ -602,40 +602,40 @@ export async function importPortableSave(
       return {
         ok: false,
         reason: "INVALID_FORMAT",
-        detail: "Invalid coldBlob entry inside portable save"
+        detail: "Invalid coldBlob entry inside portable save",
       };
     }
     validBlobEntries.push(entry);
   }
 
-function isWorldDomainSnapshot(raw: unknown): raw is WorldDomainSnapshot {
-  if (!isPlainObject(raw)) return false;
-  return (
-    typeof raw.worldId === "string" &&
-    typeof raw.characterId === "string" &&
-    Array.isArray(raw.loreEntries)
-  );
-}
+  function isWorldDomainSnapshot(raw: unknown): raw is WorldDomainSnapshot {
+    if (!isPlainObject(raw)) return false;
+    return (
+      typeof raw.worldId === "string" &&
+      typeof raw.characterId === "string" &&
+      Array.isArray(raw.loreEntries)
+    );
+  }
 
-function isStagedDraftStateShape(raw: unknown): raw is StagedDraftState {
-  if (!isPlainObject(raw)) return false;
-  return (
-    typeof raw.baseTurnUid === "string" &&
-    typeof raw.baseSwipeUid === "string" &&
-    typeof raw.actionSeq === "number" &&
-    typeof raw.updatedAtMs === "number" &&
-    (raw.activeRealmId === null || typeof raw.activeRealmId === "string") &&
-    isPlainObject(raw.logicalClock) &&
-    isPlainObject(raw.draftNamespaces) &&
-    Array.isArray(raw.pendingFacts)
-  );
-}
+  function isStagedDraftStateShape(raw: unknown): raw is StagedDraftState {
+    if (!isPlainObject(raw)) return false;
+    return (
+      typeof raw.baseTurnUid === "string" &&
+      typeof raw.baseSwipeUid === "string" &&
+      typeof raw.actionSeq === "number" &&
+      typeof raw.updatedAtMs === "number" &&
+      (raw.activeRealmId === null || typeof raw.activeRealmId === "string") &&
+      isPlainObject(raw.logicalClock) &&
+      isPlainObject(raw.draftNamespaces) &&
+      Array.isArray(raw.pendingFacts)
+    );
+  }
 
   if (!isWorldDomainSnapshot(parsed.worldDomain)) {
     return {
       ok: false,
       reason: "INVALID_FORMAT",
-      detail: "worldDomain must have worldId, characterId, and loreEntries"
+      detail: "worldDomain must have worldId, characterId, and loreEntries",
     };
   }
 
@@ -653,7 +653,7 @@ function isStagedDraftStateShape(raw: unknown): raw is StagedDraftState {
     activeRealmId,
     stagedDraft: isStagedDraftStateShape(parsed.stagedDraft) ? parsed.stagedDraft : null,
     coldBlobs: validBlobEntries,
-    missingBlobHashes: missingFromExport
+    missingBlobHashes: missingFromExport,
   };
 
   const expectedHash = computePortableSaveIntegrityHash(body);
@@ -661,7 +661,7 @@ function isStagedDraftStateShape(raw: unknown): raw is StagedDraftState {
     return {
       ok: false,
       reason: "INTEGRITY_MISMATCH",
-      detail: `Integrity hash mismatch: expected ${expectedHash}, got ${parsed.integrityHash}`
+      detail: `Integrity hash mismatch: expected ${expectedHash}, got ${parsed.integrityHash}`,
     };
   }
 
@@ -681,9 +681,7 @@ function isStagedDraftStateShape(raw: unknown): raw is StagedDraftState {
       await coldBlobStore.put(entry.payload, {
         mimeType: entry.mimeType,
         ...(entry.label !== undefined ? { label: entry.label } : {}),
-        ...(entry.fallbackSummary !== undefined
-          ? { fallbackSummary: entry.fallbackSummary }
-          : {})
+        ...(entry.fallbackSummary !== undefined ? { fallbackSummary: entry.fallbackSummary } : {}),
       });
     }
     restoredHashes.add(entry.hash);
@@ -693,7 +691,7 @@ function isStagedDraftStateShape(raw: unknown): raw is StagedDraftState {
   // Check if any ColdBlobRef in floors/stagedDraft was neither restored nor already present
   const referencedRefs = collectColdBlobRefs({
     floors: body.floors,
-    stagedDraft: body.stagedDraft
+    stagedDraft: body.stagedDraft,
   });
   for (const ref of referencedRefs) {
     if (!restoredHashes.has(ref.hash)) {
@@ -703,7 +701,7 @@ function isStagedDraftStateShape(raw: unknown): raw is StagedDraftState {
         warnings.push(
           ref.fallbackSummary
             ? `Missing ColdBlob ${ref.hash}: ${ref.fallbackSummary}`
-            : `Missing ColdBlob ${ref.hash}`
+            : `Missing ColdBlob ${ref.hash}`,
         );
       }
     }
@@ -713,10 +711,10 @@ function isStagedDraftStateShape(raw: unknown): raw is StagedDraftState {
     ok: true,
     data: {
       ...body,
-      integrityHash: parsed.integrityHash
+      integrityHash: parsed.integrityHash,
     },
     restoredBlobCount,
     missingBlobHashes: [...missingSet],
-    warnings
+    warnings,
   };
 }
