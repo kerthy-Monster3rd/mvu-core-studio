@@ -1188,8 +1188,7 @@ export function createCharacterRenderer(
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
       ctx.fillText(nameTxt.slice(0, 8), tx, headMidY, Math.max(44, tw * 0.56));
-      ctx.font =
-        (metrics.isCompact ? "800 8px" : "800 9px") + ' "JetBrains Mono","PingFang SC",monospace';
+      ctx.font = `${metrics.isCompact ? "800 8px" : "800 9px"} "JetBrains Mono","PingFang SC",monospace`;
       ctx.textAlign = "right";
       ctx.fillText(roleTxt.slice(0, 8), tx + tw, headMidY + 0.5, Math.max(36, tw * 0.42));
 
@@ -1205,7 +1204,7 @@ export function createCharacterRenderer(
         pal.K3,
         pal.K0,
         "left",
-        (metrics.isCompact ? "800 8px" : "800 9px") + ' "JetBrains Mono","PingFang SC",monospace',
+        `${metrics.isCompact ? "800 8px" : "800 9px"} "JetBrains Mono","PingFang SC",monospace`,
         1.8,
         Math.max(36, tw - (showIcon ? 32 : 8)),
       );
@@ -1227,7 +1226,7 @@ export function createCharacterRenderer(
         tone.hi,
         pal.K0,
         "left",
-        (metrics.isCompact ? "800 8px" : "800 8.5px") + ' "JetBrains Mono","PingFang SC",monospace',
+        `${metrics.isCompact ? "800 8px" : "800 8.5px"} "JetBrains Mono","PingFang SC",monospace`,
         1.6,
         Math.max(36, tw - 4),
       );

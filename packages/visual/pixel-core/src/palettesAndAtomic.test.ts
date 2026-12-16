@@ -99,7 +99,7 @@ describe("atomicUtils & worldAdapters", () => {
     const evil = "(a+)+$";
     const re = compileSafeRegex(evil);
     const t0 = Date.now();
-    const matched = re.test("a".repeat(40) + "!");
+    const matched = re.test(`${"a".repeat(40)}!`);
     expect(Date.now() - t0).toBeLessThan(100);
     expect(matched).toBe(false);
 

@@ -111,7 +111,7 @@ export function applySmartCqRim(
   if (!style) {
     if (legacyRim === true) style = "cq_selout";
     else if (typeof legacyRim === "string" && legacyRim.length === 1 && legacyRim !== emptyChar)
-      style = "fixed:" + legacyRim;
+      style = `fixed:${legacyRim}`;
     else return { grid, padShift: 0, style: "none" };
   }
   if (style === "none" || style === "off") return { grid, padShift: 0, style: "none" };

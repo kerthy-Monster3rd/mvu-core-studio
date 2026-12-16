@@ -467,7 +467,7 @@ export function parseImportedPayload(
         obj = parsed;
       } catch (e) {
         const msg = e instanceof Error ? e.message : String(e);
-        throw new Error("JSON 语法错误: " + msg);
+        throw new Error(`JSON 语法错误: ${msg}`);
       }
     } else {
       const txtRes = parseMvuCharacterText(trimmed);
@@ -483,7 +483,7 @@ export function parseImportedPayload(
   // Branch 1: CQPixelEngine v2.1 Rig JSON
   if (Array.isArray(obj.layers) && obj.stageW && obj.stageH) {
     const chk = validateRig(obj);
-    if (!chk.ok) throw new Error("2.1 Rig 校验失败: " + chk.errors.join("; "));
+    if (!chk.ok) throw new Error(`2.1 Rig 校验失败: ${chk.errors.join("; ")}`);
     const normRig = normalizeRig(obj);
     const rigName = String(normRig.name || normRig.id || "导入像素绘图").trim();
     const coreName = (rigName.split(/[·•(（\s]/)[0] ?? "").trim() || rigName;

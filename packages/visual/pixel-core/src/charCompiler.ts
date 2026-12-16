@@ -152,21 +152,21 @@ export function extractStoryAppearance(
 ): string {
   const meta = charMeta && typeof charMeta === "object" ? charMeta : {};
   const chunks: string[] = [];
-  if (meta.role) chunks.push("职阶:" + meta.role);
-  if (meta.camp) chunks.push("阵营:" + meta.camp);
+  if (meta.role) chunks.push(`职阶:${meta.role}`);
+  if (meta.camp) chunks.push(`阵营:${meta.camp}`);
   if (Array.isArray(meta.keywords) && meta.keywords.length) {
-    chunks.push("关键词:" + meta.keywords.slice(0, 5).join("/"));
+    chunks.push(`关键词:${meta.keywords.slice(0, 5).join("/")}`);
   }
   const raw = String(storyText || "")
     .replace(/\r\n/g, "\n")
     .trim();
-  if (raw) chunks.push("描述:" + raw.slice(0, 220));
+  if (raw) chunks.push(`描述:${raw.slice(0, 220)}`);
   return chunks.join(" | ").slice(0, 320);
 }
 
 export function validateBlueprintSemantics(bp: CharBlueprint, roleContext = ""): CharBlueprint {
   const out = cloneData(bp);
-  const probe = String(out.name + " " + roleContext + " " + (out.archetype || "")).toLowerCase();
+  const probe = String(`${out.name} ${roleContext} ${out.archetype || ""}`).toLowerCase();
   const isGrim = /反派|魔王|暗夜|刺客|硬汉|冷峻|冷酷|villain|boss/.test(probe);
   const isMale = /男|少年|大叔|铁拳|male/.test(probe);
   out.slots.hand = "none";
@@ -180,7 +180,7 @@ export function validateBlueprintSemantics(bp: CharBlueprint, roleContext = ""):
 export function formatBibleAppendText(bibleText?: string): string {
   const trimmed = String(bibleText || "").trim();
   if (!trimmed) return "";
-  return "\n\n【用户美学规范附加约束】\n" + trimmed.slice(0, 1200);
+  return `\n\n【用户美学规范附加约束】\n${trimmed.slice(0, 1200)}`;
 }
 
 export function getDefaultSubSystemPrompt(): string {
@@ -217,7 +217,7 @@ export function buildSubApiBlueprintPrompt(
   const sys = customSys + bibleBlock;
   const avoidNote =
     Array.isArray(usedSignatures) && usedSignatures.length
-      ? "\n已占用组合指纹：" + usedSignatures.slice(-6).join(", ")
+      ? `\n已占用组合指纹：${usedSignatures.slice(-6).join(", ")}`
       : "";
   const usr =
     "角色：" +
@@ -337,7 +337,7 @@ export function compileBlueprint(
     { customColors: bp.colors },
   );
   rig.name = bp.name;
-  rig.id = "bp_" + fnv1a(bp.name + "_" + computeBlueprintSignature(bp));
+  rig.id = `bp_${fnv1a(`${bp.name}_${computeBlueprintSignature(bp)}`)}`;
   const colorCount = Object.values(bp.colors).filter((v) => v !== null && v.length > 0).length;
   return {
     rig,

@@ -1,28 +1,29 @@
-import { CUSTOM_VIEW_SOCKET_VERSION, STAGE_RENDERER_SOCKET_VERSION } from "@mvu/protocol";
+import type { WorldAdapterRegistry } from "@mvu/pixel-core";
+import { createWorldAdapterRegistry, isRecord } from "@mvu/pixel-core";
 import type {
   CustomViewBridge,
   CustomViewMountTarget,
   CustomViewRenderer,
   StageCue,
+  StageDomainProjectionAdapter,
   StageRenderer,
   StageRendererFrame,
   WorldDomainSnapshot,
 } from "@mvu/protocol";
-import { createWorldAdapterRegistry, isRecord } from "@mvu/pixel-core";
-import type { WorldAdapterRegistry } from "@mvu/pixel-core";
+import { CUSTOM_VIEW_SOCKET_VERSION, STAGE_RENDERER_SOCKET_VERSION } from "@mvu/protocol";
 import { createStageCanvasKernel } from "./canvasKernel.js";
-import { createCharacterParser } from "./characterParser.js";
 import type { CharacterStageData } from "./characterParser.js";
+import { createCharacterParser } from "./characterParser.js";
 import { createCharacterRenderer } from "./characterRenderer.js";
 import { createCheckRenderer } from "./checkRenderer.js";
 import { createCombatParser } from "./combatParser.js";
-import { createCombatRendererModule } from "./combatRenderer.js";
 import type { CombatNormalizedData } from "./combatRenderer.js";
+import { createCombatRendererModule } from "./combatRenderer.js";
 import { createCombatVfxExt } from "./combatVfxExt.js";
 import { createLootRenderer } from "./lootRenderer.js";
 import { createNoncombatActorHelper } from "./noncombatActorHelper.js";
-import { createNoncombatParser } from "./noncombatParser.js";
 import type { CheckStageData, LootStageData, VignetteStageData } from "./noncombatParser.js";
+import { createNoncombatParser } from "./noncombatParser.js";
 import type {
   Hd2dTheaterKind,
   Hd2dTheaterScene,
@@ -86,6 +87,7 @@ export interface Hd2dTheaterSuite {
   readonly checkRenderer: ReturnType<typeof createCheckRenderer>;
   readonly lootRenderer: ReturnType<typeof createLootRenderer>;
   readonly vignetteRenderer: ReturnType<typeof createVignetteRenderer>;
+  readonly projectionAdapter?: StageDomainProjectionAdapter;
   readonly dispose: () => void;
 }
 
@@ -97,6 +99,7 @@ export interface Hd2dStageOptions {
   readonly spriteBank?: SpriteBankAdapter | null;
   readonly doc?: Document | null;
   readonly maxQueueSize?: number;
+  readonly projectionAdapter?: StageDomainProjectionAdapter;
 }
 
 export function createHd2dTheaterSuite(options: Hd2dStageOptions = {}): Hd2dTheaterSuite {
@@ -114,12 +117,25 @@ export function createHd2dTheaterSuite(options: Hd2dStageOptions = {}): Hd2dThea
     spriteBank,
   });
 
-  const characterParser = createCharacterParser(kernel, worldAdapters);
+  const projectionAdapter = options.projectionAdapter;
+  const characterParser = createCharacterParser(kernel, worldAdapters, projectionAdapter);
   const actorHelper = createNoncombatActorHelper(kernel, worldAdapters, spriteBank);
   const characterRenderer = createCharacterRenderer(kernel, worldAdapters, spriteBank);
-  const noncombatParser = createNoncombatParser(kernel, worldAdapters);
-  const checkRenderer = createCheckRenderer(kernel, worldAdapters, spriteBank, actorHelper);
-  const lootRenderer = createLootRenderer(kernel, worldAdapters, spriteBank, actorHelper);
+  const noncombatParser = createNoncombatParser(kernel, worldAdapters, projectionAdapter);
+  const checkRenderer = createCheckRenderer(
+    kernel,
+    worldAdapters,
+    spriteBank,
+    actorHelper,
+    projectionAdapter,
+  );
+  const lootRenderer = createLootRenderer(
+    kernel,
+    worldAdapters,
+    spriteBank,
+    actorHelper,
+    projectionAdapter,
+  );
   const vignetteRenderer = createVignetteRenderer(kernel, worldAdapters, spriteBank, actorHelper);
 
   const dispose = (): void => {
@@ -140,6 +156,7 @@ export function createHd2dTheaterSuite(options: Hd2dStageOptions = {}): Hd2dThea
     checkRenderer,
     lootRenderer,
     vignetteRenderer,
+    ...(projectionAdapter ? { projectionAdapter } : {}),
     dispose,
   };
 }
@@ -230,11 +247,15 @@ function compileScene(suite: Hd2dTheaterSuite, scene: Hd2dTheaterScene): Compile
   }
 
   if (scene.kind === "character") {
-    const data = suite.characterRenderer.normalizeData("character", {
-      rawText,
-      name: typeof payload.name === "string" ? payload.name : scene.title || "HERO",
-      ...payload,
-    });
+    const data = suite.characterRenderer.normalizeData(
+      "character",
+      {
+        rawText,
+        name: typeof payload.name === "string" ? payload.name : scene.title || "HERO",
+        ...payload,
+      },
+      suite.projectionAdapter ? { projectionAdapter: suite.projectionAdapter } : undefined,
+    );
     return {
       kind: "character",
       title: scene.title || data.roster.character.badgeText || "CHARACTER",
@@ -273,12 +294,16 @@ function compileScene(suite: Hd2dTheaterSuite, scene: Hd2dTheaterScene): Compile
     };
   }
 
-  const data = suite.vignetteRenderer.normalizeData("vignette", {
-    rawText,
-    text: rawText,
-    headline: scene.title,
-    ...payload,
-  });
+  const data = suite.vignetteRenderer.normalizeData(
+    "vignette",
+    {
+      rawText,
+      text: rawText,
+      headline: scene.title,
+      ...payload,
+    },
+    suite.projectionAdapter ? { projectionAdapter: suite.projectionAdapter } : undefined,
+  );
   return {
     kind: "vignette",
     title: scene.title || data.delta.vignetteType.toUpperCase() || "SCENE",

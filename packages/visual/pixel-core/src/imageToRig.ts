@@ -1504,7 +1504,7 @@ export function quantizeAndSplitRgba(
   }
 
   const rig = normalizeRig({
-    id: "img2rig_" + nowFn(),
+    id: `img2rig_${nowFn()}`,
     name,
     stageW: gridSize,
     stageH: gridSize,

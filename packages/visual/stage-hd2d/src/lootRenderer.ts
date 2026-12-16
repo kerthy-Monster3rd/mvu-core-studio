@@ -1,4 +1,3 @@
-import { createRenderer } from "@mvu/pixel-core";
 import type {
   CqPixelRenderer,
   CqRig,
@@ -8,16 +7,18 @@ import type {
   ToneRamp,
   WorldAdapterRegistry,
 } from "@mvu/pixel-core";
+import { createRenderer } from "@mvu/pixel-core";
+import type { StageDomainProjectionAdapter, StageMetricPill, StageMetricTone } from "@mvu/protocol";
 import { createCharacterRenderer } from "./characterRenderer.js";
-import { createNoncombatActorHelper } from "./noncombatActorHelper.js";
 import type { ActorPose, NoncombatActorHelper } from "./noncombatActorHelper.js";
-import { createNoncombatParser } from "./noncombatParser.js";
+import { createNoncombatActorHelper } from "./noncombatActorHelper.js";
 import type {
   LootStageData,
   NoncombatFloorCtx,
   NoncombatHeroUnit,
   NoncombatSceneInput,
 } from "./noncombatParser.js";
+import { createNoncombatParser } from "./noncombatParser.js";
 import type { SpriteBankAdapter, StageCanvasKernel } from "./types.js";
 
 /* ==================== L2b · LOOT_MODULE (v1.1.0-loot-worldpack) ==================== */
@@ -97,13 +98,27 @@ const DEFAULT_HERO: NoncombatHeroUnit = {
   seed: 1,
 };
 
+function formatHeadlinePill(pill: StageMetricPill): string {
+  const valTxt = pill.displayText ?? `${pill.value > 0 ? "+" : ""}${pill.value}${pill.unit ?? ""}`;
+  return `${pill.label} ${valTxt}`.trim();
+}
+
+function resolvePillToneKey(tone?: StageMetricTone): ToneKey {
+  if (tone === "danger") return "RED";
+  if (tone === "success") return "GREEN";
+  if (tone === "accent") return "VIOLET";
+  if (tone === "warning" || tone === "primary") return "GOLD";
+  return "CYAN";
+}
+
 export function createLootRenderer(
   kernel: StageCanvasKernel,
   worldAdapters: WorldAdapterRegistry,
   spriteBank?: SpriteBankAdapter | null,
   actorHelper?: NoncombatActorHelper | null,
+  projectionAdapter?: StageDomainProjectionAdapter,
 ): LootRenderer {
-  const parser = createNoncombatParser(kernel, worldAdapters);
+  const parser = createNoncombatParser(kernel, worldAdapters, projectionAdapter);
   const ownedCharRenderer = actorHelper
     ? null
     : createCharacterRenderer(kernel, worldAdapters, spriteBank);
@@ -278,11 +293,17 @@ export function createLootRenderer(
       kernel.drawBeveledCard(vCtx, cardX, cardY, cardW, cardH, pal, goldTone, {});
       const cardMidX = cardX + Math.round(cardW * 0.5);
       const titleTxt = `LV.${lv.fromLvl} -> LV.${lv.toLvl}`;
-      const fullSub = `PB+${lv.pb} HP+${lv.hpGain} MP+${lv.mpGain}`;
+      const headlinePills = d.headlineMetrics ?? [];
+      const fullSub =
+        headlinePills.length > 0
+          ? headlinePills.slice(0, 3).map(formatHeadlinePill).join(" ")
+          : `PB+${lv.pb} HP+${lv.hpGain} MP+${lv.mpGain}`;
       const subTxt =
         kernel.measurePixelText(fullSub, 1) <= cardW - 6
           ? fullSub
-          : `HP+${lv.hpGain} MP+${lv.mpGain}`;
+          : headlinePills[0]
+            ? formatHeadlinePill(headlinePills[0])
+            : `HP+${lv.hpGain} MP+${lv.mpGain}`;
       kernel.drawPixelText(
         vCtx,
         titleTxt,
@@ -335,53 +356,68 @@ export function createLootRenderer(
       const ease = kernel.easeOutCubic(Math.min(1, p * 1.4));
       const headerY = bodyTop + 4;
       let bx = areaX;
-      const expTxtLong = d.expDelta ? `EXP+${Math.round(d.expDelta * ease)}` : "";
-      const goldTxtLong = d.goldDelta
-        ? `GOLD${d.goldDelta > 0 ? "+" : ""}${Math.round(d.goldDelta * ease)}`
-        : "";
-      const needCompactHdr =
-        Boolean(expTxtLong && goldTxtLong) &&
-        kernel.measurePixelText(expTxtLong, 1) + kernel.measurePixelText(goldTxtLong, 1) + 8 >
-          areaW;
-      const expTxt = needCompactHdr
-        ? d.expDelta
-          ? `XP+${Math.round(d.expDelta * ease)}`
-          : ""
-        : expTxtLong;
-      const goldTxt = needCompactHdr
-        ? d.goldDelta
-          ? `G${d.goldDelta > 0 ? "+" : ""}${Math.round(d.goldDelta * ease)}`
-          : ""
-        : goldTxtLong;
-      if (expTxt) {
-        kernel.drawPixelText(
-          vCtx,
-          expTxt,
-          bx,
-          headerY,
-          cyanTone.hi,
-          cyanTone.mid,
-          pal.K0,
-          1,
-          "left",
-        );
-        bx += kernel.measurePixelText(expTxt, 1) + (needCompactHdr ? 6 : 10);
-      }
-      if (goldTxt && bx + 16 < vw - 2) {
-        kernel.drawPixelText(
-          vCtx,
-          goldTxt,
-          bx,
-          headerY,
-          goldTone.hi,
-          goldTone.mid,
-          pal.K0,
-          1,
-          "left",
-        );
+      const headlinePills = d.headlineMetrics ?? [];
+      let hasHeaderMetrics = false;
+      if (headlinePills.length > 0) {
+        for (const pill of headlinePills.slice(0, 3)) {
+          const pillTxt = formatHeadlinePill(pill);
+          if (!pillTxt || bx + 12 >= vw - 2) break;
+          const pTone = kernel.getTone(pal, resolvePillToneKey(pill.tone));
+          kernel.drawPixelText(vCtx, pillTxt, bx, headerY, pTone.hi, pTone.mid, pal.K0, 1, "left");
+          bx += kernel.measurePixelText(pillTxt, 1) + 8;
+          hasHeaderMetrics = true;
+        }
+      } else {
+        const expTxtLong = d.expDelta ? `EXP+${Math.round(d.expDelta * ease)}` : "";
+        const goldTxtLong = d.goldDelta
+          ? `GOLD${d.goldDelta > 0 ? "+" : ""}${Math.round(d.goldDelta * ease)}`
+          : "";
+        const needCompactHdr =
+          Boolean(expTxtLong && goldTxtLong) &&
+          kernel.measurePixelText(expTxtLong, 1) + kernel.measurePixelText(goldTxtLong, 1) + 8 >
+            areaW;
+        const expTxt = needCompactHdr
+          ? d.expDelta
+            ? `XP+${Math.round(d.expDelta * ease)}`
+            : ""
+          : expTxtLong;
+        const goldTxt = needCompactHdr
+          ? d.goldDelta
+            ? `G${d.goldDelta > 0 ? "+" : ""}${Math.round(d.goldDelta * ease)}`
+            : ""
+          : goldTxtLong;
+        if (expTxt) {
+          kernel.drawPixelText(
+            vCtx,
+            expTxt,
+            bx,
+            headerY,
+            cyanTone.hi,
+            cyanTone.mid,
+            pal.K0,
+            1,
+            "left",
+          );
+          bx += kernel.measurePixelText(expTxt, 1) + (needCompactHdr ? 6 : 10);
+          hasHeaderMetrics = true;
+        }
+        if (goldTxt && bx + 16 < vw - 2) {
+          kernel.drawPixelText(
+            vCtx,
+            goldTxt,
+            bx,
+            headerY,
+            goldTone.hi,
+            goldTone.mid,
+            pal.K0,
+            1,
+            "left",
+          );
+          hasHeaderMetrics = true;
+        }
       }
       const items = d.itemsGained || [];
-      const slotTop = expTxt || goldTxt ? bodyTop + 10 : bodyTop + 3;
+      const slotTop = hasHeaderMetrics ? bodyTop + 10 : bodyTop + 3;
       const availH = Math.max(16, bodyBot - slotTop);
       const maxSlots = items.length
         ? Math.min(items.length, areaW < 72 ? 2 : areaW < 104 ? 3 : 4)
@@ -527,8 +563,7 @@ export function createLootRenderer(
         Math.max(60, rect.w - 64),
       );
       ctx.fillStyle = tone.hi;
-      ctx.font =
-        (metrics.isCompact ? "9.5px" : "10px") + ' "JetBrains Mono", "PingFang SC", sans-serif';
+      ctx.font = `${metrics.isCompact ? "9.5px" : "10px"} "JetBrains Mono", "PingFang SC", sans-serif`;
       ctx.fillText(String(rowTxt || ""), 8, footMidY, Math.max(60, rect.w - 16));
     } else {
       const itemNames = (d.itemsGained || []).map((it) => `${it.name}×${it.delta}`).join(" · ");

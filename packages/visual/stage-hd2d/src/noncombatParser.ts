@@ -1,3 +1,10 @@
+import type {
+  CqRig,
+  ParsedRollFormula,
+  ToneKey,
+  UnitArchetype,
+  WorldAdapterRegistry,
+} from "@mvu/pixel-core";
 import {
   classifyArchetype,
   compileSafeRegex,
@@ -11,12 +18,12 @@ import {
   stripItemName,
 } from "@mvu/pixel-core";
 import type {
-  CqRig,
-  ParsedRollFormula,
-  ToneKey,
-  UnitArchetype,
-  WorldAdapterRegistry,
-} from "@mvu/pixel-core";
+  StageDomainProjectionAdapter,
+  StageEnvironmentProjection,
+  StageMetricPill,
+  StageProgressionDelta,
+  StageVignetteSignal,
+} from "@mvu/protocol";
 import type { StageCanvasKernel } from "./types.js";
 
 /* ==================== L2a · MVU_NONCOMBAT_PARSER (v1.0.0-noncombat-atomic · 零DOM纯解析) ==================== */
@@ -181,6 +188,7 @@ export interface LootStageData {
     readonly itemsGained: readonly LootItemGained[];
     readonly itemsLost: readonly LootItemLost[];
     readonly levelUp: LootLevelUpInfo | null;
+    readonly headlineMetrics?: readonly StageMetricPill[];
   };
   readonly control: {
     readonly isStudio: boolean;
@@ -275,6 +283,7 @@ export interface NoncombatSceneInput {
     readonly isSettlement?: boolean;
     readonly isLvUp?: boolean;
   };
+  readonly projectionAdapter?: StageDomainProjectionAdapter;
 }
 
 export interface NoncombatFloorCtx {
@@ -291,6 +300,7 @@ export interface NoncombatFloorCtx {
   readonly prevStat?: Readonly<Record<string, unknown>> | null;
   readonly prevStatData?: Readonly<Record<string, unknown>> | null;
   readonly floorVars?: Readonly<Record<string, unknown>> | null;
+  readonly projectionAdapter?: StageDomainProjectionAdapter;
 }
 
 export interface NoncombatParser {
@@ -430,10 +440,66 @@ export function normalizeTurnDelta(
   };
 }
 
+function mapVignetteSignalToDiff(
+  signal: StageVignetteSignal | null,
+  empty: VignetteDiffResult,
+): VignetteDiffResult {
+  if (!signal) return empty;
+  if (signal.kind === "crisis") {
+    return {
+      ...empty,
+      kind: "crisis",
+      crisisDiff: {
+        base: signal.metricLabel || signal.title,
+        cur: signal.current,
+        max: signal.max,
+        prev: signal.previous,
+      },
+    };
+  }
+  if (signal.kind === "rest") {
+    return {
+      ...empty,
+      kind: "rest",
+      restDiff: {
+        hpUp: signal.hpRecovered,
+        mpUp: signal.mpRecovered,
+        clearedDebuff: signal.clearedDebuffs,
+        allies: [...signal.allies],
+      },
+    };
+  }
+  if (signal.kind === "quest") {
+    return {
+      ...empty,
+      kind: "quest",
+      questDiff: {
+        op: signal.op,
+        title: signal.title,
+        sub: signal.subtitle,
+        stamp: signal.stamp,
+      },
+    };
+  }
+  return {
+    ...empty,
+    kind: "location",
+    locDiff: {
+      curLoc: signal.currentLocation,
+      prevLoc: signal.previousLocation,
+      locSummary: signal.locationSummary ?? "",
+    },
+  };
+}
+
 export function detectVignetteDiff(
   curStat: unknown,
   prevStat: unknown,
-  opts: { readonly isBaselineLost?: boolean; readonly hasMainTheater?: boolean } = {},
+  opts: {
+    readonly isBaselineLost?: boolean;
+    readonly hasMainTheater?: boolean;
+    readonly projectionAdapter?: StageDomainProjectionAdapter;
+  } = {},
 ): VignetteDiffResult {
   const isBaselineLost = Boolean(opts.isBaselineLost);
   const hasMainTheater = Boolean(opts.hasMainTheater);
@@ -448,8 +514,16 @@ export function detectVignetteDiff(
   };
   if (isBaselineLost || !isRecord(curStat) || !isRecord(prevStat)) return empty;
 
-  const curHero = isRecord(curStat["主角"]) ? curStat["主角"] : {};
-  const prevHero = isRecord(prevStat["主角"]) ? prevStat["主角"] : {};
+  if (opts.projectionAdapter) {
+    const signal = opts.projectionAdapter.detectVignetteSignal(curStat, prevStat, {
+      isBaselineLost,
+      hasMainTheater,
+    });
+    return mapVignetteSignalToDiff(signal, empty);
+  }
+
+  const curHero = isRecord(curStat.主角) ? curStat.主角 : {};
+  const prevHero = isRecord(prevStat.主角) ? prevStat.主角 : {};
   let crisisDiff: VignetteCrisisDiff | null = null;
 
   // Priority 1: 底线指标或 HP 新跌破 <=30%
@@ -466,14 +540,10 @@ export function detectVignetteDiff(
       break;
     }
   }
-  if (
-    !crisisDiff &&
-    typeof curHero["生命值"] === "number" &&
-    typeof prevHero["生命值"] === "number"
-  ) {
-    const maxHp = Math.max(1, safeInt(curHero["最大生命值"], 20));
-    const curHp = safeInt(curHero["生命值"], maxHp);
-    const prevHp = safeInt(prevHero["生命值"], curHp);
+  if (!crisisDiff && typeof curHero.生命值 === "number" && typeof prevHero.生命值 === "number") {
+    const maxHp = Math.max(1, safeInt(curHero.最大生命值, 20));
+    const curHp = safeInt(curHero.生命值, maxHp);
+    const prevHp = safeInt(prevHero.生命值, curHp);
     if (curHp / maxHp <= 0.3 && prevHp / maxHp > 0.3) {
       crisisDiff = { base: "生命值", cur: curHp, max: maxHp, prev: prevHp };
     }
@@ -483,24 +553,24 @@ export function detectVignetteDiff(
 
   // Priority 2: 休整恢复（HP/MP 显著回升或清除负面状态）
   const hpUp =
-    typeof curHero["生命值"] === "number" && typeof prevHero["生命值"] === "number"
-      ? Math.max(0, safeInt(curHero["生命值"]) - safeInt(prevHero["生命值"]))
+    typeof curHero.生命值 === "number" && typeof prevHero.生命值 === "number"
+      ? Math.max(0, safeInt(curHero.生命值) - safeInt(prevHero.生命值))
       : 0;
   const mpUp =
-    typeof curHero["魔力值"] === "number" && typeof prevHero["魔力值"] === "number"
-      ? Math.max(0, safeInt(curHero["魔力值"]) - safeInt(prevHero["魔力值"]))
+    typeof curHero.魔力值 === "number" && typeof prevHero.魔力值 === "number"
+      ? Math.max(0, safeInt(curHero.魔力值) - safeInt(prevHero.魔力值))
       : 0;
-  const prevDebuffs = parseBuffPool(prevStat["状态Buff"]).debuffs.length;
-  const curDebuffs = parseBuffPool(curStat["状态Buff"]).debuffs.length;
+  const prevDebuffs = parseBuffPool(prevStat.状态Buff).debuffs.length;
+  const curDebuffs = parseBuffPool(curStat.状态Buff).debuffs.length;
   const clearedDebuff = Math.max(0, prevDebuffs - curDebuffs);
   if (hpUp >= 4 || mpUp >= 4 || clearedDebuff > 0) {
-    const allies = isRecord(curStat["角色"]) ? Object.keys(curStat["角色"]).slice(0, 3) : [];
+    const allies = isRecord(curStat.角色) ? Object.keys(curStat.角色).slice(0, 3) : [];
     return { ...empty, kind: "rest", restDiff: { hpUp, mpUp, clearedDebuff, allies } };
   }
 
   // Priority 3: 任务里程碑变化
-  const curQ = isRecord(curStat["任务"]) ? curStat["任务"] : {};
-  const prevQ = isRecord(prevStat["任务"]) ? prevStat["任务"] : {};
+  const curQ = isRecord(curStat.任务) ? curStat.任务 : {};
+  const prevQ = isRecord(prevStat.任务) ? prevStat.任务 : {};
   for (const [title, val] of Object.entries(curQ)) {
     const sVal = String(val ?? "").trim();
     const pVal = prevQ[title] !== undefined ? String(prevQ[title] ?? "").trim() : null;
@@ -524,10 +594,10 @@ export function detectVignetteDiff(
   }
 
   // Priority 4: 场景切换
-  const curEnv = isRecord(curStat["环境"]) ? curStat["环境"] : {};
-  const prevEnv = isRecord(prevStat["环境"]) ? prevStat["环境"] : {};
-  const curLoc = String(curEnv["地点"] ?? "").trim();
-  const prevLoc = String(prevEnv["地点"] ?? "").trim();
+  const curEnv = isRecord(curStat.环境) ? curStat.环境 : {};
+  const prevEnv = isRecord(prevStat.环境) ? prevStat.环境 : {};
+  const curLoc = String(curEnv.地点 ?? "").trim();
+  const prevLoc = String(prevEnv.地点 ?? "").trim();
   if (curLoc && prevLoc && curLoc !== prevLoc) {
     return {
       ...empty,
@@ -535,7 +605,7 @@ export function detectVignetteDiff(
       locDiff: {
         curLoc,
         prevLoc,
-        locSummary: String(curEnv["地点简记"] || curEnv["场景简记"] || "").trim(),
+        locSummary: String(curEnv.地点简记 || curEnv.场景简记 || "").trim(),
       },
     };
   }
@@ -569,6 +639,7 @@ function buildBaseContext(
   floorCtx: NoncombatFloorCtx | undefined,
   kernel: StageCanvasKernel,
   worldAdapters: WorldAdapterRegistry,
+  projectionAdapter?: StageDomainProjectionAdapter,
 ): NoncombatBaseContext {
   const stat: Record<string, unknown> = kernel.isObj(floorCtx?.statData)
     ? floorCtx.statData
@@ -577,17 +648,26 @@ function buildBaseContext(
       : kernel.isObj(scene?.statData)
         ? scene.statData
         : {};
-  const env = kernel.isObj(stat["环境"]) ? stat["环境"] : {};
-  const loc = String(env["地点"] || floorCtx?.loc || scene?.loc || "").trim();
+  const adapter = projectionAdapter ?? scene?.projectionAdapter ?? floorCtx?.projectionAdapter;
+  const envProj: StageEnvironmentProjection | null = adapter
+    ? adapter.projectEnvironment(stat)
+    : null;
+  const env = !adapter && kernel.isObj(stat.环境) ? stat.环境 : {};
+  const loc = String(envProj?.location || env.地点 || floorCtx?.loc || scene?.loc || "").trim();
   const locSummary = String(
-    env["地点简记"] || env["场景简记"] || floorCtx?.locSummary || "",
+    envProj?.locationSummary || env.地点简记 || env.场景简记 || floorCtx?.locSummary || "",
   ).trim();
-  const time = String(env["时间"] || floorCtx?.time || "").trim();
+  const time = String(envProj?.time || env.时间 || floorCtx?.time || "").trim();
   const inferred = inferBiomeAndAtmo(loc, locSummary, time, scene || {});
-  const resolvedBiome = inferred.biome === "auto" ? "town" : inferred.biome;
+  const resolvedBiome =
+    envProj?.biome && envProj.biome !== "auto"
+      ? envProj.biome
+      : inferred.biome === "auto"
+        ? "town"
+        : inferred.biome;
   const resolvedAtmo = inferred.atmo === "auto" ? "day" : inferred.atmo;
   const rawWeather = String(
-    scene?.weather || floorCtx?.weather || inferred.weather || "dust",
+    scene?.weather || floorCtx?.weather || envProj?.weather || inferred.weather || "dust",
   ).trim();
   const weather = !rawWeather || rawWeather === "auto" ? "dust" : rawWeather;
   const seed =
@@ -624,11 +704,31 @@ function extractHeroUnit(
   stat: Readonly<Record<string, unknown>>,
   scene: NoncombatSceneInput | undefined,
   kernel: StageCanvasKernel,
+  projectionAdapter?: StageDomainProjectionAdapter,
 ): NoncombatHeroUnit {
-  const hero = kernel.isObj(stat["主角"]) ? stat["主角"] : {};
-  const name = String(hero["姓名"] || hero["名称"] || scene?.heroName || "主角").trim() || "主角";
-  const role = String(hero["职业与等级"] || hero["职业"] || scene?.heroRole || "").trim();
-  const weapon = String(hero["当前武器"] || "").trim();
+  if (projectionAdapter) {
+    const actors = projectionAdapter.projectActors(stat);
+    const heroActor =
+      actors.find((a) => a.isHero) ?? actors.find((a) => a.side === "ally") ?? actors[0] ?? null;
+    const name = String(heroActor?.name || scene?.heroName || "Hero").trim() || "Hero";
+    const role = String(heroActor?.roleTitle || scene?.heroRole || "").trim();
+    const weapon = String(heroActor?.weaponText || "").trim();
+    const archetype = classifyArchetype(`${name} ${role} ${weapon}`, false);
+    return {
+      id: heroActor?.id || "hero",
+      name,
+      side: "ally",
+      isHero: true,
+      archetype,
+      roleText: role,
+      weaponText: weapon,
+      seed: kernel.hash32(`hero|${name}`),
+    };
+  }
+  const hero = kernel.isObj(stat.主角) ? stat.主角 : {};
+  const name = String(hero.姓名 || hero.名称 || scene?.heroName || "主角").trim() || "主角";
+  const role = String(hero.职业与等级 || hero.职业 || scene?.heroRole || "").trim();
+  const weapon = String(hero.当前武器 || "").trim();
   const archetype = classifyArchetype(`${name} ${role} ${weapon}`, false);
   return {
     id: "hero",
@@ -649,8 +749,18 @@ export function normalizeCheckScene(
   floorCtx: NoncombatFloorCtx = {},
   kernel: StageCanvasKernel,
   worldAdapters: WorldAdapterRegistry,
+  projectionAdapter?: StageDomainProjectionAdapter,
 ): CheckStageData {
-  const context = buildBaseContext("check", parsed, scene, floorCtx, kernel, worldAdapters);
+  const adapter = projectionAdapter ?? scene?.projectionAdapter ?? floorCtx?.projectionAdapter;
+  const context = buildBaseContext(
+    "check",
+    parsed,
+    scene,
+    floorCtx,
+    kernel,
+    worldAdapters,
+    adapter,
+  );
   const stat: Record<string, unknown> = kernel.isObj(floorCtx?.statData)
     ? floorCtx.statData
     : kernel.isObj(floorCtx?.rawStat)
@@ -658,7 +768,7 @@ export function normalizeCheckScene(
       : kernel.isObj(scene?.statData)
         ? scene.statData
         : {};
-  const hero = extractHeroUnit(stat, scene, kernel);
+  const hero = extractHeroUnit(stat, scene, kernel, adapter);
 
   const rawChecks: readonly unknown[] =
     Array.isArray(parsed.checks) && parsed.checks.length > 0
@@ -669,6 +779,7 @@ export function normalizeCheckScene(
             formula: parsed.formula || "",
             result: parsed.result || "",
             effect: parsed.effect || "",
+            ...(typeof parsed.catBadge === "string" ? { catBadge: parsed.catBadge } : {}),
           },
         ];
 
@@ -679,6 +790,7 @@ export function normalizeCheckScene(
     const result = String(ck.result || "").trim();
     const effect = String(ck.effect || "").trim();
     const roll = parseRollFormula(formula, result);
+    const customBadge = typeof ck.catBadge === "string" ? ck.catBadge.trim() : "";
     const catInfo = classifyCheckCategory(`${topic} ${effect}`);
     const isPass = roll.outcome === "crit" || roll.outcome === "hit" || roll.outcome === "auto";
     const toneKey: ToneKey =
@@ -706,7 +818,7 @@ export function normalizeCheckScene(
       effect,
       roll,
       category: catInfo.cat,
-      catBadge: catInfo.badge,
+      catBadge: customBadge || catInfo.badge,
       actPose: catInfo.pose,
       endPose,
       isPass,
@@ -732,7 +844,9 @@ export function normalizeLootScene(
   floorCtx: NoncombatFloorCtx = {},
   kernel: StageCanvasKernel,
   worldAdapters: WorldAdapterRegistry,
+  projectionAdapter?: StageDomainProjectionAdapter,
 ): LootStageData {
+  const adapter = projectionAdapter ?? scene?.projectionAdapter ?? floorCtx?.projectionAdapter;
   const stat: Record<string, unknown> = kernel.isObj(floorCtx?.statData)
     ? floorCtx.statData
     : kernel.isObj(floorCtx?.rawStat)
@@ -740,10 +854,29 @@ export function normalizeLootScene(
       : kernel.isObj(scene?.statData)
         ? scene.statData
         : {};
-  const hero = extractHeroUnit(stat, scene, kernel);
+  const prevStat: Record<string, unknown> | null = kernel.isObj(floorCtx?.prevStat)
+    ? floorCtx.prevStat
+    : kernel.isObj(floorCtx?.prevStatData)
+      ? floorCtx.prevStatData
+      : kernel.isObj(scene?.prevStat)
+        ? scene.prevStat
+        : null;
+  const hero = extractHeroUnit(stat, scene, kernel, adapter);
 
   const floorVars = floorCtx.floorVars ?? null;
   const settleDetect = detectSettlement(parsed, floorVars);
+  const progDelta: StageProgressionDelta | null = adapter?.projectProgressionDelta
+    ? adapter.projectProgressionDelta(stat, prevStat)
+    : null;
+
+  const hasExplicitParsedDelta =
+    parsed.mode !== undefined ||
+    parsed.expDelta !== undefined ||
+    parsed.goldDelta !== undefined ||
+    parsed.levelUp !== undefined ||
+    parsed.itemsGained !== undefined;
+  const useProgDelta = Boolean(progDelta && !hasExplicitParsedDelta);
+
   const isSettlement = Boolean(
     parsed.isSettlement ||
       scene.meta?.isSettlement ||
@@ -752,12 +885,38 @@ export function normalizeLootScene(
         parsed.changes.length > 0 &&
         !parsed.expDelta &&
         !parsed.goldDelta &&
-        !parsed.levelUp),
+        !parsed.levelUp &&
+        !useProgDelta),
   );
 
-  const hasTurnDelta = Boolean(floorVars?.__mvu_turn_delta || settleDetect?.hasTurnDelta);
+  const hasTurnDelta = Boolean(
+    floorVars?.__mvu_turn_delta || settleDetect?.hasTurnDelta || useProgDelta,
+  );
 
-  const td = normalizeTurnDelta(parsed, floorVars);
+  const td =
+    useProgDelta && progDelta
+      ? {
+          mode: (progDelta.mode === "level_up" ? "lvup" : "loot") as "lvup" | "loot",
+          title: progDelta.title || (progDelta.mode === "level_up" ? "LEVEL UP" : "UPDATE"),
+          expDelta: safeInt(progDelta.expDelta, 0),
+          goldDelta: safeInt(progDelta.currencyDelta, 0),
+          itemsGained: progDelta.itemsGained.map((it) => ({ name: it.name, delta: it.delta })),
+          itemsLost: progDelta.itemsLost.map((it) => ({ name: it.name, delta: it.delta })),
+          levelUp: progDelta.levelUp
+            ? {
+                fromLvl: safeInt(progDelta.levelUp.fromLevel, 1),
+                toLvl: safeInt(progDelta.levelUp.toLevel, 2),
+                pb: 0,
+                hpGain: safeInt(progDelta.levelUp.hpGain, 0),
+                mpGain: safeInt(progDelta.levelUp.mpGain, 0),
+                grantedItems: progDelta.levelUp.notes ? [...progDelta.levelUp.notes] : [],
+              }
+            : null,
+          curExp: safeInt(progDelta.currentExp, 0),
+          curGold: safeInt(progDelta.currentCurrency, 0),
+          lvl: safeInt(progDelta.level, progDelta.levelUp?.toLevel ?? 1),
+        }
+      : normalizeTurnDelta(parsed, floorVars);
   const isLvUp = Boolean(kind === "lvup" || td.mode === "lvup" || td.levelUp || scene.meta?.isLvUp);
   const visualMode: "lvup" | "settlement" | "loot" = isLvUp
     ? "lvup"
@@ -772,6 +931,7 @@ export function normalizeLootScene(
     floorCtx,
     kernel,
     worldAdapters,
+    adapter,
   );
   const activeWpItems = worldAdapters.getActiveItems() || [];
   const itemsGained: LootItemGained[] = (td.itemsGained || []).map((it) => {
@@ -850,6 +1010,7 @@ export function normalizeLootScene(
       itemsGained: itemsGained.slice(0, 6),
       itemsLost: itemsLost.slice(0, 4),
       levelUp,
+      ...(progDelta?.metricDeltas?.length ? { headlineMetrics: progDelta.metricDeltas } : {}),
     },
     control: { isStudio: Boolean(floorCtx?.isStudio) },
   };
@@ -866,7 +1027,9 @@ export function normalizeVignetteScene(
   floorCtx: NoncombatFloorCtx = {},
   kernel: StageCanvasKernel,
   worldAdapters: WorldAdapterRegistry,
+  projectionAdapter?: StageDomainProjectionAdapter,
 ): VignetteStageData {
+  const adapter = projectionAdapter ?? scene?.projectionAdapter ?? floorCtx?.projectionAdapter;
   const stat: Record<string, unknown> = kernel.isObj(floorCtx?.statData)
     ? floorCtx.statData
     : kernel.isObj(floorCtx?.rawStat)
@@ -881,7 +1044,7 @@ export function normalizeVignetteScene(
       : kernel.isObj(scene?.prevStat)
         ? scene.prevStat
         : null;
-  const hero = extractHeroUnit(stat, scene, kernel);
+  const hero = extractHeroUnit(stat, scene, kernel, adapter);
 
   let rawVType = String(parsed.vignetteType || scene.vignetteType || "").trim();
   let vData: Record<string, unknown> | null = isRecord(parsed.vignetteData)
@@ -890,20 +1053,51 @@ export function normalizeVignetteScene(
       ? scene.vignetteData
       : null;
 
+  let adapterSignal: StageVignetteSignal | null = null;
   if (!rawVType && stat && prevStat && !floorCtx?.isBaselineLost) {
-    const diff = detectVignetteDiff(stat, prevStat, {
-      isBaselineLost: Boolean(floorCtx?.isBaselineLost),
-      hasMainTheater: Boolean(floorCtx?.hasMainTheater),
-    });
-    if (diff.kind) {
-      rawVType = diff.kind;
-      const chosen = diff.crisisDiff || diff.restDiff || diff.questDiff || diff.locDiff || null;
-      vData = chosen ? { ...chosen } : null;
+    if (adapter) {
+      adapterSignal = adapter.detectVignetteSignal(stat, prevStat, {
+        isBaselineLost: Boolean(floorCtx?.isBaselineLost),
+        hasMainTheater: Boolean(floorCtx?.hasMainTheater),
+      });
+      if (adapterSignal) {
+        rawVType = adapterSignal.kind;
+        const mapped = mapVignetteSignalToDiff(adapterSignal, {
+          isBaselineLost: false,
+          hasMainTheater: Boolean(floorCtx?.hasMainTheater),
+          kind: null,
+          crisisDiff: null,
+          restDiff: null,
+          questDiff: null,
+          locDiff: null,
+        });
+        const chosen =
+          mapped.crisisDiff || mapped.restDiff || mapped.questDiff || mapped.locDiff || null;
+        vData = chosen ? { ...chosen } : null;
+      }
+    } else {
+      const diff = detectVignetteDiff(stat, prevStat, {
+        isBaselineLost: Boolean(floorCtx?.isBaselineLost),
+        hasMainTheater: Boolean(floorCtx?.hasMainTheater),
+      });
+      if (diff.kind) {
+        rawVType = diff.kind;
+        const chosen = diff.crisisDiff || diff.restDiff || diff.questDiff || diff.locDiff || null;
+        vData = chosen ? { ...chosen } : null;
+      }
     }
   }
   const vType: VignetteType = isVignetteType(rawVType) ? rawVType : "location";
 
-  const context = buildBaseContext("vignette", parsed, scene, floorCtx, kernel, worldAdapters);
+  const context = buildBaseContext(
+    "vignette",
+    parsed,
+    scene,
+    floorCtx,
+    kernel,
+    worldAdapters,
+    adapter,
+  );
   const allies: NoncombatHeroUnit[] = [hero];
   if (vType === "rest" && Array.isArray(vData?.allies)) {
     vData.allies.slice(0, 2).forEach((nm, i) => {
@@ -924,24 +1118,43 @@ export function normalizeVignetteScene(
   const hpUpVal = safeInt(vData?.hpUp, 0);
   const mpUpVal = safeInt(vData?.mpUp, 0);
   const titleMap: Record<VignetteType, string> = {
-    crisis: String(vData?.base || parsed.title || "BASELINE ALERT"),
-    rest: String(parsed.title || "CAMP // REST"),
-    quest: String(vData?.title || parsed.title || "QUEST UPDATE"),
-    location: String(vData?.curLoc || context.loc || "NEW AREA"),
+    crisis: String(adapterSignal?.title || vData?.base || parsed.title || "BASELINE ALERT"),
+    rest: String(adapterSignal?.title || parsed.title || "CAMP // REST"),
+    quest: String(adapterSignal?.title || vData?.title || parsed.title || "QUEST UPDATE"),
+    location: String(
+      (adapterSignal?.kind === "location" ? adapterSignal.currentLocation : "") ||
+        vData?.curLoc ||
+        context.loc ||
+        "NEW AREA",
+    ),
   };
   const subMap: Record<VignetteType, string> = {
-    crisis: `${safeInt(vData?.cur, 2)} / ${safeInt(vData?.max, 10)}`,
+    crisis: String(
+      adapterSignal?.kind === "crisis" && adapterSignal.subtitle
+        ? adapterSignal.subtitle
+        : `${safeInt(vData?.cur, 2)} / ${safeInt(vData?.max, 10)}`,
+    ),
     rest:
+      (adapterSignal?.kind === "rest" && adapterSignal.subtitle) ||
       [
         hpUpVal > 0 ? `HP+${hpUpVal}` : "",
         mpUpVal > 0 ? `MP+${mpUpVal}` : "",
         vData?.clearedDebuff ? "CLEANSED" : "",
       ]
         .filter(Boolean)
-        .join(" · ") || "RECOVERED",
-    quest: String(vData?.sub || vData?.stamp || "MILESTONE"),
+        .join(" · ") ||
+      "RECOVERED",
+    quest: String(
+      (adapterSignal?.kind === "quest" ? adapterSignal.subtitle : "") ||
+        vData?.sub ||
+        vData?.stamp ||
+        "MILESTONE",
+    ),
     location: String(
-      vData?.locSummary ||
+      (adapterSignal?.kind === "location"
+        ? adapterSignal.locationSummary || adapterSignal.subtitle
+        : "") ||
+        vData?.locSummary ||
         context.locSummary ||
         (vData?.prevLoc ? `FROM ${String(vData.prevLoc)}` : ""),
     ),
@@ -959,7 +1172,8 @@ export function normalizeVignetteScene(
       title: titleMap[vType],
       subtitle: subMap[vType],
       stamp: String(
-        vData?.stamp ||
+        adapterSignal?.stamp ||
+          vData?.stamp ||
           (vType === "crisis"
             ? "WARNING"
             : vType === "quest"
@@ -983,14 +1197,23 @@ export function normalizeVignetteScene(
 export function createNoncombatParser(
   kernel: StageCanvasKernel,
   worldAdapters: WorldAdapterRegistry,
+  projectionAdapter?: StageDomainProjectionAdapter,
 ): NoncombatParser {
   return {
     PARSER_VER: NONCOMBAT_PARSER_VER,
     normalizeCheckScene: (kind, parsed, scene, floorCtx) =>
-      normalizeCheckScene(kind, parsed, scene, floorCtx, kernel, worldAdapters),
+      normalizeCheckScene(kind, parsed, scene, floorCtx, kernel, worldAdapters, projectionAdapter),
     normalizeLootScene: (kind, parsed, scene, floorCtx) =>
-      normalizeLootScene(kind, parsed, scene, floorCtx, kernel, worldAdapters),
+      normalizeLootScene(kind, parsed, scene, floorCtx, kernel, worldAdapters, projectionAdapter),
     normalizeVignetteScene: (kind, parsed, scene, floorCtx) =>
-      normalizeVignetteScene(kind, parsed, scene, floorCtx, kernel, worldAdapters),
+      normalizeVignetteScene(
+        kind,
+        parsed,
+        scene,
+        floorCtx,
+        kernel,
+        worldAdapters,
+        projectionAdapter,
+      ),
   };
 }
