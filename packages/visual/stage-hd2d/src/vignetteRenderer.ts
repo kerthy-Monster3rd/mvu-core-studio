@@ -1,4 +1,5 @@
 import type { Hd2dPalette, StageMetrics, ToneKey, WorldAdapterRegistry } from "@mvu/pixel-core";
+import type { StageDomainProjectionAdapter } from "@mvu/protocol";
 import { createCharacterRenderer } from "./characterRenderer.js";
 import { createNoncombatActorHelper } from "./noncombatActorHelper.js";
 import type { ActorPose, NoncombatActorHelper } from "./noncombatActorHelper.js";
@@ -62,6 +63,7 @@ export interface VignetteRenderer {
     fxState?: VignetteFxState | null,
   ): VignetteRenderResult;
   clearCache(): void;
+  setProjectionAdapter?(adapter?: StageDomainProjectionAdapter): void;
 }
 
 interface VignetteActorJob {
@@ -89,11 +91,12 @@ export function createVignetteRenderer(
   worldAdapters: WorldAdapterRegistry,
   spriteBank?: SpriteBankAdapter | null,
   actorHelper?: NoncombatActorHelper | null,
+  projectionAdapter?: StageDomainProjectionAdapter,
 ): VignetteRenderer {
-  const parser = createNoncombatParser(kernel, worldAdapters);
+  const parser = createNoncombatParser(kernel, worldAdapters, projectionAdapter);
   const ownedCharRenderer = actorHelper
     ? null
-    : createCharacterRenderer(kernel, worldAdapters, spriteBank);
+    : createCharacterRenderer(kernel, worldAdapters, spriteBank, projectionAdapter);
   const helper: NoncombatActorHelper =
     actorHelper || createNoncombatActorHelper(kernel, worldAdapters, spriteBank, ownedCharRenderer);
 
@@ -379,5 +382,9 @@ export function createVignetteRenderer(
     getTriggers,
     renderFrame,
     clearCache,
+    setProjectionAdapter: (adapter?: StageDomainProjectionAdapter) => {
+      parser.setProjectionAdapter?.(adapter);
+      ownedCharRenderer?.setProjectionAdapter?.(adapter);
+    },
   };
 }

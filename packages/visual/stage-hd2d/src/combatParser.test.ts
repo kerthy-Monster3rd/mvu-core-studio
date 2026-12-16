@@ -2,6 +2,13 @@ import { createWorldAdapterRegistry } from "@mvu/pixel-core";
 import type { CqRig, WorldAdapterPack } from "@mvu/pixel-core";
 import { describe, expect, it } from "vitest";
 import { createStageCanvasKernel } from "./canvasKernel.js";
+import { createCombatDeckHelper } from "./combat/deck.js";
+import { createCombatNormalizeHelper } from "./combat/normalize.js";
+import type {
+  CombatAtomicUnit,
+  CombatNormalizedBeat,
+  CombatNormalizedData,
+} from "./combat/types.js";
 import {
   type CombatParserHooks,
   type CombatWorldDomain,
@@ -856,5 +863,237 @@ describe("combatParser (zero-DOM pure parser)", () => {
       expect(missKinds.timeline.events[0]?.missKind).toBe("resist");
       expect(missKinds.timeline.events[1]?.missKind).toBe("dodge");
     });
+  });
+});
+
+describe("combat/normalize.ts (enrichVisualGenes, normalizeData, getPreviewMs, getTriggers)", () => {
+  function makeNormalizeHelper() {
+    const kernel = createStageCanvasKernel();
+    const worldAdapters = createWorldAdapterRegistry();
+    const parser = createCombatParser(kernel, worldAdapters);
+    const deckHelper = createCombatDeckHelper({ kernel, parser, worldAdapters });
+    const helper = createCombatNormalizeHelper({
+      kernel,
+      parser,
+      createNonRepeatingDeck: deckHelper.createNonRepeatingDeck,
+    });
+    return { kernel, worldAdapters, parser, helper };
+  }
+
+  function makeAtomicUnit(overrides: Partial<CombatAtomicUnit> = {}): CombatAtomicUnit {
+    return {
+      name: "Unit",
+      side: "ally",
+      isHero: false,
+      hp: 20,
+      maxHp: 20,
+      shield: 0,
+      vehicle: 0,
+      archetype: "human",
+      sizeClass: "medium",
+      altitude: "ground",
+      qualityTier: 0,
+      isSwarm: false,
+      countMax: 1,
+      hasDebuff: false,
+      baselineLow: false,
+      seed: 101,
+      ...overrides,
+    };
+  }
+
+  it("enrichVisualGenes covers all archetypes, crown tiers, and ally/foe tone keys", () => {
+    const { helper } = makeNormalizeHelper();
+    const mech = helper.enrichVisualGenes(
+      makeAtomicUnit({ archetype: "mech", side: "ally", shield: 5, seed: 7 }),
+    );
+    expect(mech.frame.chamfer).toBe(4);
+    expect(mech.frame.hatch).toBe(4);
+    expect(mech.frame.crown).toBe(1);
+    expect(mech.toneKey).toBe("CYAN");
+
+    const boss = helper.enrichVisualGenes(
+      makeAtomicUnit({ archetype: "boss", side: "foe", sizeClass: "colossal", seed: 4 }),
+    );
+    expect(boss.frame.chamfer).toBe(1);
+    expect(boss.frame.crown).toBe(2);
+    expect(boss.toneKey).toBe("GOLD");
+
+    const armored = helper.enrichVisualGenes(
+      makeAtomicUnit({ archetype: "armored", side: "foe", vehicle: 10, seed: 5 }),
+    );
+    expect(armored.frame.chamfer).toBe(1);
+    expect(armored.frame.crown).toBe(1);
+    expect(armored.toneKey).toBe("RED");
+
+    const spirit = helper.enrichVisualGenes(
+      makeAtomicUnit({ archetype: "spirit", side: "foe", qualityTier: 3, seed: 9 }),
+    );
+    expect(spirit.frame.chamfer).toBe(2);
+    expect(spirit.frame.crown).toBe(2);
+    expect(spirit.toneKey).toBe("VIOLET");
+
+    const slime = helper.enrichVisualGenes(
+      makeAtomicUnit({ archetype: "slime", side: "foe", qualityTier: 2, seed: 11 }),
+    );
+    expect(slime.frame.crown).toBe(1);
+    expect(slime.toneKey).toBe("GREEN");
+
+    const beast = helper.enrichVisualGenes(
+      makeAtomicUnit({ archetype: "beast", side: "ally", seed: 1 << 24 }),
+    );
+    expect(beast.frame.crown).toBe(0);
+    expect(["CYAN", "GOLD", "GREEN"]).toContain(beast.toneKey);
+  });
+
+  it("normalizes indoor weather overrides (rain/snow -> dust), biome fallbacks, and deckHistory", () => {
+    const { helper } = makeNormalizeHelper();
+    const deckHistory = new Set<string>(["close_slash|steel"]);
+
+    const rainIndoor = helper.normalizeData(
+      "fight",
+      {
+        actions: [{ side: "ally", actorName: "主角", move: "挥剑斩击", result: "命中", dmg: "8" }],
+      },
+      { loc: "地下密室", indoor: true, weather: "rain", deckHistory },
+    );
+    expect(rainIndoor.context.indoor).toBe(true);
+    expect(rainIndoor.context.weather).toBe("dust");
+    expect(rainIndoor.context.weatherLabel).toBe("浮尘");
+
+    const snowIndoor = helper.normalizeData(
+      "fight",
+      {
+        actions: [{ side: "ally", actorName: "主角", move: "挥剑斩击", result: "命中", dmg: "8" }],
+      },
+      { loc: "古堡大殿", indoor: true, weather: "snow", propStyle: "ruins" },
+    );
+    expect(snowIndoor.context.weather).toBe("dust");
+    expect(snowIndoor.context.biome).toBe("ruins");
+    expect(helper.getDurationMs(snowIndoor)).toBe(
+      snowIndoor.timeline.events.length * snowIndoor.timeline.beatMs + 340,
+    );
+  });
+
+  it("computes getPreviewMs for highlight beats and fallback index 0", () => {
+    const { helper } = makeNormalizeHelper();
+    const base = helper.normalizeData("fight", {
+      actions: [
+        { side: "ally", actorName: "主角", move: "轻击", result: "命中", dmg: "4" },
+        { side: "ally", actorName: "主角", move: "终结重斩", result: "暴击", dmg: "20" },
+      ],
+    });
+    const durMs = helper.getDurationMs(base);
+    const beat0 = base.timeline.events[0];
+    const beat1 = base.timeline.events[1];
+    if (!beat0 || !beat1) throw new Error("expected 2 beats");
+
+    const plainData: CombatNormalizedData = {
+      ...base,
+      timeline: {
+        ...base.timeline,
+        events: [
+          { ...beat0, intensityTier: 0, killed: false, shieldBroken: false, isAssist: false },
+          { ...beat1, intensityTier: 0, killed: false, shieldBroken: false, isAssist: false },
+        ],
+      },
+    };
+    const fallbackPreview = helper.getPreviewMs(plainData, durMs);
+    expect(fallbackPreview).toBeGreaterThan(0);
+    expect(fallbackPreview).toBeLessThan(base.timeline.beatMs);
+
+    const highlightData: CombatNormalizedData = {
+      ...base,
+      timeline: {
+        ...base.timeline,
+        events: [
+          { ...beat0, intensityTier: 0, killed: false, shieldBroken: false, isAssist: false },
+          { ...beat1, intensityTier: 2, killed: true },
+        ],
+      },
+    };
+    const highlightPreview = helper.getPreviewMs(highlightData, durMs);
+    expect(highlightPreview).toBeGreaterThanOrEqual(base.timeline.beatMs);
+  });
+
+  it("emits getTriggers across multi-hit, miss/deflect, fumble, fullAbsorb, skipped, and all hitStop tiers", () => {
+    const { helper } = makeNormalizeHelper();
+    const base = helper.normalizeData("fight", {
+      actions: [{ side: "ally", actorName: "主角", move: "斩击", result: "命中", dmg: "8" }],
+    });
+    const tpl = base.timeline.events[0];
+    if (!tpl) throw new Error("expected template beat");
+
+    const mkBeat = (ov: Partial<CombatNormalizedBeat>): CombatNormalizedBeat => ({
+      ...tpl,
+      isSelf: false,
+      isAssist: false,
+      isDotTick: false,
+      isMultiHit: false,
+      fullAbsorb: false,
+      killed: false,
+      shieldBroken: false,
+      vehicleBroken: false,
+      trueDmg: false,
+      isAoe: false,
+      isActiveSkill: false,
+      outcome: "hit",
+      missKind: undefined,
+      intensity: { ...tpl.intensity, tier: 0 },
+      intensityTier: 0,
+      artifact: null,
+      ...ov,
+    });
+
+    const syntheticData: CombatNormalizedData = {
+      ...base,
+      timeline: {
+        ...base.timeline,
+        events: [
+          mkBeat({ isSelf: true }),
+          mkBeat({ isAssist: true }),
+          mkBeat({ isDotTick: true }),
+          mkBeat({ isMultiHit: true, outcome: "hit" }),
+          mkBeat({ isMultiHit: true, outcome: "crit" }),
+          mkBeat({ isMultiHit: true, killed: true }),
+          mkBeat({ outcome: "miss", missKind: "deflect" }),
+          mkBeat({ outcome: "miss", missKind: "dodge" }),
+          mkBeat({ outcome: "fumble" }),
+          mkBeat({ fullAbsorb: true }),
+          mkBeat({ killed: true }),
+          mkBeat({ outcome: "crit" }),
+          mkBeat({ trueDmg: true }),
+          mkBeat({ isActiveSkill: true }),
+          mkBeat({}),
+        ],
+      },
+    };
+
+    const triggers = helper.getTriggers(syntheticData, true);
+    expect(triggers.every((t) => t.source === "studio")).toBe(true);
+
+    const mh3 = triggers.filter((t) => t.id.startsWith("mh_3_"));
+    expect(mh3).toHaveLength(3);
+    expect(mh3[2]?.stopMs).toBe(90);
+
+    const mh4 = triggers.filter((t) => t.id.startsWith("mh_4_"));
+    expect(mh4[2]?.stopMs).toBe(110);
+    expect(mh4[2]?.evType).toBe("crit");
+
+    const mh5 = triggers.filter((t) => t.id.startsWith("mh_5_"));
+    expect(mh5[2]?.stopMs).toBe(145);
+
+    expect(triggers.find((t) => t.id === "def_6")?.stopMs).toBe(20);
+    expect(triggers.find((t) => t.id === "def_7")?.stopMs).toBe(0);
+
+    expect(triggers.find((t) => t.id === "fmb_8")?.stopMs).toBe(55);
+    expect(triggers.find((t) => t.id === "fmb_8")?.evType).toBe("fumble");
+    expect(triggers.find((t) => t.id === "abs_9")?.stopMs).toBe(25);
+
+    expect(triggers.find((t) => t.id === "hit_10")?.stopMs).toBe(145);
+    expect(triggers.find((t) => t.id === "hit_11")?.stopMs).toBe(110);
+    expect(triggers.find((t) => t.id === "hit_12")?.stopMs).toBe(80);
+    expect(triggers.find((t) => t.id === "hit_13")?.stopMs).toBe(45);
+    expect(triggers.find((t) => t.id === "hit_14")?.stopMs).toBe(18);
   });
 });

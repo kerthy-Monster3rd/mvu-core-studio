@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { FloorRecord, RealmStateSlot, StagedDraftState } from "@mvu/protocol";
 import {
   collectColdBlobRefs,
@@ -173,5 +173,209 @@ describe("@mvu/ui ColdBlobStore & .mvusave.json portable save", () => {
 
     storeA.dispose();
     storeB.dispose();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("falls back to memory backend when IndexedDB open fails and supports has/delete/dispose", async () => {
+    vi.stubGlobal("indexedDB", {
+      open: () => {
+        const req: {
+          onerror: (() => void) | null;
+          onsuccess: (() => void) | null;
+          onupgradeneeded: (() => void) | null;
+          error: Error;
+        } = {
+          onerror: null,
+          onsuccess: null,
+          onupgradeneeded: null,
+          error: new Error("IDB blocked"),
+        };
+        queueMicrotask(() => req.onerror?.());
+        return req;
+      },
+    });
+
+    const store = createBrowserColdBlobStore({ dbName: "test_fallback_db" });
+    expect(store.getBackend()).toBe("indexeddb");
+
+    const ref = await store.put("raw-text-payload", { mimeType: "text/plain", label: "Note" });
+    expect(store.getBackend()).toBe("memory");
+    expect(await store.has(ref.hash)).toBe(true);
+    expect((await store.get(ref.hash))?.payload).toBe("raw-text-payload");
+    expect(await store.listHashes()).toEqual([ref.hash]);
+
+    await expect(store.putJson(undefined)).rejects.toThrow(TypeError);
+
+    await store.delete(ref.hash);
+    expect(await store.has(ref.hash)).toBe(false);
+    expect(await store.get(ref.hash)).toBeNull();
+
+    // Re-add and verify dispose clears memory store
+    const ref2 = await store.put("ephemeral");
+    expect(await store.has(ref2.hash)).toBe(true);
+    store.dispose();
+    expect(await store.listHashes()).toEqual([]);
+  });
+
+  it("detects HASH_MISMATCH on corrupt cold blobs from IndexedDB and returns fallbackSummary", async () => {
+    const fakeIdbRecords = new Map<string, Record<string, unknown>>();
+    const makeReq = <T>(resolver: () => T) => {
+      const req: {
+        result: T | undefined;
+        error: Error | null;
+        onsuccess: (() => void) | null;
+        onerror: (() => void) | null;
+      } = {
+        result: undefined,
+        error: null,
+        onsuccess: null,
+        onerror: null,
+      };
+      queueMicrotask(() => {
+        req.result = resolver();
+        req.onsuccess?.();
+      });
+      return req;
+    };
+
+    const fakeDb = {
+      objectStoreNames: { contains: () => true },
+      createObjectStore: () => undefined,
+      close: () => undefined,
+      transaction: () => ({
+        objectStore: () => ({
+          put: (rec: Record<string, unknown>) =>
+            makeReq(() => {
+              fakeIdbRecords.set(String(rec.hash), rec);
+              return undefined;
+            }),
+          get: (hash: string) => makeReq(() => fakeIdbRecords.get(hash)),
+          delete: (hash: string) =>
+            makeReq(() => {
+              fakeIdbRecords.delete(hash);
+              return undefined;
+            }),
+          getAllKeys: () => makeReq(() => [...fakeIdbRecords.keys()]),
+        }),
+      }),
+    };
+
+    vi.stubGlobal("indexedDB", {
+      open: () => {
+        const req: {
+          result: typeof fakeDb;
+          onsuccess: (() => void) | null;
+          onerror: (() => void) | null;
+          onupgradeneeded: (() => void) | null;
+        } = {
+          result: fakeDb,
+          onsuccess: null,
+          onerror: null,
+          onupgradeneeded: null,
+        };
+        queueMicrotask(() => req.onsuccess?.());
+        return req;
+      },
+    });
+
+    const store = createBrowserColdBlobStore({ dbName: "test_corrupt_idb" });
+    const ref = await store.putJson({ hp: 100 }, { label: "Stats", fallbackSummary: "HP 100" });
+    expect(store.getBackend()).toBe("indexeddb");
+
+    // Corrupt stored payload in-place so recomputed hash no longer matches ref.hash
+    const stored = fakeIdbRecords.get(ref.hash);
+    if (stored) {
+      fakeIdbRecords.set(ref.hash, { ...stored, payload: '{"hp":9999}' });
+    }
+
+    const read = await store.getByRef(ref);
+    expect(read.ok).toBe(false);
+    if (!read.ok) {
+      expect(read.reason).toBe("HASH_MISMATCH");
+      expect(read.fallbackSummary).toBe("HP 100");
+    }
+
+    expect(await store.listHashes()).toEqual([ref.hash]);
+    await store.delete(ref.hash);
+    expect(await store.listHashes()).toEqual([]);
+    store.dispose();
+  });
+
+  it("rejects malformed portable saves and degrades corrupted embedded blobs gracefully", async () => {
+    expect((await importPortableSave("{not-valid-json")).ok).toBe(false);
+    const badFormat = await importPortableSave({ format: "wrong" });
+    expect(badFormat.ok).toBe(false);
+    if (!badFormat.ok) expect(badFormat.reason).toBe("INVALID_FORMAT");
+
+    const badVersion = await importPortableSave({
+      format: "mvu-portable-save",
+      schemaVersion: 99,
+    });
+    expect(badVersion.ok).toBe(false);
+    if (!badVersion.ok) expect(badVersion.reason).toBe("UNSUPPORTED_VERSION");
+
+    const badToggles = await importPortableSave({
+      format: "mvu-portable-save",
+      schemaVersion: 1,
+      chatId: "c1",
+      title: "t1",
+      exportedAtMs: 1,
+      worldDomain: { worldId: "w", characterId: "c", loreEntries: [] },
+      floors: [],
+      messages: [],
+      moduleToggles: { a: "not-bool" },
+      realms: [],
+      activeRealmId: null,
+      stagedDraft: null,
+      coldBlobs: [],
+      missingBlobHashes: [],
+      integrityHash: "x",
+    });
+    expect(badToggles.ok).toBe(false);
+    if (!badToggles.ok) expect(badToggles.reason).toBe("INVALID_FORMAT");
+
+    // Export without coldBlobStore records all referenced blobs as missing
+    const store = createBrowserColdBlobStore({ forceMemoryFallback: true });
+    const ref = await store.put("abc", { label: "BlobA" });
+    const exportedNoStore = await exportPortableSave({
+      chatId: "c-missing",
+      title: "NoStore",
+      worldDomain: { worldId: "w", characterId: "c", loreEntries: [] },
+      floors: [
+        {
+          turnUid: "t1",
+          role: "assistant",
+          status: "committed",
+          content: "hi",
+          state: {
+            meta: {
+              turnUid: "t1",
+              swipeUid: "s1",
+              contentFingerprint: "fp",
+              status: "committed",
+              updatedAtMs: 1,
+              schemaVersions: {},
+            },
+            namespaces: { test: { ref } },
+          },
+        },
+      ],
+      messages: [],
+      moduleToggles: {},
+      exportedAtMs: 10,
+    });
+    expect(exportedNoStore.embeddedBlobCount).toBe(0);
+    expect(exportedNoStore.missingBlobHashes).toEqual([ref.hash]);
+
+    // collectColdBlobRefs stops at depth > 32 without overflowing
+    let deep: Record<string, unknown> = { leaf: ref };
+    for (let i = 0; i < 40; i++) {
+      deep = { child: deep };
+    }
+    expect(collectColdBlobRefs(deep)).toEqual([]);
+    store.dispose();
   });
 });

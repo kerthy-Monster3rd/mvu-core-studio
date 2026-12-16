@@ -44,7 +44,7 @@ describe("@mvu/plugin-stress-pawnshop", () => {
     );
     expect(intake && !intake.rejected).toBe(true);
     if (!intake || intake.rejected) return;
-    expect(intake.nextState.stock["秘银匕首"]?.qty).toBe(1);
+    expect(intake.nextState.stock.秘银匕首?.qty).toBe(1);
     expect(intake.events?.[0]?.type).toBe("mvu.gold.delta");
     expect(intake.events?.[0]?.payload.delta).toBe(-60);
 
@@ -56,7 +56,7 @@ describe("@mvu/plugin-stress-pawnshop", () => {
     );
     expect(sold && !sold.rejected).toBe(true);
     if (!sold || sold.rejected) return;
-    expect(sold.nextState.stock["秘银匕首"]).toBeUndefined();
+    expect(sold.nextState.stock.秘银匕首).toBeUndefined();
     expect(sold.nextState.totalRevenue).toBe(120);
     expect(sold.events?.[0]?.payload.delta).toBe(120);
   });

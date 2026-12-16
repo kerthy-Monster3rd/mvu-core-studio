@@ -88,6 +88,7 @@ export interface Hd2dTheaterSuite {
   readonly lootRenderer: ReturnType<typeof createLootRenderer>;
   readonly vignetteRenderer: ReturnType<typeof createVignetteRenderer>;
   readonly projectionAdapter?: StageDomainProjectionAdapter;
+  readonly setProjectionAdapter?: (adapter?: StageDomainProjectionAdapter) => void;
   readonly dispose: () => void;
 }
 
@@ -117,26 +118,47 @@ export function createHd2dTheaterSuite(options: Hd2dStageOptions = {}): Hd2dThea
     spriteBank,
   });
 
-  const projectionAdapter = options.projectionAdapter;
-  const characterParser = createCharacterParser(kernel, worldAdapters, projectionAdapter);
+  let activeProjectionAdapter = options.projectionAdapter;
+  const characterParser = createCharacterParser(kernel, worldAdapters, activeProjectionAdapter);
   const actorHelper = createNoncombatActorHelper(kernel, worldAdapters, spriteBank);
-  const characterRenderer = createCharacterRenderer(kernel, worldAdapters, spriteBank);
-  const noncombatParser = createNoncombatParser(kernel, worldAdapters, projectionAdapter);
+  const characterRenderer = createCharacterRenderer(
+    kernel,
+    worldAdapters,
+    spriteBank,
+    activeProjectionAdapter,
+  );
+  const noncombatParser = createNoncombatParser(kernel, worldAdapters, activeProjectionAdapter);
   const checkRenderer = createCheckRenderer(
     kernel,
     worldAdapters,
     spriteBank,
     actorHelper,
-    projectionAdapter,
+    activeProjectionAdapter,
   );
   const lootRenderer = createLootRenderer(
     kernel,
     worldAdapters,
     spriteBank,
     actorHelper,
-    projectionAdapter,
+    activeProjectionAdapter,
   );
-  const vignetteRenderer = createVignetteRenderer(kernel, worldAdapters, spriteBank, actorHelper);
+  const vignetteRenderer = createVignetteRenderer(
+    kernel,
+    worldAdapters,
+    spriteBank,
+    actorHelper,
+    activeProjectionAdapter,
+  );
+
+  const setProjectionAdapter = (adapter?: StageDomainProjectionAdapter): void => {
+    activeProjectionAdapter = adapter;
+    characterParser.setProjectionAdapter?.(adapter);
+    characterRenderer.setProjectionAdapter?.(adapter);
+    noncombatParser.setProjectionAdapter?.(adapter);
+    checkRenderer.setProjectionAdapter?.(adapter);
+    lootRenderer.setProjectionAdapter?.(adapter);
+    vignetteRenderer.setProjectionAdapter?.(adapter);
+  };
 
   const dispose = (): void => {
     combatRenderer.dispose();
@@ -156,7 +178,10 @@ export function createHd2dTheaterSuite(options: Hd2dStageOptions = {}): Hd2dThea
     checkRenderer,
     lootRenderer,
     vignetteRenderer,
-    ...(projectionAdapter ? { projectionAdapter } : {}),
+    get projectionAdapter() {
+      return activeProjectionAdapter;
+    },
+    setProjectionAdapter,
     dispose,
   };
 }
@@ -246,7 +271,15 @@ function compileScene(suite: Hd2dTheaterSuite, scene: Hd2dTheaterScene): Compile
     };
   }
 
+  const statDataRec = isRecord(payload.statData) ? payload.statData : undefined;
+  const prevStatRec = isRecord(payload.prevStat) ? payload.prevStat : undefined;
+
   if (scene.kind === "character") {
+    const charSceneHints = {
+      ...(statDataRec ? { statData: statDataRec } : {}),
+      ...(prevStatRec ? { prevStat: prevStatRec } : {}),
+      ...(suite.projectionAdapter ? { projectionAdapter: suite.projectionAdapter } : {}),
+    };
     const data = suite.characterRenderer.normalizeData(
       "character",
       {
@@ -254,7 +287,7 @@ function compileScene(suite: Hd2dTheaterSuite, scene: Hd2dTheaterScene): Compile
         name: typeof payload.name === "string" ? payload.name : scene.title || "HERO",
         ...payload,
       },
-      suite.projectionAdapter ? { projectionAdapter: suite.projectionAdapter } : undefined,
+      Object.keys(charSceneHints).length > 0 ? charSceneHints : undefined,
     );
     return {
       kind: "character",
@@ -264,13 +297,29 @@ function compileScene(suite: Hd2dTheaterSuite, scene: Hd2dTheaterScene): Compile
     };
   }
 
+  const noncombatFloorCtx =
+    statDataRec || prevStatRec
+      ? {
+          ...(statDataRec ? { statData: statDataRec } : {}),
+          ...(prevStatRec ? { prevStat: prevStatRec } : {}),
+        }
+      : undefined;
+  const noncombatSceneOpts = suite.projectionAdapter
+    ? { projectionAdapter: suite.projectionAdapter }
+    : undefined;
+
   if (scene.kind === "check") {
-    const data = suite.checkRenderer.normalizeData("check", {
-      rawText,
-      text: rawText,
-      label: scene.title,
-      ...payload,
-    });
+    const data = suite.checkRenderer.normalizeData(
+      "check",
+      {
+        rawText,
+        text: rawText,
+        label: scene.title,
+        ...payload,
+      },
+      noncombatSceneOpts,
+      noncombatFloorCtx,
+    );
     const firstEvt = data.timeline.events[0];
     return {
       kind: "check",
@@ -281,11 +330,16 @@ function compileScene(suite: Hd2dTheaterSuite, scene: Hd2dTheaterScene): Compile
   }
 
   if (scene.kind === "loot") {
-    const data = suite.lootRenderer.normalizeData("loot", {
-      rawText,
-      text: rawText,
-      ...payload,
-    });
+    const data = suite.lootRenderer.normalizeData(
+      "loot",
+      {
+        rawText,
+        text: rawText,
+        ...payload,
+      },
+      noncombatSceneOpts,
+      noncombatFloorCtx,
+    );
     return {
       kind: "loot",
       title: scene.title || data.delta.mode.toUpperCase() || "LOOT",
@@ -302,7 +356,8 @@ function compileScene(suite: Hd2dTheaterSuite, scene: Hd2dTheaterScene): Compile
       headline: scene.title,
       ...payload,
     },
-    suite.projectionAdapter ? { projectionAdapter: suite.projectionAdapter } : undefined,
+    noncombatSceneOpts,
+    noncombatFloorCtx,
   );
   return {
     kind: "vignette",
@@ -390,6 +445,7 @@ export interface Hd2dStageRendererController extends StageRenderer {
   readonly selectScene: (index: number) => CompiledTheaterScene | null;
   readonly nextScene: () => CompiledTheaterScene | null;
   readonly renderActiveToCanvas: (canvas: HTMLCanvasElement, elapsedMs: number) => boolean;
+  readonly setProjectionAdapter: (adapter?: StageDomainProjectionAdapter) => void;
   readonly subscribe: (listener: () => void) => () => void;
 }
 
@@ -532,6 +588,10 @@ export function createHd2dStageRenderer(
       const active = activeIndex >= 0 ? (queue[activeIndex] ?? null) : null;
       if (!active) return false;
       return renderCompiledSceneToCanvas(suite, active, canvas, elapsedMs);
+    },
+    setProjectionAdapter: (adapter?: StageDomainProjectionAdapter) => {
+      suite.setProjectionAdapter?.(adapter);
+      notify();
     },
     subscribe: (listener: () => void) => {
       listeners.add(listener);

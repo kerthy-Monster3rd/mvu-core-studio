@@ -1,6 +1,14 @@
-import type { CustomViewRenderer, StageRenderer } from "@mvu/protocol";
+import type {
+  CustomViewRenderer,
+  StageDomainProjectionAdapter,
+  StageRenderer,
+} from "@mvu/protocol";
 
 export type LazyVisualPackStatus = "idle" | "loading" | "ready" | "error";
+
+export interface LoadHd2dStagePackOptions {
+  readonly projectionAdapter?: StageDomainProjectionAdapter;
+}
 
 export interface LoadedHd2dStagePack {
   readonly stageRenderer: StageRenderer;
@@ -21,9 +29,13 @@ export interface VisualLazyState {
  * Dynamically imports @mvu/stage-hd2d in a separate Vite code-split chunk
  * and instantiates both the frozen V1 StageRenderer and V2 CustomViewRenderer.
  */
-export async function loadHd2dStagePack(): Promise<LoadedHd2dStagePack> {
+export async function loadHd2dStagePack(
+  options?: LoadHd2dStagePackOptions,
+): Promise<LoadedHd2dStagePack> {
   const mod = await import("@mvu/stage-hd2d");
-  const stageRenderer = mod.createHd2dStageRenderer();
+  const stageRenderer = mod.createHd2dStageRenderer(
+    options?.projectionAdapter ? { projectionAdapter: options.projectionAdapter } : undefined,
+  );
   const stageView = mod.createHd2dStageCustomView({
     controller: stageRenderer,
   });
@@ -42,12 +54,13 @@ export async function loadStudioPaintPack(): Promise<LoadedStudioPaintPack> {
 
 export interface VisualLazyManager {
   readonly getState: () => VisualLazyState;
-  readonly ensureHd2dStage: () => Promise<LoadedHd2dStagePack>;
+  readonly ensureHd2dStage: (options?: LoadHd2dStagePackOptions) => Promise<LoadedHd2dStagePack>;
   readonly ensureStudioPaint: () => Promise<LoadedStudioPaintPack>;
 }
 
 export function createVisualLazyManager(
   onStateChange?: (state: VisualLazyState) => void,
+  defaultOptions?: LoadHd2dStagePackOptions,
 ): VisualLazyManager {
   let stageStatus: LazyVisualPackStatus = "idle";
   let studioStatus: LazyVisualPackStatus = "idle";
@@ -65,12 +78,12 @@ export function createVisualLazyManager(
     onStateChange?.(getState());
   };
 
-  const ensureHd2dStage = (): Promise<LoadedHd2dStagePack> => {
+  const ensureHd2dStage = (options?: LoadHd2dStagePackOptions): Promise<LoadedHd2dStagePack> => {
     if (stagePromise) return stagePromise;
     stageStatus = "loading";
     notice = "正在按需加载 @mvu/stage-hd2d…";
     emit();
-    stagePromise = loadHd2dStagePack()
+    stagePromise = loadHd2dStagePack(options ?? defaultOptions)
       .then((pack) => {
         stageStatus = "ready";
         notice = `HD-2D 像素剧场已挂载 (${pack.stageRenderer.id})`;

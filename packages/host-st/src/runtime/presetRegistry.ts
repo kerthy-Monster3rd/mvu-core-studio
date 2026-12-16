@@ -6,10 +6,16 @@ import type {
   MvuPluginV2,
   MvuPromptPack,
   MvuRulepackPreset,
+  StageDomainProjectionAdapter,
+  StageRenderer,
 } from "@mvu/protocol";
 import type { SubApiOrchestrator, SubApiPluginTarget } from "@mvu/subapi";
-import type { CustomViewRegistry } from "@mvu/ui";
+import type { CustomViewRegistry, StageRendererRegistry } from "@mvu/ui";
 import type { HostStMutableState, RulepackPresetSummary } from "./types.js";
+
+interface ProjectionAdapterAwareStageRenderer extends StageRenderer {
+  readonly setProjectionAdapter?: (adapter?: StageDomainProjectionAdapter) => void;
+}
 
 export interface PresetRegistryDeps {
   readonly initialPreset: MvuRulepackPreset;
@@ -19,6 +25,7 @@ export interface PresetRegistryDeps {
   readonly kernel: KernelEngine;
   readonly pluginTargets: Map<string, SubApiPluginTarget>;
   readonly customViewRegistry: CustomViewRegistry;
+  readonly stageRendererRegistry?: StageRendererRegistry;
   readonly setPromptContext: (value: string) => void;
   readonly refreshShellAndStage: () => void;
 }
@@ -51,6 +58,7 @@ export function createPresetRegistry(deps: PresetRegistryDeps): PresetRegistryCo
     kernel,
     pluginTargets,
     customViewRegistry,
+    stageRendererRegistry,
     setPromptContext,
     refreshShellAndStage,
   } = deps;
@@ -179,6 +187,11 @@ export function createPresetRegistry(deps: PresetRegistryDeps): PresetRegistryCo
     presetSwapSeq += 1;
     unloadActivePreset();
     mountPresetInternal(preset, { includeDefault: true, includePack: true });
+    if (stageRendererRegistry) {
+      const nextAdapter = preset.createStageProjectionAdapter?.();
+      const stageRenderer: ProjectionAdapterAwareStageRenderer = stageRendererRegistry.getActive();
+      stageRenderer.setProjectionAdapter?.(nextAdapter);
+    }
     refreshShellAndStage();
     return preset.id;
   };

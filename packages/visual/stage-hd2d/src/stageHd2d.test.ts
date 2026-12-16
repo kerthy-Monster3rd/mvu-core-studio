@@ -1,13 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { CUSTOM_VIEW_SOCKET_VERSION, STAGE_RENDERER_SOCKET_VERSION } from "@mvu/protocol";
-import type { CustomViewBridge, StageRendererFrame } from "@mvu/protocol";
+import type {
+  CustomViewBridge,
+  StageDomainProjectionAdapter,
+  StageRendererFrame,
+} from "@mvu/protocol";
 import type { CombatSpriteBankLike } from "./combat/types.js";
 import {
   HD2D_STAGE_RENDERER_ID,
   HD2D_STAGE_VIEW_ID,
   createHd2dStageCustomView,
   createHd2dStageRenderer,
+  LEGACY_STAT_PROJECTION_ADAPTER_ID,
   createHd2dTheaterSuite,
+  createLegacyStatProjectionAdapter,
   createStageCanvasKernel,
   detectHd2dTheaterTags,
   renderCompiledSceneToCanvas,
@@ -443,5 +449,263 @@ describe("@mvu/stage-hd2d", () => {
     expect(stats.saveCalls).toBe(stats.restoreCalls);
 
     suite.dispose();
+  });
+});
+
+describe("kernel/portraitAndWidgets, combat tokenPainter/hudAndLayout, and O-05 projectionAdapter", () => {
+  it("renders all 5 portrait archetypes x gene variants and beveled/bar/die widgets", () => {
+    const { doc, canvas, stats } = createMockDomEnv();
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("expected mock 2d context");
+    const kernel = createStageCanvasKernel(undefined, doc);
+    const pal = kernel.getPal();
+
+    // slime & spirit across hash/breath/hitFlash variants
+    for (const arch of ["slime", "spirit"] as const) {
+      for (let i = 0; i < 6; i++) {
+        kernel.drawPortrait20(
+          ctx,
+          { shoulder: i, head: i + 1, glint: i + 2, prop: i + 3 },
+          10,
+          10,
+          i % 2 === 1,
+          pal,
+          pal.CYAN,
+          {
+            breath: i % 2 === 0,
+            hitFlash: i === 5,
+            glintPulse: i === 4,
+            ditherLv: i === 3 ? 2 : 0,
+          },
+          arch,
+        );
+      }
+    }
+
+    // beast & mech across all 4x4x4x4 sub-part branches
+    for (const arch of ["beast", "mech"] as const) {
+      for (let v = 0; v < 4; v++) {
+        kernel.drawPortrait20(
+          ctx,
+          { shoulder: v, head: v, glint: v, prop: v },
+          40,
+          10,
+          v % 2 === 1,
+          pal,
+          pal.RED,
+          { glintPulse: v % 2 === 0, hitFlash: v === 3 },
+          arch,
+        );
+      }
+    }
+
+    // human across all 8 shoulders, 12 heads, 7 glints, 6 props + foe skin variant
+    for (let hd = 0; hd < 12; hd++) {
+      kernel.drawPortrait20(
+        ctx,
+        { shoulder: hd % 8, head: hd, glint: hd % 7, prop: hd % 6 },
+        70,
+        10,
+        hd % 2 === 1,
+        pal,
+        pal.GOLD,
+        { isFoe: hd % 3 === 0, glintPulse: hd % 2 === 0 },
+        "human",
+      );
+    }
+
+    // drawBeveledCard variants
+    kernel.drawBeveledCard(ctx, 4, 4, 48, 28, pal, pal.GOLD, {
+      active: true,
+      bevel: true,
+      hatch: true,
+      reverseHatch: true,
+    });
+    kernel.drawBeveledCard(ctx, 56, 4, 48, 28, pal, null, {
+      active: false,
+      bevel: false,
+      hatch: false,
+      bgHex: "#1c1829",
+    });
+
+    // drawSegmentedBar variants
+    kernel.drawSegmentedBar(ctx, 4, 40, 60, 8, 0, pal);
+    kernel.drawSegmentedBar(ctx, 4, 52, 60, 8, 0.55, pal, {
+      segs: 8,
+      hiCol: pal.GREEN.hi,
+      midCol: pal.GREEN.mid,
+    });
+    kernel.drawSegmentedBar(ctx, 4, 64, 60, 8, 1, pal, { segs: 4 });
+
+    // drawPixelDie variants (d6, d20, null value, crit, fumble)
+    kernel.drawPixelDie(ctx, 140, 40, 6, 5, pal, pal.CYAN, { radius: 9 });
+    kernel.drawPixelDie(ctx, 170, 40, 20, 20, pal, pal.GOLD, { isCrit: true, radius: 11 });
+    kernel.drawPixelDie(ctx, 200, 40, 20, 1, pal, pal.RED, { isFumble: true });
+    kernel.drawPixelDie(ctx, 230, 40, 100, null, pal, null);
+
+    expect(stats.fillRectCalls).toBeGreaterThan(500);
+    kernel.destroy();
+  });
+
+  it("renders combat tokenPainter and hudAndLayout across boss, shield, vehicle, debuff, KO, and assist states", () => {
+    const { doc, canvas, stats } = createMockDomEnv();
+    const suite = createHd2dTheaterSuite({ doc });
+
+    const fightText = [
+      "类型：战斗｜回合：R04｜先攻：主角先攻",
+      "主角动作：破甲重斩｜检定：1d20+8=28 vs AC 15｜结果：暴击｜伤害：26",
+      "友方动作：艾琳·圣光护盾援护主角｜结果：成功｜效果：护盾+12",
+      "敌方动作：深渊魔龙·烈焰吐息全体｜检定：1d20+6=18 vs AC 14｜结果：命中｜伤害：14",
+      "敌方动作：铁甲哨兵·机甲炮击｜检定：1d20+2=3 vs AC 16｜结果：大失败｜伤害：0",
+      "我方状态：主角 HP 24/40 护盾 12 载具 15 [灼烧]｜艾琳 HP 18/20",
+      "敌方状态：深渊魔龙(Boss) HP 0/120 [破甲]｜铁甲哨兵 HP 15/30 护盾 8",
+    ].join("\n");
+
+    const parsed = suite.combatParser.parseRawFightBlock(fightText);
+    const normalized = suite.combatRenderer.normalizeData(
+      "fight",
+      parsed,
+      { location: "火山祭坛", weather: "embers" },
+      {
+        statData: {
+          主角: {
+            姓名: "主角",
+            生命值: 24,
+            最大生命值: 40,
+            当前武器: "【史诗】炎狱巨剑",
+            职业与等级: "圣骑士 Lv.7",
+          },
+          状态Buff: { 圣光护盾: "护盾 12", 战车装甲: "载具 15", 灼烧: "持续伤害" },
+          环境: { 地点: "火山祭坛", 时间: "深夜" },
+        },
+      },
+    );
+    const durMs = suite.combatRenderer.getDurationMs(normalized);
+
+    for (const ratio of [0.05, 0.25, 0.48, 0.72, 0.94]) {
+      const ok = renderCompiledSceneToCanvas(
+        suite,
+        { kind: "fight", title: "BOSS FIGHT", durationMs: durMs, data: normalized },
+        canvas,
+        Math.round(durMs * ratio),
+      );
+      expect(ok).toBe(true);
+    }
+
+    expect(stats.fillRectCalls).toBeGreaterThan(200);
+    expect(stats.fillTextCalls).toBeGreaterThan(10);
+    expect(stats.drawImageCalls).toBeGreaterThan(0);
+    expect(stats.saveCalls).toBe(stats.restoreCalls);
+
+    suite.dispose();
+  });
+
+  it("verifies legacyStatProjectionAdapter parity and Hd2dStageRenderer.setProjectionAdapter hot-swap", () => {
+    const legacyAdapter = createLegacyStatProjectionAdapter();
+    expect(legacyAdapter.adapterId).toBe(LEGACY_STAT_PROJECTION_ADAPTER_ID);
+
+    const legacyStat = {
+      环境: { 地点: "银月港口", 地点简记: "雾气弥漫的码头", 时间: "黄昏", 天气: "fog" },
+      主角: {
+        姓名: "雷恩",
+        职业与等级: "游侠 Lv.4",
+        当前武器: "猎弓",
+        生命值: 6,
+        最大生命值: 24,
+      },
+      角色: {
+        艾琳: "白袍药师｜友方｜HP 22 AC 12",
+      },
+      任务: { 寻找星图: "已完成交付" },
+      状态Buff: { 中毒: "每回合掉血" },
+    };
+    const prevLegacyStat = {
+      环境: { 地点: "旧城酒馆" },
+      主角: { 姓名: "雷恩", 生命值: 20, 最大生命值: 24 },
+      任务: { 寻找星图: "调查码头" },
+      状态Buff: {},
+    };
+
+    const env = legacyAdapter.projectEnvironment(legacyStat);
+    expect(env.location).toBe("银月港口");
+    expect(env.locationSummary).toBe("雾气弥漫的码头");
+    expect(env.time).toBe("黄昏");
+
+    const actors = legacyAdapter.projectActors(legacyStat);
+    expect(actors.find((a) => a.isHero)?.name).toBe("雷恩");
+    expect(actors.find((a) => a.name === "艾琳")?.side).toBe("ally");
+
+    const crisisSignal = legacyAdapter.detectVignetteSignal(legacyStat, prevLegacyStat);
+    expect(crisisSignal?.kind).toBe("crisis");
+
+    const adapterA: StageDomainProjectionAdapter = {
+      adapterId: "preset-a",
+      projectEnvironment: () => ({ location: "Arkham Library", time: "23:15", biome: "ruins" }),
+      projectActors: () => [
+        { id: "hero", name: "Investigator A", side: "ally", isHero: true, roleTitle: "Detective" },
+      ],
+      detectVignetteSignal: () => ({
+        kind: "location",
+        title: "Arkham Library",
+        currentLocation: "Arkham Library",
+        previousLocation: "Miskatonic Gate",
+      }),
+    };
+    const adapterB: StageDomainProjectionAdapter = {
+      adapterId: "preset-b",
+      projectEnvironment: () => ({ location: "Orbital Station", time: "04:00", biome: "cyber" }),
+      projectActors: () => [
+        { id: "hero", name: "Pilot B", side: "ally", isHero: true, roleTitle: "Vanguard" },
+      ],
+      detectVignetteSignal: () => ({
+        kind: "quest",
+        op: "update",
+        title: "Reactor Stabilized",
+        subtitle: "Core 82%",
+        stamp: "STEP",
+      }),
+    };
+
+    const { doc } = createMockDomEnv();
+    const renderer = createHd2dStageRenderer({ doc, projectionAdapter: adapterA });
+
+    const s1 = renderer.enqueueScene({
+      kind: "vignette",
+      title: "V1",
+      payload: { statData: {}, prevStat: {} },
+    });
+    expect(s1.kind === "vignette" && s1.data.context.loc).toBe("Arkham Library");
+    expect(s1.kind === "vignette" && s1.data.roster.allies[0]?.name).toBe("Investigator A");
+
+    // Hot-swap to adapterB
+    renderer.setProjectionAdapter(adapterB);
+    expect(renderer.suite.projectionAdapter?.adapterId).toBe("preset-b");
+    const s2 = renderer.enqueueScene({
+      kind: "vignette",
+      title: "V2",
+      payload: { statData: {}, prevStat: {} },
+    });
+    expect(s2.kind === "vignette" && s2.data.context.loc).toBe("Orbital Station");
+    expect(s2.kind === "vignette" && s2.data.roster.allies[0]?.name).toBe("Pilot B");
+
+    const s2Char = renderer.enqueueScene({
+      kind: "character",
+      title: "Pilot B",
+      payload: { statData: {} },
+    });
+    expect(s2Char.kind === "character" && s2Char.data.context.loc).toBe("Orbital Station");
+
+    // Hot-swap back to undefined (legacy fallback)
+    renderer.setProjectionAdapter(undefined);
+    expect(renderer.suite.projectionAdapter).toBeUndefined();
+    const s3 = renderer.enqueueScene({
+      kind: "check",
+      title: "Legacy Check",
+      payload: { statData: legacyStat },
+    });
+    expect(s3.kind === "check" && s3.data.context.loc).toBe("银月港口");
+    expect(s3.kind === "check" && s3.data.roster.allies[0]?.name).toBe("雷恩");
+
+    renderer.dispose?.();
   });
 });

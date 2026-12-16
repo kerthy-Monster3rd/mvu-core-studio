@@ -162,7 +162,7 @@ describe("STEP-06 standalone parity E2E", () => {
       "http://127.0.0.1:8081/v1/chat/completions",
     ]);
     expect(authHeaders).toEqual(["Bearer sk-test-memory-only", "Bearer sk-test-memory-only"]);
-    expect(scenario.getPluginSummaries()["atlas"]).toContain("黑雾酒馆");
+    expect(scenario.getPluginSummaries().atlas).toContain("黑雾酒馆");
     expect(scenario.getPluginSummaries()["memory-codex"]).toContain("初入黑雾酒馆");
 
     // Dispatch a 0-token action (buy_item) and persist StagedDraft for refresh recovery
@@ -235,7 +235,7 @@ describe("STEP-06 standalone parity E2E", () => {
     expect(scenario2.getModuleToggles()["d20-combat"]).toBe(false);
     expect(scenario2.getActiveRealm()?.name).toBe("午夜规则怪谈");
     expect(scenario2.getStagedDraft()?.pendingFacts).toHaveLength(1);
-    expect(scenario2.getPluginSummaries()["atlas"]).toContain("黑雾酒馆");
+    expect(scenario2.getPluginSummaries().atlas).toContain("黑雾酒馆");
 
     // Verify StagedDraft refresh recovery helper restores compatible draft and discards stale ones
     const restoredDraft = draftStore.restoreIntoManager(

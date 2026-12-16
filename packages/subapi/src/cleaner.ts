@@ -10,6 +10,9 @@ import type { CleaningStage, SubApiCleaningResult, SubApiPluginTarget } from "./
  * 3. If an unclosed <think> remains, truncate it and everything after it.
  */
 export function stripThinkingTags(raw: string): string {
+  if (typeof raw !== "string") {
+    return "";
+  }
   let text = raw.replace(/<think\b[^>]*>[\s\S]*?<\/think>/gi, "");
 
   const closeMatch = /<\/think>/gi;

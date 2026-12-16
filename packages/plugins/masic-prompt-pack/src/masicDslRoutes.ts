@@ -159,7 +159,7 @@ function parseEncounterObject(obj: Readonly<Record<string, unknown>>): Record<st
     return { clear: true };
   }
   const enc: Record<string, unknown> = { active: true };
-  const roundRaw = obj["回合"];
+  const roundRaw = obj.回合;
   if (typeof roundRaw === "string") {
     const rNum = /R?(\d+)/i.exec(roundRaw);
     if (rNum) {
@@ -174,7 +174,7 @@ function parseEncounterObject(obj: Readonly<Record<string, unknown>>): Record<st
     enc.round = Math.max(0, Math.round(roundRaw));
   }
 
-  const alliesRaw = obj["友方"];
+  const alliesRaw = obj.友方;
   if (typeof alliesRaw === "object" && alliesRaw !== null && !Array.isArray(alliesRaw)) {
     const alliesSet: Record<string, Record<string, unknown>> = {};
     for (const [name, val] of Object.entries(alliesRaw as Record<string, unknown>)) {
@@ -187,7 +187,7 @@ function parseEncounterObject(obj: Readonly<Record<string, unknown>>): Record<st
     }
   }
 
-  const enemiesRaw = obj["敌方"];
+  const enemiesRaw = obj.敌方;
   if (typeof enemiesRaw === "object" && enemiesRaw !== null && !Array.isArray(enemiesRaw)) {
     const enemiesSet: Record<string, Record<string, unknown>> = {};
     for (const [name, val] of Object.entries(enemiesRaw as Record<string, unknown>)) {

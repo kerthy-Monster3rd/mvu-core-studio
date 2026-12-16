@@ -175,9 +175,9 @@ describe("@mvu/plugin-d20-combat", () => {
       ctx,
     );
     if (!("rejected" in outMid && outMid.rejected) && "nextState" in outMid) {
-      expect(outMid.nextState.encounter.enemies["敌集群"]?.status).toBe("崩溃");
+      expect(outMid.nextState.encounter.enemies.敌集群?.status).toBe("崩溃");
       expect("蒸汽骑士" in outMid.nextState.encounter.allies).toBe(false);
-      expect(outMid.nextState.encounter.allies["艾琳娜"]?.status).toBe("倒地濒死");
+      expect(outMid.nextState.encounter.allies.艾琳娜?.status).toBe("倒地濒死");
 
       // Wipe enemy -> auto-closes combat & emits combat.closed with ally snapshot
       const outWipe = reduceV2(

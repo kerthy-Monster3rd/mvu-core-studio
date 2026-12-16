@@ -5,7 +5,13 @@ import type {
   PluginReadContext,
   WorldDomainSnapshot,
 } from "@mvu/protocol";
-import { createMemoryCodexPlugin, MAX_MEMORY_RECORDS, validateMemoryCodexDelta } from "./index.js";
+import {
+  createMemoryCodexPlugin,
+  MAX_MEMORY_RECORDS,
+  MAX_RECENT_WINDOW,
+  MIN_RECENT_WINDOW,
+  validateMemoryCodexDelta,
+} from "./index.js";
 
 const TEST_WORLD: WorldDomainSnapshot = {
   worldId: "w-mem",
@@ -89,7 +95,7 @@ describe("@mvu/plugin-memory-codex", () => {
     expect(pinnedEntry?.alwaysOn).toBe(true);
   });
 
-  it("evicts oldest non-pinned lowest-importance records when exceeding cap", () => {
+  it("evicts oldest non-pinned lowest-importance records and falls back to oldest when all pinned", () => {
     const plugin = createMemoryCodexPlugin();
     let state = plugin.initialState();
 
@@ -131,11 +137,113 @@ describe("@mvu/plugin-memory-codex", () => {
     expect(state.records.some((r) => r.id === "core_oath")).toBe(true);
     // Earliest low-importance record 日常0 was evicted
     expect(state.records.some((r) => r.title === "日常0")).toBe(false);
+
+    // When ALL records are pinned, eviction falls back to dropping the oldest record (index 0)
+    let allPinnedState = plugin.initialState();
+    for (let i = 0; i < MAX_MEMORY_RECORDS + 2; i++) {
+      allPinnedState = plugin.reduce(
+        allPinnedState,
+        {
+          entries: [
+            {
+              id: `pin_${i}`,
+              title: `置顶${i}`,
+              summary: `置顶摘要${i}`,
+              importance: 3,
+              pinned: true,
+            },
+          ],
+        },
+        TEST_WORLD,
+      );
+    }
+    expect(allPinnedState.records).toHaveLength(MAX_MEMORY_RECORDS);
+    expect(allPinnedState.records.some((r) => r.id === "pin_0")).toBe(false);
+    expect(allPinnedState.records.some((r) => r.id === "pin_1")).toBe(false);
+    expect(allPinnedState.records.some((r) => r.id === `pin_${MAX_MEMORY_RECORDS + 1}`)).toBe(true);
   });
 
-  it("supports 0-token actions, realm isolation, and cross-plugin event precipitation", () => {
+  it("upserts entries by explicit id or identical title+summary and clamps recentWindow", () => {
     const plugin = createMemoryCodexPlugin();
+    let state = plugin.initialState();
+
+    // Blank title or summary is ignored
+    state = plugin.reduce(state, { entries: [{ title: "  ", summary: "x" }] }, TEST_WORLD);
+    expect(state.records).toHaveLength(0);
+
+    // Insert initial entry + update recentWindow via reduce and reduceV2
+    state = plugin.reduce(
+      state,
+      {
+        recentWindow: 99,
+        entries: [
+          {
+            id: "mem_custom",
+            title: "密室线索",
+            summary: "发现暗格钥匙",
+            keywords: ["暗格"],
+            importance: 2,
+            pinned: false,
+          },
+        ],
+      },
+      TEST_WORLD,
+    );
+    expect(state.recentWindow).toBe(MAX_RECENT_WINDOW);
+    expect(state.records).toHaveLength(1);
+
+    // Upsert by same explicit id updates metadata in place without growing count
+    const upsertedById = plugin.reduceV2?.(
+      state,
+      {
+        recentWindow: 0,
+        entries: [
+          {
+            id: "mem_custom",
+            title: "密室线索",
+            summary: "发现暗格钥匙",
+            time: "Day 2",
+            keywords: ["暗格", "钥匙"],
+            importance: 3,
+            pinned: true,
+          },
+        ],
+      },
+      makeExecCtx(4),
+    );
+    expect(upsertedById && "nextState" in upsertedById && !upsertedById.rejected).toBe(true);
+    if (!upsertedById || !("nextState" in upsertedById) || upsertedById.rejected) return;
+    state = upsertedById.nextState;
+    expect(state.recentWindow).toBe(MIN_RECENT_WINDOW);
+    expect(state.records).toHaveLength(1);
+    expect(state.records[0]?.importance).toBe(3);
+    expect(state.records[0]?.pinned).toBe(true);
+    expect(state.records[0]?.time).toBe("Day 2");
+    expect(state.records[0]?.keywords).toContain("钥匙");
+
+    // Upsert by matching (title + summary) without id keeps existing keywords/pinned when omitted
+    state = plugin.reduce(
+      state,
+      {
+        entries: [{ title: "密室线索", summary: "发现暗格钥匙", time: "Day 3" }],
+      },
+      TEST_WORLD,
+    );
+    expect(state.records).toHaveLength(1);
+    expect(state.records[0]?.time).toBe("Day 3");
+    expect(state.records[0]?.pinned).toBe(true);
+    expect(plugin.formatSummary(state)).toContain("密室线索");
+  });
+
+  it("supports 0-token actions, pin/remove guards, realm isolation, and cross-plugin event precipitation", () => {
+    const plugin = createMemoryCodexPlugin();
+    const ctx = makeExecCtx(2, "realm_cyber");
     const s0 = plugin.initialState();
+
+    // Reject empty add_memory
+    expect(
+      plugin.handleAction?.(s0, "add_memory", { title: "", summary: "x" }, ctx)?.rejected,
+    ).toBe(true);
 
     const added = plugin.handleAction?.(
       s0,
@@ -146,21 +254,102 @@ describe("@mvu/plugin-memory-codex", () => {
         keywords: ["密约"],
         realmScoped: true,
       },
-      makeExecCtx(2, "realm_cyber"),
+      ctx,
     );
     expect(added && !added.rejected).toBe(true);
     if (!added || added.rejected) return;
+    let state = added.nextState;
+    const addedId = state.records[0]?.id ?? "";
 
     // Not visible in hub (null realm), visible in realm_cyber
-    const hubCodex = plugin.buildCodexEntries?.(added.nextState, makeReadCtx()) ?? [];
+    const hubCodex = plugin.buildCodexEntries?.(state, makeReadCtx()) ?? [];
     expect(hubCodex).toHaveLength(0);
-    const realmCodex =
-      plugin.buildCodexEntries?.(added.nextState, makeReadCtx("realm_cyber")) ?? [];
+    const realmCodex = plugin.buildCodexEntries?.(state, makeReadCtx("realm_cyber")) ?? [];
     expect(realmCodex.length).toBeGreaterThanOrEqual(1);
 
-    // Cross-plugin event precipitation
+    // toggle_pin + remove_memory guards
+    expect(plugin.handleAction?.(state, "toggle_pin", { id: "missing" }, ctx)?.rejected).toBe(true);
+    expect(plugin.handleAction?.(state, "remove_memory", { id: "missing" }, ctx)?.rejected).toBe(
+      true,
+    );
+
+    const pinnedOut = plugin.handleAction?.(state, "toggle_pin", { id: addedId }, ctx);
+    expect(pinnedOut && !pinnedOut.rejected).toBe(true);
+    if (!pinnedOut || pinnedOut.rejected) return;
+    state = pinnedOut.nextState;
+    expect(state.records[0]?.pinned).toBe(true);
+
+    // Pinned record cannot be removed
+    expect(plugin.handleAction?.(state, "remove_memory", { id: addedId }, ctx)?.rejected).toBe(
+      true,
+    );
+
+    // Unpin then remove succeeds
+    const unpinnedOut = plugin.handleAction?.(state, "toggle_pin", { id: addedId }, ctx);
+    expect(unpinnedOut && !unpinnedOut.rejected).toBe(true);
+    if (!unpinnedOut || unpinnedOut.rejected) return;
+    const removedOut = plugin.handleAction?.(
+      unpinnedOut.nextState,
+      "remove_memory",
+      { id: addedId },
+      ctx,
+    );
+    expect(removedOut && !removedOut.rejected).toBe(true);
+    if (!removedOut || removedOut.rejected) return;
+    expect(removedOut.nextState.records).toHaveLength(0);
+
+    // set_recent_window validation & clamping
+    expect(
+      plugin.handleAction?.(state, "set_recent_window", { recentWindow: Number.NaN }, ctx)
+        ?.rejected,
+    ).toBe(true);
+    const winOut = plugin.handleAction?.(state, "set_recent_window", { recentWindow: 7 }, ctx);
+    expect(winOut && !winOut.rejected).toBe(true);
+    if (winOut && !winOut.rejected) {
+      expect(winOut.nextState.recentWindow).toBe(7);
+    }
+
+    // Unknown action rejects
+    expect(plugin.handleAction?.(state, "unknown_action", {}, ctx)?.rejected).toBe(true);
+
+    // Cross-plugin event precipitation: memory.record + mvu.baseline.collapsed + ignored/unknown
+    const recEv = plugin.handleEvent?.(
+      state,
+      {
+        eventId: "ev_rec",
+        sourcePluginId: "atlas",
+        hop: 0,
+        type: "memory.record",
+        payload: {
+          title: "港湾伏击",
+          summary: "遭遇黑帆海盗埋伏",
+          keywords: "海盗, 伏击",
+          importance: 3,
+          pinned: true,
+        },
+      },
+      makeExecCtx(3),
+    );
+    expect(recEv && !recEv.rejected).toBe(true);
+    if (!recEv || recEv.rejected) return;
+    state = recEv.nextState;
+    expect(state.records.some((r) => r.title === "港湾伏击")).toBe(true);
+
+    const recEvBlank = plugin.handleEvent?.(
+      state,
+      {
+        eventId: "ev_rec_blank",
+        sourcePluginId: "atlas",
+        hop: 0,
+        type: "memory.record",
+        payload: { title: " ", summary: "" },
+      },
+      makeExecCtx(3),
+    );
+    expect(recEvBlank && !recEvBlank.rejected && recEvBlank.nextState).toBe(state);
+
     const evOut = plugin.handleEvent?.(
-      added.nextState,
+      state,
       {
         eventId: "ev_b1",
         sourcePluginId: "mvu-base",
@@ -174,15 +363,83 @@ describe("@mvu/plugin-memory-codex", () => {
     if (!evOut || evOut.rejected) return;
     expect(evOut.nextState.records.some((r) => r.title.includes("理智"))).toBe(true);
 
+    const evFallbackKey = plugin.handleEvent?.(
+      evOut.nextState,
+      {
+        eventId: "ev_b2",
+        sourcePluginId: "mvu-base",
+        hop: 0,
+        type: "mvu.baseline.collapsed",
+        payload: { key: "sanity" },
+      },
+      makeExecCtx(4),
+    );
+    expect(evFallbackKey && !evFallbackKey.rejected).toBe(true);
+    if (evFallbackKey && !evFallbackKey.rejected) {
+      expect(evFallbackKey.nextState.records.some((r) => r.title.includes("sanity"))).toBe(true);
+    }
+
+    const evUnknown = plugin.handleEvent?.(
+      evOut.nextState,
+      {
+        eventId: "ev_other",
+        sourcePluginId: "other",
+        hop: 0,
+        type: "unrelated.event",
+        payload: {},
+      },
+      makeExecCtx(4),
+    );
+    expect(evUnknown && !evUnknown.rejected && evUnknown.nextState).toBe(evOut.nextState);
+
     // Panel renders cleanly
     const panel = plugin.buildDeclarativePanel?.(evOut.nextState, makeReadCtx());
     expect(panel?.pluginId).toBe("memory-codex");
+  });
+
+  it("migrates legacy/malformed memory snapshots safely", () => {
+    const plugin = createMemoryCodexPlugin();
+    expect(plugin.migrate(null, 0)).toEqual(plugin.initialState());
+
+    const migrated = plugin.migrate(
+      {
+        recentWindow: 100,
+        nextSeq: 50,
+        records: [
+          "bad-item",
+          { title: "", summary: "missing title" },
+          {
+            title: "旧档记忆",
+            summary: "来自旧版本存档",
+            turn: -5,
+            keywords: ["旧档", 123],
+            importance: 99,
+            pinned: true,
+            realmId: "realm_alpha",
+          },
+        ],
+      },
+      0,
+    );
+
+    expect(migrated.recentWindow).toBe(MAX_RECENT_WINDOW);
+    expect(migrated.nextSeq).toBe(50);
+    expect(migrated.records).toHaveLength(1);
+    expect(migrated.records[0]?.id).toBe("mem_1");
+    expect(migrated.records[0]?.turn).toBe(0);
+    expect(migrated.records[0]?.importance).toBe(2);
+    expect(migrated.records[0]?.pinned).toBe(true);
+    expect(migrated.records[0]?.realmId).toBe("realm_alpha");
   });
 
   it("validates delta strictly", () => {
     expect(validateMemoryCodexDelta(null).ok).toBe(false);
     expect(validateMemoryCodexDelta({ recentWindow: 99 }).ok).toBe(false);
     expect(validateMemoryCodexDelta({ entries: [{ title: "", summary: "x" }] }).ok).toBe(false);
+    expect(validateMemoryCodexDelta({ entries: "not-array" }).ok).toBe(false);
+    expect(
+      validateMemoryCodexDelta({ entries: [{ title: "a", summary: "b", importance: 9 }] }).ok,
+    ).toBe(false);
     expect(
       validateMemoryCodexDelta({
         recentWindow: 5,

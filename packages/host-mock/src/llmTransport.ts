@@ -173,7 +173,7 @@ async function postOpenAiChatCompletions(
   };
   const apiKey = config.sessionApiKey?.trim();
   if (apiKey) {
-    headers["Authorization"] = `Bearer ${apiKey}`;
+    headers.Authorization = `Bearer ${apiKey}`;
   }
 
   const payload: Record<string, unknown> = {

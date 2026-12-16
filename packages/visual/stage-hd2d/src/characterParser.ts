@@ -22,6 +22,7 @@ import type {
   StageEnvironmentProjection,
   StageMetricPill,
 } from "@mvu/protocol";
+import { createLegacyStatProjectionAdapter } from "./legacyStatProjectionAdapter.js";
 import type { PerfTier, StageCanvasKernel } from "./types.js";
 
 /* ==================== L2a · 02_CHARACTER ATOMIC PARSER (v4.0.0-pure-universal-dna) ==================== */
@@ -273,6 +274,7 @@ export interface CharacterParser {
     seed: number,
   ): CharacterSpriteDna;
   normalizeCharacterScene(input?: CharacterSceneInput): CharacterStageData;
+  setProjectionAdapter?(adapter?: StageDomainProjectionAdapter): void;
 }
 
 function defaultClamp(v: number, lo: number, hi: number): number {
@@ -551,22 +553,31 @@ function buildMetricsFromActorProjection(
   };
 }
 
+function normalizeCampSide(camp: string): "enemy" | "ally" | "neutral" {
+  const s = String(camp || "").trim();
+  if (/敌方|敌对|反派|boss|\benemy\b|\bhostile\b/i.test(s)) return "enemy";
+  if (/友方|同伴|盟友|主角|\bally\b|\bfriendly\b|\bhero\b/i.test(s)) return "ally";
+  return "neutral";
+}
+
 function pickProjectedActor(
   actors: readonly StageActorProjection[],
   parsed: unknown,
   scene: CharacterSceneHints,
+  exactOnly = false,
 ): StageActorProjection | null {
   if (actors.length === 0) return null;
   const p = isRecord(parsed) ? parsed : {};
-  const wanted = String(p.target || scene.meta?.name || "")
-    .trim()
-    .toLowerCase();
-  if (wanted) {
+  const wantedRaw = String(p.target || scene.meta?.name || "").trim();
+  const wantedCore = String(p.coreName || "").trim();
+  const wantedSet = new Set([wantedRaw, wantedCore].map((w) => w.toLowerCase()).filter(Boolean));
+  if (wantedSet.size > 0) {
     const exact = actors.find(
-      (a) => a.name.trim().toLowerCase() === wanted || a.id.trim().toLowerCase() === wanted,
+      (a) => wantedSet.has(a.name.trim().toLowerCase()) || wantedSet.has(a.id.trim().toLowerCase()),
     );
     if (exact) return exact;
   }
+  if (exactOnly) return null;
   return actors.find((a) => a.isHero) ?? actors[0] ?? null;
 }
 
@@ -593,39 +604,19 @@ export function computeCharacterDiff(
 
   let prevProfile: NormalizedCharacterProfile | null = null;
   let prevProjectedActor: StageActorProjection | null = null;
-  const prevCharMap = !opts.projectionAdapter ? opts.prevStat?.角色 : undefined;
   if (kernel.isObj(opts.prevParsed)) {
     prevProfile = normalizeCharacterProfile(opts.prevParsed, opts.scene || {});
-  } else if (opts.projectionAdapter && kernel.isObj(opts.prevStat)) {
-    const prevActors = opts.projectionAdapter.projectActors(opts.prevStat);
+  } else if (kernel.isObj(opts.prevStat)) {
+    const adapter = opts.projectionAdapter ?? createLegacyStatProjectionAdapter();
+    const prevActors = adapter.projectActors(opts.prevStat);
     prevProjectedActor = pickProjectedActor(
       prevActors,
-      { target: curProfile.target },
+      { target: curProfile.target, coreName: curProfile.coreName },
       opts.scene || {},
+      !opts.projectionAdapter,
     );
     if (prevProjectedActor) {
       prevProfile = buildProfileFromActorProjection(prevProjectedActor, {}, opts.scene || {});
-    }
-  } else if (kernel.isObj(prevCharMap) && curProfile.coreName) {
-    const prevEntry = prevCharMap[curProfile.target] ?? prevCharMap[curProfile.coreName];
-    if (prevEntry !== undefined && prevEntry !== null) {
-      const s = String(prevEntry);
-      const segs = s
-        .split(/[|｜]/)
-        .map((x) => x.trim())
-        .filter(Boolean);
-      prevProfile = normalizeCharacterProfile(
-        {
-          target: curProfile.target,
-          coreName: curProfile.coreName,
-          camp: /敌方|敌对/.test(s) ? "敌方" : /友方|盟友|同伴/.test(s) ? "友方" : "中立",
-          role: segs[0] || curProfile.role,
-          panel: segs.find((x) => /HP|AC|DC/i.test(x)) || "",
-          keywords: segs.slice(1, 4),
-          details: [{ k: "档案快照", v: s }],
-        },
-        {},
-      );
     }
   }
 
@@ -659,7 +650,11 @@ export function computeCharacterDiff(
   const kinds = new Set<CharacterChangeKind>();
   let isRecovery = false;
 
-  if (prevProfile.camp && curProfile.camp && prevProfile.camp !== curProfile.camp) {
+  if (
+    prevProfile.camp &&
+    curProfile.camp &&
+    normalizeCampSide(prevProfile.camp) !== normalizeCampSide(curProfile.camp)
+  ) {
     kinds.add("camp_flip");
     changes.push({
       field: "阵营",
@@ -809,13 +804,15 @@ export function normalizeCharacterScene(
     controlOverrides = {},
   } = input;
 
-  const adapter =
-    projectionAdapter ??
+  const explicitAdapter =
     input.projectionAdapter ??
     scene.projectionAdapter ??
-    floorCtx.projectionAdapter;
+    floorCtx.projectionAdapter ??
+    projectionAdapter;
+  const adapter = explicitAdapter ?? createLegacyStatProjectionAdapter();
 
-  const projectedActors = adapter && kernel.isObj(statData) ? adapter.projectActors(statData) : [];
+  const projectedActors =
+    explicitAdapter && kernel.isObj(statData) ? explicitAdapter.projectActors(statData) : [];
   const matchedActor = pickProjectedActor(projectedActors, parsed, scene);
 
   const profile = matchedActor
@@ -845,21 +842,17 @@ export function normalizeCharacterScene(
   const worldDomain: "arcane" | "grounded" = envEnvelope.hasFantasy ? "arcane" : "grounded";
 
   const timebar = parseTimebarText(floorCtx.timebarText || "");
-  const envProj: StageEnvironmentProjection | null =
-    adapter && kernel.isObj(statData) ? adapter.projectEnvironment(statData) : null;
-  const envRaw = !adapter ? statData?.环境 : undefined;
-  const envStat = kernel.isObj(envRaw) ? envRaw : {};
+  const envProj: StageEnvironmentProjection | null = kernel.isObj(statData)
+    ? adapter.projectEnvironment(statData)
+    : null;
   const loc = String(
     envProj?.location ||
-      envStat.地点 ||
       timebar.loc ||
       scene.loc ||
-      (adapter ? "Unknown Area" : "旧城区石街"),
+      (explicitAdapter ? "Unknown Area" : "旧城区石街"),
   ).trim();
-  const locSummary = String(
-    envProj?.locationSummary || envStat.地点简记 || envStat.场景简记 || "",
-  ).trim();
-  const time = String(envProj?.time || envStat.时间 || timebar.time || "").trim();
+  const locSummary = String(envProj?.locationSummary || "").trim();
+  const time = String(envProj?.time || timebar.time || "").trim();
   const bio = inferBiomeAndAtmo(loc, locSummary, time, scene);
   const seed =
     typeof scene.seed === "number"
@@ -879,7 +872,7 @@ export function normalizeCharacterScene(
       isBaselineLost: Boolean(floorCtx.isBaselineLost),
       modeOverride: controlOverrides.modeOverride || "auto",
       forceChangeKind: controlOverrides.changeKindOverride || "auto",
-      projectionAdapter: adapter,
+      projectionAdapter: explicitAdapter,
     },
     kernel,
   );
@@ -971,11 +964,10 @@ export function normalizeCharacterScene(
     characterDiff.mode === "change" && characterDiff.primaryKind
       ? sealMap[characterDiff.primaryKind] || "SHIFT"
       : sealMap.debut;
-  const isPresetRig = false;
   const badgeText =
     characterDiff.mode === "change"
       ? `CHAR // ${String(characterDiff.primaryKind || "SHIFT").toUpperCase()}`
-      : `CHAR // ${isPresetRig ? "CQ2.1 RIG" : stageVariant === "boss_rift" ? "MENACE" : profile.isEnemy ? "HOSTILE" : "ENTRY"}`;
+      : `CHAR // ${stageVariant === "boss_rift" ? "MENACE" : profile.isEnemy ? "HOSTILE" : "ENTRY"}`;
 
   const isChange = characterDiff.mode === "change";
   const timelineEvents: readonly CharacterTimelineEvent[] = isChange
@@ -1104,12 +1096,16 @@ export function createCharacterParser(
   worldAdapters: WorldAdapterRegistry,
   projectionAdapter?: StageDomainProjectionAdapter,
 ): CharacterParser {
+  let activeAdapter = projectionAdapter;
   return {
     PARSER_VER: CHARACTER_PARSER_VER,
     parsePanelMetrics: (panelStr) => parsePanelMetrics(panelStr, kernel.clamp),
     decodeSpriteDna: (profile, metrics, traits, envEnvelope, seed) =>
       decodeSpriteDna(profile, metrics, traits, envEnvelope, seed, kernel),
     normalizeCharacterScene: (input) =>
-      normalizeCharacterScene(input, kernel, worldAdapters, projectionAdapter),
+      normalizeCharacterScene(input, kernel, worldAdapters, activeAdapter),
+    setProjectionAdapter: (adapter?: StageDomainProjectionAdapter) => {
+      activeAdapter = adapter;
+    },
   };
 }

@@ -46,14 +46,14 @@ function makeEvent(type: string, payload: Readonly<Record<string, unknown>>): Do
 
 describe("@mvu/plugin-items-economy", () => {
   it("enforces five-tier quality DC/caps, half-price trade conservation, and atomic rejection on insufficient gold", () => {
-    expect(QUALITY_TIER_SPECS["普通"].dc).toBe(10);
-    expect(QUALITY_TIER_SPECS["精良"].dc).toBe(13);
-    expect(QUALITY_TIER_SPECS["稀有"].dc).toBe(16);
-    expect(QUALITY_TIER_SPECS["史诗"].dc).toBe(20);
-    expect(QUALITY_TIER_SPECS["传说"].dc).toBe(25);
-    expect(QUALITY_TIER_SPECS["精良"].maxPermanentBonus).toBe(1);
-    expect(QUALITY_TIER_SPECS["稀有"].maxPermanentBonus).toBe(2);
-    expect(QUALITY_TIER_SPECS["史诗"].maxPermanentBonus).toBe(3);
+    expect(QUALITY_TIER_SPECS.普通.dc).toBe(10);
+    expect(QUALITY_TIER_SPECS.精良.dc).toBe(13);
+    expect(QUALITY_TIER_SPECS.稀有.dc).toBe(16);
+    expect(QUALITY_TIER_SPECS.史诗.dc).toBe(20);
+    expect(QUALITY_TIER_SPECS.传说.dc).toBe(25);
+    expect(QUALITY_TIER_SPECS.精良.maxPermanentBonus).toBe(1);
+    expect(QUALITY_TIER_SPECS.稀有.maxPermanentBonus).toBe(2);
+    expect(QUALITY_TIER_SPECS.史诗.maxPermanentBonus).toBe(3);
     expect(computeSellPrice(100)).toBe(50);
     expect(computeSellPrice(25)).toBe(12);
 
@@ -131,7 +131,7 @@ describe("@mvu/plugin-items-economy", () => {
 
     expect(s1.inventory["药水(回血)"]).toBe(2);
     expect(s1.inventory["药水(回蓝)"]).toBe(1);
-    expect(s1.artifactCodex["失重尖叫鸡"]?.charges).toBe(2);
+    expect(s1.artifactCodex.失重尖叫鸡?.charges).toBe(2);
 
     const handleAction = plugin.handleAction;
     const reduceV2 = plugin.reduceV2;
@@ -145,7 +145,7 @@ describe("@mvu/plugin-items-economy", () => {
     );
     expect(used.rejected).toBeFalsy();
     if (!used.rejected) {
-      expect(used.nextState.artifactCodex["失重尖叫鸡"]?.charges).toBe(1);
+      expect(used.nextState.artifactCodex.失重尖叫鸡?.charges).toBe(1);
 
       // Depleting last carrier triggers 物失规消: deletes artifactCodex entry & emits items.carrier.depleted
       const depleted = reduceV2(
@@ -196,7 +196,7 @@ describe("@mvu/plugin-items-economy", () => {
     );
     expect(craftRes.rejected).toBeFalsy();
     if (!craftRes.rejected) {
-      expect(craftRes.nextState.inventory["精铁锭"]).toBe(2);
+      expect(craftRes.nextState.inventory.精铁锭).toBe(2);
       expect(craftRes.nextState.inventory["【精良】长剑(1d8+1|斩击)"]).toBe(1);
     }
 

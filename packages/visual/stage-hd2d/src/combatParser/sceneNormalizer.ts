@@ -65,14 +65,14 @@ export function normalizeCombatScene(
       : {};
   const scene: CombatSceneOverrideInput = input.scene ?? {};
   const stat = K.isObj(input.statData) ? input.statData : {};
-  const envObj = K.isObj(stat["环境"]) ? stat["环境"] : {};
-  const heroObj = K.isObj(stat["主角"]) ? stat["主角"] : {};
-  const buffObj = K.isObj(stat["状态Buff"]) ? stat["状态Buff"] : {};
-  const combatObj = K.isObj(stat["战斗"]) ? stat["战斗"] : {};
-  const roleMap = K.isObj(stat["角色"]) ? stat["角色"] : {};
-  const skillMap = K.isObj(stat["技能"]) ? stat["技能"] : {};
+  const envObj = K.isObj(stat.环境) ? stat.环境 : {};
+  const heroObj = K.isObj(stat.主角) ? stat.主角 : {};
+  const buffObj = K.isObj(stat.状态Buff) ? stat.状态Buff : {};
+  const combatObj = K.isObj(stat.战斗) ? stat.战斗 : {};
+  const roleMap = K.isObj(stat.角色) ? stat.角色 : {};
+  const skillMap = K.isObj(stat.技能) ? stat.技能 : {};
   const prevStat = K.isObj(input.prevStat) ? input.prevStat : null;
-  const prevRoleMap = prevStat && K.isObj(prevStat["角色"]) ? prevStat["角色"] : {};
+  const prevRoleMap = prevStat && K.isObj(prevStat.角色) ? prevStat.角色 : {};
 
   const rawActions: readonly RawFightAction[] = Array.isArray(rawParsed.actions)
     ? rawParsed.actions
@@ -80,14 +80,14 @@ export function normalizeCombatScene(
   const rawSceneBeats: readonly CombatSceneBeatInput[] = Array.isArray(scene.beats)
     ? scene.beats
     : [];
-  const combatFoesObj = K.isObj(combatObj["敌方"]) ? combatObj["敌方"] : {};
-  const combatAlliesObj = K.isObj(combatObj["友方"]) ? combatObj["友方"] : {};
+  const combatFoesObj = K.isObj(combatObj.敌方) ? combatObj.敌方 : {};
+  const combatAlliesObj = K.isObj(combatObj.友方) ? combatObj.友方 : {};
 
   const domainProbe = [
-    String(envObj["地点"] || scene.loc || ""),
-    String(heroObj["职业与等级"] || ""),
-    String(heroObj["当前武器"] || ""),
-    String(heroObj["当前防具"] || ""),
+    String(envObj.地点 || scene.loc || ""),
+    String(heroObj.职业与等级 || ""),
+    String(heroObj.当前武器 || ""),
+    String(heroObj.当前防具 || ""),
     Object.keys(buffObj).join(" "),
     Object.keys(skillMap).join(" "),
     Object.keys(combatFoesObj).join(" "),
@@ -130,11 +130,11 @@ export function normalizeCombatScene(
   };
 
   const roundInfo = parseRoundHeader(
-    rawParsed.round || combatObj["回合"] || scene.round || "R01",
-    rawParsed.init || rawParsed.initiativeRaw || combatObj["回合"] || "",
+    rawParsed.round || combatObj.回合 || scene.round || "R01",
+    rawParsed.init || rawParsed.initiativeRaw || combatObj.回合 || "",
   );
   const curBuffs = parseBuffPool(buffObj);
-  const loc = String(envObj["地点"] || scene.loc || "").trim();
+  const loc = String(envObj.地点 || scene.loc || "").trim();
   const seed =
     (scene.seed ?? 0) >>> 0 || K.hash32(`${roundInfo.roundTag}|${loc}|${rawActions.length || 1}`);
   const geneSeed = (scene.geneSeed ?? 0) >>> 0 || seed;
@@ -202,7 +202,7 @@ export function normalizeCombatScene(
   } else {
     const firstAllyStatus = allyStatuses[0];
     const heroName = String(
-      heroObj["姓名"] || firstAllyStatus?.actorName || firstAllyStatus?.name || "主角",
+      heroObj.姓名 || firstAllyStatus?.actorName || firstAllyStatus?.name || "主角",
     ).trim();
     addedAlly.add(heroName);
     addedAlly.add("主角");
@@ -219,16 +219,16 @@ export function normalizeCombatScene(
       parseCombatUnitPipe(K, hooks, heroName, "", "ally", {
         id: "hero",
         isHero: true,
-        fallbackHp: heroObj["生命值"] ?? firstAllyStatus?.hp ?? 24,
-        fallbackMaxHp: heroObj["最大生命值"] ?? firstAllyStatus?.maxHp ?? 24,
-        fallbackAc: safeInt(heroObj["护甲等级AC"], 13) + curBuffs.acBonus,
-        fallbackDc: safeInt(heroObj["异常DC"], 12) + curBuffs.dcBonus,
+        fallbackHp: heroObj.生命值 ?? firstAllyStatus?.hp ?? 24,
+        fallbackMaxHp: heroObj.最大生命值 ?? firstAllyStatus?.maxHp ?? 24,
+        fallbackAc: safeInt(heroObj.护甲等级AC, 13) + curBuffs.acBonus,
+        fallbackDc: safeInt(heroObj.异常DC, 12) + curBuffs.dcBonus,
         fallbackTag: heroMergedTag,
         heroShield: curBuffs.shieldPoints,
         heroVehicle: curBuffs.vehiclePoints,
-        weaponText: String(heroObj["当前武器"] || ""),
-        armorText: String(heroObj["当前防具"] || ""),
-        roleEntry: String(heroObj["职业与等级"] || ""),
+        weaponText: String(heroObj.当前武器 || ""),
+        armorText: String(heroObj.当前防具 || ""),
+        roleEntry: String(heroObj.职业与等级 || ""),
         hasDebuff: curBuffs.debuffs.length > 0,
         baselineLow: heroBaselineLow,
         seedSalt: geneSeed,
@@ -324,14 +324,14 @@ export function normalizeCombatScene(
   const foeFromPrev = foes.map(() => false);
 
   if (prevStat && !input.rawFightText) {
-    const prevHero = K.isObj(prevStat["主角"]) ? prevStat["主角"] : {};
-    const prevBuffs = parseBuffPool(prevStat["状态Buff"]);
-    const prevCombat = K.isObj(prevStat["战斗"]) ? prevStat["战斗"] : {};
-    const prevAlliesMap = K.isObj(prevCombat["友方"]) ? prevCombat["友方"] : {};
-    const prevFoesMap = K.isObj(prevCombat["敌方"]) ? prevCombat["敌方"] : {};
+    const prevHero = K.isObj(prevStat.主角) ? prevStat.主角 : {};
+    const prevBuffs = parseBuffPool(prevStat.状态Buff);
+    const prevCombat = K.isObj(prevStat.战斗) ? prevStat.战斗 : {};
+    const prevAlliesMap = K.isObj(prevCombat.友方) ? prevCombat.友方 : {};
+    const prevFoesMap = K.isObj(prevCombat.敌方) ? prevCombat.敌方 : {};
     allies.forEach((u, idx) => {
-      if (u.isHero && typeof prevHero["生命值"] === "number") {
-        simAllyHp[idx] = K.clamp(safeInt(prevHero["生命值"], u.hp), 0, u.maxHp);
+      if (u.isHero && typeof prevHero.生命值 === "number") {
+        simAllyHp[idx] = K.clamp(safeInt(prevHero.生命值, u.hp), 0, u.maxHp);
         simAllySh[idx] = prevBuffs.shieldPoints;
         simAllyVh[idx] = prevBuffs.vehiclePoints;
         allyFromPrev[idx] = true;
@@ -489,8 +489,8 @@ export function normalizeCombatScene(
       const restMove = sp.slice(1).join("·").trim();
       const atkPool = side === "ally" ? allies : foes;
       const hitsRoster = matchNameIdx(atkPool, prefix) >= 0;
-      const codexMap = K.isObj(stat["器物志"]) ? stat["器物志"] : {};
-      const bagMap = K.isObj(stat["道具"]) ? stat["道具"] : {};
+      const codexMap = K.isObj(stat.器物志) ? stat.器物志 : {};
+      const bagMap = K.isObj(stat.道具) ? stat.道具 : {};
       const hitsArtifact =
         !hitsRoster &&
         (Object.keys(codexMap).some(
@@ -982,11 +982,9 @@ export function normalizeCombatScene(
     });
   }
 
-  const locFinal = String(envObj["地点"] || scene.loc || "").trim();
-  const locSummary = String(
-    envObj["地点简记"] || envObj["场景简记"] || scene.locSummary || "",
-  ).trim();
-  const time = String(envObj["时间"] || scene.time || "").trim();
+  const locFinal = String(envObj.地点 || scene.loc || "").trim();
+  const locSummary = String(envObj.地点简记 || envObj.场景简记 || scene.locSummary || "").trim();
+  const time = String(envObj.时间 || scene.time || "").trim();
   const envInferred = inferBiomeAndAtmo(locFinal, locSummary, time, scene);
 
   return {
