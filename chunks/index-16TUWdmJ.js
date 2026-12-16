@@ -11570,8 +11570,8 @@ class fC extends Fe.Component {
 }
 const dC = {
   position: "fixed",
-  top: "8px",
-  right: "8px",
+  bottom: "10px",
+  left: "10px",
   zIndex: 2147483647,
   pointerEvents: "none",
   display: "flex",
@@ -24923,7 +24923,7 @@ function WC(n, i) {
     Ye(), ue = `切聊已清空注入 (${k.getBackend()})`, Ae(), te.length > 0 && hl(Y, te);
   }, mr = () => ct || (ve = "loading", et = "正在按需加载 HD-2D 像素剧场…", Ae(), ct = (async () => {
     try {
-      const $ = await import("./src-BJImVuFM.js"), Y = $.createHd2dStageRenderer(
+      const $ = await import("./src-BJ1LhxAU.js"), Y = $.createHd2dStageRenderer(
         Pt ? { worldAdapters: Pt } : {}
       );
       Pt = Y.suite.worldAdapters, He = (be) => Y.enqueueFromText(be), Te = "";
@@ -24936,7 +24936,7 @@ function WC(n, i) {
     }
   })(), ct), Ki = () => it || (Ne = "loading", et = "正在按需加载 1D 像素工坊…", Ae(), it = (async () => {
     try {
-      const $ = await import("./src-CvMzjAzQ.js"), Y = HC({
+      const $ = await import("./src-BA-iy0eo.js"), Y = HC({
         getFreshContext: o,
         getSettings: ae,
         runWithQuietReentrancyGuard: de
