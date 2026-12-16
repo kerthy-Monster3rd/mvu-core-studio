@@ -16,8 +16,8 @@ interface HudTelemetryState {
 
 const HUD_CONTAINER_STYLE: CSSProperties = {
   position: "fixed",
-  top: "8px",
-  right: "8px",
+  bottom: "10px",
+  left: "10px",
   zIndex: 2147483647,
   pointerEvents: "none",
   display: "flex",

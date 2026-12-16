@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Visual Verification & CDP Acceptance Runner for @mvu/host-mock.
+"""High-DPI Visual Verification & CDP Acceptance Runner for @mvu/host-mock.
 
 Zero external npm/pip dependencies beyond Python 3 stdlib + pre-installed
 websockets, Pillow (PIL), numpy, and /usr/bin/chromium.
@@ -35,6 +35,14 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_DIST_DIR = REPO_ROOT / "packages" / "host-mock" / "dist"
 DEFAULT_OUT_DIR = Path("/tmp/mvu-visual")
 CHROMIUM_BIN = "/usr/bin/chromium"
+
+OPEN_SHELL_CANDIDATES: list[dict[str, str]] = [
+    {"selector": '[data-mvu-open-shell="true"]'},
+    {"text": "打开 MVU 控制台"},
+    {"text": "展开 MVU 集合控制台"},
+    {"selector": '[data-mvu-fab="true"]'},
+    {"text": "MVU"},
+]
 
 DEEP_CLICK_JS = r"""
 ((candidates) => {
@@ -105,6 +113,17 @@ DEEP_CLICK_JS = r"""
 
 METRICS_JS = r"""
 (() => {
+  const collectRoots = (root, out = []) => {
+    out.push(root);
+    const all = root.querySelectorAll ? root.querySelectorAll('*') : [];
+    for (const el of all) {
+      if (el.shadowRoot) {
+        collectRoots(el.shadowRoot, out);
+      }
+    }
+    return out;
+  };
+
   const docEl = document.documentElement;
   const scrollWidth = docEl ? docEl.scrollWidth : 0;
   const innerWidth = window.innerWidth || 0;
@@ -115,6 +134,14 @@ METRICS_JS = r"""
   const appMounted = Boolean(
     document.querySelector('[data-mvu-mock-tavern], [data-mvu-shadow-host], [data-testid="simulated-tavern-app"]')
   );
+
+  let canvasCount = 0;
+  for (const root of collectRoots(document)) {
+    if (root.querySelectorAll) {
+      canvasCount += root.querySelectorAll('canvas').length;
+    }
+  }
+
   return {
     scrollWidth,
     innerWidth,
@@ -123,6 +150,7 @@ METRICS_JS = r"""
     overflow: scrollWidth > innerWidth + 2,
     blocked,
     appMounted,
+    canvasCount,
     title: document.title || '',
   };
 })()
@@ -227,7 +255,7 @@ class CDPClient:
         self.http_errors: list[dict[str, Any]] = []
 
     async def connect(self) -> None:
-        self.ws = await websockets.connect(self.ws_url, max_size=32 * 1024 * 1024)
+        self.ws = await websockets.connect(self.ws_url, max_size=64 * 1024 * 1024)
         self._recv_task = asyncio.create_task(self._recv_loop())
 
     async def close(self) -> None:
@@ -322,7 +350,7 @@ class CDPClient:
             pass
         await asyncio.sleep(settle_sec)
 
-    async def set_viewport(self, width: int, height: int, mobile: bool, dpr: float = 1.0) -> None:
+    async def set_viewport(self, width: int, height: int, mobile: bool, dpr: float = 2.0) -> None:
         await self.send(
             "Emulation.setDeviceMetricsOverride",
             {
@@ -345,8 +373,10 @@ class CDPClient:
         viewport_label: str,
         width: int,
         height: int,
+        dpr: float,
         out_dir: Path,
-        clicked_info: dict[str, Any] | None = None,
+        export_dir: Path | None = None,
+        clicked_info: dict[str, Any] | list[dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
         err_before = (len(self.console_errors), len(self.page_errors), len(self.http_errors))
         metrics = await self.evaluate(METRICS_JS)
@@ -354,6 +384,13 @@ class CDPClient:
         raw_png = base64.b64decode(shot["data"])
         img_path = out_dir / f"{name}.png"
         img_path.write_bytes(raw_png)
+
+        exported_path: str | None = None
+        if export_dir is not None:
+            dst = export_dir / f"{name}.png"
+            if dst.resolve() != img_path.resolve():
+                shutil.copy2(img_path, dst)
+            exported_path = str(dst)
 
         with Image.open(io.BytesIO(raw_png)) as im:
             gray = np.asarray(im.convert("L"), dtype=np.float32)
@@ -364,23 +401,28 @@ class CDPClient:
         step_errors = sum(a - b for a, b in zip(err_after, err_before, strict=True))
         overflow = bool(metrics.get("overflow", False))
 
-        return {
+        result: dict[str, Any] = {
             "name": name,
             "viewport": viewport_label,
             "width": width,
             "height": height,
+            "dpr": dpr,
             "image_size": img_size,
             "scroll_width": int(metrics.get("scrollWidth", 0)),
             "inner_width": int(metrics.get("innerWidth", 0)),
             "overflow": overflow,
             "app_mounted": bool(metrics.get("appMounted", False)),
             "blocked": bool(metrics.get("blocked", False)),
+            "canvas_count": int(metrics.get("canvasCount", 0)),
             "luma_std": round(luma_std, 2),
             "blank_frame": luma_std < 1.5,
             "step_errors": step_errors,
             "clicked": clicked_info,
             "screenshot": str(img_path),
         }
+        if exported_path is not None:
+            result["exported_screenshot"] = exported_path
+        return result
 
 
 def load_font(size: int) -> ImageFont.ImageFont | ImageFont.FreeTypeFont:
@@ -408,12 +450,12 @@ def build_contact_sheet(
 
     cols = 2
     rows = math.ceil(len(captures) / cols)
-    tile_w = 640
-    tile_header_h = 56
-    tile_body_h = 400
+    tile_w = 1280
+    tile_header_h = 74
+    tile_body_h = 800
     tile_h = tile_header_h + tile_body_h
-    pad = 24
-    banner_h = 74
+    pad = 32
+    banner_h = 96
 
     canvas_w = cols * tile_w + (cols + 1) * pad
     canvas_h = banner_h + rows * tile_h + (rows + 1) * pad
@@ -421,10 +463,10 @@ def build_contact_sheet(
     sheet = Image.new("RGB", (canvas_w, canvas_h), (15, 23, 42))
     draw = ImageDraw.Draw(sheet)
 
-    title_font = load_font(22)
-    label_font = load_font(16)
-    meta_font = load_font(13)
-    badge_font = load_font(14)
+    title_font = load_font(30)
+    label_font = load_font(22)
+    meta_font = load_font(16)
+    badge_font = load_font(18)
 
     overall_pass = bool(summary["passed"])
     badge_bg = (22, 163, 74) if overall_pass else (220, 38, 38)
@@ -433,20 +475,20 @@ def build_contact_sheet(
     # Top banner
     draw.rectangle([0, 0, canvas_w, banner_h], fill=(20, 30, 52))
     draw.line([(0, banner_h - 1), (canvas_w, banner_h - 1)], fill=(51, 65, 85), width=2)
-    draw.text((pad, 14), "MVU Core Studio — Visual Acceptance Contact Sheet", fill=(241, 245, 249), font=title_font)
+    draw.text((pad, 18), "MVU Core Studio — High-DPI Visual Acceptance Sheet", fill=(241, 245, 249), font=title_font)
     sub_line = (
         f"URL: {summary['url']}  |  HUD: {'ON' if summary['hud'] else 'OFF'}  |  "
         f"ConsoleErr: {summary['console_errors']}  |  PageErr: {summary['page_errors']}  |  "
         f"HttpErr: {summary['http_errors']}"
     )
-    draw.text((pad, 44), sub_line, fill=(148, 163, 184), font=meta_font)
+    draw.text((pad, 58), sub_line, fill=(148, 163, 184), font=meta_font)
 
     # Overall status pill
-    pill_w, pill_h = 92, 32
+    pill_w, pill_h = 112, 42
     pill_x = canvas_w - pad - pill_w
     pill_y = (banner_h - pill_h) // 2
-    draw.rounded_rectangle([pill_x, pill_y, pill_x + pill_w, pill_y + pill_h], radius=8, fill=badge_bg)
-    draw.text((pill_x + 24, pill_y + 8), badge_text, fill=(255, 255, 255), font=badge_font)
+    draw.rounded_rectangle([pill_x, pill_y, pill_x + pill_w, pill_y + pill_h], radius=10, fill=badge_bg)
+    draw.text((pill_x + 30, pill_y + 10), badge_text, fill=(255, 255, 255), font=badge_font)
 
     total_errors = summary["console_errors"] + summary["page_errors"] + summary["http_errors"]
 
@@ -457,7 +499,13 @@ def build_contact_sheet(
         y0 = banner_h + pad + r * (tile_h + pad)
 
         # Tile frame
-        draw.rounded_rectangle([x0, y0, x0 + tile_w, y0 + tile_h], radius=10, fill=(30, 41, 59), outline=(71, 85, 105), width=2)
+        draw.rounded_rectangle(
+            [x0, y0, x0 + tile_w, y0 + tile_h],
+            radius=12,
+            fill=(30, 41, 59),
+            outline=(71, 85, 105),
+            width=2,
+        )
 
         tile_pass = (
             (not cap["overflow"])
@@ -469,21 +517,28 @@ def build_contact_sheet(
         t_bg = (22, 163, 74) if tile_pass else (220, 38, 38)
         t_lbl = "PASS" if tile_pass else "FAIL"
 
-        draw.text((x0 + 14, y0 + 10), f"{cap['name']} ({cap['viewport']})", fill=(248, 250, 252), font=label_font)
+        img_w, img_h = cap["image_size"]
+        draw.text(
+            (x0 + 18, y0 + 12),
+            f"{cap['name']} ({cap['viewport']} @ {cap['dpr']}x -> {img_w}x{img_h})",
+            fill=(248, 250, 252),
+            font=label_font,
+        )
         meta_txt = (
             f"overflow={'YES' if cap['overflow'] else 'no'} "
             f"({cap['scroll_width']}/{cap['inner_width']}px)  |  "
+            f"canvases={cap.get('canvas_count', 0)}  |  "
             f"err={total_errors}  |  std={cap['luma_std']}"
         )
-        draw.text((x0 + 14, y0 + 32), meta_txt, fill=(148, 163, 184), font=meta_font)
+        draw.text((x0 + 18, y0 + 44), meta_txt, fill=(148, 163, 184), font=meta_font)
 
-        tp_w, tp_h = 68, 26
-        tp_x = x0 + tile_w - 14 - tp_w
-        tp_y = y0 + 14
-        draw.rounded_rectangle([tp_x, tp_y, tp_x + tp_w, tp_y + tp_h], radius=6, fill=t_bg)
-        draw.text((tp_x + 15, tp_y + 5), t_lbl, fill=(255, 255, 255), font=badge_font)
+        tp_w, tp_h = 84, 34
+        tp_x = x0 + tile_w - 18 - tp_w
+        tp_y = y0 + 20
+        draw.rounded_rectangle([tp_x, tp_y, tp_x + tp_w, tp_y + tp_h], radius=8, fill=t_bg)
+        draw.text((tp_x + 18, tp_y + 7), t_lbl, fill=(255, 255, 255), font=badge_font)
 
-        # Screenshot thumbnail centered inside tile body
+        # Crisp Lanczos-resampled screenshot centered inside high-res tile body
         body_x = x0 + 8
         body_y = y0 + tile_header_h
         body_w = tile_w - 16
@@ -510,6 +565,14 @@ async def run_verification(args: argparse.Namespace) -> dict[str, Any]:
 
     out_dir = Path(args.out_dir).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
+
+    export_dir: Path | None = None
+    if args.export_dir:
+        export_dir = Path(args.export_dir).resolve()
+        export_dir.mkdir(parents=True, exist_ok=True)
+
+    desktop_dpr = float(args.desktop_dpr)
+    mobile_dpr = float(args.mobile_dpr)
 
     server, http_host, http_port, _thread = start_http_server(dist_dir, args.host or None, args.port)
     cdp_port = find_free_port("127.0.0.1", args.cdp_port)
@@ -547,103 +610,169 @@ async def run_verification(args: argparse.Namespace) -> dict[str, Any]:
 
         captures: list[dict[str, Any]] = []
 
-        # 1. Desktop (1280x800): initial host-mock view
-        await client.set_viewport(1280, 800, mobile=False, dpr=1.0)
+        # 1. 01-workbench-desktop (1280x800): Clean initial Workbench view
+        await client.set_viewport(1280, 800, mobile=False, dpr=desktop_dpr)
         await client.navigate(target_url, settle_sec=1.0)
-        captures.append(await client.capture_state("desktop-initial", "1280x800", 1280, 800, out_dir))
-
-        # 2. Desktop: open MVU drawer/console
-        open_click = await client.click_candidate(
-            [
-                {"text": "展开 MVU 集合控制台"},
-                {"selector": '[data-mvu-fab="true"]'},
-                {"text": "MVU"},
-            ]
-        )
-        await asyncio.sleep(0.6)
         captures.append(
             await client.capture_state(
-                "desktop-drawer-panels",
+                "01-workbench-desktop",
                 "1280x800",
                 1280,
                 800,
+                desktop_dpr,
                 out_dir,
+                export_dir=export_dir,
+            )
+        )
+
+        # 2. 02-console-panels-desktop (1280x800): Open MVU Shadow DOM console (status/panels tab)
+        open_click = await client.click_candidate(OPEN_SHELL_CANDIDATES)
+        await asyncio.sleep(0.6)
+        captures.append(
+            await client.capture_state(
+                "02-console-panels-desktop",
+                "1280x800",
+                1280,
+                800,
+                desktop_dpr,
+                out_dir,
+                export_dir=export_dir,
                 clicked_info=open_click,
             )
         )
 
-        # 3. Desktop: switch to Atlas / Map tab (or fallback stage button)
+        # 3. 03-atlas-canvas-desktop (1280x800): Click Atlas tab, wait ~0.6s for Atlas Canvas render
         atlas_click = await client.click_candidate(
             [
                 {"selector": '[data-mvu-drawer-tab="atlas"]'},
                 {"text": "地图与微雕"},
-                {"text": "V1 信号时间轴舞台"},
-            ]
-        )
-        await asyncio.sleep(0.5)
-        captures.append(
-            await client.capture_state(
-                "desktop-drawer-atlas",
-                "1280x800",
-                1280,
-                800,
-                out_dir,
-                clicked_info=atlas_click,
-            )
-        )
-
-        # 4. Desktop: switch to Theater & Workshop tab (or fallback workshop button)
-        theater_click = await client.click_candidate(
-            [
-                {"selector": '[data-mvu-drawer-tab="theater"]'},
-                {"text": "剧场与工坊"},
-                {"text": "懒加载 1D 像素工坊"},
-            ]
-        )
-        await asyncio.sleep(0.5)
-        captures.append(
-            await client.capture_state(
-                "desktop-drawer-theater",
-                "1280x800",
-                1280,
-                800,
-                out_dir,
-                clicked_info=theater_click,
-            )
-        )
-
-        # 5. Mobile (390x844): fresh initial view
-        await client.set_viewport(390, 844, mobile=True, dpr=2.0)
-        await client.navigate(target_url, settle_sec=1.0)
-        captures.append(await client.capture_state("mobile-initial", "390x844", 390, 844, out_dir))
-
-        # 6. Mobile (390x844): open MVU drawer
-        mobile_click = await client.click_candidate(
-            [
-                {"text": "展开 MVU 集合控制台"},
-                {"selector": '[data-mvu-fab="true"]'},
-                {"text": "MVU"},
             ]
         )
         await asyncio.sleep(0.6)
         captures.append(
             await client.capture_state(
-                "mobile-drawer-open",
+                "03-atlas-canvas-desktop",
+                "1280x800",
+                1280,
+                800,
+                desktop_dpr,
+                out_dir,
+                export_dir=export_dir,
+                clicked_info=atlas_click,
+            )
+        )
+
+        # 4. 04-hd2d-stage-desktop (1280x800): Switch to theater tab, click "启用 HD-2D 剧场", wait ~1.0s
+        theater_tab_click = await client.click_candidate(
+            [
+                {"selector": '[data-mvu-drawer-tab="theater"]'},
+                {"text": "剧场与工坊"},
+            ]
+        )
+        await asyncio.sleep(0.3)
+        hd2d_click = await client.click_candidate(
+            [
+                {"selector": '[data-mvu-load-hd2d="true"]'},
+                {"text": "启用 HD-2D 剧场"},
+            ]
+        )
+        await asyncio.sleep(1.0)
+        captures.append(
+            await client.capture_state(
+                "04-hd2d-stage-desktop",
+                "1280x800",
+                1280,
+                800,
+                desktop_dpr,
+                out_dir,
+                export_dir=export_dir,
+                clicked_info=[theater_tab_click, hd2d_click],
+            )
+        )
+
+        # 5. 05-studio-paint-desktop (1280x800): Load Studio Paint workshop and select its canvas view
+        studio_clicks: list[dict[str, Any]] = []
+        studio_load_click = await client.click_candidate(
+            [
+                {"selector": '[data-mvu-load-studio="true"]'},
+                {"text": "打开 3D 像素工坊"},
+                {"text": "打开 1D 像素工坊"},
+                {"text": "像素工坊"},
+            ]
+        )
+        if not studio_load_click.get("clicked"):
+            # Fallback: ensure theater tab is active then retry
+            retry_tab = await client.click_candidate(
+                [
+                    {"selector": '[data-mvu-drawer-tab="theater"]'},
+                    {"text": "剧场与工坊"},
+                ]
+            )
+            studio_clicks.append(retry_tab)
+            await asyncio.sleep(0.3)
+            studio_load_click = await client.click_candidate(
+                [
+                    {"selector": '[data-mvu-load-studio="true"]'},
+                    {"text": "打开 3D 像素工坊"},
+                    {"text": "打开 1D 像素工坊"},
+                    {"text": "像素工坊"},
+                ]
+            )
+        studio_clicks.append(studio_load_click)
+        await asyncio.sleep(1.0)
+
+        # If multiple theater custom views are mounted, ensure Studio Paint chip is active
+        studio_pick_click = await client.click_candidate(
+            [
+                {"selector": '[data-mvu-cview-pick*="studio"]'},
+                {"selector": '[data-mvu-cview-pick*="paint"]'},
+                {"text": "像素工坊"},
+            ]
+        )
+        if studio_pick_click.get("clicked"):
+            studio_clicks.append(studio_pick_click)
+            await asyncio.sleep(0.35)
+
+        captures.append(
+            await client.capture_state(
+                "05-studio-paint-desktop",
+                "1280x800",
+                1280,
+                800,
+                desktop_dpr,
+                out_dir,
+                export_dir=export_dir,
+                clicked_info=studio_clicks,
+            )
+        )
+
+        # 6. 06-mobile-console (390x844, dpr=2): Mobile viewport with MVU console open
+        await client.set_viewport(390, 844, mobile=True, dpr=mobile_dpr)
+        await client.navigate(target_url, settle_sec=1.0)
+        mobile_click = await client.click_candidate(OPEN_SHELL_CANDIDATES)
+        await asyncio.sleep(0.6)
+        captures.append(
+            await client.capture_state(
+                "06-mobile-console",
                 "390x844",
                 390,
                 844,
+                mobile_dpr,
                 out_dir,
+                export_dir=export_dir,
                 clicked_info=mobile_click,
             )
         )
 
         all_no_overflow = all(not c["overflow"] for c in captures)
+        all_not_blank = all(not c["blank_frame"] for c in captures)
         all_mounted = all(c["app_mounted"] and not c["blocked"] for c in captures)
         passed = (
             len(client.console_errors) == 0
             and len(client.page_errors) == 0
             and len(client.http_errors) == 0
             and all_no_overflow
+            and all_not_blank
             and all_mounted
         )
 
@@ -651,6 +780,8 @@ async def run_verification(args: argparse.Namespace) -> dict[str, Any]:
             "passed": passed,
             "url": target_url,
             "hud": bool(args.hud),
+            "desktop_dpr": desktop_dpr,
+            "mobile_dpr": mobile_dpr,
             "console_errors": len(client.console_errors),
             "page_errors": len(client.page_errors),
             "http_errors": len(client.http_errors),
@@ -659,6 +790,8 @@ async def run_verification(args: argparse.Namespace) -> dict[str, Any]:
             "http_error_details": client.http_errors[:10],
             "viewports": captures,
             "out_dir": str(out_dir),
+            "export_dir": str(export_dir) if export_dir else None,
+            "exported_files": [c["exported_screenshot"] for c in captures if "exported_screenshot" in c],
             "sheet": str(Path(args.sheet).resolve()) if args.sheet else None,
         }
 
@@ -690,11 +823,22 @@ async def run_verification(args: argparse.Namespace) -> dict[str, Any]:
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Headless Chromium CDP visual verification for @mvu/host-mock")
+    parser = argparse.ArgumentParser(description="High-DPI Headless Chromium CDP visual verification for @mvu/host-mock")
     parser.add_argument("--dist-dir", default=str(DEFAULT_DIST_DIR), help="Path to built host-mock dist directory")
     parser.add_argument("--out-dir", default=str(DEFAULT_OUT_DIR), help="Directory for captured PNG screenshots")
-    parser.add_argument("--sheet", default="", help="Optional output PNG path for stitched 2xN acceptance contact sheet")
+    parser.add_argument(
+        "--export-dir",
+        default="",
+        help="Optional directory to export crisp full-resolution individual PNG screenshots",
+    )
+    parser.add_argument(
+        "--sheet",
+        default="",
+        help="Optional output PNG path for high-res (tile_w=1280) 2xN acceptance contact sheet",
+    )
     parser.add_argument("--hud", action="store_true", help="Append ?mvu_hud=1 to the preview URL")
+    parser.add_argument("--desktop-dpr", type=float, default=2.0, help="Desktop deviceScaleFactor (default: 2.0)")
+    parser.add_argument("--mobile-dpr", type=float, default=2.0, help="Mobile deviceScaleFactor (default: 2.0)")
     parser.add_argument("--host", default="", help="Override local HTTP bind host (default: 127.0.0.2 with 127.0.0.1 fallback)")
     parser.add_argument("--port", type=int, default=4179, help="Preferred local HTTP server port (default: 4179)")
     parser.add_argument("--cdp-port", type=int, default=9222, help="Preferred Chromium CDP port (default: 9222)")
