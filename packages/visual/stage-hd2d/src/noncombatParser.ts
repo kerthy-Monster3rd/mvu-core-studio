@@ -11,7 +11,6 @@ import {
   inferBiomeAndAtmo,
   isRecord,
   normalizeWorldDomain,
-  parseBuffPool,
   parseQualityTier,
   parseRollFormula,
   safeInt,
@@ -24,6 +23,7 @@ import type {
   StageProgressionDelta,
   StageVignetteSignal,
 } from "@mvu/protocol";
+import { createLegacyStatProjectionAdapter } from "./legacyStatProjectionAdapter.js";
 import type { StageCanvasKernel } from "./types.js";
 
 /* ==================== L2a · MVU_NONCOMBAT_PARSER (v1.0.0-noncombat-atomic · 零DOM纯解析) ==================== */
@@ -323,6 +323,7 @@ export interface NoncombatParser {
     scene?: NoncombatSceneInput,
     floorCtx?: NoncombatFloorCtx,
   ): VignetteStageData;
+  setProjectionAdapter?(adapter?: StageDomainProjectionAdapter): void;
 }
 
 export function detectSettlement(
@@ -514,102 +515,12 @@ export function detectVignetteDiff(
   };
   if (isBaselineLost || !isRecord(curStat) || !isRecord(prevStat)) return empty;
 
-  if (opts.projectionAdapter) {
-    const signal = opts.projectionAdapter.detectVignetteSignal(curStat, prevStat, {
-      isBaselineLost,
-      hasMainTheater,
-    });
-    return mapVignetteSignalToDiff(signal, empty);
-  }
-
-  const curHero = isRecord(curStat.主角) ? curStat.主角 : {};
-  const prevHero = isRecord(prevStat.主角) ? prevStat.主角 : {};
-  let crisisDiff: VignetteCrisisDiff | null = null;
-
-  // Priority 1: 底线指标或 HP 新跌破 <=30%
-  for (const [k, v] of Object.entries(curHero)) {
-    if (!/底线/.test(k)) continue;
-    const cm = String(v ?? "").match(/(-?\d+)\s*\/\s*(\d+)/);
-    const pm = String(prevHero[k] ?? "").match(/(-?\d+)\s*\/\s*(\d+)/);
-    if (!cm) continue;
-    const cur = safeInt(cm[1], 0);
-    const max = Math.max(1, safeInt(cm[2], 1));
-    const prev = pm ? safeInt(pm[1], cur) : max;
-    if (cur / max <= 0.3 && prev / max > 0.3) {
-      crisisDiff = { base: k.replace(/[（(]底线[）)]/g, "").trim() || k, cur, max, prev };
-      break;
-    }
-  }
-  if (!crisisDiff && typeof curHero.生命值 === "number" && typeof prevHero.生命值 === "number") {
-    const maxHp = Math.max(1, safeInt(curHero.最大生命值, 20));
-    const curHp = safeInt(curHero.生命值, maxHp);
-    const prevHp = safeInt(prevHero.生命值, curHp);
-    if (curHp / maxHp <= 0.3 && prevHp / maxHp > 0.3) {
-      crisisDiff = { base: "生命值", cur: curHp, max: maxHp, prev: prevHp };
-    }
-  }
-  if (crisisDiff) return { ...empty, kind: "crisis", crisisDiff };
-  if (hasMainTheater) return empty;
-
-  // Priority 2: 休整恢复（HP/MP 显著回升或清除负面状态）
-  const hpUp =
-    typeof curHero.生命值 === "number" && typeof prevHero.生命值 === "number"
-      ? Math.max(0, safeInt(curHero.生命值) - safeInt(prevHero.生命值))
-      : 0;
-  const mpUp =
-    typeof curHero.魔力值 === "number" && typeof prevHero.魔力值 === "number"
-      ? Math.max(0, safeInt(curHero.魔力值) - safeInt(prevHero.魔力值))
-      : 0;
-  const prevDebuffs = parseBuffPool(prevStat.状态Buff).debuffs.length;
-  const curDebuffs = parseBuffPool(curStat.状态Buff).debuffs.length;
-  const clearedDebuff = Math.max(0, prevDebuffs - curDebuffs);
-  if (hpUp >= 4 || mpUp >= 4 || clearedDebuff > 0) {
-    const allies = isRecord(curStat.角色) ? Object.keys(curStat.角色).slice(0, 3) : [];
-    return { ...empty, kind: "rest", restDiff: { hpUp, mpUp, clearedDebuff, allies } };
-  }
-
-  // Priority 3: 任务里程碑变化
-  const curQ = isRecord(curStat.任务) ? curStat.任务 : {};
-  const prevQ = isRecord(prevStat.任务) ? prevStat.任务 : {};
-  for (const [title, val] of Object.entries(curQ)) {
-    const sVal = String(val ?? "").trim();
-    const pVal = prevQ[title] !== undefined ? String(prevQ[title] ?? "").trim() : null;
-    if (pVal === null) {
-      return { ...empty, kind: "quest", questDiff: { op: "add", title, sub: sVal, stamp: "NEW" } };
-    }
-    if (pVal !== sVal) {
-      const done = /完成|达成|结束|已交付/.test(sVal);
-      const fail = /失败|放弃|中止/.test(sVal);
-      return {
-        ...empty,
-        kind: "quest",
-        questDiff: {
-          op: done ? "done" : fail ? "fail" : "update",
-          title,
-          sub: sVal,
-          stamp: done ? "DONE" : fail ? "FAIL" : "STEP",
-        },
-      };
-    }
-  }
-
-  // Priority 4: 场景切换
-  const curEnv = isRecord(curStat.环境) ? curStat.环境 : {};
-  const prevEnv = isRecord(prevStat.环境) ? prevStat.环境 : {};
-  const curLoc = String(curEnv.地点 ?? "").trim();
-  const prevLoc = String(prevEnv.地点 ?? "").trim();
-  if (curLoc && prevLoc && curLoc !== prevLoc) {
-    return {
-      ...empty,
-      kind: "location",
-      locDiff: {
-        curLoc,
-        prevLoc,
-        locSummary: String(curEnv.地点简记 || curEnv.场景简记 || "").trim(),
-      },
-    };
-  }
-  return empty;
+  const adapter = opts.projectionAdapter ?? createLegacyStatProjectionAdapter();
+  const signal = adapter.detectVignetteSignal(curStat, prevStat, {
+    isBaselineLost,
+    hasMainTheater,
+  });
+  return mapVignetteSignalToDiff(signal, empty);
 }
 
 export function classifyCheckCategory(text: unknown): CheckCategoryInfo {
@@ -648,16 +559,13 @@ function buildBaseContext(
       : kernel.isObj(scene?.statData)
         ? scene.statData
         : {};
-  const adapter = projectionAdapter ?? scene?.projectionAdapter ?? floorCtx?.projectionAdapter;
-  const envProj: StageEnvironmentProjection | null = adapter
-    ? adapter.projectEnvironment(stat)
-    : null;
-  const env = !adapter && kernel.isObj(stat.环境) ? stat.环境 : {};
-  const loc = String(envProj?.location || env.地点 || floorCtx?.loc || scene?.loc || "").trim();
-  const locSummary = String(
-    envProj?.locationSummary || env.地点简记 || env.场景简记 || floorCtx?.locSummary || "",
-  ).trim();
-  const time = String(envProj?.time || env.时间 || floorCtx?.time || "").trim();
+  const explicitAdapter =
+    scene?.projectionAdapter ?? floorCtx?.projectionAdapter ?? projectionAdapter;
+  const adapter = explicitAdapter ?? createLegacyStatProjectionAdapter();
+  const envProj: StageEnvironmentProjection = adapter.projectEnvironment(stat);
+  const loc = String(envProj.location || floorCtx?.loc || scene?.loc || "").trim();
+  const locSummary = String(envProj.locationSummary || floorCtx?.locSummary || "").trim();
+  const time = String(envProj.time || floorCtx?.time || "").trim();
   const inferred = inferBiomeAndAtmo(loc, locSummary, time, scene || {});
   const resolvedBiome =
     envProj?.biome && envProj.biome !== "auto"
@@ -688,7 +596,7 @@ function buildBaseContext(
         ? Number(scene.geneSeed) >>> 0
         : seed,
     worldDomain,
-    loc: loc || (adapter ? "Unknown Area" : "未知区域"),
+    loc: loc || (explicitAdapter ? "Unknown Area" : "未知区域"),
     locSummary,
     time,
     weather,
@@ -706,32 +614,17 @@ function extractHeroUnit(
   kernel: StageCanvasKernel,
   projectionAdapter?: StageDomainProjectionAdapter,
 ): NoncombatHeroUnit {
-  if (projectionAdapter) {
-    const actors = projectionAdapter.projectActors(stat);
-    const heroActor =
-      actors.find((a) => a.isHero) ?? actors.find((a) => a.side === "ally") ?? actors[0] ?? null;
-    const name = String(heroActor?.name || scene?.heroName || "Hero").trim() || "Hero";
-    const role = String(heroActor?.roleTitle || scene?.heroRole || "").trim();
-    const weapon = String(heroActor?.weaponText || "").trim();
-    const archetype = classifyArchetype(`${name} ${role} ${weapon}`, false);
-    return {
-      id: heroActor?.id || "hero",
-      name,
-      side: "ally",
-      isHero: true,
-      archetype,
-      roleText: role,
-      weaponText: weapon,
-      seed: kernel.hash32(`hero|${name}`),
-    };
-  }
-  const hero = kernel.isObj(stat.主角) ? stat.主角 : {};
-  const name = String(hero.姓名 || hero.名称 || scene?.heroName || "主角").trim() || "主角";
-  const role = String(hero.职业与等级 || hero.职业 || scene?.heroRole || "").trim();
-  const weapon = String(hero.当前武器 || "").trim();
+  const adapter = projectionAdapter ?? createLegacyStatProjectionAdapter();
+  const defaultName = projectionAdapter ? "Hero" : "主角";
+  const actors = adapter.projectActors(stat);
+  const heroActor =
+    actors.find((a) => a.isHero) ?? actors.find((a) => a.side === "ally") ?? actors[0] ?? null;
+  const name = String(heroActor?.name || scene?.heroName || defaultName).trim() || defaultName;
+  const role = String(heroActor?.roleTitle || scene?.heroRole || "").trim();
+  const weapon = String(heroActor?.weaponText || "").trim();
   const archetype = classifyArchetype(`${name} ${role} ${weapon}`, false);
   return {
-    id: "hero",
+    id: heroActor?.id || "hero",
     name,
     side: "ally",
     isHero: true,
@@ -751,7 +644,7 @@ export function normalizeCheckScene(
   worldAdapters: WorldAdapterRegistry,
   projectionAdapter?: StageDomainProjectionAdapter,
 ): CheckStageData {
-  const adapter = projectionAdapter ?? scene?.projectionAdapter ?? floorCtx?.projectionAdapter;
+  const adapter = scene?.projectionAdapter ?? floorCtx?.projectionAdapter ?? projectionAdapter;
   const context = buildBaseContext(
     "check",
     parsed,
@@ -846,7 +739,7 @@ export function normalizeLootScene(
   worldAdapters: WorldAdapterRegistry,
   projectionAdapter?: StageDomainProjectionAdapter,
 ): LootStageData {
-  const adapter = projectionAdapter ?? scene?.projectionAdapter ?? floorCtx?.projectionAdapter;
+  const adapter = scene?.projectionAdapter ?? floorCtx?.projectionAdapter ?? projectionAdapter;
   const stat: Record<string, unknown> = kernel.isObj(floorCtx?.statData)
     ? floorCtx.statData
     : kernel.isObj(floorCtx?.rawStat)
@@ -1031,7 +924,7 @@ export function normalizeVignetteScene(
   worldAdapters: WorldAdapterRegistry,
   projectionAdapter?: StageDomainProjectionAdapter,
 ): VignetteStageData {
-  const adapter = projectionAdapter ?? scene?.projectionAdapter ?? floorCtx?.projectionAdapter;
+  const adapter = scene?.projectionAdapter ?? floorCtx?.projectionAdapter ?? projectionAdapter;
   const stat: Record<string, unknown> = kernel.isObj(floorCtx?.statData)
     ? floorCtx.statData
     : kernel.isObj(floorCtx?.rawStat)
@@ -1057,36 +950,25 @@ export function normalizeVignetteScene(
 
   let adapterSignal: StageVignetteSignal | null = null;
   if (!rawVType && stat && prevStat && !floorCtx?.isBaselineLost) {
-    if (adapter) {
-      adapterSignal = adapter.detectVignetteSignal(stat, prevStat, {
-        isBaselineLost: Boolean(floorCtx?.isBaselineLost),
+    const effectiveAdapter = adapter ?? createLegacyStatProjectionAdapter();
+    adapterSignal = effectiveAdapter.detectVignetteSignal(stat, prevStat, {
+      isBaselineLost: Boolean(floorCtx?.isBaselineLost),
+      hasMainTheater: Boolean(floorCtx?.hasMainTheater),
+    });
+    if (adapterSignal) {
+      rawVType = adapterSignal.kind;
+      const mapped = mapVignetteSignalToDiff(adapterSignal, {
+        isBaselineLost: false,
         hasMainTheater: Boolean(floorCtx?.hasMainTheater),
+        kind: null,
+        crisisDiff: null,
+        restDiff: null,
+        questDiff: null,
+        locDiff: null,
       });
-      if (adapterSignal) {
-        rawVType = adapterSignal.kind;
-        const mapped = mapVignetteSignalToDiff(adapterSignal, {
-          isBaselineLost: false,
-          hasMainTheater: Boolean(floorCtx?.hasMainTheater),
-          kind: null,
-          crisisDiff: null,
-          restDiff: null,
-          questDiff: null,
-          locDiff: null,
-        });
-        const chosen =
-          mapped.crisisDiff || mapped.restDiff || mapped.questDiff || mapped.locDiff || null;
-        vData = chosen ? { ...chosen } : null;
-      }
-    } else {
-      const diff = detectVignetteDiff(stat, prevStat, {
-        isBaselineLost: Boolean(floorCtx?.isBaselineLost),
-        hasMainTheater: Boolean(floorCtx?.hasMainTheater),
-      });
-      if (diff.kind) {
-        rawVType = diff.kind;
-        const chosen = diff.crisisDiff || diff.restDiff || diff.questDiff || diff.locDiff || null;
-        vData = chosen ? { ...chosen } : null;
-      }
+      const chosen =
+        mapped.crisisDiff || mapped.restDiff || mapped.questDiff || mapped.locDiff || null;
+      vData = chosen ? { ...chosen } : null;
     }
   }
   const vType: VignetteType = isVignetteType(rawVType) ? rawVType : "location";
@@ -1201,21 +1083,17 @@ export function createNoncombatParser(
   worldAdapters: WorldAdapterRegistry,
   projectionAdapter?: StageDomainProjectionAdapter,
 ): NoncombatParser {
+  let activeAdapter = projectionAdapter;
   return {
     PARSER_VER: NONCOMBAT_PARSER_VER,
     normalizeCheckScene: (kind, parsed, scene, floorCtx) =>
-      normalizeCheckScene(kind, parsed, scene, floorCtx, kernel, worldAdapters, projectionAdapter),
+      normalizeCheckScene(kind, parsed, scene, floorCtx, kernel, worldAdapters, activeAdapter),
     normalizeLootScene: (kind, parsed, scene, floorCtx) =>
-      normalizeLootScene(kind, parsed, scene, floorCtx, kernel, worldAdapters, projectionAdapter),
+      normalizeLootScene(kind, parsed, scene, floorCtx, kernel, worldAdapters, activeAdapter),
     normalizeVignetteScene: (kind, parsed, scene, floorCtx) =>
-      normalizeVignetteScene(
-        kind,
-        parsed,
-        scene,
-        floorCtx,
-        kernel,
-        worldAdapters,
-        projectionAdapter,
-      ),
+      normalizeVignetteScene(kind, parsed, scene, floorCtx, kernel, worldAdapters, activeAdapter),
+    setProjectionAdapter: (adapter?: StageDomainProjectionAdapter) => {
+      activeAdapter = adapter;
+    },
   };
 }

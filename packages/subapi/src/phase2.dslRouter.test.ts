@@ -105,7 +105,7 @@ _.add('wallet.gold', 20)
       targetRealm: "筑基初期",
       qiDelta: 120,
     });
-    expect(compiled.deltas["wallet"]).toEqual({
+    expect(compiled.deltas.wallet).toEqual({
       goldDelta: 50,
     });
   });

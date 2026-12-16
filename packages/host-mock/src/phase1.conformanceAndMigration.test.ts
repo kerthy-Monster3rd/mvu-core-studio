@@ -150,7 +150,7 @@ describe("Phase 1 · Legacy State Migration Baseline (All 5 Core Plugins)", () =
     );
     expect(migratedBase.gold).toBe(188);
     expect(migratedBase.env.location).toBe("迷雾林·古塔");
-    expect(migratedBase.buffs["微光护符"]).toBe("照明(永久)");
+    expect(migratedBase.buffs.微光护符).toBe("照明(永久)");
 
     const combatPlugin = createD20CombatPlugin();
     if (!combatPlugin.migrate) throw new Error("expected combatPlugin.migrate");
@@ -180,7 +180,7 @@ describe("Phase 1 · Legacy State Migration Baseline (All 5 Core Plugins)", () =
       0,
     );
     expect(migratedItems.equippedWeapon).toBe("【精良】钢剑(1d8|斩击)");
-    expect(migratedItems.inventory["治疗药水"]).toBe(2);
+    expect(migratedItems.inventory.治疗药水).toBe(2);
 
     const atlasPlugin = createAtlasPlugin();
     if (!atlasPlugin.migrate) throw new Error("expected atlasPlugin.migrate");
@@ -194,7 +194,7 @@ describe("Phase 1 · Legacy State Migration Baseline (All 5 Core Plugins)", () =
       0,
     );
     expect(migratedAtlas.currentLocation).toBe("石砌镇·广场");
-    expect(migratedAtlas.nodes["石砌镇·广场"]?.biome).toBe("town");
+    expect(migratedAtlas.nodes.石砌镇·广场?.biome).toBe("town");
     // Dangling location without a matching node is safely cleared
     const migratedDanglingAtlas = atlasPlugin.migrate({ currentLocation: "悬空未登记地点" }, 0);
     expect(migratedDanglingAtlas.currentLocation).toBe("");
@@ -334,7 +334,7 @@ describe("Phase 5 · Masic v8.1.0 Extracted DSL Route Pack Parity", () => {
           },
         },
       });
-      expect(cleaned.deltas["atlas"]).toEqual({
+      expect(cleaned.deltas.atlas).toEqual({
         location: "雾港码头",
         locationSummary: "终年大雾的古老港口",
       });

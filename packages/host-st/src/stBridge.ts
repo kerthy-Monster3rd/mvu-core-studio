@@ -142,7 +142,13 @@ export function createNativeAbortControllerAdapter(): AbortControllerLike {
       return native.signal.reason;
     },
     addEventListener(_type: "abort", listener: () => void): void {
-      const wrapped: EventListener = () => listener();
+      if (listenerMap.has(listener)) {
+        return;
+      }
+      const wrapped: EventListener = () => {
+        listenerMap.delete(listener);
+        listener();
+      };
       listenerMap.set(listener, wrapped);
       native.signal.addEventListener("abort", wrapped, { once: true });
     },
@@ -389,7 +395,7 @@ export function hydrateFloorsFromStChat(
 
   for (let msgIdx = 0; msgIdx < chat.length; msgIdx++) {
     const msg = chat[msgIdx];
-    if (!msg) continue;
+    if (!msg || typeof msg !== "object") continue;
 
     const role: FloorRecord["role"] = msg.is_system ? "system" : msg.is_user ? "user" : "assistant";
     const sendDate = typeof msg.send_date === "string" ? msg.send_date : "";
@@ -433,7 +439,10 @@ export function hydrateFloorsFromStChat(
 
     const rawSwipes = Array.isArray(msg.swipes) && msg.swipes.length > 0 ? msg.swipes : [content];
     const activeSwipeIdx =
-      typeof msg.swipe_id === "number" && msg.swipe_id >= 0 && msg.swipe_id < rawSwipes.length
+      typeof msg.swipe_id === "number" &&
+      Number.isInteger(msg.swipe_id) &&
+      msg.swipe_id >= 0 &&
+      msg.swipe_id < rawSwipes.length
         ? msg.swipe_id
         : 0;
 
@@ -447,7 +456,8 @@ export function hydrateFloorsFromStChat(
     }> = [];
 
     for (let sIdx = 0; sIdx < rawSwipes.length; sIdx++) {
-      const swipeText = rawSwipes[sIdx] ?? "";
+      const rawSwipe = rawSwipes[sIdx];
+      const swipeText = typeof rawSwipe === "string" ? rawSwipe : "";
       const swipeInfo = Array.isArray(msg.swipe_info) ? msg.swipe_info[sIdx] : undefined;
       const swipeExtra =
         asMutableRecord(swipeInfo?.extra) ?? (sIdx === activeSwipeIdx ? topExtra : null);
@@ -587,7 +597,13 @@ export function persistFloorToStMessage(
   }
 
   const rawSwipesCount = Array.isArray(msg.swipes) ? msg.swipes.length : 0;
-  const activeIdx = typeof msg.swipe_id === "number" && msg.swipe_id >= 0 ? msg.swipe_id : 0;
+  const activeIdx =
+    typeof msg.swipe_id === "number" &&
+    Number.isInteger(msg.swipe_id) &&
+    msg.swipe_id >= 0 &&
+    msg.swipe_id <= 10_000
+      ? msg.swipe_id
+      : 0;
 
   if (rawSwipesCount > 0 || Array.isArray(msg.swipe_info)) {
     const count = Math.max(rawSwipesCount, msg.swipe_info?.length ?? 0, activeIdx + 1);

@@ -18,6 +18,7 @@ import type {
   ToneRamp,
   WorldAdapterRegistry,
 } from "@mvu/pixel-core";
+import type { StageDomainProjectionAdapter } from "@mvu/protocol";
 import { createCharacterParser } from "./characterParser.js";
 import type {
   CharacterFloorCtx,
@@ -188,6 +189,7 @@ export interface CharacterRenderer {
   listSpriteBank(scopeIdFilter?: string): SpriteBankListEntry[];
   releaseSpriteCache(): void;
   clearCache(): void;
+  setProjectionAdapter?(adapter?: StageDomainProjectionAdapter): void;
 }
 
 function isOutlineMode(val: unknown): val is OutlineMode {
@@ -202,8 +204,9 @@ export function createCharacterRenderer(
   kernel: StageCanvasKernel,
   worldAdapters: WorldAdapterRegistry,
   spriteBank?: SpriteBankAdapter | null,
+  projectionAdapter?: StageDomainProjectionAdapter,
 ): CharacterRenderer {
-  const parser = createCharacterParser(kernel, worldAdapters);
+  const parser = createCharacterParser(kernel, worldAdapters, projectionAdapter);
   let cqRenderer: CqPixelRenderer | null = null;
   let spriteCv: HTMLCanvasElement | null = null;
   let spriteImgData: ImageData | null = null;
@@ -1260,5 +1263,8 @@ export function createCharacterRenderer(
     listSpriteBank,
     releaseSpriteCache,
     clearCache: releaseSpriteCache,
+    setProjectionAdapter: (adapter?: StageDomainProjectionAdapter) => {
+      parser.setProjectionAdapter?.(adapter);
+    },
   };
 }

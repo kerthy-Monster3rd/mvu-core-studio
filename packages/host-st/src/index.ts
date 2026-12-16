@@ -327,11 +327,14 @@ export function createHostStRuntime(
     kernel,
     pluginTargets: state.pluginTargets,
     customViewRegistry,
+    stageRendererRegistry,
     setPromptContext,
     refreshShellAndStage,
   });
 
   const lazyVisualLoaders = createLazyVisualLoaders({
+    state,
+    getActivePreset: presetRegistry.getActivePreset,
     getFreshContext,
     getSettings,
     runWithQuietReentrancyGuard,
@@ -445,7 +448,12 @@ export function createHostStRuntime(
   floorSync.seedInitVarIfNeeded();
   refreshShellAndStage();
   if (initialHydration.hostSnapshots.length > 0) {
-    void floorSync.recoverChatWal(initialHydration.chatId, initialHydration.hostSnapshots);
+    void floorSync
+      .recoverChatWal(initialHydration.chatId, initialHydration.hostSnapshots)
+      .catch((err) => {
+        if (state.disposed) return;
+        state.walNotice = `WAL 恢复异常：${err instanceof Error ? err.message : String(err)}`;
+      });
   }
 
   const loadWorldDomain = (rawCard?: unknown, rawWorldbook?: unknown): WorldDomainSnapshot => {
@@ -457,6 +465,7 @@ export function createHostStRuntime(
   const dispose = (): void => {
     if (state.disposed) return;
     state.disposed = true;
+    state.recordedGenerations.length = 0;
     setPromptContext("");
     tokens.dispose();
     orchestrator.dispose();
@@ -551,11 +560,22 @@ export function bootHostSt(): HostStRuntime | null {
   if (activeRuntime) {
     activeRuntime.dispose();
   }
-  activeRuntime = createHostStRuntime(() => window.SillyTavern?.getContext?.() ?? {}, {
+  const runtime = createHostStRuntime(() => window.SillyTavern?.getContext?.() ?? {}, {
     mountTarget: document.body,
     registerV2DefaultPack: true,
   });
-  return activeRuntime;
+  const originalDispose = runtime.dispose;
+  const wrappedRuntime: HostStRuntime = {
+    ...runtime,
+    dispose: () => {
+      if (activeRuntime === wrappedRuntime) {
+        activeRuntime = null;
+      }
+      originalDispose();
+    },
+  };
+  activeRuntime = wrappedRuntime;
+  return wrappedRuntime;
 }
 
 if (typeof window !== "undefined" && typeof document !== "undefined") {
@@ -563,7 +583,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     bootHostSt();
   };
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", start);
+    document.addEventListener("DOMContentLoaded", start, { once: true });
   } else {
     start();
   }

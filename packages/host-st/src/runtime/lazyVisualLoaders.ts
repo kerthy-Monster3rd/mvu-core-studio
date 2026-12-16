@@ -1,11 +1,13 @@
 import { computeContentFingerprint } from "@mvu/kernel";
-import type { CustomViewRenderer, FloorRecord } from "@mvu/protocol";
+import type { CustomViewRenderer, FloorRecord, MvuRulepackPreset } from "@mvu/protocol";
 import type { StageRendererRegistry, UiVisualPackStatus } from "@mvu/ui";
 import type { MvuHostStSettings, StContext } from "../stBridge.js";
 import { createStPainterFetcher } from "../stBridge.js";
-import type { LazyStagePackPayload } from "./types.js";
+import type { HostStMutableState, LazyStagePackPayload } from "./types.js";
 
 export interface LazyVisualLoadersDeps {
+  readonly state: HostStMutableState;
+  readonly getActivePreset: () => MvuRulepackPreset;
   readonly getFreshContext: () => StContext;
   readonly getSettings: () => MvuHostStSettings;
   readonly runWithQuietReentrancyGuard: <T>(task: () => Promise<T>) => Promise<T>;
@@ -32,6 +34,8 @@ export interface LazyVisualLoaders {
 
 export function createLazyVisualLoaders(deps: LazyVisualLoadersDeps): LazyVisualLoaders {
   const {
+    state,
+    getActivePreset,
     getFreshContext,
     getSettings,
     runWithQuietReentrancyGuard,
@@ -66,6 +70,7 @@ export function createLazyVisualLoaders(deps: LazyVisualLoadersDeps): LazyVisual
   };
 
   const loadHd2dStage = (): Promise<string> => {
+    if (state.disposed) return Promise.resolve("");
     if (hd2dLoadPromise) return hd2dLoadPromise;
     hd2dStageStatus = "loading";
     visualNotice = "正在按需加载 HD-2D 像素剧场…";
@@ -74,9 +79,15 @@ export function createLazyVisualLoaders(deps: LazyVisualLoadersDeps): LazyVisual
     hd2dLoadPromise = (async () => {
       try {
         const mod = await import("@mvu/stage-hd2d");
-        const stageRenderer = mod.createHd2dStageRenderer(
-          sharedWorldAdapters ? { worldAdapters: sharedWorldAdapters } : {},
-        );
+        if (state.disposed) {
+          hd2dLoadPromise = null;
+          return "";
+        }
+        const projectionAdapter = getActivePreset().createStageProjectionAdapter?.();
+        const stageRenderer = mod.createHd2dStageRenderer({
+          ...(sharedWorldAdapters ? { worldAdapters: sharedWorldAdapters } : {}),
+          ...(projectionAdapter ? { projectionAdapter } : {}),
+        });
         sharedWorldAdapters = stageRenderer.suite.worldAdapters;
         activeStageEnqueueFromText = (text) => stageRenderer.enqueueFromText(text);
         lastIngestedStoryFingerprint = "";
@@ -91,9 +102,11 @@ export function createLazyVisualLoaders(deps: LazyVisualLoadersDeps): LazyVisual
         return stageRenderer.id;
       } catch (err) {
         hd2dLoadPromise = null;
-        hd2dStageStatus = "error";
-        visualNotice = `HD-2D 剧场加载失败：${err instanceof Error ? err.message : String(err)}`;
-        refreshShellAndStage();
+        if (!state.disposed) {
+          hd2dStageStatus = "error";
+          visualNotice = `HD-2D 剧场加载失败：${err instanceof Error ? err.message : String(err)}`;
+          refreshShellAndStage();
+        }
         throw err;
       }
     })();
@@ -101,6 +114,7 @@ export function createLazyVisualLoaders(deps: LazyVisualLoadersDeps): LazyVisual
   };
 
   const loadStudioPaint = (): Promise<string> => {
+    if (state.disposed) return Promise.resolve("");
     if (studioLoadPromise) return studioLoadPromise;
     studioPaintStatus = "loading";
     visualNotice = "正在按需加载 1D 像素工坊…";
@@ -109,6 +123,10 @@ export function createLazyVisualLoaders(deps: LazyVisualLoadersDeps): LazyVisual
     studioLoadPromise = (async () => {
       try {
         const mod = await import("@mvu/studio-paint");
+        if (state.disposed) {
+          studioLoadPromise = null;
+          return "";
+        }
         const painterFetcher = createStPainterFetcher({
           getFreshContext,
           getSettings,
@@ -124,9 +142,11 @@ export function createLazyVisualLoaders(deps: LazyVisualLoadersDeps): LazyVisual
         return studioView.id;
       } catch (err) {
         studioLoadPromise = null;
-        studioPaintStatus = "error";
-        visualNotice = `1D 像素工坊加载失败：${err instanceof Error ? err.message : String(err)}`;
-        refreshShellAndStage();
+        if (!state.disposed) {
+          studioPaintStatus = "error";
+          visualNotice = `1D 像素工坊加载失败：${err instanceof Error ? err.message : String(err)}`;
+          refreshShellAndStage();
+        }
         throw err;
       }
     })();
@@ -136,7 +156,9 @@ export function createLazyVisualLoaders(deps: LazyVisualLoadersDeps): LazyVisual
   const mountLazyStagePack = async (
     loader: () => Promise<LazyStagePackPayload>,
   ): Promise<string> => {
+    if (state.disposed) return "";
     const pack = await loader();
+    if (state.disposed) return "";
     stageRendererRegistry.register(pack.stageRenderer);
     stageRendererRegistry.setActive(pack.stageRenderer.id);
     if (pack.stageView) {
@@ -150,12 +172,17 @@ export function createLazyVisualLoaders(deps: LazyVisualLoadersDeps): LazyVisual
   const mountLazyCustomView = async (
     loader: () => Promise<CustomViewRenderer>,
   ): Promise<string> => {
+    if (state.disposed) return "";
     const view = await loader();
+    if (state.disposed) return "";
     registerCustomView(view);
     return view.id;
   };
 
   const dispose = (): void => {
+    hd2dLoadPromise = null;
+    studioLoadPromise = null;
+    sharedWorldAdapters = undefined;
     activeStageEnqueueFromText = null;
     lastIngestedStoryFingerprint = "";
   };

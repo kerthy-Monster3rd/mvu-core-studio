@@ -115,6 +115,7 @@ export function createStEventHandlers(deps: StEventHandlersDeps): StEventBinding
       quietReentrancyDepth: state.quietReentrancyDepth,
     };
     const skippedByGuard = shouldSkipBeforeGenerate(event);
+    const MAX_RECORDED_GENERATIONS = 100;
     state.recordedGenerations.push({
       timestampMs: Date.now(),
       rawType,
@@ -123,6 +124,12 @@ export function createStEventHandlers(deps: StEventHandlersDeps): StEventBinding
       skippedByGuard,
       argTypes: args.map((a) => (a === null ? "null" : typeof a)),
     });
+    if (state.recordedGenerations.length > MAX_RECORDED_GENERATIONS) {
+      state.recordedGenerations.splice(
+        0,
+        state.recordedGenerations.length - MAX_RECORDED_GENERATIONS,
+      );
+    }
     if (skippedByGuard) {
       return;
     }
@@ -178,11 +185,16 @@ export function createStEventHandlers(deps: StEventHandlersDeps): StEventBinding
     if (deletedIdx !== null) {
       const target = state.floors.find((f) => state.floorToMsgIdx.get(f.turnUid) === deletedIdx);
       if (target) {
+        tokens.invalidateFloor(target.turnUid, "message_deleted");
+        orchestrator.cancelPending("message_deleted");
         const res = deleteFloorAndMarkDownstreamStale(
           state.floors,
           target.turnUid,
           scheduler.now(),
         );
+        for (const staleUid of res.staleTurnUids) {
+          tokens.invalidateFloor(staleUid, "message_deleted_downstream");
+        }
         const newlyStale = new Set(res.staleTurnUids);
         markedNewStale = newlyStale.size > 0;
         for (const floor of res.floors) {
@@ -211,6 +223,8 @@ export function createStEventHandlers(deps: StEventHandlersDeps): StEventBinding
       const target = state.floors.find((f) => state.floorToMsgIdx.get(f.turnUid) === editedIdx);
       const nextText = typeof rawChat[editedIdx]?.mes === "string" ? rawChat[editedIdx].mes : "";
       if (target) {
+        tokens.invalidateFloor(target.turnUid, "message_edited");
+        orchestrator.cancelPending("message_edited");
         const res = editFloorContent(state.floors, target.turnUid, nextText, scheduler.now());
         state.floors = [...res.floors];
         state.syncStatus = "stale";
@@ -243,7 +257,10 @@ export function createStEventHandlers(deps: StEventHandlersDeps): StEventBinding
     refreshShellAndStage();
 
     if (hostSnapshots.length > 0) {
-      void recoverChatWal(chatId, hostSnapshots);
+      void recoverChatWal(chatId, hostSnapshots).catch((err) => {
+        if (state.disposed) return;
+        state.walNotice = `WAL 恢复异常：${err instanceof Error ? err.message : String(err)}`;
+      });
     }
   };
 

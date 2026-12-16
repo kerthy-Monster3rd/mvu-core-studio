@@ -385,6 +385,24 @@ export function createSubApiOrchestrator(options: SubApiOrchestratorOptions): Su
           );
 
           if (outcome.timedOut) {
+            if (networkRetriesUsed < maxRetries) {
+              networkRetriesUsed++;
+              const backoffMs = retryBaseDelayMs * 2 ** (networkRetriesUsed - 1);
+              const slept = await sleepWithAbort(scheduler, backoffMs, combinedController.signal);
+              if (!slept) {
+                return {
+                  ok: false,
+                  failureKind: "aborted",
+                  reason: "Aborted during retry backoff",
+                  floorStatusSuggestion: "stale",
+                  retryable: false,
+                  attempts,
+                  repairAttemptsUsed,
+                  elapsedMs: scheduler.now() - startedAt,
+                };
+              }
+              continue;
+            }
             const elapsed = scheduler.now() - startedAt;
             const reason = `Sub-API request timed out after ${timeoutMs}ms`;
             const diag = recordDiag(input, "timeout", reason, "", attempts, elapsed);

@@ -117,6 +117,8 @@ export function createFloorSyncController(deps: FloorSyncDeps): FloorSyncControl
     const entries = activePreset.buildWorldbookSyncEntries(envelope.namespaces);
     if (entries.length === 0) return;
 
+    const capturedEpoch = tokens.getChatEpoch();
+    const initialChatId = getFreshContext().chatId;
     const charName = state.activeWorld.characterId || resolveActiveCharacterKey(getFreshContext());
     void syncEntriesToStBranchWorldbook({
       api: wbApi,
@@ -125,14 +127,31 @@ export function createFloorSyncController(deps: FloorSyncDeps): FloorSyncControl
       entries,
     })
       .then((res) => {
-        if (state.disposed) return;
+        const freshChatId = getFreshContext().chatId;
+        if (
+          state.disposed ||
+          tokens.getChatEpoch() !== capturedEpoch ||
+          freshChatId !== initialChatId ||
+          (freshChatId !== undefined && freshChatId !== chatId)
+        ) {
+          return;
+        }
         if (res.ok) {
           state.worldbookStatus = `已同步 ${res.bookName}（+${res.upsertedCount} 条绿灯条目${res.forkedFrom ? ` · 分叉自 ${res.forkedFrom}` : ""}）`;
           state.shell?.update({ worldbookStatus: state.worldbookStatus });
         }
       })
-      .catch(() => {
-        // worldbook sync best-effort
+      .catch((err) => {
+        const freshChatId = getFreshContext().chatId;
+        if (
+          state.disposed ||
+          tokens.getChatEpoch() !== capturedEpoch ||
+          freshChatId !== initialChatId ||
+          (freshChatId !== undefined && freshChatId !== chatId)
+        ) {
+          return;
+        }
+        state.worldbookStatus = `世界书同步降级：${err instanceof Error ? err.message : String(err)}`;
       });
   };
 
@@ -270,11 +289,15 @@ export function createFloorSyncController(deps: FloorSyncDeps): FloorSyncControl
       };
     }
 
+    const resolveCurrentFloorIdx = (): number =>
+      state.floors.findIndex((f) => f.turnUid === targetFloor.turnUid);
+
     if (!subApiResult.ok) {
       const nextStatus: FloorStatus = subApiResult.floorStatusSuggestion;
-      const latestFloor = state.floors[floorIdx];
+      const currentIdx = resolveCurrentFloorIdx();
+      const latestFloor = currentIdx >= 0 ? state.floors[currentIdx] : undefined;
       if (latestFloor) {
-        state.floors[floorIdx] = applySwipeStateUpdate(latestFloor, swipeUid, nextStatus, null);
+        state.floors[currentIdx] = applySwipeStateUpdate(latestFloor, swipeUid, nextStatus, null);
       }
       state.syncStatus = nextStatus;
       rebuildShellMessagesFromFloors();
@@ -303,9 +326,10 @@ export function createFloorSyncController(deps: FloorSyncDeps): FloorSyncControl
     if (commitRes.status !== "committed" || !commitRes.envelope) {
       const failStatus: FloorStatus =
         commitRes.failureReason === "TOKEN_INVALIDATED" ? "stale" : "sync_failed";
-      const latestFloor = state.floors[floorIdx];
+      const currentIdx = resolveCurrentFloorIdx();
+      const latestFloor = currentIdx >= 0 ? state.floors[currentIdx] : undefined;
       if (latestFloor) {
-        state.floors[floorIdx] = applySwipeStateUpdate(latestFloor, swipeUid, failStatus, null);
+        state.floors[currentIdx] = applySwipeStateUpdate(latestFloor, swipeUid, failStatus, null);
       }
       state.syncStatus = failStatus;
       rebuildShellMessagesFromFloors();
@@ -321,24 +345,43 @@ export function createFloorSyncController(deps: FloorSyncDeps): FloorSyncControl
       };
     }
 
+    const commitFloorIdx = resolveCurrentFloorIdx();
+    if (commitFloorIdx < 0) {
+      return {
+        turnUid: targetFloor.turnUid,
+        swipeUid,
+        status: "stale",
+        summary: getActiveSummary(),
+        cues: state.lastCues,
+        budgetWarning: state.lastBudgetWarning,
+        subApiResult,
+      };
+    }
+
     const updatedFloor = applySwipeStateUpdate(
-      state.floors[floorIdx] ?? targetFloor,
+      state.floors[commitFloorIdx] ?? targetFloor,
       swipeUid,
       "committed",
       commitRes.envelope,
     );
-    state.floors[floorIdx] = updatedFloor;
+    state.floors[commitFloorIdx] = updatedFloor;
     state.lastCues = commitRes.stageCues;
     state.lastBudgetWarning = commitRes.budgetWarning;
     state.syncStatus = "committed";
 
     // Persist to ST message.extra + swipe_info[i].extra mirror and invoke saveChat()
     const freshAfter = getFreshContext();
-    const freshMsg = Array.isArray(freshAfter.chat) ? freshAfter.chat[messageIndex] : undefined;
+    const freshMsgIdx = state.floorToMsgIdx.get(targetFloor.turnUid) ?? messageIndex;
+    const freshMsg = Array.isArray(freshAfter.chat) ? freshAfter.chat[freshMsgIdx] : undefined;
+    let saveError: string | null = null;
     if (freshMsg) {
       const persisted = persistFloorToStMessage(freshMsg, updatedFloor, codec);
       if (persisted.ok) {
-        await saveStChat();
+        try {
+          await saveStChat();
+        } catch (err) {
+          saveError = err instanceof Error ? err.message : String(err);
+        }
         if (state.disposed || !tokens.validate(token).valid) {
           return {
             turnUid: targetFloor.turnUid,
@@ -361,7 +404,12 @@ export function createFloorSyncController(deps: FloorSyncDeps): FloorSyncControl
       commitRes.envelope,
       scheduler.now(),
     );
-    await walStore.append(walEntry);
+    let walError: string | null = null;
+    try {
+      await walStore.append(walEntry);
+    } catch (err) {
+      walError = err instanceof Error ? err.message : String(err);
+    }
     if (state.disposed || !tokens.validate(token).valid) {
       return {
         turnUid: targetFloor.turnUid,
@@ -373,7 +421,13 @@ export function createFloorSyncController(deps: FloorSyncDeps): FloorSyncControl
         subApiResult,
       };
     }
-    state.walNotice = `WAL 已写入 (${walStore.getBackend()})`;
+    if (walError) {
+      state.walNotice = `WAL 写入异常 (${walError})`;
+    } else if (saveError) {
+      state.walNotice = `WAL 已写入 (${walStore.getBackend()}) · 存档异常：${saveError}`;
+    } else {
+      state.walNotice = `WAL 已写入 (${walStore.getBackend()})`;
+    }
     syncPresetWorldbookIfAvailable(hydrated.chatId, commitRes.envelope);
 
     rebuildShellMessagesFromFloors();
@@ -449,8 +503,13 @@ export function createFloorSyncController(deps: FloorSyncDeps): FloorSyncControl
           patchedAny = true;
         }
       }
+      let recoverSaveError: string | null = null;
       if (patchedAny) {
-        await saveStChat();
+        try {
+          await saveStChat();
+        } catch (err) {
+          recoverSaveError = err instanceof Error ? err.message : String(err);
+        }
         const postSaveCtx = getFreshContext();
         if (
           state.disposed ||
@@ -462,7 +521,9 @@ export function createFloorSyncController(deps: FloorSyncDeps): FloorSyncControl
         }
         hydrateFromFreshChat();
       }
-      state.walNotice = `WAL 已补写恢复 ${plan.recoveries.length} 条状态`;
+      state.walNotice = recoverSaveError
+        ? `WAL 已补写恢复 ${plan.recoveries.length} 条状态 · 存档异常：${recoverSaveError}`
+        : `WAL 已补写恢复 ${plan.recoveries.length} 条状态`;
       refreshShellAndStage();
     }
     return plan;

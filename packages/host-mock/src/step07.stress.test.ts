@@ -200,8 +200,8 @@ describe("STEP-07 extreme 4-in-1 stress bench & 300-turn endurance", () => {
     const hub1Base = commit1.envelope.namespaces["mvu-base"] as MvuBaseState;
     const hub1Pawn = commit1.envelope.namespaces["stress-pawnshop"] as StressPawnshopState;
     const hub1Craft = commit1.envelope.namespaces["stress-crafting"] as StressCraftingState;
-    expect(hub1Pawn.stock["镇魂提灯"]?.qty).toBe(1);
-    expect(hub1Pawn.stock["旧铜怀表"]).toBeUndefined();
+    expect(hub1Pawn.stock.镇魂提灯?.qty).toBe(1);
+    expect(hub1Pawn.stock.旧铜怀表).toBeUndefined();
     expect(hub1Pawn.totalRevenue).toBe(54);
     expect(hub1Base.gold).toBe(74);
     expect(hub1Craft.baseGridRef?.hash).toBe(hubGridRef.hash);
@@ -379,9 +379,8 @@ describe("STEP-07 extreme 4-in-1 stress bench & 300-turn endurance", () => {
     expect(JSON.stringify(ancestorAfterRollback.ancestorState)).toBe(hub2SnapshotJson);
 
     // Verify zero ghost atlas nodes and 100% intact ColdBlobRef grid
-    const rolledBackAtlas = ancestorAfterRollback.ancestorState?.namespaces[
-      "atlas"
-    ] as AtlasPluginState;
+    const rolledBackAtlas = ancestorAfterRollback.ancestorState?.namespaces
+      .atlas as AtlasPluginState;
     expect(Object.keys(rolledBackAtlas.nodes)).not.toContain("禁忌镜廊深处");
     const rolledBackCraft = ancestorAfterRollback.ancestorState?.namespaces[
       "stress-crafting"

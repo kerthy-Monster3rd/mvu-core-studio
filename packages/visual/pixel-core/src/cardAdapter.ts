@@ -272,10 +272,10 @@ export function parseMvuCharacterText(rawText: string): ImportedCardResult | nul
     }
   }
 
-  const target = kv["名称"] || kv["角色"] || kv["名字"] || kv["目标"] || "";
+  const target = kv.名称 || kv.角色 || kv.名字 || kv.目标 || "";
   if (!target && !details.length) return null;
 
-  const kwStr = kv["关键词"] || kv["标签"] || "";
+  const kwStr = kv.关键词 || kv.标签 || "";
   const keywords = kwStr
     ? kwStr
         .split(/[,，、/\s]+/)
@@ -288,19 +288,19 @@ export function parseMvuCharacterText(rawText: string): ImportedCardResult | nul
   return {
     importKind: "character_card",
     sourceFormat: "mvu_character_text",
-    loc: kv["地点"] || kv["场景"] || "旧城区石街",
+    loc: kv.地点 || kv.场景 || "旧城区石街",
     parsed: {
       target: resolvedTarget,
       coreName,
       camp:
-        kv["阵营"] ||
+        kv.阵营 ||
         (/敌|反派|魔王|首领/.test(cleaned)
           ? "敌方"
           : /友|同伴|骑士|盟友/.test(cleaned)
             ? "友方"
             : "中立"),
-      role: kv["职阶"] || kv["职业"] || kv["身份"] || "冒险者",
-      panel: kv["面板"] || "HP:48 | AC:15 | DC:13",
+      role: kv.职阶 || kv.职业 || kv.身份 || "冒险者",
+      panel: kv.面板 || "HP:48 | AC:15 | DC:13",
       keywords,
       details: details.length ? details : [{ k: "外观武装", v: cleaned.slice(0, 140) }],
     },

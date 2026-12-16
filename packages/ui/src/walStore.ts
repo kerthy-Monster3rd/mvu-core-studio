@@ -34,8 +34,31 @@ interface StoredChatBucket {
   readonly entries: readonly WalEntry[];
 }
 
-function isWalEntryArray(raw: unknown): raw is WalEntry[] {
-  return Array.isArray(raw);
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+export function isWalEntryLike(raw: unknown): raw is WalEntry {
+  if (!isPlainRecord(raw)) return false;
+  if (typeof raw.chatId !== "string" || raw.chatId.length === 0) return false;
+  if (typeof raw.sendDate !== "string") return false;
+  if (
+    typeof raw.normalizedContentFingerprint !== "string" ||
+    raw.normalizedContentFingerprint.length === 0
+  ) {
+    return false;
+  }
+  if (typeof raw.savedAtMs !== "number" || !Number.isFinite(raw.savedAtMs)) return false;
+  if (!isPlainRecord(raw.envelope)) return false;
+  const { meta, namespaces } = raw.envelope;
+  if (!isPlainRecord(meta) || !isPlainRecord(namespaces)) return false;
+  if (typeof meta.turnUid !== "string" || meta.turnUid.length === 0) return false;
+  if (typeof meta.swipeUid !== "string" || meta.swipeUid.length === 0) return false;
+  if (typeof meta.contentFingerprint !== "string") return false;
+  if (typeof meta.status !== "string") return false;
+  if (typeof meta.updatedAtMs !== "number" || !Number.isFinite(meta.updatedAtMs)) return false;
+  if (!isPlainRecord(meta.schemaVersions)) return false;
+  return true;
 }
 
 function safeReadLocalStorageAll(key: string): WalEntry[] {
@@ -46,7 +69,7 @@ function safeReadLocalStorageAll(key: string): WalEntry[] {
     const raw = globalThis.localStorage.getItem(key);
     if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
-    return isWalEntryArray(parsed) ? parsed : [];
+    return Array.isArray(parsed) ? parsed.filter(isWalEntryLike) : [];
   } catch {
     return [];
   }
@@ -90,7 +113,7 @@ function idbGetBucket(db: IDBDatabase, chatId: string): Promise<readonly WalEntr
     const req = store.get(chatId);
     req.onsuccess = () => {
       const bucket = req.result as StoredChatBucket | undefined;
-      resolve(bucket && Array.isArray(bucket.entries) ? bucket.entries : []);
+      resolve(bucket && Array.isArray(bucket.entries) ? bucket.entries.filter(isWalEntryLike) : []);
     };
     req.onerror = () => reject(req.error ?? new Error("IndexedDB get failed"));
   });

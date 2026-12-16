@@ -1,8 +1,13 @@
-import { BUILTIN_PALETTES } from "@mvu/pixel-core";
+import { BUILTIN_PALETTES, createWorldAdapterRegistry } from "@mvu/pixel-core";
 import type { ElemRamp, Hd2dPalette } from "@mvu/pixel-core";
 import { describe, expect, it } from "vitest";
 import { createStageCanvasKernel } from "./canvasKernel.js";
 import { createCombatVfxExt } from "./combatVfxExt.js";
+import { createCombatVfxPipeline } from "./combat/vfxPipeline.js";
+import type { CombatFxCoord, CombatNormalizedBeat, CombatVfxOverlayItem } from "./combat/types.js";
+import { createCombatParser } from "./combatParser.js";
+import { createCombatDeckHelper } from "./combat/deck.js";
+import { createCombatNormalizeHelper } from "./combat/normalize.js";
 import { resolveAtmoKey, vfxHexToRgba } from "./vfx/types.js";
 
 interface MockCtxStats {
@@ -427,6 +432,365 @@ describe("combatVfxExt modular VFX suite", () => {
 
     expect(stats.gradients).toBeGreaterThanOrEqual(2);
     expect(stats.totalOps()).toBeGreaterThan(400);
+    expect(stats.save).toBe(stats.restore);
+  });
+});
+
+describe("combat/vfxPipeline.ts full material, trajectory, impact, aftermath, and defense sweep", () => {
+  const kernel = createStageCanvasKernel();
+  const vfxExt = createCombatVfxExt(kernel);
+  const worldAdapters = createWorldAdapterRegistry();
+  const pal = getTestPalette();
+  const pipeline = createCombatVfxPipeline({ kernel, vfxExt, worldAdapters });
+  const parser = createCombatParser(kernel, worldAdapters);
+  const deckHelper = createCombatDeckHelper({ kernel, parser, worldAdapters });
+  const normHelper = createCombatNormalizeHelper({
+    kernel,
+    parser,
+    createNonRepeatingDeck: deckHelper.createNonRepeatingDeck,
+  });
+
+  function makeBaseBeat(overrides: Partial<CombatNormalizedBeat> = {}): CombatNormalizedBeat {
+    const normalized = normHelper.normalizeData("fight", {
+      actions: [{ side: "ally", actorName: "主角", move: "斩击", result: "命中", dmg: "12" }],
+    });
+    const first = normalized.timeline.events[0];
+    if (!first) throw new Error("expected normalized beat");
+    return {
+      ...first,
+      ...overrides,
+      recipe: {
+        ...first.recipe,
+        ...(overrides.recipe ?? {}),
+      },
+    };
+  }
+
+  const baseFx: CombatFxCoord = {
+    fromX: 82,
+    fromY: 112,
+    targetX: 256,
+    targetY: 112,
+  };
+
+  it("resolves element ramps & material tones across all material families and exercises debris/motes", () => {
+    const { ctx, stats } = createMockCtx(360, 152);
+    const materials = [
+      "thermal_flame",
+      "thermal_smoke",
+      "cryo_shard",
+      "voltaic_arc",
+      "caustic_mist",
+      "shadow_void",
+      "holy_light",
+      "steel",
+      "kinetic_shock",
+      "physical",
+      "fire",
+      "ice",
+      "lightning",
+      "poison",
+      "void",
+      "holy",
+    ] as const;
+
+    for (const mat of materials) {
+      const ramp = pipeline.resolveElemRamp(mat, pal, pal.GOLD);
+      const tone = pipeline.resolveMaterialTone(mat, pal, pal.CYAN);
+      expect(ramp.hi).toBeTruthy();
+      expect(tone.mid).toBeTruthy();
+    }
+
+    // Exercise ballistic debris (cone + smoke + bounce + early return) and converge motes
+    pipeline.evalBallisticDebris(ctx, 180, 96, 118, 0, 8, 11, pal, pal.GOLD);
+    pipeline.evalBallisticDebris(ctx, 180, 96, 118, 0.18, 12, 13, pal, pal.RED, {
+      cone: true,
+      dir: 1,
+      withSmoke: true,
+      speed: 80,
+      gravity: 170,
+    });
+    pipeline.evalBallisticDebris(ctx, 180, 96, 118, 0.25, 10, 17, pal, pal.CYAN, {
+      cone: false,
+      dir: -1,
+      withSmoke: false,
+      biasX: -8,
+      biasY: -30,
+    });
+    pipeline.evalConvergeMotes(ctx, 180, 92, 0.01, 8, 21, pal, pal.VIOLET);
+    pipeline.evalConvergeMotes(ctx, 180, 92, 0.45, 10, 23, pal, pal.VIOLET);
+    pipeline.evalConvergeMotes(ctx, 180, 92, 0.85, 10, 29, pal, pal.GOLD);
+
+    expect(stats.totalOps()).toBeGreaterThan(50);
+  });
+
+  it("renders all windup kinds and materialized ranged/staff windups", () => {
+    const { ctx, stats } = createMockCtx(360, 152);
+    const windupKinds = [
+      "converge",
+      "sky_rift",
+      "reticle_lock",
+      "stance_brace",
+      "pulse_charge",
+      "aura_ring",
+    ] as const;
+    const rangedTrajs = [
+      "arrow_shot",
+      "arrow_volley",
+      "crossbow_bolt",
+      "ballistic_scatter",
+      "arcane_bolt",
+      "multi_beam",
+    ] as const;
+
+    const baseBeat = makeBaseBeat();
+    // Boundary no-ops
+    pipeline.renderWindup(ctx, 360, "converge", 0.01, baseBeat, baseFx, pal, pal.GOLD, 1);
+    pipeline.renderWindup(ctx, 360, "converge", 1.0, baseBeat, baseFx, pal, pal.GOLD, 1);
+
+    for (const kind of windupKinds) {
+      for (const windP of [0.22, 0.65, 0.88]) {
+        pipeline.renderWindup(ctx, 360, kind, windP, baseBeat, baseFx, pal, pal.CYAN, 1.1);
+      }
+    }
+
+    for (const trajectory of rangedTrajs) {
+      const rangedBeat = makeBaseBeat({
+        recipe: { ...baseBeat.recipe, trajectory },
+      });
+      pipeline.renderWindup(ctx, 360, "stance_brace", 0.55, rangedBeat, baseFx, pal, pal.GOLD, 1.0);
+    }
+
+    expect(stats.totalOps()).toBeGreaterThan(200);
+    expect(stats.save).toBe(stats.restore);
+  });
+
+  it("sweeps renderTrajectoryWithMaterial across trajectories, material families, and modifiers", () => {
+    const { ctx, stats } = createMockCtx(360, 152);
+    const baseBeat = makeBaseBeat();
+    const trajectories = [
+      "wrap_shield",
+      "support_beam",
+      "status_seal",
+      "arc_lob",
+      "close_slash",
+      "cross_slash",
+      "linear_thrust",
+      "rapier_thrust",
+      "point_burst",
+      "arrow_shot",
+      "crossbow_bolt",
+      "ballistic_scatter",
+      "arcane_bolt",
+      "arrow_volley",
+      "multi_beam",
+      "hammer_smash",
+      "sky_drop",
+      "chain_zigzag",
+      "tether_lash",
+      "shadow_rend",
+    ] as const;
+
+    const materialSweep = [
+      "thermal_flame",
+      "thermal_smoke",
+      "cryo_shard",
+      "voltaic_arc",
+      "caustic_mist",
+      "shadow_void",
+      "holy_light",
+      "steel",
+      "kinetic_shock",
+      "physical",
+    ] as const;
+
+    const modifiers = ["std", "high_drop", "low_sweep", "double_echo"] as const;
+    const overlays: CombatVfxOverlayItem[] = [];
+
+    for (let i = 0; i < trajectories.length; i++) {
+      const traj = trajectories[i];
+      if (!traj) continue;
+      const mat = materialSweep[i % materialSweep.length] ?? "steel";
+      const modifier = modifiers[i % modifiers.length] ?? "std";
+      const beat = makeBaseBeat({
+        isSelf: traj === "wrap_shield" || traj === "support_beam",
+        isAoe: traj === "arrow_volley" || traj === "multi_beam",
+        intensityTier: i % 3 === 0 ? 3 : 1,
+        weaponKey:
+          traj === "close_slash" || traj === "cross_slash"
+            ? "blade_sword"
+            : traj === "hammer_smash"
+              ? "blunt_hammer"
+              : traj === "linear_thrust"
+                ? "pierce_spear"
+                : baseBeat.weaponKey,
+        recipe: {
+          ...baseBeat.recipe,
+          trajectory: traj,
+          material: mat,
+          modifier,
+        },
+      });
+
+      for (const actP of [0.18, 0.52, 0.84]) {
+        pipeline.renderTrajectoryWithMaterial(
+          ctx,
+          360,
+          traj,
+          mat,
+          actP,
+          0.6,
+          beat,
+          baseFx,
+          pal,
+          pal.GOLD,
+          1.05,
+          i % 2 === 0,
+          false,
+          overlays,
+        );
+      }
+      // Also exercise miss branch on representative trajectories
+      pipeline.renderTrajectoryWithMaterial(
+        ctx,
+        360,
+        traj,
+        mat,
+        0.55,
+        0.4,
+        beat,
+        baseFx,
+        pal,
+        pal.RED,
+        1.0,
+        false,
+        true,
+        overlays,
+      );
+    }
+
+    // Explicitly sweep all material overlay branches on close_slash
+    for (const mat of materialSweep) {
+      pipeline.renderTrajectoryWithMaterial(
+        ctx,
+        360,
+        "close_slash",
+        mat,
+        0.5,
+        0.5,
+        baseBeat,
+        baseFx,
+        pal,
+        pal.CYAN,
+        1.0,
+        true,
+        false,
+        overlays,
+      );
+    }
+
+    expect(stats.totalOps()).toBeGreaterThan(1000);
+    expect(stats.save).toBe(stats.restore);
+  });
+
+  it("sweeps renderImpact, renderAftermath, and drawDefenseOverlayVfx across all kinds and defense states", () => {
+    const { ctx, stats } = createMockCtx(360, 152);
+    const baseBeat = makeBaseBeat();
+
+    const impactKinds = [
+      "none",
+      "flame_spire",
+      "shock_ring",
+      "cross_star",
+      "prism_shatter",
+      "arc_web",
+      "toxic_bloom",
+      "shadow_rift",
+    ] as const;
+
+    const impactMaterials = [
+      "thermal_flame",
+      "cryo_shard",
+      "voltaic_arc",
+      "caustic_mist",
+      "shadow_void",
+      "holy_light",
+      "steel",
+      "physical",
+    ] as const;
+
+    for (let i = 0; i < impactKinds.length; i++) {
+      const kind = impactKinds[i];
+      if (!kind) continue;
+      const mat = impactMaterials[i % impactMaterials.length] ?? "steel";
+      const echoBeat = makeBaseBeat({
+        recipe: { ...baseBeat.recipe, impact: kind, material: mat, modifier: "double_echo" },
+      });
+      for (const actP of [0.12, 0.45, 0.78]) {
+        pipeline.renderImpact(ctx, kind, mat, actP, echoBeat, baseFx, pal, pal.GOLD, 1.1, true);
+      }
+      if (kind === "flame_spire") {
+        // Also cover flame_spire with non-thermal_flame material
+        pipeline.renderImpact(
+          ctx,
+          kind,
+          "holy_light",
+          0.45,
+          echoBeat,
+          baseFx,
+          pal,
+          pal.GOLD,
+          1.0,
+          false,
+        );
+      }
+    }
+
+    const aftermathKinds = [
+      "embers_smoke",
+      "sparks_chips",
+      "crystal_shards",
+      "acid_drip",
+      "default_debris",
+    ] as const;
+    for (const kind of aftermathKinds) {
+      pipeline.renderAftermath(ctx, kind, 0.22, baseBeat, baseFx, pal, pal.CYAN, 10);
+    }
+    // No-op when impAge <= 0 or debrisCnt <= 0
+    pipeline.renderAftermath(ctx, "embers_smoke", 0, baseBeat, baseFx, pal, pal.GOLD, 10);
+
+    // Defense overlays: deflect, resist, fullAbsorb (shield & vehicle), shieldBroken, vehicleBroken, trueDmg
+    const defenseCases: readonly Partial<CombatNormalizedBeat>[] = [
+      { outcome: "miss", missKind: "deflect", targetSide: "foe" },
+      { outcome: "miss", missKind: "resist", targetSide: "ally" },
+      { fullAbsorb: true, defenseEvent: "shield_absorb", targetSide: "foe" },
+      { fullAbsorb: true, defenseEvent: "vehicle_absorb", targetSide: "ally" },
+      { shieldBroken: true, targetSide: "foe" },
+      { vehicleBroken: true, targetSide: "ally" },
+      {
+        trueDmg: true,
+        outcome: "hit",
+        targetSide: "foe",
+        recipe: { ...baseBeat.recipe, material: "steel" },
+      },
+      {
+        trueDmg: true,
+        outcome: "hit",
+        targetSide: "ally",
+        recipe: { ...baseBeat.recipe, material: "shadow_void" },
+      },
+    ];
+
+    for (const ov of defenseCases) {
+      const defBeat = makeBaseBeat(ov);
+      for (const beatT of [0.42, 0.56, 0.72]) {
+        pipeline.drawDefenseOverlayVfx(ctx, defBeat, beatT, 0.4, baseFx, pal);
+      }
+    }
+    // Out-of-window no-op
+    pipeline.drawDefenseOverlayVfx(ctx, baseBeat, 0.1, 0.4, baseFx, pal);
+
+    expect(stats.totalOps()).toBeGreaterThan(600);
     expect(stats.save).toBe(stats.restore);
   });
 });

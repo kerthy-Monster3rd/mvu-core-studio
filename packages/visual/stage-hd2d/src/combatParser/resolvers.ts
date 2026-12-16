@@ -280,10 +280,10 @@ export function parseItemProfile(
   isHero = false,
 ): ItemProfile | null {
   const stat = kernel.isObj(statData) ? statData : {};
-  const codex = kernel.isObj(stat["器物志"]) ? stat["器物志"] : {};
-  const bag = kernel.isObj(stat["道具"]) ? stat["道具"] : {};
-  const skills = kernel.isObj(stat["技能"]) ? stat["技能"] : {};
-  const buffs = kernel.isObj(stat["状态Buff"]) ? stat["状态Buff"] : {};
+  const codex = kernel.isObj(stat.器物志) ? stat.器物志 : {};
+  const bag = kernel.isObj(stat.道具) ? stat.道具 : {};
+  const skills = kernel.isObj(stat.技能) ? stat.技能 : {};
+  const buffs = kernel.isObj(stat.状态Buff) ? stat.状态Buff : {};
   const move = String(moveText || "").trim();
   let rawItem = "";
   let pureName = "";
@@ -347,7 +347,7 @@ export function parseItemProfile(
       if (buffs[pureName] !== undefined) descParts.push(String(buffs[pureName]));
     }
     if (!pureName && kernel.isObj(actorObj)) {
-      let rawWeapon = String(actorObj["当前武器"] || "").trim();
+      let rawWeapon = String(actorObj.当前武器 || "").trim();
       if (/^无(?:\(|（|$)/.test(rawWeapon)) rawWeapon = "";
       const wp = stripItemName(rawWeapon);
       if (wp) {

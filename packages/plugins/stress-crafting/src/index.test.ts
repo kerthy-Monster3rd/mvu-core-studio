@@ -45,7 +45,7 @@ describe("@mvu/plugin-stress-crafting", () => {
     expect(forged && !forged.rejected).toBe(true);
     if (!forged || forged.rejected) return;
     expect(forged.nextState.craftedItems).toContain("星辉长剑(+2)");
-    expect(forged.nextState.materials["星铁矿"]).toBe(4);
+    expect(forged.nextState.materials.星铁矿).toBe(4);
     expect(forged.events?.some((e) => e.type === "items.equip.changed")).toBe(true);
 
     const ref: ColdBlobRef = {

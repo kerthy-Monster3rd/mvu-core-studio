@@ -57,7 +57,7 @@ describe("@mvu/view-atlas", () => {
     expect(snap.currentLocation).toBe("灰烬港·锈锚酒馆");
     expect(Object.keys(snap.nodes)).toHaveLength(2);
     expect(snap.edges).toHaveLength(1);
-    expect(snap.roster["林雪薇"]?.chronicle).toHaveLength(1);
+    expect(snap.roster.林雪薇?.chronicle).toHaveLength(1);
     expect(snap.pendingLoreKeys).toEqual(["神秘船长"]);
 
     // Label deduplication disambiguates identical leaf names when full names exceed 10 chars

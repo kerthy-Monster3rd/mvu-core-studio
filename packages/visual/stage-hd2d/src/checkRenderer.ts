@@ -65,6 +65,7 @@ export interface CheckRenderer {
     fxState?: CheckFxState | null,
   ): CheckRenderResult;
   clearCache(): void;
+  setProjectionAdapter?(adapter?: StageDomainProjectionAdapter): void;
 }
 
 const DEFAULT_CHECK_EVENT: CheckEvent = {
@@ -421,5 +422,9 @@ export function createCheckRenderer(
     getTriggers,
     renderFrame,
     clearCache,
+    setProjectionAdapter: (adapter?: StageDomainProjectionAdapter) => {
+      parser.setProjectionAdapter?.(adapter);
+      ownedCharRenderer?.setProjectionAdapter?.(adapter);
+    },
   };
 }

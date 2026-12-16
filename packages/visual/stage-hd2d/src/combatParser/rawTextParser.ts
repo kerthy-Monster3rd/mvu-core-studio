@@ -250,10 +250,10 @@ export function parseRawFightBlock(rawText: unknown): RawFightBlock {
       const idx = p.search(/[:：]/);
       if (idx > 0) kv[p.slice(0, idx).trim()] = p.slice(idx + 1).trim();
     }
-    if (kv["类型"]) {
-      parsed.type = /战斗/.test(kv["类型"]) ? "combat" : "check";
-      if (kv["回合"]) parsed.round = kv["回合"];
-      if (kv["先攻"]) parsed.init = kv["先攻"];
+    if (kv.类型) {
+      parsed.type = /战斗/.test(kv.类型) ? "combat" : "check";
+      if (kv.回合) parsed.round = kv.回合;
+      if (kv.先攻) parsed.init = kv.先攻;
       continue;
     }
     const actionKey = Object.keys(kv).find((k) =>
@@ -270,9 +270,9 @@ export function parseRawFightBlock(rawText: unknown): RawFightBlock {
         isDotTick: isDotLine,
         actorName: "",
         move: moveRaw,
-        roll: kv["检定"] || kv["公式"] || (isDotLine ? "持续结算" : ""),
-        result: kv["结果"] || (isDotLine ? "持续结算" : ""),
-        dmg: kv["伤害"] || kv["效果"] || kv["恢复"] || "0",
+        roll: kv.检定 || kv.公式 || (isDotLine ? "持续结算" : ""),
+        result: kv.结果 || (isDotLine ? "持续结算" : ""),
+        dmg: kv.伤害 || kv.效果 || kv.恢复 || "0",
       });
     }
   }

@@ -104,8 +104,8 @@ describe("@mvu/plugin-mvu-base", () => {
       },
       TEST_WORLD,
     );
-    expect(s1.buffs["圣光护盾"]).toBe("剩余10点(护盾)");
-    expect(s1.buffs["星辰赐福"]).toBe("全检定+1(永久)");
+    expect(s1.buffs.圣光护盾).toBe("剩余10点(护盾)");
+    expect(s1.buffs.星辰赐福).toBe("全检定+1(永久)");
     expect("无效护盾" in s1.buffs).toBe(false);
     expect("空标记" in s1.buffs).toBe(false);
     expect("归零盾" in s1.buffs).toBe(false);
@@ -137,7 +137,7 @@ describe("@mvu/plugin-mvu-base", () => {
     expect("rejected" in outCrash && outCrash.rejected).toBeFalsy();
     if (!("rejected" in outCrash && outCrash.rejected) && "nextState" in outCrash) {
       expect(outCrash.nextState.baselineMeters["理智值(底线)"]?.current).toBe(0);
-      expect(outCrash.nextState.buffs["理智值归零"]).toBe("核心底线崩溃·强制失控/退场(负面)");
+      expect(outCrash.nextState.buffs.理智值归零).toBe("核心底线崩溃·强制失控/退场(负面)");
       expect(outCrash.events?.some((e) => e.type === "mvu.baseline.collapsed")).toBe(true);
 
       // Recovery > 0 clears crash buff automatically
@@ -179,7 +179,7 @@ describe("@mvu/plugin-mvu-base", () => {
     );
     expect("主角" in s1.roles).toBe(false);
     expect("艾伦" in s1.roles).toBe(false);
-    expect(s1.roles["林默"]?.affinity).toBe(15);
+    expect(s1.roles.林默?.affinity).toBe(15);
     expect(s1.skills["Dr.陈的速记"]).toBe("信息整理+2");
 
     const handleAction = plugin.handleAction;
@@ -192,8 +192,8 @@ describe("@mvu/plugin-mvu-base", () => {
     );
     expect(actRes.rejected).toBeFalsy();
     if (!actRes.rejected) {
-      expect(actRes.nextState.tasks["潜入档案室"]?.progress).toBe(3);
-      expect(actRes.nextState.tasks["潜入档案室"]?.risk).toBe(1);
+      expect(actRes.nextState.tasks.潜入档案室?.progress).toBe(3);
+      expect(actRes.nextState.tasks.潜入档案室?.risk).toBe(1);
     }
   });
 
@@ -249,17 +249,17 @@ describe("@mvu/plugin-mvu-base", () => {
     if (!closed.rejected) {
       expect("圣光护盾" in closed.nextState.buffs).toBe(false);
       expect("战吼" in closed.nextState.buffs).toBe(false);
-      expect(closed.nextState.buffs["星辰赐福"]).toBe("全检定+1(永久)");
-      expect(closed.nextState.roles["艾琳娜"]?.hpCurrent).toBe(0);
-      expect(closed.nextState.roles["艾琳娜"]?.status).toBe("倒地濒死");
+      expect(closed.nextState.buffs.星辰赐福).toBe("全检定+1(永久)");
+      expect(closed.nextState.roles.艾琳娜?.hpCurrent).toBe(0);
+      expect(closed.nextState.roles.艾琳娜?.status).toBe("倒地濒死");
 
       // 4. combat.rest.long clears (负面)/(战时), heals ally & recovers status
       const rested = handleEvent(closed.nextState, makeEvent("combat.rest.long", {}), ctx);
       if (!rested.rejected) {
         expect("中毒" in rested.nextState.buffs).toBe(false);
-        expect(rested.nextState.buffs["星辰赐福"]).toBe("全检定+1(永久)");
-        expect(rested.nextState.roles["艾琳娜"]?.hpCurrent).toBe(20);
-        expect(rested.nextState.roles["艾琳娜"]?.status).toBe("休整完毕");
+        expect(rested.nextState.buffs.星辰赐福).toBe("全检定+1(永久)");
+        expect(rested.nextState.roles.艾琳娜?.hpCurrent).toBe(20);
+        expect(rested.nextState.roles.艾琳娜?.status).toBe("休整完毕");
       }
     }
 
@@ -272,7 +272,7 @@ describe("@mvu/plugin-mvu-base", () => {
     if (!cleaned.rejected) {
       expect("秘宝核心" in cleaned.nextState.skills).toBe(false);
       expect("秘宝核心" in cleaned.nextState.buffs).toBe(false);
-      expect(cleaned.nextState.buffs["星辰赐福"]).toBe("全检定+1(永久)");
+      expect(cleaned.nextState.buffs.星辰赐福).toBe("全检定+1(永久)");
     }
 
     // Fuzzy key strictNote guard

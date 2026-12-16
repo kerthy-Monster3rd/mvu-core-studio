@@ -70,6 +70,7 @@ export interface LootRenderer {
     fxState?: LootFxState | null,
   ): LootRenderResult;
   clearCache(): void;
+  setProjectionAdapter?(adapter?: StageDomainProjectionAdapter): void;
 }
 
 interface CustomItemOverlay {
@@ -604,5 +605,9 @@ export function createLootRenderer(
     getTriggers,
     renderFrame,
     clearCache,
+    setProjectionAdapter: (adapter?: StageDomainProjectionAdapter) => {
+      parser.setProjectionAdapter?.(adapter);
+      ownedCharRenderer?.setProjectionAdapter?.(adapter);
+    },
   };
 }

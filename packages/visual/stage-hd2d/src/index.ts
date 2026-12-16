@@ -1,4 +1,5 @@
 export * from "./types.js";
+export * from "./legacyStatProjectionAdapter.js";
 export * from "./canvasKernel.js";
 export * from "./combatVfxExt.js";
 export {
