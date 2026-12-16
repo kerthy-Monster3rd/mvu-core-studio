@@ -98,9 +98,22 @@ export const BUILTIN_WORLD_PACKS: readonly WorldAdapterPack[] = Object.freeze([
     label: "纯写实",
     allowedWindups: ["stance_brace", "reticle_lock", "converge", "pulse_charge", "aura_ring"],
     allowedTrajectories: [
-      "close_slash", "cross_slash", "linear_thrust", "rapier_thrust", "point_burst",
-      "hammer_smash", "arrow_shot", "crossbow_bolt", "ballistic_scatter", "arrow_volley",
-      "arc_lob", "sky_drop", "tether_lash", "wrap_shield", "support_beam", "status_seal",
+      "close_slash",
+      "cross_slash",
+      "linear_thrust",
+      "rapier_thrust",
+      "point_burst",
+      "hammer_smash",
+      "arrow_shot",
+      "crossbow_bolt",
+      "ballistic_scatter",
+      "arrow_volley",
+      "arc_lob",
+      "sky_drop",
+      "tether_lash",
+      "wrap_shield",
+      "support_beam",
+      "status_seal",
     ],
     allowedMaterials: ["steel", "kinetic_shock", "thermal_smoke", "caustic_mist"],
     allowedImpacts: ["cross_star", "shock_ring", "flame_spire", "toxic_bloom", "none"],
@@ -113,16 +126,45 @@ export const BUILTIN_WORLD_PACKS: readonly WorldAdapterPack[] = Object.freeze([
     label: "原生西幻",
     allowedWindups: ["converge", "sky_rift", "pulse_charge", "aura_ring", "stance_brace"],
     allowedTrajectories: [
-      "arcane_bolt", "multi_beam", "chain_zigzag", "shadow_rend", "close_slash",
-      "linear_thrust", "hammer_smash", "arrow_shot", "wrap_shield", "support_beam", "status_seal",
+      "arcane_bolt",
+      "multi_beam",
+      "chain_zigzag",
+      "shadow_rend",
+      "close_slash",
+      "linear_thrust",
+      "hammer_smash",
+      "arrow_shot",
+      "wrap_shield",
+      "support_beam",
+      "status_seal",
     ],
     allowedMaterials: [
-      "steel", "thermal_flame", "cryo_shard", "voltaic_arc", "caustic_mist", "holy_light", "shadow_void",
+      "steel",
+      "thermal_flame",
+      "cryo_shard",
+      "voltaic_arc",
+      "caustic_mist",
+      "holy_light",
+      "shadow_void",
     ],
     allowedImpacts: [
-      "cross_star", "shock_ring", "flame_spire", "prism_shatter", "arc_web", "toxic_bloom", "shadow_rift", "none",
+      "cross_star",
+      "shock_ring",
+      "flame_spire",
+      "prism_shatter",
+      "arc_web",
+      "toxic_bloom",
+      "shadow_rift",
+      "none",
     ],
-    allowedAftermaths: ["sparks_chips", "dust_debris", "embers_smoke", "crystal_shards", "acid_drip", "shock_motes"],
+    allowedAftermaths: [
+      "sparks_chips",
+      "dust_debris",
+      "embers_smoke",
+      "crystal_shards",
+      "acid_drip",
+      "shock_motes",
+    ],
     semanticRules: [],
     palettePatch: null,
   },
@@ -130,7 +172,13 @@ export const BUILTIN_WORLD_PACKS: readonly WorldAdapterPack[] = Object.freeze([
     id: "alchemy_ext",
     label: "炼金火器",
     allowedWindups: ["reticle_lock", "converge", "pulse_charge"],
-    allowedTrajectories: ["arc_lob", "ballistic_scatter", "tether_lash", "hammer_smash", "wrap_shield"],
+    allowedTrajectories: [
+      "arc_lob",
+      "ballistic_scatter",
+      "tether_lash",
+      "hammer_smash",
+      "wrap_shield",
+    ],
     allowedMaterials: ["steel", "thermal_smoke", "caustic_mist", "thermal_flame"],
     allowedImpacts: ["flame_spire", "toxic_bloom", "shock_ring"],
     allowedAftermaths: ["embers_smoke", "acid_drip", "sparks_chips"],
@@ -174,7 +222,12 @@ export interface WorldAdapterRegistry {
   composeEnvelope(overrideIds?: readonly string[]): WorldEnvelope;
   list(): WorldAdapterPack[];
   getEffectivePalette(basePal: Hd2dPalette, overrideIds?: readonly string[]): Hd2dPalette;
-  registerTrajectory(id: string, label: string, draw: CustomTrajectoryHook["draw"], ownerPackId?: string): boolean;
+  registerTrajectory(
+    id: string,
+    label: string,
+    draw: CustomTrajectoryHook["draw"],
+    ownerPackId?: string,
+  ): boolean;
   unregisterTrajectory(id: string): boolean;
   registerMaterial(
     id: string,
@@ -188,8 +241,14 @@ export interface WorldAdapterRegistry {
   getCustomMaterial(id: string): CustomMaterialHook | undefined;
   listCustomTrajectories(): CustomTrajectoryHook[];
   listCustomMaterials(): CustomMaterialHook[];
-  getActiveWeaponVariants(parentWeaponKey?: string, overrideIds?: readonly string[]): WorldPackAssetEntry[];
-  findActiveWeaponVariant(variantId: string, overrideIds?: readonly string[]): WorldPackAssetEntry | null;
+  getActiveWeaponVariants(
+    parentWeaponKey?: string,
+    overrideIds?: readonly string[],
+  ): WorldPackAssetEntry[];
+  findActiveWeaponVariant(
+    variantId: string,
+    overrideIds?: readonly string[],
+  ): WorldPackAssetEntry | null;
   getActiveItems(overrideIds?: readonly string[]): WorldPackAssetEntry[];
   getActiveVfx(role?: string, overrideIds?: readonly string[]): WorldPackAssetEntry[];
   findActiveVfx(vfxId: string, overrideIds?: readonly string[]): WorldPackAssetEntry | null;
@@ -303,7 +362,9 @@ export function createWorldAdapterRegistry(): WorldAdapterRegistry {
 
     composeEnvelope(overrideIds) {
       const packs = getEnabledPacks(overrideIds);
-      const union = (getter: (p: WorldAdapterPack) => readonly string[] | undefined): string[] | null => {
+      const union = (
+        getter: (p: WorldAdapterPack) => readonly string[] | undefined,
+      ): string[] | null => {
         const s = new Set<string>();
         for (const p of packs) {
           const list = getter(p);
@@ -430,12 +491,19 @@ export function createWorldAdapterRegistry(): WorldAdapterRegistry {
   };
 }
 
-function parseAssetEntry(v: Record<string, unknown>, fallbackId: string): WorldPackAssetEntry | null {
+function parseAssetEntry(
+  v: Record<string, unknown>,
+  fallbackId: string,
+): WorldPackAssetEntry | null {
   const id = typeof v.id === "string" && v.id.trim() ? v.id.trim() : fallbackId;
   if (!id || !isRecord(v.rig)) return null;
   const rawTone = String(v.toneKey ?? "GOLD").toUpperCase();
   const toneKey: ToneKey =
-    rawTone === "RED" || rawTone === "GOLD" || rawTone === "CYAN" || rawTone === "GREEN" || rawTone === "VIOLET"
+    rawTone === "RED" ||
+    rawTone === "GOLD" ||
+    rawTone === "CYAN" ||
+    rawTone === "GREEN" ||
+    rawTone === "VIOLET"
       ? rawTone
       : "GOLD";
   const label = String(v.label ?? v.name ?? id).trim();
@@ -459,11 +527,18 @@ function parseAssetEntry(v: Record<string, unknown>, fallbackId: string): WorldP
     layers: Array.isArray(rawRig.layers) ? (rawRig.layers as CqRig["layers"]) : [],
   };
   const mode =
-    v.mode === "self_apply" || v.mode === "field_deploy" || v.mode === "thrown_attack" ? v.mode : undefined;
+    v.mode === "self_apply" || v.mode === "field_deploy" || v.mode === "thrown_attack"
+      ? v.mode
+      : undefined;
   const role =
-    v.role === "trajectory" || v.role === "impact" || v.role === "material_overlay" ? v.role : undefined;
+    v.role === "trajectory" || v.role === "impact" || v.role === "material_overlay"
+      ? v.role
+      : undefined;
   const anchor =
-    v.anchor === "attacker" || v.anchor === "target" || v.anchor === "projectile" || v.anchor === "fullscreen"
+    v.anchor === "attacker" ||
+    v.anchor === "target" ||
+    v.anchor === "projectile" ||
+    v.anchor === "fullscreen"
       ? v.anchor
       : undefined;
   return {
@@ -486,7 +561,9 @@ function parseAssetEntry(v: Record<string, unknown>, fallbackId: string): WorldP
 
 export function normalizeWorldPack(raw: unknown): NormalizedWorldPackV2 {
   const src = isRecord(raw) ? raw : {};
-  const packId = String(src.packId || src.id || "pack_custom").trim().replace(/[^a-zA-Z0-9_-]/g, "_");
+  const packId = String(src.packId || src.id || "pack_custom")
+    .trim()
+    .replace(/[^a-zA-Z0-9_-]/g, "_");
   const normDict = (slotRaw: unknown): Record<string, WorldPackAssetEntry> => {
     const out: Record<string, WorldPackAssetEntry> = {};
     if (Array.isArray(slotRaw)) {
@@ -512,7 +589,8 @@ export function normalizeWorldPack(raw: unknown): NormalizedWorldPackV2 {
     label: String(src.label || packId).trim(),
     description: String(src.description || "").trim(),
     enabled: src.enabled !== false,
-    updatedAt: typeof src.updatedAt === "number" && Number.isFinite(src.updatedAt) ? src.updatedAt : 0,
+    updatedAt:
+      typeof src.updatedAt === "number" && Number.isFinite(src.updatedAt) ? src.updatedAt : 0,
     items: normDict(src.items),
     weaponVariants: normDict(src.weaponVariants),
     vfx: normDict(src.vfx),

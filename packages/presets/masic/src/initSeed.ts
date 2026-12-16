@@ -8,7 +8,7 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
  * zero-overwrite floor-0 seeding.
  */
 export function translateMasicInitSeed(
-  initVar: Readonly<Record<string, unknown>>
+  initVar: Readonly<Record<string, unknown>>,
 ): Readonly<Record<string, unknown>> {
   const mvuBase: Record<string, unknown> = {};
   const mvuEnv: Record<string, string> = {};

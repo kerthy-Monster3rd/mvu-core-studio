@@ -4,7 +4,7 @@ import type {
   StageRenderer,
   StageRendererCapabilities,
   StageRendererFrame,
-  WorldDomainSnapshot
+  WorldDomainSnapshot,
 } from "@mvu/protocol";
 
 export const NEUTRAL_CARD_STAGE_RENDERER_ID = "neutral-card-stage-v1";
@@ -37,7 +37,7 @@ function formatCueHeadline(cue: StageCue): string {
  * demonstrating read-only `postCommit` StageCue -> StageRenderer linkage.
  */
 export function createNeutralCardStageRenderer(
-  maxCueLog: number = 12
+  maxCueLog: number = 12,
 ): NeutralCardStageRendererHandle {
   const cap = Math.max(1, maxCueLog);
   let latestFrame: StageRendererFrame | null = null;
@@ -51,7 +51,7 @@ export function createNeutralCardStageRenderer(
     capabilities: {
       supportsCues: true,
       supportsThemes: false,
-      supportsAnimatedTransitions: false
+      supportsAnimatedTransitions: false,
     },
     onFrame(frame: StageRendererFrame): void {
       latestFrame = frame;
@@ -63,7 +63,7 @@ export function createNeutralCardStageRenderer(
           seq,
           worldId: world.worldId,
           cue,
-          headline: formatCueHeadline(cue)
+          headline: formatCueHeadline(cue),
         });
       }
       if (cueLog.length > cap) {
@@ -79,7 +79,7 @@ export function createNeutralCardStageRenderer(
       cueLog.length = 0;
     },
     getLatestFrame: () => latestFrame,
-    getCueLog: () => [...cueLog]
+    getCueLog: () => [...cueLog],
   };
 }
 
@@ -99,7 +99,7 @@ export interface StageRendererRegistry {
  * custom visual renderer (e.g. future pixel theater) can never break kernel execution.
  */
 export function createStageRendererRegistry(
-  defaultRenderer: StageRenderer = createNeutralCardStageRenderer()
+  defaultRenderer: StageRenderer = createNeutralCardStageRenderer(),
 ): StageRendererRegistry {
   const renderers = new Map<string, StageRenderer>();
   renderers.set(defaultRenderer.id, defaultRenderer);
@@ -151,6 +151,6 @@ export function createStageRendererRegistry(
         }
       }
       renderers.clear();
-    }
+    },
   };
 }

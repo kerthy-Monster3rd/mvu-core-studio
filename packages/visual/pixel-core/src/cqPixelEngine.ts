@@ -29,11 +29,28 @@ export const CQ_ENGINE_VERSION = "2.8.1";
 
 export const VALID_OUTLINES: readonly OutlineMode[] = ["none", "cq02", "px1", "selout", "rim"];
 export const VALID_BONE_ROLES: readonly BoneRole[] = [
-  "head", "body", "wing_l", "wing_r", "arm", "weapon", "leg", "prop", "cape", "hair", "accessory", "static",
+  "head",
+  "body",
+  "wing_l",
+  "wing_r",
+  "arm",
+  "weapon",
+  "leg",
+  "prop",
+  "cape",
+  "hair",
+  "accessory",
+  "static",
 ];
 const VALID_BONE_ROLE_SET = new Set<string>(VALID_BONE_ROLES);
 const VALID_OUTLINE_SET = new Set<string>(VALID_OUTLINES);
-const VALID_AUTO_ANIMS = new Set<string>(["sheen_sweep", "flicker", "pulse_expand", "jitter_arc", "spin_slash"]);
+const VALID_AUTO_ANIMS = new Set<string>([
+  "sheen_sweep",
+  "flicker",
+  "pulse_expand",
+  "jitter_arc",
+  "spin_slash",
+]);
 
 const VALID_BLEND_SET = new Set<string>(["normal", "add", "screen"]);
 
@@ -329,18 +346,30 @@ export function deriveCQRamp(baseHex: string, opts?: DeriveRampOptions): CqColor
   const isPaleNeutral = l >= 0.72 && s <= 0.32;
   const hiH = s > 0.06 ? shiftHueToward(h, warmTarget, hueShiftHi) : h;
   const dkH = isPaleNeutral ? 238 : s > 0.06 ? shiftHueToward(h, coolTarget, hueShiftLo) : 246;
-  const dpH = isPaleNeutral ? 245 : s > 0.06 ? shiftHueToward(h, coolTarget, hueShiftLo * 1.4) : 252;
+  const dpH = isPaleNeutral
+    ? 245
+    : s > 0.06
+      ? shiftHueToward(h, coolTarget, hueShiftLo * 1.4)
+      : 252;
 
-  const hi = makeStep(hiH, isPaleNeutral ? s * 0.55 : s * 0.88, Math.min(0.96, l + 0.15 + (1 - l) * 0.14));
+  const hi = makeStep(
+    hiH,
+    isPaleNeutral ? s * 0.55 : s * 0.88,
+    Math.min(0.96, l + 0.15 + (1 - l) * 0.14),
+  );
   const mid = rgbaToHex(r, g, b, a);
   const dark = makeStep(
     dkH,
-    isPaleNeutral ? clamp(s * 0.45 + 0.07, 0.07, 0.22) : clamp(s * 1.02, 0, Math.min(0.85, s + 0.06)),
+    isPaleNeutral
+      ? clamp(s * 0.45 + 0.07, 0.07, 0.22)
+      : clamp(s * 1.02, 0, Math.min(0.85, s + 0.06)),
     isPaleNeutral ? clamp(l - 0.16, 0.46, 0.78) : Math.max(0.15, l - 0.14),
   );
   const deep = makeStep(
     dpH,
-    isPaleNeutral ? clamp(s * 0.48 + 0.09, 0.09, 0.26) : clamp(s * 0.92, 0, Math.min(0.75, s + 0.04)),
+    isPaleNeutral
+      ? clamp(s * 0.48 + 0.09, 0.09, 0.26)
+      : clamp(s * 0.92, 0, Math.min(0.75, s + 0.04)),
     isPaleNeutral ? clamp(l - 0.3, 0.3, 0.62) : Math.max(0.09, l - 0.26),
   );
   const selout = makeStep(
@@ -355,7 +384,16 @@ export function deriveCQRamp(baseHex: string, opts?: DeriveRampOptions): CqColor
 export interface PaletteSemanticEntry {
   key: string;
   hex: string;
-  channel: "outline" | "highlight" | "blush" | "skin" | "metal" | "eye" | "hair" | "garb" | "accent";
+  channel:
+    | "outline"
+    | "highlight"
+    | "blush"
+    | "skin"
+    | "metal"
+    | "eye"
+    | "hair"
+    | "garb"
+    | "accent";
   step: number;
   lum: number;
   h: number;
@@ -395,11 +433,28 @@ export function classifyPaletteSemantics(
 
     let channel: PaletteSemanticEntry["channel"] = "garb";
     const isWarmSkin =
-      r >= 210 && g >= 155 && b >= Math.round(r * 0.59) && r - b >= 24 && r - g <= 65 && g - b <= 55;
+      r >= 210 &&
+      g >= 155 &&
+      b >= Math.round(r * 0.59) &&
+      r - b >= 24 &&
+      r - g <= 65 &&
+      g - b <= 55;
     const isSkinMidShadow =
-      slotHint === "head" && r >= 195 && g >= 110 && g <= 155 && b >= 105 && b <= 155 && Math.abs(g - b) <= 22;
+      slotHint === "head" &&
+      r >= 195 &&
+      g >= 110 &&
+      g <= 155 &&
+      b >= 105 &&
+      b <= 155 &&
+      Math.abs(g - b) <= 22;
     const isBlushOrLip =
-      r >= 200 && g <= 155 && b >= 55 && r - g >= 55 && g - b <= 12 && (b > g || r - g >= 120) && lum >= 0.34;
+      r >= 200 &&
+      g <= 155 &&
+      b >= 55 &&
+      r - g >= 55 &&
+      g - b <= 12 &&
+      (b > g || r - g >= 120) &&
+      lum >= 0.34;
     const isPureSparkle = l >= 0.93 && s < 0.12;
 
     if (lum < 0.24) {
@@ -411,7 +466,12 @@ export function classifyPaletteSemantics(
     } else if (isWarmSkin || isSkinMidShadow) {
       channel = "skin";
     } else if (s < 0.14) {
-      channel = slotHint === "hand" || slotHint === "torso" ? "metal" : slotHint === "head" ? "hair" : "garb";
+      channel =
+        slotHint === "hand" || slotHint === "torso"
+          ? "metal"
+          : slotHint === "head"
+            ? "hair"
+            : "garb";
     } else if (slotHint === "head") {
       if (s > 0.36 && l >= 0.26 && l <= 0.74 && h >= 135 && h <= 265) channel = "eye";
       else if (s > 0.22 && h >= 75 && h < 135 && l < 0.65) channel = "garb";
@@ -505,7 +565,8 @@ export function resolveBoneRole(layer: Pick<CqLayer, "id" | "boneRole">): BoneRo
   if (id.includes("leg") || id.includes("thigh")) return "leg";
   if (id.includes("cape") || id.includes("cloak")) return "cape";
   if (id.includes("hair") || id.includes("ponytail")) return "hair";
-  if (id.includes("acc") || id.includes("hat") || id.includes("crown") || id.includes("ornament")) return "accessory";
+  if (id.includes("acc") || id.includes("hat") || id.includes("crown") || id.includes("ornament"))
+    return "accessory";
   return "body";
 }
 
@@ -537,9 +598,11 @@ export function synthesizeFrames(
   }
   if (!hiKey && matrixMode) hiKey = "#ffffff";
 
-  const makeEmpty = (): string[][] => Array.from({ length: gh }, () => new Array<string>(gw).fill("."));
+  const makeEmpty = (): string[][] =>
+    Array.from({ length: gh }, () => new Array<string>(gw).fill("."));
   const finalize = (mat: string[][]): PixelGrid => (matrixMode ? mat : mat.map((r) => r.join("")));
-  const getTok = (r: number, c: number): string => (r >= 0 && r < gh && c >= 0 && c < gw ? readGridCell(base, r, c) : ".");
+  const getTok = (r: number, c: number): string =>
+    r >= 0 && r < gh && c >= 0 && c < gw ? readGridCell(base, r, c) : ".";
 
   const frames: PixelGrid[] = [];
   for (let f = 0; f < count; f++) {
@@ -575,7 +638,10 @@ export function synthesizeFrames(
       const scales =
         count === 4
           ? [1.0, 1.08, 1.15, 1.05]
-          : Array.from({ length: count }, (_, i) => 1.0 + 0.16 * Math.sin((i / Math.max(1, count - 1)) * Math.PI));
+          : Array.from(
+              { length: count },
+              (_, i) => 1.0 + 0.16 * Math.sin((i / Math.max(1, count - 1)) * Math.PI),
+            );
       const sc = scales[f] ?? 1;
       const cx = (gw - 1) * 0.5;
       const cy = (gh - 1) * 0.5;
@@ -585,7 +651,8 @@ export function synthesizeFrames(
           const scCol = Math.round(cx + (c - cx) / sc);
           const tok = getTok(sr, scCol);
           if (tok === ".") continue;
-          out[r]![c] = f === 2 && hiKey && Math.abs(r - cy) <= 1 && Math.abs(c - cx) <= 1 ? hiKey : tok;
+          out[r]![c] =
+            f === 2 && hiKey && Math.abs(r - cy) <= 1 && Math.abs(c - cx) <= 1 ? hiKey : tok;
         }
       }
     } else if (preset === "jitter_arc") {
@@ -719,7 +786,9 @@ export function validateRig(rig: unknown): RigValidationResult {
         L.attachSocket &&
         (!isRecord(parent.sockets) || !parent.sockets[L.attachSocket])
       ) {
-        warnings.push(`layer ${lid} references missing socket "${L.attachSocket}" on parent ${L.parentId}`);
+        warnings.push(
+          `layer ${lid} references missing socket "${L.attachSocket}" on parent ${L.parentId}`,
+        );
       }
       const seen = new Set<string>([lid]);
       let cur: Record<string, unknown> | undefined = parent;
@@ -742,7 +811,9 @@ export function normalizeRig(raw: Partial<CqRig> | Record<string, unknown>): CqR
   const stageW = clamp(finiteNum(src.stageW, 32), 1, 256);
   const stageH = clamp(finiteNum(src.stageH, 32), 1, 256);
   const rawOutline = String(src.outlineMode ?? "none");
-  const outlineMode: OutlineMode = VALID_OUTLINE_SET.has(rawOutline) ? (rawOutline as OutlineMode) : "none";
+  const outlineMode: OutlineMode = VALID_OUTLINE_SET.has(rawOutline)
+    ? (rawOutline as OutlineMode)
+    : "none";
   const outlineRatio = clamp(finiteNum(src.outlineRatio, 0.2), 0.02, 1.0);
 
   const palette: Record<string, CqPaletteEntry> = {};
@@ -773,7 +844,8 @@ export function normalizeRig(raw: Partial<CqRig> | Record<string, unknown>): CqR
 
     const blendRaw = String(rl.blendMode ?? "normal");
     const blendMode: BlendMode = blendRaw === "add" || blendRaw === "screen" ? blendRaw : "normal";
-    const skipOutline = rl.skipOutline !== undefined ? Boolean(rl.skipOutline) : blendMode === "add";
+    const skipOutline =
+      rl.skipOutline !== undefined ? Boolean(rl.skipOutline) : blendMode === "add";
 
     let grid: PixelGrid = [];
     if (Array.isArray(rl.grid)) {
@@ -783,7 +855,9 @@ export function normalizeRig(raw: Partial<CqRig> | Record<string, unknown>): CqR
     }
 
     const rawAuto = String(rl.autoAnim ?? "");
-    const autoAnim: AutoAnimPreset = VALID_AUTO_ANIMS.has(rawAuto) ? (rawAuto as AutoAnimPreset) : "";
+    const autoAnim: AutoAnimPreset = VALID_AUTO_ANIMS.has(rawAuto)
+      ? (rawAuto as AutoAnimPreset)
+      : "";
 
     const sockets: Record<string, SocketCoord> | undefined = isRecord(rl.sockets)
       ? Object.fromEntries(
@@ -824,15 +898,23 @@ export function normalizeRig(raw: Partial<CqRig> | Record<string, unknown>): CqR
       ...(typeof rl.boneRole === "string" && VALID_BONE_ROLE_SET.has(rl.boneRole)
         ? { boneRole: rl.boneRole as BoneRole }
         : {}),
-      ...(typeof rl.attachSocket === "string" && rl.attachSocket ? { attachSocket: rl.attachSocket } : {}),
+      ...(typeof rl.attachSocket === "string" && rl.attachSocket
+        ? { attachSocket: rl.attachSocket }
+        : {}),
       ...(sockets ? { sockets } : {}),
-      ...(rl.spring === true || isRecord(rl.spring) ? { spring: rl.spring as boolean | SpringConfig } : {}),
+      ...(rl.spring === true || isRecord(rl.spring)
+        ? { spring: rl.spring as boolean | SpringConfig }
+        : {}),
       ...(isRecord(rl.rigAnim) ? { rigAnim: rl.rigAnim as CqLayer["rigAnim"] } : {}),
       ...(autoAnim ? { autoAnim } : {}),
-      ...(typeof rl.fps === "number" && Number.isFinite(rl.fps) ? { fps: clamp(rl.fps, 1, 60) } : {}),
+      ...(typeof rl.fps === "number" && Number.isFinite(rl.fps)
+        ? { fps: clamp(rl.fps, 1, 60) }
+        : {}),
       ...(typeof rl.loop === "boolean" ? { loop: rl.loop } : {}),
       ...(isRecord(rl.anim) ? { anim: rl.anim as CqLayer["anim"] } : {}),
-      ...(isRecord(rl.paletteOverride) ? { paletteOverride: rl.paletteOverride as CqLayer["paletteOverride"] } : {}),
+      ...(isRecord(rl.paletteOverride)
+        ? { paletteOverride: rl.paletteOverride as CqLayer["paletteOverride"] }
+        : {}),
       ...(typeof rl.coverFace === "boolean" ? { coverFace: rl.coverFace } : {}),
       ...(typeof rl.rimStyle === "string" ? { rimStyle: rl.rimStyle } : {}),
     };
@@ -873,7 +955,9 @@ export function normalizeRig(raw: Partial<CqRig> | Record<string, unknown>): CqR
     outlineMode,
     outlineRatio,
     palette,
-    ...(isRecord(src.mvuPalette) ? { mvuPalette: { ...(src.mvuPalette as Record<string, string>) } } : {}),
+    ...(isRecord(src.mvuPalette)
+      ? { mvuPalette: { ...(src.mvuPalette as Record<string, string>) } }
+      : {}),
     ...(isRecord(src.anim) ? { anim: src.anim as CqRig["anim"] } : {}),
     ...(isRecord(src.clips) ? { clips: src.clips as CqRig["clips"] } : {}),
     layers,
@@ -982,7 +1066,11 @@ export function getOrderedLayers(layers: readonly CqLayer[], limit?: number): Cq
   }
   if (!hasZ) return slice;
   return slice
-    .map((l, idx) => ({ l, idx, z: typeof l.zIndex === "number" && Number.isFinite(l.zIndex) ? l.zIndex : idx }))
+    .map((l, idx) => ({
+      l,
+      idx,
+      z: typeof l.zIndex === "number" && Number.isFinite(l.zIndex) ? l.zIndex : idx,
+    }))
     .sort((a, b) => (a.z !== b.z ? a.z - b.z : a.idx - b.idx))
     .map((x) => x.l);
 }
@@ -1036,7 +1124,11 @@ function blendPixel(
   buf[idx + 3] = Math.round(outA * 255);
 }
 
-function lookupColor(tok: string, lut: Map<string, RgbaTuple>, directCache: Map<string, RgbaTuple>): RgbaTuple | null {
+function lookupColor(
+  tok: string,
+  lut: Map<string, RgbaTuple>,
+  directCache: Map<string, RgbaTuple>,
+): RgbaTuple | null {
   if (isEmptyToken(tok)) return null;
   const hit = lut.get(tok);
   if (hit) return hit;
@@ -1319,7 +1411,14 @@ export function applyOutline(
     const bMul = 0.45 + hueShift * 0.14;
     const bLift = Math.round(hueShift * 14);
     const dirs: readonly [number, number][] = [
-      [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1],
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+      [1, 1],
+      [-1, 1],
+      [1, -1],
+      [-1, -1],
     ];
     for (let y = y0; y <= y1; y++) {
       const rowOff = y * cw;
@@ -1430,7 +1529,12 @@ export function applyInternalSelout(
       if (tok !== ".") out[r + pad]![c + pad] = resolveHex(tok) ?? tok;
     }
   }
-  const dirs: readonly [number, number][] = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  const dirs: readonly [number, number][] = [
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1],
+  ];
   const hueShift = clamp(finiteNum(opts?.hueShift, 0.35), 0, 1);
   const darken = clamp(finiteNum(opts?.darken, 0.4), 0.15, 0.72);
   const borderCells: Array<[number, number, string]> = [];
@@ -1474,17 +1578,28 @@ export function applyInternalSelout(
 export function evalEase(t: number, ease?: EaseName): number {
   const x = clamp(t, 0, 1);
   switch (ease) {
-    case "easeInQuad": return x * x;
-    case "easeOutQuad": return 1 - (1 - x) * (1 - x);
-    case "easeInOutQuad": return x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
-    case "easeOutCubic": return 1 - Math.pow(1 - x, 3);
-    case "easeOutExpo": return x >= 1 ? 1 : 1 - Math.pow(2, -10 * x);
-    case "sinPulse": return Math.sin(x * Math.PI);
-    default: return x;
+    case "easeInQuad":
+      return x * x;
+    case "easeOutQuad":
+      return 1 - (1 - x) * (1 - x);
+    case "easeInOutQuad":
+      return x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+    case "easeOutCubic":
+      return 1 - Math.pow(1 - x, 3);
+    case "easeOutExpo":
+      return x >= 1 ? 1 : 1 - Math.pow(2, -10 * x);
+    case "sinPulse":
+      return Math.sin(x * Math.PI);
+    default:
+      return x;
   }
 }
 
-export function samplePose(rig: CqRig, timeSec: number, animPreset: "idle" | "float" | "none" = "idle"): CqRig {
+export function samplePose(
+  rig: CqRig,
+  timeSec: number,
+  animPreset: "idle" | "float" | "none" = "idle",
+): CqRig {
   if (!animPreset || animPreset === "none") return rig;
   const t = Number.isFinite(timeSec) ? timeSec : 0;
   const bob = Math.sin(t * 3.4);
@@ -1494,11 +1609,21 @@ export function samplePose(rig: CqRig, timeSec: number, animPreset: "idle" | "fl
     if (L.rigAnim && typeof L.rigAnim === "object") {
       const ra = L.rigAnim;
       const phase = finiteNum(ra.phase, 0);
-      if (ra.bobY) copy.y = finiteNum(L.y, 0) + Math.sin(t * finiteNum(ra.bobFreq, 3.4) + phase) * finiteNum(ra.bobY, 0);
-      if (ra.bobX) copy.x = finiteNum(L.x, 0) + Math.sin(t * finiteNum(ra.bobXFreq, 1.7) + phase) * finiteNum(ra.bobX, 0);
-      if (ra.swayAngle) copy.angle = finiteNum(L.angle, 0) + Math.sin(t * finiteNum(ra.swayFreq, 1.7) + phase) * finiteNum(ra.swayAngle, 0);
+      if (ra.bobY)
+        copy.y =
+          finiteNum(L.y, 0) +
+          Math.sin(t * finiteNum(ra.bobFreq, 3.4) + phase) * finiteNum(ra.bobY, 0);
+      if (ra.bobX)
+        copy.x =
+          finiteNum(L.x, 0) +
+          Math.sin(t * finiteNum(ra.bobXFreq, 1.7) + phase) * finiteNum(ra.bobX, 0);
+      if (ra.swayAngle)
+        copy.angle =
+          finiteNum(L.angle, 0) +
+          Math.sin(t * finiteNum(ra.swayFreq, 1.7) + phase) * finiteNum(ra.swayAngle, 0);
       if (ra.scalePulse) {
-        const s = 1 + Math.sin(t * finiteNum(ra.pulseFreq, 3.4) + phase) * finiteNum(ra.scalePulse, 0);
+        const s =
+          1 + Math.sin(t * finiteNum(ra.pulseFreq, 3.4) + phase) * finiteNum(ra.scalePulse, 0);
         copy.scaleX = finiteNum(L.scaleX, 1) * s;
         copy.scaleY = finiteNum(L.scaleY, 1) * s;
       }
@@ -1532,7 +1657,8 @@ export function samplePose(rig: CqRig, timeSec: number, animPreset: "idle" | "fl
     } else if (animPreset === "float") {
       copy.y = finiteNum(L.y, 0) + bob * 0.45;
       if (role === "head") copy.angle = finiteNum(L.angle, 0) + sway * 2.0;
-      else if (role === "cape" || role === "hair") copy.angle = finiteNum(L.angle, 0) + Math.sin(t * 3.4 - 0.8) * 4.0;
+      else if (role === "cape" || role === "hair")
+        copy.angle = finiteNum(L.angle, 0) + Math.sin(t * 3.4 - 0.8) * 4.0;
     }
     return copy;
   });
@@ -1612,7 +1738,8 @@ export function sampleAnimation(
       copy.y += dy * weight;
     }
     if (k0.dAngle !== undefined || k1.dAngle !== undefined) {
-      const dAngle = finiteNum(k0.dAngle, 0) + (finiteNum(k1.dAngle, 0) - finiteNum(k0.dAngle, 0)) * u;
+      const dAngle =
+        finiteNum(k0.dAngle, 0) + (finiteNum(k1.dAngle, 0) - finiteNum(k0.dAngle, 0)) * u;
       copy.angle += dAngle * weight;
     }
     if (k0.scaleX !== undefined || k1.scaleX !== undefined) {
@@ -1624,7 +1751,8 @@ export function sampleAnimation(
       copy.scaleY *= 1 + (sy - 1) * weight;
     }
     if (k0.opacity !== undefined || k1.opacity !== undefined) {
-      const op = finiteNum(k0.opacity, 1) + (finiteNum(k1.opacity, 1) - finiteNum(k0.opacity, 1)) * u;
+      const op =
+        finiteNum(k0.opacity, 1) + (finiteNum(k1.opacity, 1) - finiteNum(k0.opacity, 1)) * u;
       copy.opacity = clamp(copy.opacity * (1 + (op - 1) * weight), 0, 1);
     }
     if (weight >= 0.5 && (k0.zIndex !== undefined || k1.zIndex !== undefined)) {
@@ -1794,7 +1922,10 @@ export function computeFrameCacheKey(rig: CqRig, opts?: RenderBufferOptions): st
   return `${rig.id || "rig"}|${P}|${om}|${orat}|${fKey}|${palFp}|${poseFp}`;
 }
 
-export function createRenderer(rendererOpts?: { lutCacheSize?: number; frameCacheSize?: number }): CqPixelRenderer {
+export function createRenderer(rendererOpts?: {
+  lutCacheSize?: number;
+  frameCacheSize?: number;
+}): CqPixelRenderer {
   const maxLut = rendererOpts?.lutCacheSize ?? 32;
   const maxFrame = rendererOpts?.frameCacheSize ?? 24;
   const lutCache = new Map<string, Map<string, RgbaTuple>>();
@@ -1838,7 +1969,8 @@ export function createRenderer(rendererOpts?: { lutCacheSize?: number; frameCach
       const padPx = Math.max(0, Math.round(Number(o.padPx) || 0));
       const outlineMode = o.outlineMode ?? rig.outlineMode;
       const outlineRatio = o.outlineRatio ?? rig.outlineRatio;
-      const effSnap = o.snapToPixelGrid !== undefined ? Boolean(o.snapToPixelGrid) : outlineMode === "none";
+      const effSnap =
+        o.snapToPixelGrid !== undefined ? Boolean(o.snapToPixelGrid) : outlineMode === "none";
 
       let cw: number;
       let ch: number;
@@ -1855,7 +1987,11 @@ export function createRenderer(rendererOpts?: { lutCacheSize?: number; frameCach
         transforms = new Map();
         if (iso) {
           const mat: AffineMatrix = [1, 0, 0, 1, 1, 1];
-          transforms.set(iso.id, { mat, inv: [1, 0, 0, 1, -1, -1], opacity: clamp(iso.opacity, 0, 1) });
+          transforms.set(iso.id, {
+            mat,
+            inv: [1, 0, 0, 1, -1, -1],
+            opacity: clamp(iso.opacity, 0, 1),
+          });
         }
       } else {
         cw = Math.max(1, Math.round(rig.stageW * P) + padPx * 2);
@@ -1976,7 +2112,10 @@ export function mapToCell(
   if (!layer) return null;
   const P = Math.max(1, Number(opts?.pixelScale) || 30);
   const padPx = Math.max(0, Math.round(Number(opts?.padPx) || 0));
-  const snap = opts?.snapToPixelGrid !== undefined ? Boolean(opts.snapToPixelGrid) : rig.outlineMode === "none";
+  const snap =
+    opts?.snapToPixelGrid !== undefined
+      ? Boolean(opts.snapToPixelGrid)
+      : rig.outlineMode === "none";
   const entry = resolveWorldTransforms(rig, { snapToPixelGrid: snap }).get(layerId);
   if (!entry || !entry.inv) return null;
   const { gw, gh } = getGridDims(layer.grid);
@@ -2074,8 +2213,14 @@ export function drawLine(
     setPixel(layer, x0, y0, token, frameIndex);
     if (x0 === x1 && y0 === y1) break;
     const e2 = err * 2;
-    if (e2 > -dy) { err -= dy; x0 += sx; }
-    if (e2 < dx) { err += dx; y0 += sy; }
+    if (e2 > -dy) {
+      err -= dy;
+      x0 += sx;
+    }
+    if (e2 < dx) {
+      err += dx;
+      y0 += sy;
+    }
   }
 }
 
@@ -2212,7 +2357,14 @@ export function trimGrid(rawGrid: PixelGrid, opts?: { pad?: number }): TrimGridR
     }
   }
   if (maxX < minX || maxY < minY) {
-    return { grid: isMat ? [["."]] : ["."], offsetX: 0, offsetY: 0, width: 1, height: 1, empty: true };
+    return {
+      grid: isMat ? [["."]] : ["."],
+      offsetX: 0,
+      offsetY: 0,
+      width: 1,
+      height: 1,
+      empty: true,
+    };
   }
   const outW = maxX - minX + 1 + pad * 2;
   const outH = maxY - minY + 1 + pad * 2;
@@ -2223,11 +2375,19 @@ export function trimGrid(rawGrid: PixelGrid, opts?: { pad?: number }): TrimGridR
       const row = new Array<string>(outW);
       for (let c = 0; c < outW; c++) {
         const sc = minX + (c - pad);
-        row[c] = sr >= minY && sr <= maxY && sc >= minX && sc <= maxX ? readGridCell(grid, sr, sc) : ".";
+        row[c] =
+          sr >= minY && sr <= maxY && sc >= minX && sc <= maxX ? readGridCell(grid, sr, sc) : ".";
       }
       out.push(row);
     }
-    return { grid: out, offsetX: minX - pad, offsetY: minY - pad, width: outW, height: outH, empty: false };
+    return {
+      grid: out,
+      offsetX: minX - pad,
+      offsetY: minY - pad,
+      width: outW,
+      height: outH,
+      empty: false,
+    };
   }
   const out: string[] = [];
   for (let r = 0; r < outH; r++) {
@@ -2235,11 +2395,21 @@ export function trimGrid(rawGrid: PixelGrid, opts?: { pad?: number }): TrimGridR
     let row = "";
     for (let c = 0; c < outW; c++) {
       const sc = minX + (c - pad);
-      row += sr >= minY && sr <= maxY && sc >= minX && sc <= maxX ? readGridCell(grid, sr, sc).charAt(0) || "." : ".";
+      row +=
+        sr >= minY && sr <= maxY && sc >= minX && sc <= maxX
+          ? readGridCell(grid, sr, sc).charAt(0) || "."
+          : ".";
     }
     out.push(row);
   }
-  return { grid: out, offsetX: minX - pad, offsetY: minY - pad, width: outW, height: outH, empty: false };
+  return {
+    grid: out,
+    offsetX: minX - pad,
+    offsetY: minY - pad,
+    width: outW,
+    height: outH,
+    empty: false,
+  };
 }
 
 export interface ConnectedComponentResult {
@@ -2273,8 +2443,22 @@ export function extractConnectedComponent(
   const mode = opts?.mode ?? "nonEmpty";
   const dirs: readonly [number, number][] =
     opts?.connectivity === 8
-      ? [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]]
-      : [[-1, 0], [1, 0], [0, -1], [0, 1]];
+      ? [
+          [-1, 0],
+          [1, 0],
+          [0, -1],
+          [0, 1],
+          [-1, -1],
+          [1, -1],
+          [-1, 1],
+          [1, 1],
+        ]
+      : [
+          [-1, 0],
+          [1, 0],
+          [0, -1],
+          [0, 1],
+        ];
 
   const stack: Array<[number, number]> = [[startC, startR]];
   while (stack.length > 0) {
@@ -2409,14 +2593,21 @@ export function extractMaskToLayer(
     blendMode: opts?.blendMode ?? layer.blendMode ?? "normal",
     skipOutline: opts?.skipOutline !== undefined ? Boolean(opts.skipOutline) : false,
     grid: extGrid,
-    ...(opts?.boneRole && VALID_BONE_ROLE_SET.has(opts.boneRole) ? { boneRole: opts.boneRole } : {}),
+    ...(opts?.boneRole && VALID_BONE_ROLE_SET.has(opts.boneRole)
+      ? { boneRole: opts.boneRole }
+      : {}),
     ...(opts?.spring !== undefined ? { spring: opts.spring } : {}),
   };
 }
 
 export function splitByComponents(
   layer: CqLayer,
-  opts?: { connectivity?: 4 | 8; minPixels?: number; parentId?: string | null; frameIndex?: number },
+  opts?: {
+    connectivity?: 4 | 8;
+    minPixels?: number;
+    parentId?: string | null;
+    frameIndex?: number;
+  },
 ): CqLayer[] {
   const srcGrid =
     opts?.frameIndex !== undefined && Array.isArray(layer.frames) && layer.frames[opts.frameIndex]
@@ -2435,7 +2626,10 @@ export function splitByComponents(
     for (let c = 0; c < gw; c++) {
       const idx = r * gw + c;
       if (visited[idx] || readGridCell(grid, r, c) === ".") continue;
-      const comp = extractConnectedComponent({ grid }, c, r, { mode: "nonEmpty", connectivity: conn });
+      const comp = extractConnectedComponent({ grid }, c, r, {
+        mode: "nonEmpty",
+        connectivity: conn,
+      });
       for (const [cx, cy] of comp.coords) visited[cy * gw + cx] = 1;
       if (comp.coords.length < minPixels) continue;
       const partId = `${layer.id || "part"}_${idxCounter++}`;
@@ -2456,7 +2650,15 @@ export function splitByComponents(
 export function computeRigBounds(
   rig: CqRig,
   opts?: { frameIndex?: number; progress?: number; timeSec?: number; includeTransparent?: boolean },
-): { minX: number; minY: number; maxX: number; maxY: number; width: number; height: number; empty: boolean } {
+): {
+  minX: number;
+  minY: number;
+  maxX: number;
+  maxY: number;
+  width: number;
+  height: number;
+  empty: boolean;
+} {
   const transforms = resolveWorldTransforms(rig, opts);
   let minX = Infinity;
   let minY = Infinity;
@@ -2580,7 +2782,13 @@ export function rasterizePrimitivesToGrid(
     if (useMir) setCell(gw - 1 - ix, iy, tok);
   };
 
-  const stampBrush = (x: number, y: number, thickness: number, tok: string, useMir: boolean): void => {
+  const stampBrush = (
+    x: number,
+    y: number,
+    thickness: number,
+    tok: string,
+    useMir: boolean,
+  ): void => {
     const th = clamp(Math.round(finiteNum(thickness, 1)), 1, 6);
     if (th <= 1) {
       putOne(x, y, tok, useMir);
@@ -2647,7 +2855,14 @@ export function rasterizePrimitivesToGrid(
     }
   };
 
-  const rasterRect = (c0: number, r0: number, c1: number, r1: number, tok: string, filled: boolean): void => {
+  const rasterRect = (
+    c0: number,
+    r0: number,
+    c1: number,
+    r1: number,
+    tok: string,
+    filled: boolean,
+  ): void => {
     const rawMinC = Math.round(Math.min(c0, c1));
     const rawMaxC = Math.round(Math.max(c0, c1));
     const rawMinR = Math.round(Math.min(r0, r1));
@@ -2665,7 +2880,14 @@ export function rasterizePrimitivesToGrid(
     }
   };
 
-  const rasterEllipse = (cx: number, cy: number, rx: number, ry: number, tok: string, filled: boolean): void => {
+  const rasterEllipse = (
+    cx: number,
+    cy: number,
+    rx: number,
+    ry: number,
+    tok: string,
+    filled: boolean,
+  ): void => {
     const maxDim = Math.max(gw, gh) * 2;
     const arx = clamp(Math.abs(finiteNum(rx, 1)), 0.5, maxDim);
     const ary = clamp(Math.abs(finiteNum(ry, 1)), 0.5, maxDim);
@@ -2696,7 +2918,9 @@ export function rasterizePrimitivesToGrid(
   };
 
   const parsePts = (
-    rawPts: ReadonlyArray<readonly [number, number] | { readonly x: number; readonly y: number }> | undefined,
+    rawPts:
+      | ReadonlyArray<readonly [number, number] | { readonly x: number; readonly y: number }>
+      | undefined,
   ): Array<[number, number]> => {
     if (!Array.isArray(rawPts)) return [];
     const out: Array<[number, number]> = [];
@@ -2713,7 +2937,12 @@ export function rasterizePrimitivesToGrid(
     return out;
   };
 
-  const rasterPoly = (pts: ReadonlyArray<[number, number]>, filled: boolean, tok: string, useMir: boolean): void => {
+  const rasterPoly = (
+    pts: ReadonlyArray<[number, number]>,
+    filled: boolean,
+    tok: string,
+    useMir: boolean,
+  ): void => {
     if (pts.length < 2) return;
     let filledCnt = 0;
     if (filled && pts.length >= 3) {
@@ -2733,7 +2962,7 @@ export function rasterizePrimitivesToGrid(
           const yi = pts[i]![1];
           const xj = pts[j]![0];
           const yj = pts[j]![1];
-          if ((yi > sy) !== (yj > sy)) {
+          if (yi > sy !== yj > sy) {
             xs.push(xi + ((sy - yi) * (xj - xi)) / (yj - yi));
           }
         }
@@ -2761,13 +2990,19 @@ export function rasterizePrimitivesToGrid(
   const list = Array.isArray(primitives) ? primitives.slice(0, 128) : [];
   for (const p of list) {
     if (!p || typeof p !== "object") continue;
-    let op = String(p.op || "").toLowerCase().trim();
+    let op = String(p.op || "")
+      .toLowerCase()
+      .trim();
     let tok = p.color !== undefined ? String(p.color) : p.c !== undefined ? String(p.c) : "A";
     if (p.erase === true || tok === "erase" || op === "cut" || op === "carve") {
       tok = ".";
       if (op === "cut" || op === "carve") {
         if (Array.isArray(p.pts) || Array.isArray(p.points)) op = "poly";
-        else if ((p.angle !== undefined || p.deg !== undefined) && (p.rx !== undefined || p.ry !== undefined || p.r !== undefined)) op = "rotellipse";
+        else if (
+          (p.angle !== undefined || p.deg !== undefined) &&
+          (p.rx !== undefined || p.ry !== undefined || p.r !== undefined)
+        )
+          op = "rotellipse";
         else if (p.rx !== undefined || p.ry !== undefined || p.r !== undefined) op = "ellipse";
         else if (p.x1 !== undefined || p.x2 !== undefined) op = "line";
         else op = "rect";
@@ -2775,7 +3010,14 @@ export function rasterizePrimitivesToGrid(
     }
     if (!useMatrix && tok.length > 1) tok = tok.trim().charAt(0) || ".";
     const localMirror = p.mirrorX !== undefined ? Boolean(p.mirrorX) : mirrorX;
-    const strokeW = p.thickness !== undefined ? p.thickness : p.width !== undefined ? p.width : op === "thickline" ? 2 : 1;
+    const strokeW =
+      p.thickness !== undefined
+        ? p.thickness
+        : p.width !== undefined
+          ? p.width
+          : op === "thickline"
+            ? 2
+            : 1;
 
     if (op === "pixel" || op === "dot") {
       putOne(finiteNum(p.x, 0), finiteNum(p.y, 0), tok, localMirror);
@@ -2830,7 +3072,8 @@ export function rasterizePrimitivesToGrid(
           const v = dx * sinA + dy * cosA;
           const dOut = u * u * invRx2 + v * v * invRy2;
           if (dOut > 1.0 + 1e-6) continue;
-          if (!filled && iRx > 0 && iRy > 0 && u * u * invIRx2 + v * v * invIRy2 < 1.0 - 1e-6) continue;
+          if (!filled && iRx > 0 && iRy > 0 && u * u * invIRx2 + v * v * invIRy2 < 1.0 - 1e-6)
+            continue;
           putOne(c, r, tok, localMirror);
         }
       }
@@ -2859,8 +3102,14 @@ export function rasterizePrimitivesToGrid(
           const t = s / steps;
           const mt = 1 - t;
           sampled.push([
-            mt * mt * mt * p0[0] + 3 * mt * mt * t * p1[0] + 3 * mt * t * t * p2[0] + t * t * t * p3[0],
-            mt * mt * mt * p0[1] + 3 * mt * mt * t * p1[1] + 3 * mt * t * t * p2[1] + t * t * t * p3[1],
+            mt * mt * mt * p0[0] +
+              3 * mt * mt * t * p1[0] +
+              3 * mt * t * t * p2[0] +
+              t * t * t * p3[0],
+            mt * mt * mt * p0[1] +
+              3 * mt * mt * t * p1[1] +
+              3 * mt * t * t * p2[1] +
+              t * t * t * p3[1],
           ]);
         }
       } else if (pts.length === 0 && p.x3 !== undefined && p.y3 !== undefined) {
@@ -2882,8 +3131,14 @@ export function rasterizePrimitivesToGrid(
           const t = s / steps;
           const mt = 1 - t;
           sampled.push([
-            mt * mt * mt * p0[0] + 3 * mt * mt * t * p1[0] + 3 * mt * t * t * p2[0] + t * t * t * p3[0],
-            mt * mt * mt * p0[1] + 3 * mt * mt * t * p1[1] + 3 * mt * t * t * p2[1] + t * t * t * p3[1],
+            mt * mt * mt * p0[0] +
+              3 * mt * mt * t * p1[0] +
+              3 * mt * t * t * p2[0] +
+              t * t * t * p3[0],
+            mt * mt * mt * p0[1] +
+              3 * mt * mt * t * p1[1] +
+              3 * mt * t * t * p2[1] +
+              t * t * t * p3[1],
           ]);
         }
       } else {
@@ -2915,14 +3170,25 @@ export function rasterizePrimitivesToGrid(
         for (let s = 0; s <= steps; s++) {
           const t = s / steps;
           const mt = 1 - t;
-          sampled.push([mt * mt * x0 + 2 * mt * t * cx + t * t * x1, mt * mt * y0 + 2 * mt * t * cy + t * t * y1]);
+          sampled.push([
+            mt * mt * x0 + 2 * mt * t * cx + t * t * x1,
+            mt * mt * y0 + 2 * mt * t * cy + t * t * y1,
+          ]);
         }
       }
       if (p.filled === true && sampled.length >= 3) {
         rasterPoly(sampled, true, tok, localMirror);
       } else {
         for (let s = 0; s + 1 < sampled.length; s++) {
-          drawStrokeLine(sampled[s]![0], sampled[s]![1], sampled[s + 1]![0], sampled[s + 1]![1], strokeW, tok, localMirror);
+          drawStrokeLine(
+            sampled[s]![0],
+            sampled[s]![1],
+            sampled[s + 1]![0],
+            sampled[s + 1]![1],
+            strokeW,
+            tok,
+            localMirror,
+          );
         }
       }
     } else if (op === "diamond") {
@@ -2968,7 +3234,8 @@ export function cleanupVectorGrid(
   const mat: string[][] = Array.from({ length: gh }, (_, r) =>
     Array.from({ length: gw }, (_, c) => readGridCell(grid, r, c)),
   );
-  const isSolid = (r: number, c: number): boolean => r >= 0 && r < gh && c >= 0 && c < gw && mat[r]![c] !== ".";
+  const isSolid = (r: number, c: number): boolean =>
+    r >= 0 && r < gh && c >= 0 && c < gw && mat[r]![c] !== ".";
 
   if (opts?.fillPinholes !== false) {
     const fills: Array<[number, number, string]> = [];
@@ -2996,19 +3263,43 @@ export function cleanupVectorGrid(
         const ri = isSolid(r, c + 1);
         const orth = (u ? 1 : 0) + (d ? 1 : 0) + (l ? 1 : 0) + (ri ? 1 : 0);
         if (orth !== 1) continue;
-        if (d && !isSolid(r - 1, c - 1) && !isSolid(r - 1, c + 1) && isSolid(r + 1, c - 1) && isSolid(r + 1, c + 1)) {
+        if (
+          d &&
+          !isSolid(r - 1, c - 1) &&
+          !isSolid(r - 1, c + 1) &&
+          isSolid(r + 1, c - 1) &&
+          isSolid(r + 1, c + 1)
+        ) {
           let run = 0;
           for (let dc = -2; dc <= 2; dc++) if (isSolid(r + 1, c + dc)) run++;
           if (run >= 5) spurClears.push([r, c]);
-        } else if (u && !isSolid(r + 1, c - 1) && !isSolid(r + 1, c + 1) && isSolid(r - 1, c - 1) && isSolid(r - 1, c + 1)) {
+        } else if (
+          u &&
+          !isSolid(r + 1, c - 1) &&
+          !isSolid(r + 1, c + 1) &&
+          isSolid(r - 1, c - 1) &&
+          isSolid(r - 1, c + 1)
+        ) {
           let run = 0;
           for (let dc = -2; dc <= 2; dc++) if (isSolid(r - 1, c + dc)) run++;
           if (run >= 5) spurClears.push([r, c]);
-        } else if (ri && !isSolid(r - 1, c - 1) && !isSolid(r + 1, c - 1) && isSolid(r - 1, c + 1) && isSolid(r + 1, c + 1)) {
+        } else if (
+          ri &&
+          !isSolid(r - 1, c - 1) &&
+          !isSolid(r + 1, c - 1) &&
+          isSolid(r - 1, c + 1) &&
+          isSolid(r + 1, c + 1)
+        ) {
           let run = 0;
           for (let dr = -2; dr <= 2; dr++) if (isSolid(r + dr, c + 1)) run++;
           if (run >= 5) spurClears.push([r, c]);
-        } else if (l && !isSolid(r - 1, c + 1) && !isSolid(r + 1, c + 1) && isSolid(r - 1, c - 1) && isSolid(r + 1, c - 1)) {
+        } else if (
+          l &&
+          !isSolid(r - 1, c + 1) &&
+          !isSolid(r + 1, c + 1) &&
+          isSolid(r - 1, c - 1) &&
+          isSolid(r + 1, c - 1)
+        ) {
           let run = 0;
           for (let dr = -2; dr <= 2; dr++) if (isSolid(r + dr, c - 1)) run++;
           if (run >= 5) spurClears.push([r, c]);
@@ -3022,7 +3313,14 @@ export function cleanupVectorGrid(
 
   if (opts?.removeOrphans !== false) {
     const dirs8: readonly [number, number][] = [
-      [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1],
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+      [1, 1],
+      [-1, 1],
+      [1, -1],
+      [-1, -1],
     ];
     const clears: Array<[number, number]> = [];
     for (let r = 0; r < gh; r++) {

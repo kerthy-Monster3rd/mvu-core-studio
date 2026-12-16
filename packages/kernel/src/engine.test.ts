@@ -1,24 +1,19 @@
 import { describe, it, expect } from "vitest";
-import type {
-  MvuPlugin,
-  SessionStateEnvelope,
-  StageCue,
-  WorldDomainSnapshot
-} from "@mvu/protocol";
+import type { MvuPlugin, SessionStateEnvelope, StageCue, WorldDomainSnapshot } from "@mvu/protocol";
 import {
   assertFloorStatusTransition,
   canTransitionFloorStatus,
   computeContentFingerprint,
   createConcurrencyTokenManager,
   createFullSnapshotCodec,
-  createKernelEngine
+  createKernelEngine,
 } from "./index.js";
 
 const TEST_WORLD: WorldDomainSnapshot = {
   worldId: "world-ashwood",
   characterId: "char-seraphina",
   loreEntries: ["Ashwood Lantern Guild", "Iron Ward Rules"],
-  metadata: { biome: "forest", atmo: "night" }
+  metadata: { biome: "forest", atmo: "night" },
 };
 
 interface CounterState {
@@ -37,8 +32,12 @@ function makeCounterPlugin(
     schemaVersion?: number;
     migrate?: (oldState: unknown, fromVersion: number) => CounterState;
     postCommit?: MvuPlugin<CounterState, CounterDelta>["postCommit"];
-    onReduce?: (prev: CounterState, delta: CounterDelta, world: WorldDomainSnapshot) => CounterState;
-  }
+    onReduce?: (
+      prev: CounterState,
+      delta: CounterDelta,
+      world: WorldDomainSnapshot,
+    ) => CounterState;
+  },
 ): MvuPlugin<CounterState, CounterDelta> {
   return {
     id,
@@ -47,7 +46,7 @@ function makeCounterPlugin(
     initialState: () => ({ count: 10, log: [] }),
     migrate:
       options?.migrate ??
-      (oldState => {
+      ((oldState) => {
         if (
           typeof oldState === "object" &&
           oldState !== null &&
@@ -68,7 +67,10 @@ function makeCounterPlugin(
         const record = raw as Record<string, unknown>;
         const add = record.add;
         const tag = record.tag;
-        if (add !== undefined && (typeof add !== "number" || !Number.isFinite(add) || add < -100 || add > 100)) {
+        if (
+          add !== undefined &&
+          (typeof add !== "number" || !Number.isFinite(add) || add < -100 || add > 100)
+        ) {
           return { ok: false, reason: "add out of bounds" };
         }
         if (tag !== undefined && typeof tag !== "string") {
@@ -78,10 +80,10 @@ function makeCounterPlugin(
           ok: true,
           value: {
             ...(add !== undefined ? { add } : {}),
-            ...(tag !== undefined ? { tag } : {})
-          }
+            ...(tag !== undefined ? { tag } : {}),
+          },
         };
-      }
+      },
     },
     reduce(prev, delta, world) {
       if (options?.onReduce) {
@@ -89,11 +91,11 @@ function makeCounterPlugin(
       }
       return {
         count: prev.count + (delta.add ?? 0),
-        log: delta.tag ? [...prev.log, `${world.worldId}:${delta.tag}`] : [...prev.log]
+        log: delta.tag ? [...prev.log, `${world.worldId}:${delta.tag}`] : [...prev.log],
       };
     },
-    formatSummary: state => `${id}=${state.count}`,
-    ...(options?.postCommit ? { postCommit: options.postCommit } : {})
+    formatSummary: (state) => `${id}=${state.count}`,
+    ...(options?.postCommit ? { postCommit: options.postCommit } : {}),
   };
 }
 
@@ -109,7 +111,7 @@ describe("@mvu/kernel micro-kernel engine", () => {
       swipeUid: "swipe-idle-0",
       content: "Quiet rain falls.",
       updatedAtMs: 1000,
-      ancestorState: null
+      ancestorState: null,
     });
     expect(idleCommit.status).toBe("committed");
     expect(idleCommit.envelope?.namespaces).toEqual({});
@@ -129,8 +131,8 @@ describe("@mvu/kernel micro-kernel engine", () => {
               ? (oldState as { legacyHp: number }).legacyHp
               : 0;
           return { count: legacyVal * 2, log: [`v${fromVersion}->v2`] };
-        }
-      })
+        },
+      }),
     );
 
     const v1Ancestor: SessionStateEnvelope = {
@@ -140,11 +142,11 @@ describe("@mvu/kernel micro-kernel engine", () => {
         contentFingerprint: computeContentFingerprint("old"),
         status: "committed",
         updatedAtMs: 500,
-        schemaVersions: { "stats-v2": 1 }
+        schemaVersions: { "stats-v2": 1 },
       },
       namespaces: {
-        "stats-v2": { legacyHp: 35 }
-      }
+        "stats-v2": { legacyHp: 35 },
+      },
     };
 
     const res = engine.commitTurn({
@@ -153,7 +155,7 @@ describe("@mvu/kernel micro-kernel engine", () => {
       content: "Hero rests at camp.",
       updatedAtMs: 1500,
       ancestorState: v1Ancestor,
-      rawDeltas: { "stats-v2": { add: 5, tag: "rest" } }
+      rawDeltas: { "stats-v2": { add: 5, tag: "rest" } },
     });
 
     expect(res.status).toBe("committed");
@@ -161,7 +163,7 @@ describe("@mvu/kernel micro-kernel engine", () => {
     expect(res.envelope?.meta.schemaVersions["stats-v2"]).toBe(2);
     expect(res.envelope?.namespaces["stats-v2"]).toEqual({
       count: 75,
-      log: ["v1->v2", "world-ashwood:rest"]
+      log: ["v1->v2", "world-ashwood:rest"],
     });
   });
 
@@ -174,14 +176,14 @@ describe("@mvu/kernel micro-kernel engine", () => {
         onReduce(prev, delta) {
           sink.push({ plugin: "alpha", seenPrev: prev.count });
           return { count: prev.count + (delta.add ?? 0), log: [...prev.log, "alpha"] };
-        }
+        },
       }),
       makeCounterPlugin("beta", {
         onReduce(prev, delta) {
           sink.push({ plugin: "beta", seenPrev: prev.count });
           return { count: prev.count * 2 + (delta.add ?? 0), log: [...prev.log, "beta"] };
-        }
-      })
+        },
+      }),
     ];
 
     const ancestor: SessionStateEnvelope = {
@@ -191,12 +193,12 @@ describe("@mvu/kernel micro-kernel engine", () => {
         contentFingerprint: computeContentFingerprint("init"),
         status: "committed",
         updatedAtMs: 100,
-        schemaVersions: { alpha: 1, beta: 1 }
+        schemaVersions: { alpha: 1, beta: 1 },
       },
       namespaces: {
         alpha: { count: 10, log: [] },
-        beta: { count: 20, log: [] }
-      }
+        beta: { count: 20, log: [] },
+      },
     };
 
     const engineAB = createKernelEngine({ world: TEST_WORLD });
@@ -219,7 +221,7 @@ describe("@mvu/kernel micro-kernel engine", () => {
       content: "Clash in the ruins.",
       updatedAtMs: 200,
       ancestorState: ancestor,
-      rawDeltas: { alpha: { add: 7 }, beta: { add: -3 } }
+      rawDeltas: { alpha: { add: 7 }, beta: { add: -3 } },
     };
 
     const resAB = engineAB.commitTurn(commitInput);
@@ -245,11 +247,11 @@ describe("@mvu/kernel micro-kernel engine", () => {
               deltas: { hpDelta: -12, count: mine.count },
               tone: "warning",
               tags: ["斩击", "火", "AOE"],
-              payload: { biome: "forest", atmo: "night", crit: true }
-            }
+              payload: { biome: "forest", atmo: "night", crit: true },
+            },
           ];
-        }
-      })
+        },
+      }),
     );
 
     engine.registerPlugin(
@@ -258,8 +260,8 @@ describe("@mvu/kernel micro-kernel engine", () => {
           // Attempt illegal state writeback inside postCommit -> must throw TypeError and be isolated.
           (committedState as Record<string, unknown>)["good-stage"] = { count: 9999, log: [] };
           return [];
-        }
-      })
+        },
+      }),
     );
 
     const res = engine.commitTurn({
@@ -270,8 +272,8 @@ describe("@mvu/kernel micro-kernel engine", () => {
       ancestorState: null,
       rawDeltas: {
         "good-stage": { add: -2 },
-        "mutating-observer": { add: 1 }
-      }
+        "mutating-observer": { add: 1 },
+      },
     });
 
     expect(res.status).toBe("committed");
@@ -304,8 +306,8 @@ describe("@mvu/kernel micro-kernel engine", () => {
           // Failure 3: illegal in-place mutation of frozen prev state.
           (prev as { count: number }).count = 999;
           return prev;
-        }
-      })
+        },
+      }),
     );
 
     let prevEnvelope: SessionStateEnvelope | null = null;
@@ -316,7 +318,7 @@ describe("@mvu/kernel micro-kernel engine", () => {
         content: `Turn ${turn}`,
         updatedAtMs: turn * 1000,
         ancestorState: prevEnvelope,
-        rawDeltas: { healthy: { add: 1 }, flaky: { add: 1 } }
+        rawDeltas: { healthy: { add: 1 }, flaky: { add: 1 } },
       });
       expect(res.status).toBe("committed");
       prevEnvelope = res.envelope;
@@ -334,7 +336,7 @@ describe("@mvu/kernel micro-kernel engine", () => {
       content: "Turn 4",
       updatedAtMs: 4000,
       ancestorState: prevEnvelope,
-      rawDeltas: { healthy: { add: 5 }, flaky: { add: 5 } }
+      rawDeltas: { healthy: { add: 5 }, flaky: { add: 5 } },
     });
     expect(turn4.status).toBe("committed");
     expect(brokenCalls).toBe(3);
@@ -351,7 +353,7 @@ describe("@mvu/kernel micro-kernel engine", () => {
     const engine = createKernelEngine({
       world: TEST_WORLD,
       codec: createFullSnapshotCodec(),
-      tokenManager
+      tokenManager,
     });
 
     engine.registerPlugin(
@@ -359,10 +361,10 @@ describe("@mvu/kernel micro-kernel engine", () => {
         onReduce(prev, delta) {
           return {
             count: prev.count + (delta.add ?? 0),
-            log: delta.tag ? [delta.tag] : []
+            log: delta.tag ? [delta.tag] : [],
           };
-        }
-      })
+        },
+      }),
     );
 
     // Three-tier token invalidation: generation superseded + chatEpoch mismatch.
@@ -379,7 +381,7 @@ describe("@mvu/kernel micro-kernel engine", () => {
       updatedAtMs: 1000,
       ancestorState: null,
       rawDeltas: { bloated: { add: 1 } },
-      token: t1
+      token: t1,
     });
     expect(rejectedSuperseded.status).toBe("sync_failed");
     expect(rejectedSuperseded.failureReason).toBe("TOKEN_INVALIDATED");
@@ -399,7 +401,7 @@ describe("@mvu/kernel micro-kernel engine", () => {
       updatedAtMs: 2000,
       ancestorState: null,
       rawDeltas: { bloated: { tag: "x".repeat(17_000) } },
-      token: t3
+      token: t3,
     });
     expect(overCap.status).toBe("sync_failed");
     expect(overCap.failureReason).toBe("CODEC_REJECTED");

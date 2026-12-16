@@ -17,7 +17,7 @@ import { runModuleConformanceSuite } from "./pluginConformance.js";
 const PHASE1_WORLD: WorldDomainSnapshot = {
   worldId: "world_phase1_conformance",
   characterId: "char_hero_phase1",
-  loreEntries: ["旧港钟楼与迷雾酒馆之间存在古老的传送阵。"]
+  loreEntries: ["旧港钟楼与迷雾酒馆之间存在古老的传送阵。"],
 };
 
 describe("Phase 1 · Full-Matrix Plugin Conformance Gate (All 8 V2 Plugins)", () => {
@@ -26,8 +26,8 @@ describe("Phase 1 · Full-Matrix Plugin Conformance Gate (All 8 V2 Plugins)", ()
       world: PHASE1_WORLD,
       sampleDelta: {
         goldDelta: 25,
-        env: { location: "旧港·钟楼广场" }
-      }
+        env: { location: "旧港·钟楼广场" },
+      },
     });
     expect(mvuBaseReport.allPassed, JSON.stringify(mvuBaseReport.checks, null, 2)).toBe(true);
 
@@ -35,31 +35,30 @@ describe("Phase 1 · Full-Matrix Plugin Conformance Gate (All 8 V2 Plugins)", ()
       world: PHASE1_WORLD,
       sampleDelta: {
         expDelta: 60,
-        mpDelta: -2
+        mpDelta: -2,
       },
       sampleAction: {
         actionType: "apply_damage",
-        params: { amount: 3, bypassShield: false }
-      }
+        params: { amount: 3, bypassShield: false },
+      },
     });
     expect(d20CombatReport.allPassed, JSON.stringify(d20CombatReport.checks, null, 2)).toBe(true);
 
     const itemsEconomyReport = runModuleConformanceSuite(createItemsEconomyPlugin(), {
       world: PHASE1_WORLD,
       sampleDelta: {
-        inventoryAdd: { "治疗药水(恢复1d8HP)": 1 }
-      }
+        inventoryAdd: { "治疗药水(恢复1d8HP)": 1 },
+      },
     });
-    expect(
-      itemsEconomyReport.allPassed,
-      JSON.stringify(itemsEconomyReport.checks, null, 2)
-    ).toBe(true);
+    expect(itemsEconomyReport.allPassed, JSON.stringify(itemsEconomyReport.checks, null, 2)).toBe(
+      true,
+    );
 
     const atlasReport = runModuleConformanceSuite(createAtlasPlugin(), {
       world: PHASE1_WORLD,
       sampleDelta: {
-        location: "旧港·钟楼广场"
-      }
+        location: "旧港·钟楼广场",
+      },
     });
     expect(atlasReport.allPassed, JSON.stringify(atlasReport.checks, null, 2)).toBe(true);
 
@@ -70,35 +69,37 @@ describe("Phase 1 · Full-Matrix Plugin Conformance Gate (All 8 V2 Plugins)", ()
           {
             title: "初入旧港",
             summary: "在钟楼广场击败哥布林侦察兵",
-            keywords: ["旧港", "哥布林"]
-          }
-        ]
-      }
+            keywords: ["旧港", "哥布林"],
+          },
+        ],
+      },
     });
-    expect(
-      memoryCodexReport.allPassed,
-      JSON.stringify(memoryCodexReport.checks, null, 2)
-    ).toBe(true);
+    expect(memoryCodexReport.allPassed, JSON.stringify(memoryCodexReport.checks, null, 2)).toBe(
+      true,
+    );
   });
 
   it("passes all 9 conformance gates for all 3 stress-bench plugins", () => {
     const pawnReport = runModuleConformanceSuite(createStressPawnshopPlugin(), {
       world: PHASE1_WORLD,
       sampleDelta: { reputationDelta: 5, note: "成交" },
-      sampleAction: { actionType: "sell_stock", params: { itemName: "旧铜怀表", qty: 1 } }
+      sampleAction: { actionType: "sell_stock", params: { itemName: "旧铜怀表", qty: 1 } },
     });
     expect(pawnReport.allPassed, JSON.stringify(pawnReport.checks, null, 2)).toBe(true);
 
     const craftReport = runModuleConformanceSuite(createStressCraftingPlugin(), {
       world: PHASE1_WORLD,
-      sampleDelta: { materialGain: { "星铁矿": 2 }, summaryNote: "补给完成" },
-      sampleAction: { actionType: "craft_weapon", params: { recipeId: "starlight_blade", equip: true } }
+      sampleDelta: { materialGain: { 星铁矿: 2 }, summaryNote: "补给完成" },
+      sampleAction: {
+        actionType: "craft_weapon",
+        params: { recipeId: "starlight_blade", equip: true },
+      },
     });
     expect(craftReport.allPassed, JSON.stringify(craftReport.checks, null, 2)).toBe(true);
 
     const anomReport = runModuleConformanceSuite(createStressAnomaliesPlugin(), {
       world: PHASE1_WORLD,
-      sampleDelta: { contaminationDelta: 10, cluesDelta: 1, addRule: "守则1：勿在雾中回头" }
+      sampleDelta: { contaminationDelta: 10, cluesDelta: 1, addRule: "守则1：勿在雾中回头" },
     });
     expect(anomReport.allPassed, JSON.stringify(anomReport.checks, null, 2)).toBe(true);
   });
@@ -111,7 +112,7 @@ describe("Phase 1 · Legacy State Migration Baseline (All 5 Core Plugins)", () =
     {},
     "legacy-corrupted-string",
     42,
-    { unknownLegacyField: true, hp: Number.NaN, gold: Number.POSITIVE_INFINITY }
+    { unknownLegacyField: true, hp: Number.NaN, gold: Number.POSITIVE_INFINITY },
   ];
 
   it("safely migrates malformed, empty, and partial legacy snapshots without throwing", () => {
@@ -120,7 +121,7 @@ describe("Phase 1 · Legacy State Migration Baseline (All 5 Core Plugins)", () =
       createD20CombatPlugin(),
       createItemsEconomyPlugin(),
       createAtlasPlugin(),
-      createMemoryCodexPlugin()
+      createMemoryCodexPlugin(),
     ] as const;
 
     for (const plugin of plugins) {
@@ -140,9 +141,9 @@ describe("Phase 1 · Legacy State Migration Baseline (All 5 Core Plugins)", () =
       {
         gold: 188,
         env: { location: "迷雾林·古塔", time: "第2日 黄昏" },
-        buffs: { "微光护符": "照明(永久)" }
+        buffs: { 微光护符: "照明(永久)" },
       },
-      0
+      0,
     );
     expect(migratedBase.gold).toBe(188);
     expect(migratedBase.env.location).toBe("迷雾林·古塔");
@@ -156,9 +157,9 @@ describe("Phase 1 · Legacy State Migration Baseline (All 5 Core Plugins)", () =
         hp: 18,
         maxHp: 24,
         attributes: { str: 14, dex: 16, con: 12, int: 10, wis: 12, cha: 10 },
-        armor: "轻甲(AC12+敏调)"
+        armor: "轻甲(AC12+敏调)",
       },
-      0
+      0,
     );
     expect(migratedCombat.level).toBe(3);
     expect(migratedCombat.exp).toBe(420);
@@ -169,9 +170,9 @@ describe("Phase 1 · Legacy State Migration Baseline (All 5 Core Plugins)", () =
     const migratedItems = itemsPlugin.migrate!(
       {
         equippedWeapon: "【精良】钢剑(1d8|斩击)",
-        inventory: { "【精良】钢剑(1d8|斩击)": 1, "治疗药水": 2 }
+        inventory: { "【精良】钢剑(1d8|斩击)": 1, 治疗药水: 2 },
       },
-      0
+      0,
     );
     expect(migratedItems.equippedWeapon).toBe("【精良】钢剑(1d8|斩击)");
     expect(migratedItems.inventory["治疗药水"]).toBe(2);
@@ -181,10 +182,10 @@ describe("Phase 1 · Legacy State Migration Baseline (All 5 Core Plugins)", () =
       {
         currentLocation: "石砌镇·广场",
         nodes: {
-          "石砌镇·广场": { name: "石砌镇·广场", x: 1, y: 2, biome: "town", danger: "safe" }
-        }
+          石砌镇·广场: { name: "石砌镇·广场", x: 1, y: 2, biome: "town", danger: "safe" },
+        },
       },
-      0
+      0,
     );
     expect(migratedAtlas.currentLocation).toBe("石砌镇·广场");
     expect(migratedAtlas.nodes["石砌镇·广场"]?.biome).toBe("town");
@@ -203,18 +204,17 @@ describe("Phase 1 · Legacy State Migration Baseline (All 5 Core Plugins)", () =
             summary: "与林默在旧书店达成协议",
             keywords: ["林默", "旧书店"],
             importance: 3,
-            pinned: true
-          }
-        ]
+            pinned: true,
+          },
+        ],
       },
-      0
+      0,
     );
     expect(migratedMemory.recentWindow).toBe(6);
     expect(migratedMemory.records.length).toBe(1);
     expect(migratedMemory.records[0]?.title).toBe("旧档记忆");
   });
 });
-
 
 describe("Phase 5 · Masic v8.1.0 Extracted DSL Route Pack Parity", () => {
   it("compiles all Masic v8.1.0 <UpdateVariable> paths via createMasicDslRoutes()", () => {
@@ -227,13 +227,13 @@ describe("Phase 5 · Masic v8.1.0 Extracted DSL Route Pack Parity", () => {
         toggleable: true,
         defaultEnabled: true,
         order: 10,
-        customViewSlots: []
+        customViewSlots: [],
       },
       extractionSpec: {
         promptHint: id,
         collectionCaps: {},
-        validate: raw => ({ ok: true, value: raw })
-      }
+        validate: (raw) => ({ ok: true, value: raw }),
+      },
     });
 
     const dslReply = [
@@ -257,7 +257,7 @@ describe("Phase 5 · Masic v8.1.0 Extracted DSL Route Pack Parity", () => {
       "_.set('战斗', { '回合': 'R2 敌方先手', '敌方': { '暗影海盗': '数量:2/2 | HP:18/24 | AC:14 | 动作:劈砍' } });",
       "_.unset('状态Buff.潮湿');",
       "_.lore('老船长', '指引了迷雾航道');",
-      "</UpdateVariable>"
+      "</UpdateVariable>",
     ].join("\n");
 
     const cleaned = cleanAndValidateSubApiReply(
@@ -266,9 +266,9 @@ describe("Phase 5 · Masic v8.1.0 Extracted DSL Route Pack Parity", () => {
         passThroughPlugin("mvu-base"),
         passThroughPlugin("d20-combat"),
         passThroughPlugin("items-economy"),
-        passThroughPlugin("atlas")
+        passThroughPlugin("atlas"),
       ],
-      createMasicDslRoutes()
+      createMasicDslRoutes(),
     );
 
     expect(cleaned.ok).toBe(true);
@@ -280,7 +280,7 @@ describe("Phase 5 · Masic v8.1.0 Extracted DSL Route Pack Parity", () => {
         baselineMeters: { "理智(底线)": { delta: -8 } },
         buffsSet: { 潮湿: null },
         tasksSet: {
-          调查雾港: { progress: 2, maxProgress: 4, risk: 1, maxRisk: 3, note: "寻找失踪船员" }
+          调查雾港: { progress: 2, maxProgress: 4, risk: 1, maxRisk: 3, note: "寻找失踪船员" },
         },
         rolesSet: {
           老船长: {
@@ -289,11 +289,11 @@ describe("Phase 5 · Masic v8.1.0 Extracted DSL Route Pack Parity", () => {
             status: "正在检修罗盘",
             hpCurrent: 40,
             hpMax: 40,
-            panel: "Lv.4 HP 40/40"
-          }
+            panel: "Lv.4 HP 40/40",
+          },
         },
         skillsSet: { 潮汐步: "敏捷闪避并在水雾中隐匿" },
-        loreAdd: [{ name: "老船长", text: "指引了迷雾航道" }]
+        loreAdd: [{ name: "老船长", text: "指引了迷雾航道" }],
       });
       expect(cleaned.deltas["d20-combat"]).toEqual({
         damage: 12,
@@ -308,9 +308,9 @@ describe("Phase 5 · Masic v8.1.0 Extracted DSL Route Pack Parity", () => {
           round: 2,
           initiativeOwner: "enemy",
           enemiesSet: {
-            暗影海盗: { count: 2, maxCount: 2, hp: 18, maxHp: 24, ac: 14, action: "劈砍" }
-          }
-        }
+            暗影海盗: { count: 2, maxCount: 2, hp: 18, maxHp: 24, ac: 14, action: "劈砍" },
+          },
+        },
       });
       expect(cleaned.deltas["items-economy"]).toEqual({
         equippedWeapon: "海妖弯刀",
@@ -323,13 +323,13 @@ describe("Phase 5 · Masic v8.1.0 Extracted DSL Route Pack Parity", () => {
             maxCharges: 3,
             actionCost: "动作",
             orthogonalTags: ["连击", "水"],
-            effect: "潮汐斩击"
-          }
-        }
+            effect: "潮汐斩击",
+          },
+        },
       });
       expect(cleaned.deltas["atlas"]).toEqual({
         location: "雾港码头",
-        locationSummary: "终年大雾的古老港口"
+        locationSummary: "终年大雾的古老港口",
       });
     }
   });

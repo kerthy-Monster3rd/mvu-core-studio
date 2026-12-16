@@ -4,11 +4,7 @@ import { createD20CombatPlugin } from "@mvu/plugin-d20-combat";
 import { createItemsEconomyPlugin } from "@mvu/plugin-items-economy";
 import { createAtlasPlugin } from "@mvu/plugin-atlas";
 import { createMemoryCodexPlugin } from "@mvu/plugin-memory-codex";
-import {
-  createBrowserColdBlobStore,
-  exportPortableSave,
-  importPortableSave
-} from "@mvu/ui";
+import { createBrowserColdBlobStore, exportPortableSave, importPortableSave } from "@mvu/ui";
 import {
   createMemoryLlmSessionStore,
   createMockHostAdapter,
@@ -16,7 +12,7 @@ import {
   createOpenAiCompatiblePrimaryTransport,
   createOpenAiCompatibleSubApiTransport,
   createStagedDraftPersistenceStore,
-  validateLlmEndpointUrl
+  validateLlmEndpointUrl,
 } from "./index.js";
 import type { FetchLike } from "./index.js";
 
@@ -24,7 +20,7 @@ describe("STEP-06 standalone parity E2E", () => {
   it("validates LLM endpoint URLs strictly and keeps session API keys memory-only", () => {
     expect(validateLlmEndpointUrl("http://localhost:11434/v1/")).toEqual({
       ok: true,
-      normalizedUrl: "http://localhost:11434/v1"
+      normalizedUrl: "http://localhost:11434/v1",
     });
     expect(validateLlmEndpointUrl("https://api.example.com/v1").ok).toBe(true);
     expect(validateLlmEndpointUrl("javascript:alert(1)").ok).toBe(false);
@@ -35,7 +31,7 @@ describe("STEP-06 standalone parity E2E", () => {
       mode: "openai_compatible",
       primaryBaseUrl: "http://localhost:11434/v1",
       primaryModel: "qwen2.5",
-      primarySessionApiKey: "sk-ephemeral-session-key"
+      primarySessionApiKey: "sk-ephemeral-session-key",
     });
 
     const pub = store.getPublicConfig();
@@ -77,14 +73,12 @@ describe("STEP-06 standalone parity E2E", () => {
                     content: JSON.stringify({
                       deltas: {
                         "mvu-base": {
-                          env: { location: "黑雾酒馆", time: "21:30" }
+                          env: { location: "黑雾酒馆", time: "21:30" },
                         },
-                        "atlas": {
+                        atlas: {
                           location: "黑雾酒馆",
                           locationSummary: "微弱油灯映照的避风港",
-                          loreEvents: [
-                            { name: "黑雾酒馆", text: "微弱油灯映照的避风港" }
-                          ]
+                          loreEvents: [{ name: "黑雾酒馆", text: "微弱油灯映照的避风港" }],
                         },
                         "memory-codex": {
                           entries: [
@@ -92,17 +86,17 @@ describe("STEP-06 standalone parity E2E", () => {
                               title: "初入黑雾酒馆",
                               summary: "在黑雾酒馆听闻北境遗迹异动",
                               keywords: ["黑雾酒馆", "北境遗迹"],
-                              importance: 3
-                            }
-                          ]
-                        }
-                      }
-                    })
-                  }
-                }
-              ]
+                              importance: 3,
+                            },
+                          ],
+                        },
+                      },
+                    }),
+                  },
+                },
+              ],
             });
-          }
+          },
         };
       }
 
@@ -117,12 +111,13 @@ describe("STEP-06 standalone parity E2E", () => {
             choices: [
               {
                 message: {
-                  content: "你推开黑雾酒馆的木门，壁炉的火光驱散了寒意。酒保低声提起北境遗迹的异动。"
-                }
-              }
-            ]
+                  content:
+                    "你推开黑雾酒馆的木门，壁炉的火光驱散了寒意。酒保低声提起北境遗迹的异动。",
+                },
+              },
+            ],
           });
-        }
+        },
       };
     };
 
@@ -133,16 +128,16 @@ describe("STEP-06 standalone parity E2E", () => {
       primarySessionApiKey: "sk-test-memory-only",
       useSeparateSubApi: true,
       subApiBaseUrl: "http://127.0.0.1:8081/v1",
-      subApiModel: "mock-sub-model"
+      subApiModel: "mock-sub-model",
     });
 
     const primaryTransport = createOpenAiCompatiblePrimaryTransport(
       () => llmStore.getPrimaryEndpoint(),
-      mockFetch
+      mockFetch,
     );
     const subApiTransport = createOpenAiCompatibleSubApiTransport(
       () => llmStore.getSubApiEndpoint(),
-      mockFetch
+      mockFetch,
     );
 
     const host = createMockHostAdapter({ responder: subApiTransport });
@@ -164,12 +159,9 @@ describe("STEP-06 standalone parity E2E", () => {
     expect(turn.outcome.status).toBe("committed");
     expect(requestedUrls).toEqual([
       "http://127.0.0.1:8080/v1/chat/completions",
-      "http://127.0.0.1:8081/v1/chat/completions"
+      "http://127.0.0.1:8081/v1/chat/completions",
     ]);
-    expect(authHeaders).toEqual([
-      "Bearer sk-test-memory-only",
-      "Bearer sk-test-memory-only"
-    ]);
+    expect(authHeaders).toEqual(["Bearer sk-test-memory-only", "Bearer sk-test-memory-only"]);
     expect(scenario.getPluginSummaries()["atlas"]).toContain("黑雾酒馆");
     expect(scenario.getPluginSummaries()["memory-codex"]).toContain("初入黑雾酒馆");
 
@@ -177,13 +169,13 @@ describe("STEP-06 standalone parity E2E", () => {
     const actionRes = scenario.dispatchAction("items-economy", "buy_item", {
       itemName: "回复药水",
       unitPrice: 10,
-      qty: 1
+      qty: 1,
     });
     expect(actionRes.ok).toBe(true);
 
     // Create a dynamic realm and verify realm scope switching
     const realm = scenario.createDynamicRealm("午夜规则怪谈", {
-      rulesPrompt: "午夜十二点后不要回头"
+      rulesPrompt: "午夜十二点后不要回头",
     });
     expect(scenario.getActiveRealm()?.realmId).toBe(realm.realmId);
     expect(scenario.assemblePromptContext("怪谈").combinedPrompt).toContain("午夜十二点后不要回头");
@@ -208,15 +200,15 @@ describe("STEP-06 standalone parity E2E", () => {
             role: "assistant",
             text: turn.assistantText,
             turnUid: turn.outcome.turnUid,
-            status: "committed"
-          }
+            status: "committed",
+          },
         ],
         moduleToggles: scenario.getModuleToggles(),
         realms: scenario.listRealms(),
         activeRealmId: scenario.getActiveRealm()?.realmId ?? null,
-        stagedDraft: scenario.getStagedDraft()
+        stagedDraft: scenario.getStagedDraft(),
       },
-      coldBlobStoreA
+      coldBlobStoreA,
     );
 
     // Ensure zero API keys ever leak into .mvusave.json
@@ -250,7 +242,7 @@ describe("STEP-06 standalone parity E2E", () => {
       "chat-e2e-1",
       scenario2.getKernelEngine().getStagedDraftManager(),
       turn.outcome.turnUid,
-      turn.outcome.swipeUid
+      turn.outcome.swipeUid,
     );
     expect(restoredDraft?.pendingFacts).toHaveLength(1);
 
@@ -258,7 +250,7 @@ describe("STEP-06 standalone parity E2E", () => {
       "chat-e2e-1",
       scenario2.getKernelEngine().getStagedDraftManager(),
       "turn_other",
-      "swipe_other"
+      "swipe_other",
     );
     expect(staleDraft).toBeNull();
 

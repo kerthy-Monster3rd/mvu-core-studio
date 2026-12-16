@@ -1,19 +1,10 @@
-import type {
-  ActionFact,
-  LogicalClockState,
-  StagedDraftState
-} from "@mvu/protocol";
-import {
-  assertJsonSerializable,
-  deepClonePlain,
-  deepFreeze,
-  isPlainObject
-} from "./safety.js";
+import type { ActionFact, LogicalClockState, StagedDraftState } from "@mvu/protocol";
+import { assertJsonSerializable, deepClonePlain, deepFreeze, isPlainObject } from "./safety.js";
 
 export const DEFAULT_LOGICAL_CLOCK: LogicalClockState = deepFreeze({
   turn: 0,
   elapsedHours: 0,
-  elapsedMinutes: 0
+  elapsedMinutes: 0,
 });
 
 export interface CommitDraftStepInput {
@@ -76,7 +67,7 @@ function isValidActionFact(raw: unknown): raw is ActionFact {
   }
   if (
     raw.tags !== undefined &&
-    (!Array.isArray(raw.tags) || !raw.tags.every(t => typeof t === "string"))
+    (!Array.isArray(raw.tags) || !raw.tags.every((t) => typeof t === "string"))
   ) {
     return false;
   }
@@ -146,7 +137,7 @@ export function createStagedDraftManager(): StagedDraftManager {
       const serialCheck = assertJsonSerializable(input.draftNamespaces);
       if (!serialCheck.ok) {
         throw new TypeError(
-          `StagedDraft namespaces not serializable at ${serialCheck.path}: ${serialCheck.detail}`
+          `StagedDraft namespaces not serializable at ${serialCheck.path}: ${serialCheck.detail}`,
         );
       }
 
@@ -156,7 +147,7 @@ export function createStagedDraftManager(): StagedDraftManager {
       const nextSeq = (prevCompatible?.actionSeq ?? 0) + 1;
       const mergedFacts: ActionFact[] = [
         ...(prevCompatible?.pendingFacts ?? []),
-        ...input.appendedFacts
+        ...input.appendedFacts,
       ];
 
       const nextDraft: StagedDraftState = deepFreeze({
@@ -168,10 +159,10 @@ export function createStagedDraftManager(): StagedDraftManager {
         logicalClock: {
           turn: input.logicalClock.turn,
           elapsedHours: input.logicalClock.elapsedHours,
-          elapsedMinutes: input.logicalClock.elapsedMinutes
+          elapsedMinutes: input.logicalClock.elapsedMinutes,
         },
         draftNamespaces: deepClonePlain(input.draftNamespaces) as Readonly<Record<string, unknown>>,
-        pendingFacts: deepClonePlain(mergedFacts) as readonly ActionFact[]
+        pendingFacts: deepClonePlain(mergedFacts) as readonly ActionFact[],
       });
 
       currentDraft = nextDraft;
@@ -222,6 +213,6 @@ export function createStagedDraftManager(): StagedDraftManager {
       }
       currentDraft = parsed;
       return parsed;
-    }
+    },
   };
 }

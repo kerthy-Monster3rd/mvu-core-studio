@@ -1,11 +1,6 @@
 import type { MvuPluginV2 } from "@mvu/protocol";
 import { buildMvuBaseCodexEntries } from "./codex.js";
-import {
-  MODULE_ID,
-  MODULE_MANIFEST,
-  MODULE_SCHEMA_VERSION,
-  MODULE_VERSION
-} from "./manifest.js";
+import { MODULE_ID, MODULE_MANIFEST, MODULE_SCHEMA_VERSION, MODULE_VERSION } from "./manifest.js";
 import { buildMvuBasePanel } from "./panel.js";
 import { MODULE_EXTRACTION_HINT, MODULE_GM_PROMPT } from "./prompts.js";
 import {
@@ -14,7 +9,7 @@ import {
   handleMvuBaseEvent,
   migrateMvuBaseState,
   reduceMvuBaseState,
-  reduceMvuBaseStateV2
+  reduceMvuBaseStateV2,
 } from "./reducer.js";
 import type { MvuBaseDelta, MvuBaseState } from "./schema.js";
 import {
@@ -27,7 +22,7 @@ import {
   THREE_AXIS_ELEMENTS,
   THREE_AXIS_FORMS,
   THREE_AXIS_MECHANICS,
-  validateMvuBaseDelta
+  validateMvuBaseDelta,
 } from "./schema.js";
 
 export type {
@@ -44,7 +39,7 @@ export type {
   RoleDelta,
   RoleRecord,
   TaskClockDelta,
-  TaskClockRecord
+  TaskClockRecord,
 } from "./schema.js";
 export {
   MAX_BASELINES,
@@ -56,13 +51,13 @@ export {
   THREE_AXIS_ELEMENTS,
   THREE_AXIS_FORMS,
   THREE_AXIS_MECHANICS,
-  validateMvuBaseDelta
+  validateMvuBaseDelta,
 } from "./schema.js";
 export {
   MODULE_ID,
   MODULE_MANIFEST,
   MODULE_SCHEMA_VERSION,
-  MODULE_VERSION
+  MODULE_VERSION,
 } from "./manifest.js";
 export {
   isBuffDepletedOrEmpty,
@@ -77,20 +72,18 @@ export {
   parseShieldPoints,
   replaceShieldPoints,
   resolveFuzzyKey,
-  sanitizeLocation
+  sanitizeLocation,
 } from "./tags.js";
 
 export function formatMvuBaseSummary(state: MvuBaseState): string {
   const parts: string[] = [
     `${state.env.time} | ${state.env.location}`,
     `目标:${state.env.currentGoal}`,
-    `金钱:${state.gold}`
+    `金钱:${state.gold}`,
   ];
   const baselines = Object.values(state.baselineMeters);
   if (baselines.length > 0) {
-    parts.push(
-      `底线:${baselines.map(m => `${m.displayName}${m.current}/${m.max}`).join(",")}`
-    );
+    parts.push(`底线:${baselines.map((m) => `${m.displayName}${m.current}/${m.max}`).join(",")}`);
   }
   const buffKeys = Object.keys(state.buffs);
   if (buffKeys.length > 0) {
@@ -99,7 +92,10 @@ export function formatMvuBaseSummary(state: MvuBaseState): string {
   const taskEntries = Object.entries(state.tasks);
   if (taskEntries.length > 0) {
     parts.push(
-      `任务:${taskEntries.slice(0, 4).map(([k, t]) => `${k}(${t.progress}/${t.maxProgress}|险${t.risk}/${t.maxRisk})`).join(",")}`
+      `任务:${taskEntries
+        .slice(0, 4)
+        .map(([k, t]) => `${k}(${t.progress}/${t.maxProgress}|险${t.risk}/${t.maxRisk})`)
+        .join(",")}`,
     );
   }
   return parts.join(" | ");
@@ -113,7 +109,7 @@ export function createMvuBasePlugin(): MvuPluginV2<MvuBaseState, MvuBaseDelta> {
     manifest: MODULE_MANIFEST,
     gmPrompt: MODULE_GM_PROMPT,
     initialState: createInitialMvuBaseState,
-    migrate: oldState => migrateMvuBaseState(oldState),
+    migrate: (oldState) => migrateMvuBaseState(oldState),
     extractionSpec: {
       promptHint: MODULE_EXTRACTION_HINT,
       collectionCaps: {
@@ -122,9 +118,9 @@ export function createMvuBasePlugin(): MvuPluginV2<MvuBaseState, MvuBaseDelta> {
         roles: MAX_ROLES,
         skills: MAX_SKILLS,
         baselineMeters: MAX_BASELINES,
-        loreLog: MAX_LORE_LOG
+        loreLog: MAX_LORE_LOG,
       },
-      validate: validateMvuBaseDelta
+      validate: validateMvuBaseDelta,
     },
     reduce: reduceMvuBaseState,
     reduceV2: reduceMvuBaseStateV2,
@@ -132,6 +128,6 @@ export function createMvuBasePlugin(): MvuPluginV2<MvuBaseState, MvuBaseDelta> {
     handleEvent: handleMvuBaseEvent,
     buildCodexEntries: buildMvuBaseCodexEntries,
     buildDeclarativePanel: buildMvuBasePanel,
-    formatSummary: formatMvuBaseSummary
+    formatSummary: formatMvuBaseSummary,
   };
 }

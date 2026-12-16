@@ -10,13 +10,13 @@ import type {
   MvuPromptPack,
   MvuPromptSectionOverride,
   PluginCircuitState,
-  RealmStateSlot
+  RealmStateSlot,
 } from "@mvu/protocol";
 import { resolvePromptSection } from "@mvu/protocol";
 import type {
   SubApiCustomPromptEntry,
   SubApiCustomPromptSlot,
-  SubApiDiagnosticEntry
+  SubApiDiagnosticEntry,
 } from "@mvu/subapi";
 import { CustomViewHost } from "./CustomViewHost.js";
 import { DeclarativePanelList } from "./DeclarativePanelRenderer.js";
@@ -36,13 +36,7 @@ export interface UiModuleToggleItem {
 }
 
 export type StatusDrawerTabId =
-  | "panels"
-  | "atlas"
-  | "subapi"
-  | "theater"
-  | "modules"
-  | "views"
-  | "diagnostics";
+  "panels" | "atlas" | "subapi" | "theater" | "modules" | "views" | "diagnostics";
 
 type NormalizedConsoleTabId = "panels" | "atlas" | "subapi" | "theater" | "modules";
 
@@ -110,7 +104,7 @@ const CUSTOM_SLOT_LABELS: Readonly<Record<SubApiCustomPromptSlot, string>> = {
   slot1_head: "槽位1 · 宪章前导",
   slot2_after_dsl: "槽位2 · 法典后置",
   slot3_before_scene: "槽位3 · 剧情前导",
-  slot4_tail: "槽位4 · 尾部强锁"
+  slot4_tail: "槽位4 · 尾部强锁",
 };
 
 function normalizeConsoleTab(tab?: StatusDrawerTabId): NormalizedConsoleTabId | undefined {
@@ -149,9 +143,9 @@ function isAtlasCustomView(view: CustomViewRenderer): boolean {
 export function StatusDrawer(props: StatusDrawerProps) {
   const hasV2Panels = (props.declarativePanels?.length ?? 0) > 0;
   const hasV2Modules = (props.modules?.length ?? 0) > 0 || (props.realms?.length ?? 0) > 0;
-  const drawerViews = (props.drawerCustomViews ?? []).filter(v => v.slot === "drawer_tab");
+  const drawerViews = (props.drawerCustomViews ?? []).filter((v) => v.slot === "drawer_tab");
   const atlasViews = drawerViews.filter(isAtlasCustomView);
-  const theaterViews = drawerViews.filter(v => !isAtlasCustomView(v));
+  const theaterViews = drawerViews.filter((v) => !isAtlasCustomView(v));
 
   const defaultTab: NormalizedConsoleTabId =
     normalizeConsoleTab(props.initialTab) ??
@@ -159,7 +153,7 @@ export function StatusDrawer(props: StatusDrawerProps) {
 
   const [activeTab, setActiveTab] = useState<NormalizedConsoleTabId>(defaultTab);
   const [activeTheaterViewId, setActiveTheaterViewId] = useState<string | null>(
-    theaterViews[0]?.id ?? null
+    theaterViews[0]?.id ?? null,
   );
   const [newRealmName, setNewRealmName] = useState<string>("");
   const [overrideHint, setOverrideHint] = useState<string>("");
@@ -174,12 +168,12 @@ export function StatusDrawer(props: StatusDrawerProps) {
   const modules = props.modules ?? [];
   const realms = props.realms ?? [];
   const customPrompts = props.subApiCustomPrompts ?? [];
-  const promptSections = (props.subApiPromptPacks ?? []).flatMap(pack =>
-    pack.sections.filter(s => s.target === "sub_api")
+  const promptSections = (props.subApiPromptPacks ?? []).flatMap((pack) =>
+    pack.sections.filter((s) => s.target === "sub_api"),
   );
   const selectedAtlasView = atlasViews[0] ?? null;
   const selectedTheaterView =
-    theaterViews.find(v => v.id === activeTheaterViewId) ?? theaterViews[0] ?? null;
+    theaterViews.find((v) => v.id === activeTheaterViewId) ?? theaterViews[0] ?? null;
 
   const handleCreateRealm = () => {
     const trimmed = newRealmName.trim();
@@ -195,7 +189,7 @@ export function StatusDrawer(props: StatusDrawerProps) {
       id: `custom-${Date.now()}-${customPrompts.length + 1}`,
       slot: newSlot,
       enabled: true,
-      content: trimmed
+      content: trimmed,
     };
     props.onChangeSubApiCustomPrompts([...customPrompts, next]);
     setNewSlotContent("");
@@ -204,13 +198,13 @@ export function StatusDrawer(props: StatusDrawerProps) {
   const handleToggleCustomPrompt = (id: string, enabled: boolean) => {
     if (!props.onChangeSubApiCustomPrompts) return;
     props.onChangeSubApiCustomPrompts(
-      customPrompts.map(item => (item.id === id ? { ...item, enabled } : item))
+      customPrompts.map((item) => (item.id === id ? { ...item, enabled } : item)),
     );
   };
 
   const handleDeleteCustomPrompt = (id: string) => {
     if (!props.onChangeSubApiCustomPrompts) return;
-    props.onChangeSubApiCustomPrompts(customPrompts.filter(item => item.id !== id));
+    props.onChangeSubApiCustomPrompts(customPrompts.filter((item) => item.id !== id));
   };
 
   const inner = (
@@ -298,7 +292,8 @@ export function StatusDrawer(props: StatusDrawerProps) {
             {props.stateSnapshot ? (
               <details className="mvu-drawer-item" data-mvu-state-inspector="true">
                 <summary className="mvu-drawer-item-title">
-                  实时状态变量树 / JSON 检视器（{Object.keys(props.stateSnapshot).length} 个命名空间）
+                  实时状态变量树 / JSON 检视器（{Object.keys(props.stateSnapshot).length}{" "}
+                  个命名空间）
                 </summary>
                 <pre className="mvu-drawer-item-text">
                   {JSON.stringify(props.stateSnapshot, null, 2)}
@@ -335,7 +330,9 @@ export function StatusDrawer(props: StatusDrawerProps) {
           <>
             {props.onSelectSubApiProfile || props.onSelectPaintApiProfile ? (
               <section className="mvu-drawer-section" data-mvu-drawer-pane="subapi-profile">
-                <h3 className="mvu-drawer-heading">独立模型通道配置（ConnectionManager Profile）</h3>
+                <h3 className="mvu-drawer-heading">
+                  独立模型通道配置（ConnectionManager Profile）
+                </h3>
                 {props.onSelectSubApiProfile ? (
                   <div className="mvu-drawer-item">
                     <div className="mvu-drawer-item-title">副 API 数值编译通道</div>
@@ -344,10 +341,10 @@ export function StatusDrawer(props: StatusDrawerProps) {
                       data-mvu-subapi-profile-select="true"
                       aria-label="选择副 API 连接配置"
                       value={props.subApiProfileId ?? ""}
-                      onChange={e => props.onSelectSubApiProfile?.(e.target.value)}
+                      onChange={(e) => props.onSelectSubApiProfile?.(e.target.value)}
                     >
                       <option value="">自动降级（酒馆默认静默通道）</option>
-                      {(props.subApiProfiles ?? []).map(p => (
+                      {(props.subApiProfiles ?? []).map((p) => (
                         <option key={p.id} value={p.id}>
                           {p.label}
                         </option>
@@ -363,10 +360,10 @@ export function StatusDrawer(props: StatusDrawerProps) {
                       data-mvu-paint-profile-select="true"
                       aria-label="选择绘画 AI 连接配置"
                       value={props.paintApiProfileId ?? ""}
-                      onChange={e => props.onSelectPaintApiProfile?.(e.target.value)}
+                      onChange={(e) => props.onSelectPaintApiProfile?.(e.target.value)}
                     >
                       <option value="">复用副 API 通道 / 酒馆静默通道</option>
-                      {(props.subApiProfiles ?? []).map(p => (
+                      {(props.subApiProfiles ?? []).map((p) => (
                         <option key={p.id} value={p.id}>
                           {p.label}
                         </option>
@@ -382,7 +379,9 @@ export function StatusDrawer(props: StatusDrawerProps) {
 
             {props.onRecompileCurrentFloor ? (
               <section className="mvu-drawer-section" data-mvu-drawer-pane="subapi-recompile">
-                <h3 className="mvu-drawer-heading">人工强制重编译（带 &lt;override_hint&gt; 纠偏）</h3>
+                <h3 className="mvu-drawer-heading">
+                  人工强制重编译（带 &lt;override_hint&gt; 纠偏）
+                </h3>
                 <div className="mvu-realm-create">
                   <input
                     type="text"
@@ -390,7 +389,7 @@ export function StatusDrawer(props: StatusDrawerProps) {
                     data-mvu-override-hint-input="true"
                     value={overrideHint}
                     placeholder="可选纠偏指令，例如：本回合主角额外损失 15 金币…"
-                    onChange={e => setOverrideHint(e.target.value)}
+                    onChange={(e) => setOverrideHint(e.target.value)}
                   />
                   <button
                     type="button"
@@ -407,7 +406,7 @@ export function StatusDrawer(props: StatusDrawerProps) {
             {promptSections.length > 0 ? (
               <section className="mvu-drawer-section" data-mvu-drawer-pane="subapi-charters">
                 <h3 className="mvu-drawer-heading">原生宪章与编译法典（支持热编辑与一键还原）</h3>
-                {promptSections.map(section => {
+                {promptSections.map((section) => {
                   const resolved = resolvePromptSection(section, props.subApiPromptOverrides);
                   return (
                     <details
@@ -434,10 +433,10 @@ export function StatusDrawer(props: StatusDrawerProps) {
                             checked={resolved.enabled}
                             data-mvu-prompt-toggle={section.id}
                             disabled={!props.onUpdatePromptOverride}
-                            onChange={e =>
+                            onChange={(e) =>
                               props.onUpdatePromptOverride?.(section.id, {
                                 ...props.subApiPromptOverrides?.[section.id],
-                                enabled: e.target.checked
+                                enabled: e.target.checked,
                               })
                             }
                           />
@@ -460,10 +459,10 @@ export function StatusDrawer(props: StatusDrawerProps) {
                         data-mvu-prompt-editor={section.id}
                         value={resolved.content}
                         readOnly={!props.onUpdatePromptOverride}
-                        onChange={e =>
+                        onChange={(e) =>
                           props.onUpdatePromptOverride?.(section.id, {
                             ...props.subApiPromptOverrides?.[section.id],
-                            content: e.target.value
+                            content: e.target.value,
                           })
                         }
                       />
@@ -485,22 +484,30 @@ export function StatusDrawer(props: StatusDrawerProps) {
                       data-mvu-extranote-input="true"
                       value={props.subApiExtraNote ?? ""}
                       placeholder="常驻注入副 API 系统前缀的自定义规则…"
-                      onChange={e => props.onChangeSubApiExtraNote?.(e.target.value)}
+                      onChange={(e) => props.onChangeSubApiExtraNote?.(e.target.value)}
                     />
                   </div>
                 ) : null}
                 {props.onChangeSubApiCustomPrompts ? (
                   <>
-                    {customPrompts.map(item => (
-                      <div key={item.id} className="mvu-drawer-item" data-mvu-custom-slot-item={item.id}>
+                    {customPrompts.map((item) => (
+                      <div
+                        key={item.id}
+                        className="mvu-drawer-item"
+                        data-mvu-custom-slot-item={item.id}
+                      >
                         <div className="mvu-drawer-row">
-                          <span className="mvu-pill mvu-pill-info">{CUSTOM_SLOT_LABELS[item.slot]}</span>
+                          <span className="mvu-pill mvu-pill-info">
+                            {CUSTOM_SLOT_LABELS[item.slot]}
+                          </span>
                           <div className="mvu-stage-chips">
                             <label className="mvu-switch-label">
                               <input
                                 type="checkbox"
                                 checked={item.enabled}
-                                onChange={e => handleToggleCustomPrompt(item.id, e.target.checked)}
+                                onChange={(e) =>
+                                  handleToggleCustomPrompt(item.id, e.target.checked)
+                                }
                               />
                               <span>{item.enabled ? "启用" : "停用"}</span>
                             </label>
@@ -521,13 +528,15 @@ export function StatusDrawer(props: StatusDrawerProps) {
                         className="mvu-text-input"
                         aria-label="选择注入槽位"
                         value={newSlot}
-                        onChange={e => setNewSlot(e.target.value as SubApiCustomPromptSlot)}
+                        onChange={(e) => setNewSlot(e.target.value as SubApiCustomPromptSlot)}
                       >
-                        {(Object.keys(CUSTOM_SLOT_LABELS) as SubApiCustomPromptSlot[]).map(slotKey => (
-                          <option key={slotKey} value={slotKey}>
-                            {CUSTOM_SLOT_LABELS[slotKey]}
-                          </option>
-                        ))}
+                        {(Object.keys(CUSTOM_SLOT_LABELS) as SubApiCustomPromptSlot[]).map(
+                          (slotKey) => (
+                            <option key={slotKey} value={slotKey}>
+                              {CUSTOM_SLOT_LABELS[slotKey]}
+                            </option>
+                          ),
+                        )}
                       </select>
                       <div className="mvu-realm-create">
                         <input
@@ -536,7 +545,7 @@ export function StatusDrawer(props: StatusDrawerProps) {
                           data-mvu-new-slot-input="true"
                           value={newSlotContent}
                           placeholder="输入槽位追加提示词…"
-                          onChange={e => setNewSlotContent(e.target.value)}
+                          onChange={(e) => setNewSlotContent(e.target.value)}
                         />
                         <button
                           type="button"
@@ -574,7 +583,7 @@ export function StatusDrawer(props: StatusDrawerProps) {
                 diagnostics
                   .slice()
                   .reverse()
-                  .map(entry => (
+                  .map((entry) => (
                     <div key={entry.id} className="mvu-drawer-item" data-mvu-diag-item="true">
                       <div className="mvu-drawer-row">
                         <span className="mvu-pill mvu-pill-critical">{entry.failureKind}</span>
@@ -596,7 +605,7 @@ export function StatusDrawer(props: StatusDrawerProps) {
               {circuits.length === 0 ? (
                 <p className="mvu-drawer-empty">全部插件运行正常</p>
               ) : (
-                circuits.map(c => (
+                circuits.map((c) => (
                   <div key={c.pluginId} className="mvu-drawer-item" data-mvu-circuit={c.pluginId}>
                     <div className="mvu-drawer-row">
                       <span className="mvu-drawer-item-title">{c.pluginId}</span>
@@ -679,7 +688,7 @@ export function StatusDrawer(props: StatusDrawerProps) {
             {theaterViews.length > 0 ? (
               <>
                 <div className="mvu-stage-chips">
-                  {theaterViews.map(view => (
+                  {theaterViews.map((view) => (
                     <button
                       key={view.id}
                       type="button"
@@ -717,7 +726,7 @@ export function StatusDrawer(props: StatusDrawerProps) {
               {modules.length === 0 ? (
                 <p className="mvu-drawer-empty">当前未注册可管理模块</p>
               ) : (
-                modules.map(mod => (
+                modules.map((mod) => (
                   <div
                     key={mod.pluginId}
                     className="mvu-drawer-item"
@@ -736,7 +745,7 @@ export function StatusDrawer(props: StatusDrawerProps) {
                           checked={mod.enabled}
                           disabled={!mod.toggleable || !props.onToggleModule}
                           data-mvu-module-toggle={mod.pluginId}
-                          onChange={e => props.onToggleModule?.(mod.pluginId, e.target.checked)}
+                          onChange={(e) => props.onToggleModule?.(mod.pluginId, e.target.checked)}
                         />
                         <span>
                           {mod.enabled ? "已开启" : "已休眠"}
@@ -775,7 +784,7 @@ export function StatusDrawer(props: StatusDrawerProps) {
                     type="checkbox"
                     data-mvu-include-gm-prompts="true"
                     checked={props.includePluginGmPrompts === true}
-                    onChange={e => props.onToggleIncludePluginGmPrompts?.(e.target.checked)}
+                    onChange={(e) => props.onToggleIncludePluginGmPrompts?.(e.target.checked)}
                   />
                   <span>向主 AI 注入内置 GM 规则包（默认关闭，保留你的原版世界书与预设）</span>
                 </label>
@@ -788,7 +797,7 @@ export function StatusDrawer(props: StatusDrawerProps) {
                 <p className="mvu-drawer-empty">当前仅处于默认主世界</p>
               ) : (
                 <div className="mvu-realm-list">
-                  {realms.map(realm => {
+                  {realms.map((realm) => {
                     const isActive = realm.realmId === props.activeRealmId;
                     return (
                       <button
@@ -801,9 +810,7 @@ export function StatusDrawer(props: StatusDrawerProps) {
                         onClick={() => props.onSwitchRealm?.(realm.realmId)}
                       >
                         <span>{realm.name}</span>
-                        <span className="mvu-pill">
-                          {realm.kind === "hub" ? "主世界" : "副本"}
-                        </span>
+                        <span className="mvu-pill">{realm.kind === "hub" ? "主世界" : "副本"}</span>
                       </button>
                     );
                   })}
@@ -818,7 +825,7 @@ export function StatusDrawer(props: StatusDrawerProps) {
                     data-mvu-realm-input="true"
                     value={newRealmName}
                     placeholder="新建动态副本名称…"
-                    onChange={e => setNewRealmName(e.target.value)}
+                    onChange={(e) => setNewRealmName(e.target.value)}
                   />
                   <button
                     type="button"
@@ -837,7 +844,7 @@ export function StatusDrawer(props: StatusDrawerProps) {
               <section className="mvu-drawer-section" data-mvu-drawer-pane="themes">
                 <h3 className="mvu-drawer-heading">界面主题皮肤</h3>
                 <div className="mvu-theme-grid">
-                  {MVU_UI_THEME_LIST.map(t => {
+                  {MVU_UI_THEME_LIST.map((t) => {
                     const selected = (props.theme ?? "default") === t.id;
                     return (
                       <button
@@ -888,7 +895,7 @@ export function StatusDrawer(props: StatusDrawerProps) {
                 <input
                   type="checkbox"
                   checked={props.externalKeyboardEnterSend}
-                  onChange={e => props.onToggleExternalKeyboardEnterSend(e.target.checked)}
+                  onChange={(e) => props.onToggleExternalKeyboardEnterSend(e.target.checked)}
                 />
                 <span>触屏外接键盘回车发送（默认回车换行）</span>
               </label>
@@ -901,7 +908,11 @@ export function StatusDrawer(props: StatusDrawerProps) {
 
   if (props.inline) {
     return (
-      <div className="mvu-drawer mvu-drawer-inline" data-mvu-drawer="true" aria-label="MVU 集合控制台">
+      <div
+        className="mvu-drawer mvu-drawer-inline"
+        data-mvu-drawer="true"
+        aria-label="MVU 集合控制台"
+      >
         {inner}
       </div>
     );
@@ -912,7 +923,7 @@ export function StatusDrawer(props: StatusDrawerProps) {
       <aside
         className="mvu-drawer"
         aria-label="状态与控制抽屉"
-        onClick={e => e.stopPropagation()}
+        onClick={(e) => e.stopPropagation()}
       >
         {inner}
       </aside>

@@ -1,13 +1,6 @@
 import type { HostMessageSnapshot, WalEntry } from "@mvu/protocol";
-import {
-  DEFAULT_WAL_LOCALSTORAGE_LRU_CAP,
-  DEFAULT_WAL_MAX_ENTRIES_PER_CHAT
-} from "@mvu/protocol";
-import {
-  appendWalEntry,
-  appendWalEntryWithGlobalLruCap,
-  planWalRecovery
-} from "@mvu/kernel";
+import { DEFAULT_WAL_LOCALSTORAGE_LRU_CAP, DEFAULT_WAL_MAX_ENTRIES_PER_CHAT } from "@mvu/protocol";
+import { appendWalEntry, appendWalEntryWithGlobalLruCap, planWalRecovery } from "@mvu/kernel";
 import type { WalRecoveryPlan } from "@mvu/kernel";
 
 export const WAL_IDB_DB_NAME = "mvu_core_studio_wal";
@@ -31,7 +24,7 @@ export interface BrowserWalStore {
   readonly clearChat: (chatId: string) => Promise<void>;
   readonly recoverForChat: (
     chatId: string,
-    hostMessages: readonly HostMessageSnapshot[]
+    hostMessages: readonly HostMessageSnapshot[],
   ) => Promise<WalRecoveryPlan>;
   readonly dispose: () => void;
 }
@@ -135,7 +128,7 @@ export function createBrowserWalStore(options: BrowserWalStoreOptions = {}): Bro
   const maxPerChat = options.maxPerChat ?? DEFAULT_WAL_MAX_ENTRIES_PER_CHAT;
   const globalLruCap = Math.min(
     DEFAULT_WAL_LOCALSTORAGE_LRU_CAP,
-    options.globalLruCap ?? DEFAULT_WAL_LOCALSTORAGE_LRU_CAP
+    options.globalLruCap ?? DEFAULT_WAL_LOCALSTORAGE_LRU_CAP,
   );
 
   let backend: WalStorageBackend =
@@ -152,7 +145,7 @@ export function createBrowserWalStore(options: BrowserWalStoreOptions = {}): Bro
   async function tryGetDb(): Promise<IDBDatabase | null> {
     if (backend !== "indexeddb") return null;
     if (!dbPromise) {
-      dbPromise = openWalDatabase(dbName).then(db => {
+      dbPromise = openWalDatabase(dbName).then((db) => {
         openedDb = db;
         return db;
       });
@@ -202,7 +195,7 @@ export function createBrowserWalStore(options: BrowserWalStoreOptions = {}): Bro
     }
 
     if (backend === "localstorage") {
-      return safeReadLocalStorageAll(lsKey).filter(e => e.chatId === chatId);
+      return safeReadLocalStorageAll(lsKey).filter((e) => e.chatId === chatId);
     }
 
     return memoryBuckets.get(chatId) ?? [];
@@ -220,7 +213,7 @@ export function createBrowserWalStore(options: BrowserWalStoreOptions = {}): Bro
     }
 
     if (backend === "localstorage") {
-      const remaining = safeReadLocalStorageAll(lsKey).filter(e => e.chatId !== chatId);
+      const remaining = safeReadLocalStorageAll(lsKey).filter((e) => e.chatId !== chatId);
       safeWriteLocalStorageAll(lsKey, remaining);
       return;
     }
@@ -230,7 +223,7 @@ export function createBrowserWalStore(options: BrowserWalStoreOptions = {}): Bro
 
   async function recoverForChat(
     chatId: string,
-    hostMessages: readonly HostMessageSnapshot[]
+    hostMessages: readonly HostMessageSnapshot[],
   ): Promise<WalRecoveryPlan> {
     const entries = await listForChat(chatId);
     const plan = planWalRecovery(entries, chatId, hostMessages);
@@ -256,6 +249,6 @@ export function createBrowserWalStore(options: BrowserWalStoreOptions = {}): Bro
     listForChat,
     clearChat,
     recoverForChat,
-    dispose
+    dispose,
   };
 }

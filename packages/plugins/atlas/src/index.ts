@@ -1,11 +1,6 @@
 import type { MvuPluginV2 } from "@mvu/protocol";
 import { buildAtlasCodexEntries } from "./codex.js";
-import {
-  MODULE_ID,
-  MODULE_MANIFEST,
-  MODULE_SCHEMA_VERSION,
-  MODULE_VERSION
-} from "./manifest.js";
+import { MODULE_ID, MODULE_MANIFEST, MODULE_SCHEMA_VERSION, MODULE_VERSION } from "./manifest.js";
 import { buildAtlasPanel } from "./panel.js";
 import { MODULE_EXTRACTION_HINT, MODULE_GM_PROMPT } from "./prompts.js";
 import {
@@ -14,7 +9,7 @@ import {
   handleAtlasEvent,
   migrateAtlasState,
   reduceAtlasState,
-  reduceAtlasStateV2
+  reduceAtlasStateV2,
 } from "./reducer.js";
 import type { AtlasDelta, AtlasPluginState } from "./schema.js";
 import {
@@ -26,7 +21,7 @@ import {
   MAX_KEYWORDS_PER_CHAR,
   MAX_PENDING_LORE_KEYS,
   MAX_ROSTER_CHARS,
-  validateAtlasDelta
+  validateAtlasDelta,
 } from "./schema.js";
 
 export type {
@@ -40,7 +35,7 @@ export type {
   AtlasNode,
   AtlasPluginState,
   ChronicleEntry,
-  RosterCharacter
+  RosterCharacter,
 } from "./schema.js";
 export {
   ATLAS_BIOMES,
@@ -53,13 +48,13 @@ export {
   MAX_KEYWORDS_PER_CHAR,
   MAX_PENDING_LORE_KEYS,
   MAX_ROSTER_CHARS,
-  validateAtlasDelta
+  validateAtlasDelta,
 } from "./schema.js";
 export {
   MODULE_ID,
   MODULE_MANIFEST,
   MODULE_SCHEMA_VERSION,
-  MODULE_VERSION
+  MODULE_VERSION,
 } from "./manifest.js";
 export type { GridCoord, KeyMeta, ParsedCharacterCard } from "./topology.js";
 export {
@@ -74,7 +69,7 @@ export {
   parseCharacterCardText,
   parseKeyMeta,
   shortHash,
-  stripMdKeyPrefix
+  stripMdKeyPrefix,
 } from "./topology.js";
 
 export function formatAtlasSummary(state: AtlasPluginState): string {
@@ -94,16 +89,16 @@ export function createAtlasPlugin(): MvuPluginV2<AtlasPluginState, AtlasDelta> {
     manifest: MODULE_MANIFEST,
     gmPrompt: MODULE_GM_PROMPT,
     initialState: createInitialAtlasState,
-    migrate: oldState => migrateAtlasState(oldState),
+    migrate: (oldState) => migrateAtlasState(oldState),
     extractionSpec: {
       promptHint: MODULE_EXTRACTION_HINT,
       collectionCaps: {
         nodes: MAX_ATLAS_NODES,
         edges: MAX_ATLAS_EDGES,
         roster: MAX_ROSTER_CHARS,
-        pendingLore: MAX_PENDING_LORE_KEYS
+        pendingLore: MAX_PENDING_LORE_KEYS,
       },
-      validate: validateAtlasDelta
+      validate: validateAtlasDelta,
     },
     reduce: reduceAtlasState,
     reduceV2: reduceAtlasStateV2,
@@ -111,6 +106,6 @@ export function createAtlasPlugin(): MvuPluginV2<AtlasPluginState, AtlasDelta> {
     handleEvent: handleAtlasEvent,
     buildCodexEntries: buildAtlasCodexEntries,
     buildDeclarativePanel: buildAtlasPanel,
-    formatSummary: formatAtlasSummary
+    formatSummary: formatAtlasSummary,
   };
 }

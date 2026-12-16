@@ -18,7 +18,11 @@ export type ParsedDslCall =
   | { readonly method: "heal"; readonly amount: number }
   | { readonly method: "rest"; readonly mode: "short" | "long"; readonly roll?: number }
   | { readonly method: "lore"; readonly name: string; readonly text: string }
-  | { readonly method: "custom"; readonly customMethod: string; readonly args: readonly DslRouteArgValue[] };
+  | {
+      readonly method: "custom";
+      readonly customMethod: string;
+      readonly args: readonly DslRouteArgValue[];
+    };
 
 export interface DslExtractResult {
   readonly found: boolean;
@@ -28,7 +32,10 @@ export interface DslExtractResult {
 
 const UPDATE_VAR_RE = /<UpdateVariable\b[^>]*>([\s\S]*?)<\/UpdateVariable>/gi;
 
-export function extractUpdateVariableBlock(text: string): { readonly found: boolean; readonly block: string } {
+export function extractUpdateVariableBlock(text: string): {
+  readonly found: boolean;
+  readonly block: string;
+} {
   UPDATE_VAR_RE.lastIndex = 0;
   let lastBlock: string | null = null;
   let match = UPDATE_VAR_RE.exec(text);
@@ -47,7 +54,7 @@ function unquoteSingle(raw: string): string | null {
   const trimmed = raw.trim();
   if (trimmed.length < 2) return null;
   const q = trimmed[0];
-  if ((q !== "'" && q !== "\"") || trimmed[trimmed.length - 1] !== q) {
+  if ((q !== "'" && q !== '"') || trimmed[trimmed.length - 1] !== q) {
     return null;
   }
   return trimmed.slice(1, -1);
@@ -56,7 +63,7 @@ function unquoteSingle(raw: string): string | null {
 function splitTopLevelArgs(argStr: string): string[] {
   const args: string[] = [];
   let cur = "";
-  let quote: "'" | "\"" | null = null;
+  let quote: "'" | '"' | null = null;
   let depth = 0;
   for (let i = 0; i < argStr.length; i++) {
     const ch = argStr[i] ?? "";
@@ -70,7 +77,7 @@ function splitTopLevelArgs(argStr: string): string[] {
       }
       continue;
     }
-    if (ch === "'" || ch === "\"") {
+    if (ch === "'" || ch === '"') {
       quote = ch;
       cur += ch;
       continue;
@@ -116,7 +123,7 @@ function parseSimpleObjectLiteral(raw: string): Record<string, unknown> | null {
   let i = 0;
   while (i < trimmed.length) {
     const ch = trimmed[i] ?? "";
-    if (ch === "\"") {
+    if (ch === '"') {
       out += ch;
       i++;
       while (i < trimmed.length) {
@@ -126,14 +133,14 @@ function parseSimpleObjectLiteral(raw: string): Record<string, unknown> | null {
         if (c === "\\" && i < trimmed.length) {
           out += trimmed[i] ?? "";
           i++;
-        } else if (c === "\"") {
+        } else if (c === '"') {
           break;
         }
       }
       continue;
     }
     if (ch === "'") {
-      out += "\"";
+      out += '"';
       i++;
       while (i < trimmed.length) {
         const c = trimmed[i] ?? "";
@@ -143,13 +150,13 @@ function parseSimpleObjectLiteral(raw: string): Record<string, unknown> | null {
           i += 2;
           continue;
         }
-        if (c === "\"") {
-          out += "\\\"";
+        if (c === '"') {
+          out += '\\"';
           i++;
           continue;
         }
         if (c === "'") {
-          out += "\"";
+          out += '"';
           i++;
           break;
         }
@@ -184,7 +191,7 @@ function scanDslCalls(block: string): Array<{ readonly method: string; readonly 
     const argStart = headRe.lastIndex;
     let i = argStart;
     let depth = 1;
-    let quote: "'" | "\"" | null = null;
+    let quote: "'" | '"' | null = null;
     while (i < block.length && depth > 0) {
       const ch = block[i] ?? "";
       if (quote !== null) {
@@ -193,7 +200,7 @@ function scanDslCalls(block: string): Array<{ readonly method: string; readonly 
           continue;
         }
         if (ch === quote) quote = null;
-      } else if (ch === "'" || ch === "\"") {
+      } else if (ch === "'" || ch === '"') {
         quote = ch;
       } else if (ch === "(") {
         depth++;
@@ -275,7 +282,7 @@ export function parseUpdateVariableCalls(text: string): DslExtractResult {
         calls.push({
           method: "rest",
           mode: modeRaw,
-          ...(Number.isFinite(rollNum) ? { roll: rollNum } : {})
+          ...(Number.isFinite(rollNum) ? { roll: rollNum } : {}),
         });
       }
     } else if (method === "lore" && args.length >= 2) {
@@ -322,11 +329,10 @@ export function parseUpdateVariableCalls(text: string): DslExtractResult {
   return { found: true, rawBlock: block, calls };
 }
 
-
 function mergeCustomDelta(
   target: Record<string, Record<string, unknown>>,
   pluginId: string,
-  patch: Readonly<Record<string, unknown>>
+  patch: Readonly<Record<string, unknown>>,
 ): void {
   const existing = target[pluginId] ?? {};
   target[pluginId] = { ...existing, ...patch };
@@ -347,7 +353,7 @@ function toDslRouteCall(call: ParsedDslCall): DslRouteCall {
     case "rest":
       return {
         method: "rest",
-        args: call.roll !== undefined ? [call.mode, call.roll] : [call.mode]
+        args: call.roll !== undefined ? [call.mode, call.roll] : [call.mode],
       };
     case "lore":
       return { method: "lore", args: [call.name, call.text] };
@@ -362,8 +368,12 @@ function toDslRouteCall(call: ParsedDslCall): DslRouteCall {
  */
 export function compileUpdateVariableDslToDeltas(
   text: string,
-  customRoutes?: readonly DslRouteHandler[]
-): { readonly found: boolean; readonly rawBlock: string; readonly deltas: Record<string, unknown> } {
+  customRoutes?: readonly DslRouteHandler[],
+): {
+  readonly found: boolean;
+  readonly rawBlock: string;
+  readonly deltas: Record<string, unknown>;
+} {
   const extracted = parseUpdateVariableCalls(text);
   if (!extracted.found) {
     return { found: false, rawBlock: "", deltas: {} };
@@ -375,8 +385,8 @@ export function compileUpdateVariableDslToDeltas(
     return { found: true, rawBlock: extracted.rawBlock, deltas };
   }
 
-  const perCallRoutes = routes.filter(r => !r.compileBatch);
-  const batchRoutes = routes.filter(r => typeof r.compileBatch === "function");
+  const perCallRoutes = routes.filter((r) => !r.compileBatch);
+  const batchRoutes = routes.filter((r) => typeof r.compileBatch === "function");
   const unmatchedForBatch: DslRouteCall[] = [];
 
   for (const parsed of extracted.calls) {
@@ -384,12 +394,11 @@ export function compileUpdateVariableDslToDeltas(
     let handledByPerCall = false;
 
     for (const route of perCallRoutes) {
-      const matchesMethod =
-        route.methods !== undefined && route.methods.includes(routeCall.method);
+      const matchesMethod = route.methods !== undefined && route.methods.includes(routeCall.method);
       const matchesPrefix =
         routeCall.path !== undefined &&
         route.pathPrefixes !== undefined &&
-        route.pathPrefixes.some(prefix => routeCall.path!.startsWith(prefix));
+        route.pathPrefixes.some((prefix) => routeCall.path!.startsWith(prefix));
 
       if (!matchesMethod && !matchesPrefix) {
         continue;

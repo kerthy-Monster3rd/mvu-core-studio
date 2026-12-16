@@ -30,7 +30,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 export function validateStressAnomaliesDelta(
-  raw: unknown
+  raw: unknown,
 ):
   | { readonly ok: true; readonly value: StressAnomaliesDelta }
   | { readonly ok: false; readonly reason: string } {
@@ -71,7 +71,7 @@ export function validateStressAnomaliesDelta(
       ...(contaminationDelta !== undefined ? { contaminationDelta } : {}),
       ...(cluesDelta !== undefined ? { cluesDelta } : {}),
       ...(addRule !== undefined ? { addRule } : {}),
-      ...(cleared !== undefined ? { cleared } : {})
-    }
+      ...(cleared !== undefined ? { cleared } : {}),
+    },
   };
 }

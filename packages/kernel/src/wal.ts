@@ -3,12 +3,9 @@ import type {
   SessionStateEnvelope,
   SnapshotStorageCodec,
   WalEntry,
-  WalRecoveryDecision
+  WalRecoveryDecision,
 } from "@mvu/protocol";
-import {
-  DEFAULT_WAL_LOCALSTORAGE_LRU_CAP,
-  DEFAULT_WAL_MAX_ENTRIES_PER_CHAT
-} from "@mvu/protocol";
+import { DEFAULT_WAL_LOCALSTORAGE_LRU_CAP, DEFAULT_WAL_MAX_ENTRIES_PER_CHAT } from "@mvu/protocol";
 import { createFullSnapshotCodec } from "./codec.js";
 import { computeContentFingerprint } from "./hash.js";
 
@@ -21,14 +18,14 @@ export function createWalEntry(
   sendDate: string,
   content: string,
   envelope: SessionStateEnvelope,
-  savedAtMs: number
+  savedAtMs: number,
 ): WalEntry {
   return {
     chatId,
     sendDate,
     normalizedContentFingerprint: computeContentFingerprint(content),
     envelope,
-    savedAtMs
+    savedAtMs,
   };
 }
 
@@ -39,12 +36,12 @@ export function createWalEntry(
 export function appendWalEntry(
   entries: readonly WalEntry[],
   nextEntry: WalEntry,
-  maxPerChat = DEFAULT_WAL_MAX_ENTRIES_PER_CHAT
+  maxPerChat = DEFAULT_WAL_MAX_ENTRIES_PER_CHAT,
 ): readonly WalEntry[] {
   const cap = Math.max(1, Math.floor(maxPerChat));
-  const otherChats = entries.filter(item => item.chatId !== nextEntry.chatId);
+  const otherChats = entries.filter((item) => item.chatId !== nextEntry.chatId);
   const sameChat = entries
-    .filter(item => item.chatId === nextEntry.chatId)
+    .filter((item) => item.chatId === nextEntry.chatId)
     .concat(nextEntry)
     .sort((a, b) => a.savedAtMs - b.savedAtMs);
 
@@ -60,7 +57,7 @@ export function appendWalEntryWithGlobalLruCap(
   entries: readonly WalEntry[],
   nextEntry: WalEntry,
   maxGlobalCap = DEFAULT_WAL_LOCALSTORAGE_LRU_CAP,
-  maxPerChat = DEFAULT_WAL_MAX_ENTRIES_PER_CHAT
+  maxPerChat = DEFAULT_WAL_MAX_ENTRIES_PER_CHAT,
 ): readonly WalEntry[] {
   const perChatBounded = appendWalEntry(entries, nextEntry, maxPerChat);
   const globalCap = Math.max(1, Math.floor(maxGlobalCap));
@@ -70,7 +67,7 @@ export function appendWalEntryWithGlobalLruCap(
 
 function isEnvelopeStrictlyOlder(
   existing: SessionStateEnvelope | null,
-  candidate: SessionStateEnvelope
+  candidate: SessionStateEnvelope,
 ): boolean {
   if (existing === null) {
     return true;
@@ -95,13 +92,13 @@ export function matchWalEntryForRecovery(
   entry: WalEntry,
   activeChatId: string,
   messages: readonly HostMessageSnapshot[],
-  codec?: SnapshotStorageCodec
+  codec?: SnapshotStorageCodec,
 ): WalRecoveryDecision {
   if (entry.chatId !== activeChatId) {
     return {
       action: "discard",
       reason: "CHAT_ID_MISMATCH",
-      entry
+      entry,
     };
   }
 
@@ -111,7 +108,7 @@ export function matchWalEntryForRecovery(
     return {
       action: "discard",
       reason: "INVALID_ENVELOPE",
-      entry
+      entry,
     };
   }
 
@@ -179,7 +176,7 @@ export function matchWalEntryForRecovery(
     return {
       action: "discard",
       reason: "NO_MATCHING_ASSISTANT_FLOOR",
-      entry
+      entry,
     };
   }
 
@@ -187,7 +184,7 @@ export function matchWalEntryForRecovery(
     return {
       action: "discard",
       reason: "EXISTING_STATE_NEWER_OR_EQUAL",
-      entry
+      entry,
     };
   }
 
@@ -196,7 +193,7 @@ export function matchWalEntryForRecovery(
     messageIndex: matchedMessageIndex,
     matchedSwipeIndex,
     matchedVia,
-    entry
+    entry,
   };
 }
 
@@ -213,7 +210,7 @@ export function planWalRecovery(
   entries: readonly WalEntry[],
   activeChatId: string,
   messages: readonly HostMessageSnapshot[],
-  codec?: SnapshotStorageCodec
+  codec?: SnapshotStorageCodec,
 ): WalRecoveryPlan {
   const activeCodec = codec ?? createFullSnapshotCodec();
   const discards: Extract<WalRecoveryDecision, { readonly action: "discard" }>[] = [];
@@ -231,26 +228,25 @@ export function planWalRecovery(
     if (!existingWinner) {
       winners.set(slotKey, decision);
     } else if (
-      decision.entry.envelope.meta.updatedAtMs >
-      existingWinner.entry.envelope.meta.updatedAtMs
+      decision.entry.envelope.meta.updatedAtMs > existingWinner.entry.envelope.meta.updatedAtMs
     ) {
       discards.push({
         action: "discard",
         reason: "EXISTING_STATE_NEWER_OR_EQUAL",
-        entry: existingWinner.entry
+        entry: existingWinner.entry,
       });
       winners.set(slotKey, decision);
     } else {
       discards.push({
         action: "discard",
         reason: "EXISTING_STATE_NEWER_OR_EQUAL",
-        entry: decision.entry
+        entry: decision.entry,
       });
     }
   }
 
   return {
     recoveries: [...winners.values()],
-    discards
+    discards,
   };
 }

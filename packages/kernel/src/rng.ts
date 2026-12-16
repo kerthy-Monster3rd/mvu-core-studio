@@ -18,7 +18,7 @@ const MBTI_TYPES = [
   "ISTP",
   "ISFP",
   "ESTP",
-  "ESFP"
+  "ESFP",
 ] as const;
 
 /**
@@ -29,7 +29,7 @@ export function createDeterministicRng(
   turnUid: string,
   swipeUid: string,
   actionSeq = 0,
-  salt = "mvu-v2-rng"
+  salt = "mvu-v2-rng",
 ): DeterministicRng {
   const safeSeq = Number.isInteger(actionSeq) && actionSeq >= 0 ? actionSeq : 0;
   const seed = fnv1a32(`${salt}\u001f${turnUid}\u001f${swipeUid}\u001f${safeSeq}`);
@@ -69,7 +69,7 @@ export function createDeterministicRng(
     nextFloat,
     nextInt,
     rollDice,
-    pick
+    pick,
   };
 }
 
@@ -113,7 +113,7 @@ export interface PreRolledDicePool {
  */
 export function mergeDicePoolSpecs(
   specs: readonly (DicePoolSpec | undefined)[],
-  fallbackToDefaults = true
+  fallbackToDefaults = true,
 ): Omit<PreRolledDicePoolInput, "turnUid" | "swipeUid"> {
   const active = specs.filter((spec): spec is DicePoolSpec => spec !== undefined);
   if (active.length === 0) {
@@ -130,12 +130,18 @@ export function mergeDicePoolSpecs(
   const customMap = new Map<string, { sides: number; count: number; label: string }>();
 
   for (const spec of active) {
-    if (spec.d20Count !== undefined) d20Count = Math.max(d20Count, Math.max(0, Math.floor(spec.d20Count)));
-    if (spec.d100Count !== undefined) d100Count = Math.max(d100Count, Math.max(0, Math.floor(spec.d100Count)));
+    if (spec.d20Count !== undefined)
+      d20Count = Math.max(d20Count, Math.max(0, Math.floor(spec.d20Count)));
+    if (spec.d100Count !== undefined)
+      d100Count = Math.max(d100Count, Math.max(0, Math.floor(spec.d100Count)));
     if (spec.damageCountPerDie !== undefined) {
-      damageCountPerDie = Math.max(damageCountPerDie, Math.max(0, Math.floor(spec.damageCountPerDie)));
+      damageCountPerDie = Math.max(
+        damageCountPerDie,
+        Math.max(0, Math.floor(spec.damageCountPerDie)),
+      );
     }
-    if (spec.mbtiCount !== undefined) mbtiCount = Math.max(mbtiCount, Math.max(0, Math.floor(spec.mbtiCount)));
+    if (spec.mbtiCount !== undefined)
+      mbtiCount = Math.max(mbtiCount, Math.max(0, Math.floor(spec.mbtiCount)));
     if (spec.customDice) {
       for (const cd of spec.customDice) {
         const sides = Math.max(2, Math.min(1000, Math.floor(cd.sides)));
@@ -159,7 +165,7 @@ export function mergeDicePoolSpecs(
     d100Count,
     damageCountPerDie,
     mbtiCount,
-    ...(customDice.length > 0 ? { customDice } : {})
+    ...(customDice.length > 0 ? { customDice } : {}),
   };
 }
 
@@ -182,7 +188,7 @@ export function generatePreRolledDicePool(input: PreRolledDicePoolInput): PreRol
     d6: rng.rollDice(damageCount, 6),
     d8: rng.rollDice(damageCount, 8),
     d10: rng.rollDice(damageCount, 10),
-    d12: rng.rollDice(damageCount, 12)
+    d12: rng.rollDice(damageCount, 12),
   };
 
   // Fisher-Yates deterministic partial shuffle for unique MBTI candidates
@@ -207,7 +213,7 @@ export function generatePreRolledDicePool(input: PreRolledDicePoolInput): PreRol
       customDiceEntries.push({
         label,
         sides,
-        rolls: rng.rollDice(count, sides)
+        rolls: rng.rollDice(count, sides),
       });
     }
   }
@@ -229,7 +235,7 @@ export function generatePreRolledDicePool(input: PreRolledDicePoolInput): PreRol
     d100,
     damageDice,
     ...(customDiceEntries.length > 0 ? { customDice: customDiceEntries } : {}),
-    mbtiCandidates
+    mbtiCandidates,
   });
 }
 
@@ -254,8 +260,8 @@ export function formatPreRolledDicePool(pool: PreRolledDicePool): string {
   }
   if (pool.customDice && pool.customDice.length > 0) {
     const customParts = pool.customDice
-      .filter(entry => entry.rolls.length > 0)
-      .map(entry => `${entry.label}=[${entry.rolls.join(",")}]`);
+      .filter((entry) => entry.rolls.length > 0)
+      .map((entry) => `${entry.label}=[${entry.rolls.join(",")}]`);
     if (customParts.length > 0) {
       lines.push(`custom: ${customParts.join(" ")}`);
     }

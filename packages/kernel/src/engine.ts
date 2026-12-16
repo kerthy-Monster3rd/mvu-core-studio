@@ -24,18 +24,15 @@ import type {
   StagedDraftState,
   StageCue,
   TokenInvalidationReason,
-  WorldDomainSnapshot
+  WorldDomainSnapshot,
 } from "@mvu/protocol";
 import {
   CLOCK_TICK_EVENT_TYPE,
   DEFAULT_PLUGIN_CIRCUIT_BREAKER_THRESHOLD,
-  MAX_DOMAIN_EVENT_HOPS
+  MAX_DOMAIN_EVENT_HOPS,
 } from "@mvu/protocol";
 import { createFullSnapshotCodec } from "./codec.js";
-import type {
-  AssembledContext,
-  LayerAModulePrompt
-} from "./contextAssembler.js";
+import type { AssembledContext, LayerAModulePrompt } from "./contextAssembler.js";
 import { assembleContext } from "./contextAssembler.js";
 import type { DenoisableMessage, HistoryDenoiseRule } from "./denoiser.js";
 import { computeContentFingerprint, createDeterministicUid } from "./hash.js";
@@ -43,12 +40,7 @@ import type { ModuleToggleResult, RealmManager } from "./realm.js";
 import { createRealmManager } from "./realm.js";
 import type { PreRolledDicePool } from "./rng.js";
 import { createDeterministicRng, generatePreRolledDicePool } from "./rng.js";
-import {
-  assertJsonSerializable,
-  deepClonePlain,
-  deepFreeze,
-  isPlainObject
-} from "./safety.js";
+import { assertJsonSerializable, deepClonePlain, deepFreeze, isPlainObject } from "./safety.js";
 import type { StagedDraftManager } from "./stagedDraft.js";
 import { createStagedDraftManager, DEFAULT_LOGICAL_CLOCK } from "./stagedDraft.js";
 import type { ConcurrencyTokenManager } from "./token.js";
@@ -192,12 +184,14 @@ export interface KernelEngine {
   readonly getSubApiExtractablePluginIds: () => readonly string[];
   readonly getCircuitStates: () => Readonly<Record<string, PluginCircuitState>>;
   readonly resetPluginCircuit: (pluginId: string) => boolean;
-  readonly formatSummaries: (envelope: SessionStateEnvelope | null) => Readonly<Record<string, string>>;
+  readonly formatSummaries: (
+    envelope: SessionStateEnvelope | null,
+  ) => Readonly<Record<string, string>>;
   readonly dispatchAction: (input: DispatchActionInput) => DispatchActionResult;
   readonly tickClock: (input: TickClockInput) => DispatchActionResult;
   readonly assembleContext: (input: EngineAssembleContextInput) => AssembledContext;
   readonly buildDeclarativePanels: (
-    baseEnvelope: SessionStateEnvelope | null
+    baseEnvelope: SessionStateEnvelope | null,
   ) => readonly DeclarativePanelSpec[];
   readonly commitTurn: (input: CommitTurnInput) => CommitTurnResult;
   readonly dispose: () => void;
@@ -211,40 +205,44 @@ interface InternalPluginEntry {
   readonly gmPrompt?: string;
   readonly resolveBaseState: (
     ancestor: SessionStateEnvelope | null,
-    overrideNamespaces?: Readonly<Record<string, unknown>>
-  ) => { readonly ok: true; readonly state: unknown } | { readonly ok: false; readonly phase: "initialState" | "migrate"; readonly message: string };
+    overrideNamespaces?: Readonly<Record<string, unknown>>,
+  ) =>
+    | { readonly ok: true; readonly state: unknown }
+    | { readonly ok: false; readonly phase: "initialState" | "migrate"; readonly message: string };
   readonly validateDelta: (
-    raw: unknown
-  ) => { readonly ok: true; readonly value: unknown } | { readonly ok: false; readonly message: string };
+    raw: unknown,
+  ) =>
+    | { readonly ok: true; readonly value: unknown }
+    | { readonly ok: false; readonly message: string };
   readonly reduce: (prevState: unknown, delta: unknown, world: WorldDomainSnapshot) => unknown;
   readonly reduceV2?: (
     prevState: unknown,
     delta: unknown,
-    ctx: PluginExecutionContext
+    ctx: PluginExecutionContext,
   ) => unknown | PluginMutationOutput<unknown>;
   readonly handleAction?: (
     prevState: unknown,
     actionType: string,
     params: Readonly<Record<string, unknown>>,
-    ctx: PluginExecutionContext
+    ctx: PluginExecutionContext,
   ) => PluginMutationOutput<unknown>;
   readonly handleEvent?: (
     prevState: unknown,
     event: DomainEvent,
-    ctx: PluginExecutionContext
+    ctx: PluginExecutionContext,
   ) => PluginMutationOutput<unknown>;
   readonly buildCodexEntries?: (
     state: unknown,
-    ctx: PluginReadContext
+    ctx: PluginReadContext,
   ) => readonly DynamicCodexEntry[];
   readonly buildDeclarativePanel?: (
     state: unknown,
-    ctx: PluginReadContext
+    ctx: PluginReadContext,
   ) => DeclarativePanelSpec | null;
   readonly formatSummary: (state: unknown) => string;
   readonly postCommit?: (
     committedState: Readonly<Record<string, unknown>>,
-    world: WorldDomainSnapshot
+    world: WorldDomainSnapshot,
   ) => readonly StageCue[];
 }
 
@@ -264,7 +262,7 @@ function errorToMessage(err: unknown): string {
 
 function advanceLogicalClock(
   clock: LogicalClockState,
-  payload: Readonly<Record<string, unknown>>
+  payload: Readonly<Record<string, unknown>>,
 ): LogicalClockState {
   const turnsDelta =
     typeof payload.turnsDelta === "number" && Number.isFinite(payload.turnsDelta)
@@ -286,7 +284,7 @@ function advanceLogicalClock(
   return {
     turn: clock.turn + turnsDelta,
     elapsedHours: clock.elapsedHours + hoursDelta + extraHours,
-    elapsedMinutes: remainingMinutes
+    elapsedMinutes: remainingMinutes,
   };
 }
 
@@ -310,7 +308,9 @@ function isMutationOutputObject(value: unknown): value is PluginMutationOutput<u
 function freezeWorldDomain(world: WorldDomainSnapshot): WorldDomainSnapshot {
   const check = assertJsonSerializable(world);
   if (!check.ok) {
-    throw new TypeError(`WorldDomainSnapshot is not JSON-serializable at ${check.path}: ${check.detail}`);
+    throw new TypeError(
+      `WorldDomainSnapshot is not JSON-serializable at ${check.path}: ${check.detail}`,
+    );
   }
   const clonedMeta =
     world.metadata !== undefined
@@ -320,27 +320,24 @@ function freezeWorldDomain(world: WorldDomainSnapshot): WorldDomainSnapshot {
     worldId: world.worldId,
     characterId: world.characterId,
     loreEntries: [...world.loreEntries],
-    ...(clonedMeta !== undefined ? { metadata: clonedMeta } : {})
+    ...(clonedMeta !== undefined ? { metadata: clonedMeta } : {}),
   };
   return deepFreeze(frozenWorld);
 }
 
 function isValidCueTone(value: unknown): value is StageCue["tone"] {
-  return (
-    value === "neutral" ||
-    value === "positive" ||
-    value === "warning" ||
-    value === "critical"
-  );
+  return value === "neutral" || value === "positive" || value === "warning" || value === "critical";
 }
 
-function validateAndFreezeStageCues(rawCues: unknown): {
-  readonly ok: true;
-  readonly cues: readonly StageCue[];
-} | {
-  readonly ok: false;
-  readonly message: string;
-} {
+function validateAndFreezeStageCues(rawCues: unknown):
+  | {
+      readonly ok: true;
+      readonly cues: readonly StageCue[];
+    }
+  | {
+      readonly ok: false;
+      readonly message: string;
+    } {
   if (!Array.isArray(rawCues)) {
     return { ok: false, message: "Stage cues must be an array of StageCue objects" };
   }
@@ -356,7 +353,7 @@ function validateAndFreezeStageCues(rawCues: unknown): {
     }
     if (
       !Array.isArray(candidate.actors) ||
-      !candidate.actors.every(actor => typeof actor === "string")
+      !candidate.actors.every((actor) => typeof actor === "string")
     ) {
       return { ok: false, message: `StageCue[${i}].actors must be a string array` };
     }
@@ -380,7 +377,7 @@ function validateAndFreezeStageCues(rawCues: unknown): {
       } else {
         return {
           ok: false,
-          message: `StageCue[${i}].deltas.${key} must be finite number, string, or boolean`
+          message: `StageCue[${i}].deltas.${key} must be finite number, string, or boolean`,
         };
       }
     }
@@ -389,7 +386,7 @@ function validateAndFreezeStageCues(rawCues: unknown): {
     if (candidate.tags !== undefined) {
       if (
         !Array.isArray(candidate.tags) ||
-        !candidate.tags.every(tag => typeof tag === "string")
+        !candidate.tags.every((tag) => typeof tag === "string")
       ) {
         return { ok: false, message: `StageCue[${i}].tags must be a string array` };
       }
@@ -405,7 +402,7 @@ function validateAndFreezeStageCues(rawCues: unknown): {
       if (!payloadCheck.ok) {
         return {
           ok: false,
-          message: `StageCue[${i}].payload is not serializable at ${payloadCheck.path}: ${payloadCheck.detail}`
+          message: `StageCue[${i}].payload is not serializable at ${payloadCheck.path}: ${payloadCheck.detail}`,
         };
       }
       const clonedPayload = deepClonePlain(candidate.payload);
@@ -421,7 +418,7 @@ function validateAndFreezeStageCues(rawCues: unknown): {
       deltas,
       tone: candidate.tone,
       ...(tags !== undefined ? { tags } : {}),
-      ...(payload !== undefined ? { payload } : {})
+      ...(payload !== undefined ? { payload } : {}),
     };
     out.push(deepFreeze(cue));
   }
@@ -437,7 +434,7 @@ function buildActionFacts(
   nowMs: number,
   turnUid: string,
   swipeUid: string,
-  startCounter: number
+  startCounter: number,
 ): readonly ActionFact[] {
   if (!inputs || inputs.length === 0) {
     return [];
@@ -462,7 +459,7 @@ function buildActionFacts(
       factId: createDeterministicUid(
         "fact",
         `${turnUid}:${swipeUid}:${actionSeq}:${pluginId}:${actionType}:${item.summary}`,
-        startCounter + i
+        startCounter + i,
       ),
       seq: actionSeq,
       pluginId,
@@ -470,7 +467,7 @@ function buildActionFacts(
       summary: item.summary,
       ...(item.tags ? { tags: [...item.tags] } : {}),
       ...(clonedPayload !== undefined ? { payload: clonedPayload } : {}),
-      createdAtMs: nowMs
+      createdAtMs: nowMs,
     };
     out.push(deepFreeze(fact));
   }
@@ -479,7 +476,7 @@ function buildActionFacts(
 
 function adaptPlugin<TState, TDelta>(
   plugin: MvuPluginV2<TState, TDelta>,
-  manifest: ResolvedModuleManifest
+  manifest: ResolvedModuleManifest,
 ): InternalPluginEntry {
   return {
     id: plugin.id,
@@ -489,7 +486,7 @@ function adaptPlugin<TState, TDelta>(
     ...(plugin.gmPrompt !== undefined ? { gmPrompt: plugin.gmPrompt } : {}),
     resolveBaseState(
       ancestor: SessionStateEnvelope | null,
-      overrideNamespaces?: Readonly<Record<string, unknown>>
+      overrideNamespaces?: Readonly<Record<string, unknown>>,
     ) {
       if (
         overrideNamespaces !== undefined &&
@@ -499,8 +496,7 @@ function adaptPlugin<TState, TDelta>(
       }
 
       const hasNamespace =
-        ancestor !== null &&
-        Object.prototype.hasOwnProperty.call(ancestor.namespaces, plugin.id);
+        ancestor !== null && Object.prototype.hasOwnProperty.call(ancestor.namespaces, plugin.id);
 
       if (!hasNamespace) {
         try {
@@ -544,7 +540,7 @@ function adaptPlugin<TState, TDelta>(
             const typedPrev = prevState as TState;
             const typedDelta = delta as TDelta;
             return plugin.reduceV2!(typedPrev, typedDelta, ctx);
-          }
+          },
         }
       : {}),
 
@@ -554,24 +550,20 @@ function adaptPlugin<TState, TDelta>(
             prevState: unknown,
             actionType: string,
             params: Readonly<Record<string, unknown>>,
-            ctx: PluginExecutionContext
+            ctx: PluginExecutionContext,
           ) {
             const typedPrev = prevState as TState;
             return plugin.handleAction!(typedPrev, actionType, params, ctx);
-          }
+          },
         }
       : {}),
 
     ...(plugin.handleEvent
       ? {
-          handleEvent(
-            prevState: unknown,
-            event: DomainEvent,
-            ctx: PluginExecutionContext
-          ) {
+          handleEvent(prevState: unknown, event: DomainEvent, ctx: PluginExecutionContext) {
             const typedPrev = prevState as TState;
             return plugin.handleEvent!(typedPrev, event, ctx);
-          }
+          },
         }
       : {}),
 
@@ -580,7 +572,7 @@ function adaptPlugin<TState, TDelta>(
           buildCodexEntries(state: unknown, ctx: PluginReadContext) {
             const typedState = state as TState;
             return plugin.buildCodexEntries!(typedState, ctx);
-          }
+          },
         }
       : {}),
 
@@ -589,7 +581,7 @@ function adaptPlugin<TState, TDelta>(
           buildDeclarativePanel(state: unknown, ctx: PluginReadContext) {
             const typedState = state as TState;
             return plugin.buildDeclarativePanel!(typedState, ctx);
-          }
+          },
         }
       : {}),
 
@@ -598,7 +590,7 @@ function adaptPlugin<TState, TDelta>(
       return plugin.formatSummary(typedState);
     },
 
-    ...(plugin.postCommit ? { postCommit: plugin.postCommit } : {})
+    ...(plugin.postCommit ? { postCommit: plugin.postCommit } : {}),
   };
 }
 
@@ -614,8 +606,7 @@ function adaptPlugin<TState, TDelta>(
 export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
   const frozenWorld = freezeWorldDomain(options.world);
   const codec = options.codec ?? createFullSnapshotCodec();
-  const threshold =
-    options.circuitBreakerThreshold ?? DEFAULT_PLUGIN_CIRCUIT_BREAKER_THRESHOLD;
+  const threshold = options.circuitBreakerThreshold ?? DEFAULT_PLUGIN_CIRCUIT_BREAKER_THRESHOLD;
   if (!Number.isInteger(threshold) || threshold < 1) {
     throw new RangeError("circuitBreakerThreshold must be a positive integer");
   }
@@ -645,17 +636,13 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
         threshold,
         status: tracker.status,
         ...(tracker.lastError !== undefined ? { lastError: tracker.lastError } : {}),
-        ...(tracker.trippedAtMs !== undefined ? { trippedAtMs: tracker.trippedAtMs } : {})
+        ...(tracker.trippedAtMs !== undefined ? { trippedAtMs: tracker.trippedAtMs } : {}),
       });
     }
     return deepFreeze(out);
   };
 
-  const recordPluginFailure = (
-    pluginId: string,
-    message: string,
-    nowMs: number
-  ): void => {
+  const recordPluginFailure = (pluginId: string, message: string, nowMs: number): void => {
     const tracker = circuits.get(pluginId);
     if (!tracker) {
       return;
@@ -683,7 +670,7 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
 
   const makeReadContext = (
     namespaces: Readonly<Record<string, unknown>>,
-    logicalClock: LogicalClockState
+    logicalClock: LogicalClockState,
   ): PluginReadContext => ({
     world: frozenWorld,
     activeRealm: realmManager.getActiveRealm(),
@@ -693,7 +680,7 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
         return undefined;
       }
       return namespaces[pluginId];
-    }
+    },
   });
 
   const makeExecutionContext = (
@@ -701,13 +688,13 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
     logicalClock: LogicalClockState,
     turnUid: string,
     swipeUid: string,
-    actionSeq: number
+    actionSeq: number,
   ): PluginExecutionContext => ({
     ...makeReadContext(namespaces, logicalClock),
     turnUid,
     swipeUid,
     actionSeq,
-    rng: createDeterministicRng(turnUid, swipeUid, actionSeq)
+    rng: createDeterministicRng(turnUid, swipeUid, actionSeq),
   });
 
   interface EventCascadeOutcome {
@@ -726,14 +713,18 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
    * immediately halts the cascade so the caller can discard the working draft atomically.
    */
   const runEventCascade = (
-    initialQueue: readonly { readonly sourcePluginId: string; readonly hop: number; readonly input: DomainEventInput }[],
+    initialQueue: readonly {
+      readonly sourcePluginId: string;
+      readonly hop: number;
+      readonly input: DomainEventInput;
+    }[],
     workingNamespaces: Record<string, unknown>,
     initialClock: LogicalClockState,
     turnUid: string,
     swipeUid: string,
     actionSeq: number,
     nowMs: number,
-    factCounterStart: number
+    factCounterStart: number,
   ): EventCascadeOutcome => {
     const queue = [...initialQueue];
     let workingClock = initialClock;
@@ -757,7 +748,7 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
           logicalClock: workingClock,
           emittedEvents,
           emittedFacts,
-          stageCues
+          stageCues,
         };
       }
 
@@ -770,7 +761,7 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
           logicalClock: workingClock,
           emittedEvents,
           emittedFacts,
-          stageCues
+          stageCues,
         };
       }
 
@@ -783,7 +774,7 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
           logicalClock: workingClock,
           emittedEvents,
           emittedFacts,
-          stageCues
+          stageCues,
         };
       }
 
@@ -791,7 +782,7 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
         eventId: createDeterministicUid(
           "evt",
           `${turnUid}:${swipeUid}:${actionSeq}:${queued.sourcePluginId}:${queued.input.type}:${queued.hop}`,
-          eventCounter++
+          eventCounter++,
         ),
         sourcePluginId: queued.sourcePluginId,
         hop: queued.hop,
@@ -799,7 +790,7 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
         ...(queued.input.targetPluginId !== undefined
           ? { targetPluginId: queued.input.targetPluginId }
           : {}),
-        payload: clonedPayload
+        payload: clonedPayload,
       });
 
       emittedEvents.push(event);
@@ -847,14 +838,25 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
         }
         const prevSlice = Object.prototype.hasOwnProperty.call(workingNamespaces, recipientId)
           ? deepFreeze(deepClonePlain(workingNamespaces[recipientId]))
-          : deepFreeze(deepClonePlain(recipient.resolveBaseState(null).ok ? (recipient.resolveBaseState(null) as { readonly ok: true; readonly state: unknown }).state : {}));
+          : deepFreeze(
+              deepClonePlain(
+                recipient.resolveBaseState(null).ok
+                  ? (
+                      recipient.resolveBaseState(null) as {
+                        readonly ok: true;
+                        readonly state: unknown;
+                      }
+                    ).state
+                  : {},
+              ),
+            );
 
         const execCtx = makeExecutionContext(
           workingNamespaces,
           workingClock,
           turnUid,
           swipeUid,
-          actionSeq
+          actionSeq,
         );
 
         let output: PluginMutationOutput<unknown>;
@@ -868,7 +870,7 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
             logicalClock: workingClock,
             emittedEvents,
             emittedFacts,
-            stageCues
+            stageCues,
           };
         }
 
@@ -880,7 +882,7 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
             logicalClock: workingClock,
             emittedEvents,
             emittedFacts,
-            stageCues
+            stageCues,
           };
         }
 
@@ -893,7 +895,7 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
             logicalClock: workingClock,
             emittedEvents,
             emittedFacts,
-            stageCues
+            stageCues,
           };
         }
 
@@ -909,7 +911,7 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
               logicalClock: workingClock,
               emittedEvents,
               emittedFacts,
-              stageCues
+              stageCues,
             };
           }
           stageCues.push(...cueCheck.cues);
@@ -924,7 +926,7 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
             nowMs,
             turnUid,
             swipeUid,
-            factCounter
+            factCounter,
           );
           factCounter += builtFacts.length;
           emittedFacts.push(...builtFacts);
@@ -935,7 +937,7 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
             queue.push({
               sourcePluginId: recipientId,
               hop: event.hop + 1,
-              input: nextEvt
+              input: nextEvt,
             });
           }
         }
@@ -947,14 +949,14 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
       logicalClock: workingClock,
       emittedEvents,
       emittedFacts,
-      stageCues
+      stageCues,
     };
   };
 
   const resolveEffectiveState = (
     baseEnvelope: SessionStateEnvelope | null,
     baseTurnUid?: string,
-    baseSwipeUid?: string
+    baseSwipeUid?: string,
   ): {
     readonly namespaces: Record<string, unknown>;
     readonly logicalClock: LogicalClockState;
@@ -1004,9 +1006,11 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
     const effective = resolveEffectiveState(
       input.baseEnvelope,
       input.baseTurnUid,
-      input.baseSwipeUid
+      input.baseSwipeUid,
     );
-    const snapshotBefore = deepFreeze(deepClonePlain(effective.namespaces) as Readonly<Record<string, unknown>>);
+    const snapshotBefore = deepFreeze(
+      deepClonePlain(effective.namespaces) as Readonly<Record<string, unknown>>,
+    );
     const clockBefore = deepFreeze({ ...effective.logicalClock });
     const nextActionSeq = (effective.compatibleDraft?.actionSeq ?? 0) + 1;
 
@@ -1019,7 +1023,7 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
       emittedEvents: [],
       emittedFacts: [],
       stageCues: [],
-      stagedDraft: stagedDraftManager.getDraft()
+      stagedDraft: stagedDraftManager.getDraft(),
     });
 
     const rawParams = input.params ?? {};
@@ -1027,15 +1031,14 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
     if (!paramsCheck.ok) {
       return fail(
         "NON_SERIALIZABLE_STATE",
-        `Action params not serializable at ${paramsCheck.path}: ${paramsCheck.detail}`
+        `Action params not serializable at ${paramsCheck.path}: ${paramsCheck.detail}`,
       );
     }
     const frozenParams = deepFreeze(deepClonePlain(rawParams) as Readonly<Record<string, unknown>>);
 
-    const workingNamespaces: Record<string, unknown> = deepClonePlain(effective.namespaces) as Record<
-      string,
-      unknown
-    >;
+    const workingNamespaces: Record<string, unknown> = deepClonePlain(
+      effective.namespaces,
+    ) as Record<string, unknown>;
     let workingClock: LogicalClockState = { ...effective.logicalClock };
     const initialQueue: {
       readonly sourcePluginId: string;
@@ -1052,8 +1055,8 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
         hop: 1,
         input: {
           type: CLOCK_TICK_EVENT_TYPE,
-          payload: frozenParams
-        }
+          payload: frozenParams,
+        },
       });
     } else {
       const target = plugins.get(input.pluginId);
@@ -1070,7 +1073,7 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
       if (!target.handleAction) {
         return fail(
           "ACTION_NOT_SUPPORTED",
-          `Plugin '${input.pluginId}' does not implement handleAction`
+          `Plugin '${input.pluginId}' does not implement handleAction`,
         );
       }
 
@@ -1080,7 +1083,7 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
         workingClock,
         input.baseTurnUid,
         input.baseSwipeUid,
-        nextActionSeq
+        nextActionSeq,
       );
 
       let output: PluginMutationOutput<unknown>;
@@ -1098,7 +1101,7 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
       if (!serialCheck.ok) {
         return fail(
           "NON_SERIALIZABLE_STATE",
-          `Non-serializable action state at ${serialCheck.path}: ${serialCheck.detail}`
+          `Non-serializable action state at ${serialCheck.path}: ${serialCheck.detail}`,
         );
       }
 
@@ -1122,8 +1125,8 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
             input.nowMs,
             input.baseTurnUid,
             input.baseSwipeUid,
-            0
-          )
+            0,
+          ),
         );
       }
 
@@ -1132,7 +1135,7 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
           initialQueue.push({
             sourcePluginId: input.pluginId,
             hop: 1,
-            input: evt
+            input: evt,
           });
         }
       }
@@ -1147,13 +1150,13 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
       input.baseSwipeUid,
       nextActionSeq,
       input.nowMs,
-      rootFacts.length
+      rootFacts.length,
     );
 
     if (!cascade.ok) {
       return fail(
         cascade.failureCode ?? "TRANSACTION_REJECTED",
-        cascade.reason ?? "Event cascade rejected"
+        cascade.reason ?? "Event cascade rejected",
       );
     }
 
@@ -1161,7 +1164,7 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
     const allFacts = deepFreeze([...rootFacts, ...cascade.emittedFacts]);
     const allCues = deepFreeze([...rootCues, ...cascade.stageCues]);
     const finalNamespaces = deepFreeze(
-      deepClonePlain(workingNamespaces) as Readonly<Record<string, unknown>>
+      deepClonePlain(workingNamespaces) as Readonly<Record<string, unknown>>,
     );
     const finalClock = deepFreeze({ ...workingClock });
 
@@ -1174,7 +1177,7 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
         activeRealmId: realmManager.getActiveRealm()?.realmId ?? null,
         logicalClock: finalClock,
         draftNamespaces: finalNamespaces,
-        appendedFacts: allFacts
+        appendedFacts: allFacts,
       });
     }
 
@@ -1185,7 +1188,7 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
       emittedEvents: deepFreeze(cascade.emittedEvents),
       emittedFacts: allFacts,
       stageCues: allCues,
-      stagedDraft: nextDraft
+      stagedDraft: nextDraft,
     };
   };
 
@@ -1224,7 +1227,7 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
       plugins.set(plugin.id, adaptPlugin(plugin, resolvedManifest));
       circuits.set(plugin.id, {
         consecutiveFailures: 0,
-        status: "healthy"
+        status: "healthy",
       });
     },
 
@@ -1313,7 +1316,8 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
       const payload: Record<string, unknown> = {};
       if (input.payload.turnsDelta !== undefined) payload.turnsDelta = input.payload.turnsDelta;
       if (input.payload.hoursDelta !== undefined) payload.hoursDelta = input.payload.hoursDelta;
-      if (input.payload.minutesDelta !== undefined) payload.minutesDelta = input.payload.minutesDelta;
+      if (input.payload.minutesDelta !== undefined)
+        payload.minutesDelta = input.payload.minutesDelta;
       if (input.payload.reason !== undefined) payload.reason = input.payload.reason;
 
       return dispatchActionImpl({
@@ -1326,7 +1330,7 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
         nowMs: input.nowMs,
         ...(input.persistToStagedDraft !== undefined
           ? { persistToStagedDraft: input.persistToStagedDraft }
-          : {})
+          : {}),
       });
     },
 
@@ -1334,7 +1338,7 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
       const effective = resolveEffectiveState(
         input.baseEnvelope,
         input.baseEnvelope?.meta.turnUid ?? "",
-        input.baseEnvelope?.meta.swipeUid ?? ""
+        input.baseEnvelope?.meta.swipeUid ?? "",
       );
       const activeIds = realmManager.getOrderedActiveModuleIds(getCircuitOpenSet());
       const readCtx = makeReadContext(effective.namespaces, effective.logicalClock);
@@ -1352,7 +1356,7 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
           activeModulePrompts.push({
             pluginId,
             order: entry.manifest.order,
-            gmPrompt: entry.gmPrompt
+            gmPrompt: entry.gmPrompt,
           });
         }
         if (Object.prototype.hasOwnProperty.call(effective.namespaces, pluginId)) {
@@ -1381,7 +1385,7 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
       const dicePool: PreRolledDicePool | null = input.includeDicePool
         ? generatePreRolledDicePool({
             turnUid: input.turnUid,
-            swipeUid: input.swipeUid
+            swipeUid: input.swipeUid,
           })
         : null;
 
@@ -1408,17 +1412,17 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
           : {}),
         ...(input.includeDynamicCodex !== undefined
           ? { includeDynamicCodex: input.includeDynamicCodex }
-          : {})
+          : {}),
       });
     },
 
     buildDeclarativePanels(
-      baseEnvelope: SessionStateEnvelope | null
+      baseEnvelope: SessionStateEnvelope | null,
     ): readonly DeclarativePanelSpec[] {
       const effective = resolveEffectiveState(
         baseEnvelope,
         baseEnvelope?.meta.turnUid ?? "",
-        baseEnvelope?.meta.swipeUid ?? ""
+        baseEnvelope?.meta.swipeUid ?? "",
       );
       const activeIds = realmManager.getOrderedActiveModuleIds(getCircuitOpenSet());
       const readCtx = makeReadContext(effective.namespaces, effective.logicalClock);
@@ -1441,7 +1445,7 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
               const cloned = deepFreeze(deepClonePlain(panel) as DeclarativePanelSpec);
               panels.push({
                 spec: cloned,
-                order: panel.order ?? entry.manifest.order
+                order: panel.order ?? entry.manifest.order,
               });
             }
           }
@@ -1454,14 +1458,10 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
         if (a.order !== b.order) {
           return a.order - b.order;
         }
-        return a.spec.pluginId < b.spec.pluginId
-          ? -1
-          : a.spec.pluginId > b.spec.pluginId
-            ? 1
-            : 0;
+        return a.spec.pluginId < b.spec.pluginId ? -1 : a.spec.pluginId > b.spec.pluginId ? 1 : 0;
       });
 
-      return deepFreeze(panels.map(p => p.spec));
+      return deepFreeze(panels.map((p) => p.spec));
     },
 
     commitTurn(input: CommitTurnInput): CommitTurnResult {
@@ -1478,7 +1478,7 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
             stageCues: [],
             pluginErrors: [],
             skippedCircuitOpenPlugins: [],
-            circuitStates: snapshotCircuits()
+            circuitStates: snapshotCircuits(),
           };
         }
       }
@@ -1487,11 +1487,11 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
         ? deepFreeze({
             meta: {
               ...input.ancestorState.meta,
-              schemaVersions: { ...input.ancestorState.meta.schemaVersions }
+              schemaVersions: { ...input.ancestorState.meta.schemaVersions },
             },
             namespaces: deepClonePlain(input.ancestorState.namespaces) as Readonly<
               Record<string, unknown>
-            >
+            >,
           })
         : null;
 
@@ -1570,15 +1570,12 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
           continue;
         }
 
-        const baseRes = entry.resolveBaseState(
-          frozenAncestor,
-          compatibleDraft?.draftNamespaces
-        );
+        const baseRes = entry.resolveBaseState(frozenAncestor, compatibleDraft?.draftNamespaces);
         if (!baseRes.ok) {
           pluginErrors.push({
             pluginId: entry.id,
             phase: baseRes.phase,
-            message: baseRes.message
+            message: baseRes.message,
           });
           recordPluginFailure(entry.id, baseRes.message, input.updatedAtMs);
           if (
@@ -1598,7 +1595,7 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
           pluginErrors.push({
             pluginId: entry.id,
             phase: "serialize",
-            message: msg
+            message: msg,
           });
           recordPluginFailure(entry.id, msg, input.updatedAtMs);
           continue;
@@ -1616,7 +1613,7 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
             entry,
             frozenBaseState,
             validatedDelta: undefined,
-            skipReduce: true
+            skipReduce: true,
           });
           continue;
         }
@@ -1631,7 +1628,7 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
             pluginErrors.push({
               pluginId: entry.id,
               phase: "validate",
-              message: deltaRes.message
+              message: deltaRes.message,
             });
             if (isOptional) {
               recordPluginFailure(entry.id, deltaRes.message, input.updatedAtMs);
@@ -1648,7 +1645,7 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
               stageCues: [],
               pluginErrors,
               skippedCircuitOpenPlugins,
-              circuitStates: snapshotCircuits()
+              circuitStates: snapshotCircuits(),
             };
           }
           validatedDelta = deltaRes.value;
@@ -1657,7 +1654,7 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
           pluginErrors.push({
             pluginId: entry.id,
             phase: "validate",
-            message: msg
+            message: msg,
           });
           recordPluginFailure(entry.id, msg, input.updatedAtMs);
           nextNamespaces[entry.id] = frozenBaseState;
@@ -1671,7 +1668,7 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
           pluginErrors.push({
             pluginId: entry.id,
             phase: "validate",
-            message: msg
+            message: msg,
           });
           if (isOptional) {
             recordPluginFailure(entry.id, msg, input.updatedAtMs);
@@ -1688,7 +1685,7 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
             stageCues: [],
             pluginErrors,
             skippedCircuitOpenPlugins,
-            circuitStates: snapshotCircuits()
+            circuitStates: snapshotCircuits(),
           };
         }
 
@@ -1696,7 +1693,7 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
           entry,
           frozenBaseState,
           validatedDelta: deepFreeze(deepClonePlain(validatedDelta)),
-          skipReduce: false
+          skipReduce: false,
         });
       }
 
@@ -1728,19 +1725,15 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
               workingClock,
               input.turnUid,
               input.swipeUid,
-              0
+              0,
             );
-            const rawOut = slot.entry.reduceV2(
-              slot.frozenBaseState,
-              slot.validatedDelta,
-              execCtx
-            );
+            const rawOut = slot.entry.reduceV2(slot.frozenBaseState, slot.validatedDelta, execCtx);
             if (isMutationOutputObject(rawOut)) {
               if (rawOut.rejected === true) {
                 pluginErrors.push({
                   pluginId: slot.entry.id,
                   phase: "reduce",
-                  message: rawOut.reason
+                  message: rawOut.reason,
                 });
                 if (isOptional) {
                   recordPluginFailure(slot.entry.id, rawOut.reason, input.updatedAtMs);
@@ -1757,7 +1750,7 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
                   stageCues: [],
                   pluginErrors,
                   skippedCircuitOpenPlugins,
-                  circuitStates: snapshotCircuits()
+                  circuitStates: snapshotCircuits(),
                 };
               }
               candidateNext = rawOut.nextState;
@@ -1772,7 +1765,7 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
                   postReduceEventQueue.push({
                     sourcePluginId: slot.entry.id,
                     hop: 1,
-                    input: evt
+                    input: evt,
                   });
                 }
               }
@@ -1783,7 +1776,7 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
             candidateNext = slot.entry.reduce(
               slot.frozenBaseState,
               slot.validatedDelta,
-              frozenWorld
+              frozenWorld,
             );
           }
 
@@ -1793,7 +1786,7 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
             pluginErrors.push({
               pluginId: slot.entry.id,
               phase: "serialize",
-              message: msg
+              message: msg,
             });
             recordPluginFailure(slot.entry.id, msg, input.updatedAtMs);
             nextNamespaces[slot.entry.id] = slot.frozenBaseState;
@@ -1809,7 +1802,7 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
           pluginErrors.push({
             pluginId: slot.entry.id,
             phase: "reduce",
-            message: msg
+            message: msg,
           });
           recordPluginFailure(slot.entry.id, msg, input.updatedAtMs);
           nextNamespaces[slot.entry.id] = slot.frozenBaseState;
@@ -1820,17 +1813,20 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
       // Optional turn-level clock tick event
       if (input.clockTick) {
         const tickPayload: Record<string, unknown> = {};
-        if (input.clockTick.turnsDelta !== undefined) tickPayload.turnsDelta = input.clockTick.turnsDelta;
-        if (input.clockTick.hoursDelta !== undefined) tickPayload.hoursDelta = input.clockTick.hoursDelta;
-        if (input.clockTick.minutesDelta !== undefined) tickPayload.minutesDelta = input.clockTick.minutesDelta;
+        if (input.clockTick.turnsDelta !== undefined)
+          tickPayload.turnsDelta = input.clockTick.turnsDelta;
+        if (input.clockTick.hoursDelta !== undefined)
+          tickPayload.hoursDelta = input.clockTick.hoursDelta;
+        if (input.clockTick.minutesDelta !== undefined)
+          tickPayload.minutesDelta = input.clockTick.minutesDelta;
         if (input.clockTick.reason !== undefined) tickPayload.reason = input.clockTick.reason;
         postReduceEventQueue.push({
           sourcePluginId: "kernel",
           hop: 1,
           input: {
             type: CLOCK_TICK_EVENT_TYPE,
-            payload: tickPayload
-          }
+            payload: tickPayload,
+          },
         });
       }
 
@@ -1844,13 +1840,13 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
           input.swipeUid,
           0,
           input.updatedAtMs,
-          0
+          0,
         );
         if (!cascade.ok) {
           pluginErrors.push({
             pluginId: "kernel",
             phase: "handleEvent",
-            message: cascade.reason ?? "DomainEvent cascade failed"
+            message: cascade.reason ?? "DomainEvent cascade failed",
           });
           return {
             status: "sync_failed",
@@ -1864,7 +1860,7 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
             stageCues: [],
             pluginErrors,
             skippedCircuitOpenPlugins,
-            circuitStates: snapshotCircuits()
+            circuitStates: snapshotCircuits(),
           };
         }
         workingClock = cascade.logicalClock;
@@ -1885,7 +1881,7 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
 
       const activeRealm = realmManager.getActiveRealm();
       const hasAnyDisabledOrScoped = [...plugins.keys()].some(
-        id => !realmManager.isModuleActive(id)
+        (id) => !realmManager.isModuleActive(id),
       );
       const activeIdsCanonical = realmManager.getOrderedActiveModuleIds(getCircuitOpenSet());
       const includeClock =
@@ -1903,9 +1899,9 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
           ...(hasAnyDisabledOrScoped || activeRealm !== null
             ? { enabledModuleIds: activeIdsCanonical }
             : {}),
-          ...(includeClock ? { logicalClock: workingClock } : {})
+          ...(includeClock ? { logicalClock: workingClock } : {}),
         },
-        namespaces: canonicalNamespaces
+        namespaces: canonicalNamespaces,
       });
 
       const encodeResult = codec.encode(candidateEnvelope);
@@ -1919,7 +1915,7 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
           stageCues: [],
           pluginErrors,
           skippedCircuitOpenPlugins,
-          circuitStates: snapshotCircuits()
+          circuitStates: snapshotCircuits(),
         };
       }
 
@@ -1941,16 +1937,13 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
         }
 
         try {
-          const emitted = slot.entry.postCommit(
-            candidateEnvelope.namespaces,
-            frozenWorld
-          );
+          const emitted = slot.entry.postCommit(candidateEnvelope.namespaces, frozenWorld);
           const cueValidation = validateAndFreezeStageCues(emitted);
           if (!cueValidation.ok) {
             pluginErrors.push({
               pluginId,
               phase: "postCommit",
-              message: cueValidation.message
+              message: cueValidation.message,
             });
             recordPluginFailure(pluginId, cueValidation.message, input.updatedAtMs);
             continue;
@@ -1962,7 +1955,7 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
           pluginErrors.push({
             pluginId,
             phase: "postCommit",
-            message: msg
+            message: msg,
           });
           recordPluginFailure(pluginId, msg, input.updatedAtMs);
         }
@@ -1980,13 +1973,13 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
         stageCues: deepFreeze(collectedCues),
         pluginErrors,
         skippedCircuitOpenPlugins,
-        circuitStates: snapshotCircuits()
+        circuitStates: snapshotCircuits(),
       };
     },
 
     dispose(): void {
       stagedDraftManager.discard();
       tokenManager.dispose();
-    }
+    },
   };
 }

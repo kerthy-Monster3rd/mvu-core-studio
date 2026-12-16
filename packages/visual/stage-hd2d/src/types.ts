@@ -108,7 +108,7 @@ export interface StageCanvasKernel {
     w: number,
     h: number,
     box: SafeBox | null | undefined,
-    pad?: number
+    pad?: number,
   ) => SafeBoxClampResult;
   readonly createOffscreen: (w: number, h: number) => HTMLCanvasElement | null;
   readonly releaseCanvas: (c: HTMLCanvasElement | null | undefined) => void;
@@ -119,7 +119,7 @@ export interface StageCanvasKernel {
     w: number,
     h: number,
     level: number,
-    colorHex: string
+    colorHex: string,
   ) => void;
   readonly fillBayerBand: (
     ctx: CanvasRenderingContext2D,
@@ -130,7 +130,7 @@ export interface StageCanvasKernel {
     lvTop: number,
     lvBot: number,
     colorHex: string,
-    bands?: number
+    bands?: number,
   ) => void;
   readonly fillHatch: (
     ctx: CanvasRenderingContext2D,
@@ -140,7 +140,7 @@ export interface StageCanvasKernel {
     h: number,
     step: number,
     colorHex: string,
-    reverse?: boolean
+    reverse?: boolean,
   ) => void;
   readonly drawPxLine: (
     ctx: CanvasRenderingContext2D,
@@ -149,7 +149,7 @@ export interface StageCanvasKernel {
     x1: number,
     y1: number,
     colorHex: string,
-    size?: number
+    size?: number,
   ) => void;
   readonly drawCenteredPxLine: (
     ctx: CanvasRenderingContext2D,
@@ -158,7 +158,7 @@ export interface StageCanvasKernel {
     x1: number,
     y1: number,
     colorHex: string,
-    size?: number
+    size?: number,
   ) => void;
   readonly drawJaggedLine: (
     ctx: CanvasRenderingContext2D,
@@ -170,7 +170,7 @@ export interface StageCanvasKernel {
     jitter: number,
     seed: number,
     colorHex: string,
-    size?: number
+    size?: number,
   ) => void;
   readonly drawPixelSpark: (
     ctx: CanvasRenderingContext2D,
@@ -178,7 +178,7 @@ export interface StageCanvasKernel {
     cy: number,
     r: number,
     col: string,
-    inkHex?: string | null
+    inkHex?: string | null,
   ) => void;
   readonly drawSolidDiamond: (
     ctx: CanvasRenderingContext2D,
@@ -188,7 +188,7 @@ export interface StageCanvasKernel {
     pal: Hd2dPalette,
     hiCol: string,
     midCol: string,
-    coreCol?: string | null
+    coreCol?: string | null,
   ) => void;
   readonly drawDitheredCloud: (
     ctx: CanvasRenderingContext2D,
@@ -197,12 +197,12 @@ export interface StageCanvasKernel {
     radius: number,
     density: number,
     colHi: string,
-    colMid: string
+    colMid: string,
   ) => void;
   readonly drawWith1pxRim: (
     vCtx: CanvasRenderingContext2D,
     rimCol: string,
-    drawFn: (ctx: CanvasRenderingContext2D) => void
+    drawFn: (ctx: CanvasRenderingContext2D) => void,
   ) => void;
   readonly drawShockRing: (
     vCtx: CanvasRenderingContext2D,
@@ -212,7 +212,7 @@ export interface StageCanvasKernel {
     maxRy: number,
     prog: number,
     pal: Hd2dPalette,
-    tone: ToneRamp
+    tone: ToneRamp,
   ) => void;
   readonly drawMatrix16: (
     ctx: CanvasRenderingContext2D,
@@ -221,7 +221,7 @@ export interface StageCanvasKernel {
     y: number,
     pal: Hd2dPalette,
     tone: ToneRamp,
-    scale?: number
+    scale?: number,
   ) => void;
   readonly drawComicText: (
     ctx: CanvasRenderingContext2D,
@@ -233,14 +233,14 @@ export interface StageCanvasKernel {
     align?: CanvasTextAlign,
     font?: string,
     strokePx?: number,
-    maxW?: number | null
+    maxW?: number | null,
   ) => void;
   readonly drawCornerBadge: (
     ctx: CanvasRenderingContext2D,
     text: string,
     pal: Hd2dPalette,
     tone?: ToneRamp | null,
-    maxW?: number | null
+    maxW?: number | null,
   ) => void;
   readonly drawPixelIcon5: (
     vCtx: CanvasRenderingContext2D,
@@ -249,7 +249,7 @@ export interface StageCanvasKernel {
     y: number,
     hiCol: string,
     midCol: string,
-    inkCol: string
+    inkCol: string,
   ) => void;
   readonly measurePixelText: (text: string, scale?: number) => number;
   readonly drawPixelText: (
@@ -261,7 +261,7 @@ export interface StageCanvasKernel {
     midCol: string,
     inkCol: string,
     scale?: number,
-    align?: "left" | "center" | "right"
+    align?: "left" | "center" | "right",
   ) => void;
   readonly drawPixelSeal: (
     vCtx: CanvasRenderingContext2D,
@@ -270,7 +270,7 @@ export interface StageCanvasKernel {
     cy: number,
     prog: number,
     pal: Hd2dPalette,
-    tone: ToneRamp
+    tone: ToneRamp,
   ) => void;
   readonly getBakedBg: (
     vw: number,
@@ -280,7 +280,7 @@ export interface StageCanvasKernel {
     indoor: boolean,
     seed: number,
     pal: Hd2dPalette,
-    paletteId?: string
+    paletteId?: string,
   ) => HTMLCanvasElement | null;
   readonly drawWeather: (
     vCtx: CanvasRenderingContext2D,
@@ -290,7 +290,7 @@ export interface StageCanvasKernel {
     tSec: number,
     seed: number,
     pal: Hd2dPalette,
-    perfTier?: PerfTier
+    perfTier?: PerfTier,
   ) => void;
   readonly drawPortrait20: (
     vCtx: CanvasRenderingContext2D,
@@ -301,7 +301,7 @@ export interface StageCanvasKernel {
     pal: Hd2dPalette,
     tone: ToneRamp | null | undefined,
     opts?: PortraitDrawOpts,
-    archetype?: string
+    archetype?: string,
   ) => void;
   readonly drawBeveledCard: (
     vCtx: CanvasRenderingContext2D,
@@ -311,7 +311,7 @@ export interface StageCanvasKernel {
     h: number,
     pal: Hd2dPalette,
     tone: ToneRamp | null | undefined,
-    opts?: BeveledCardOpts
+    opts?: BeveledCardOpts,
   ) => void;
   readonly drawSegmentedBar: (
     vCtx: CanvasRenderingContext2D,
@@ -321,7 +321,7 @@ export interface StageCanvasKernel {
     h: number,
     pct: number,
     pal: Hd2dPalette,
-    opts?: SegmentedBarOpts
+    opts?: SegmentedBarOpts,
   ) => void;
   readonly drawPixelDie: (
     vCtx: CanvasRenderingContext2D,
@@ -331,7 +331,7 @@ export interface StageCanvasKernel {
     value: number | string | null | undefined,
     pal: Hd2dPalette,
     tone: ToneRamp | null | undefined,
-    opts?: PixelDieOpts
+    opts?: PixelDieOpts,
   ) => void;
   readonly clearPatternCache: () => void;
   readonly clearBackdropCache: () => void;

@@ -17,7 +17,7 @@ export const QUALITY_TIER_SPECS: Readonly<Record<ItemQualityTier, QualityTierSpe
   稀有: { tier: "稀有", dc: 16, minPrice: 500, maxPrice: 1500, maxPermanentBonus: 2 },
   史诗: { tier: "史诗", dc: 20, minPrice: 3000, maxPrice: 10000, maxPermanentBonus: 3 },
   传说: { tier: "传说", dc: 25, minPrice: 15000, maxPrice: 100000, maxPermanentBonus: 3 },
-  唯一: { tier: "唯一", dc: 16, minPrice: 0, maxPrice: 100000, maxPermanentBonus: 2 }
+  唯一: { tier: "唯一", dc: 16, minPrice: 0, maxPrice: 100000, maxPermanentBonus: 2 },
 };
 
 /**
@@ -42,17 +42,11 @@ export function parseItemKeyMeta(key: string): ItemKeyMeta {
   const qualMatch = raw.match(/^(?:【([^】]+)】|\[([^\]]+)\])\s*/);
   const quality = qualMatch ? (qualMatch[1] ?? qualMatch[2] ?? "").trim() : "";
   const withoutQual = qualMatch ? raw.slice(qualMatch[0].length) : raw;
-  const suffixMatch = withoutQual.match(
-    /(?:\s*(?:[（(][^）)]*[）)]|[\[【][^\]】]*[\]】]))+\s*$/
-  );
-  const coreRaw = suffixMatch
-    ? withoutQual.slice(0, suffixMatch.index).trim()
-    : withoutQual.trim();
+  const suffixMatch = withoutQual.match(/(?:\s*(?:[（(][^）)]*[）)]|[\[【][^\]】]*[\]】]))+\s*$/);
+  const coreRaw = suffixMatch ? withoutQual.slice(0, suffixMatch.index).trim() : withoutQual.trim();
   const core = coreRaw || withoutQual.trim();
   const note =
-    coreRaw && suffixMatch
-      ? suffixMatch[0].replace(/[（(【\[\]】）)\s]+/g, "").toLowerCase()
-      : "";
+    coreRaw && suffixMatch ? suffixMatch[0].replace(/[（(【\[\]】）)\s]+/g, "").toLowerCase() : "";
   return { raw, quality, core, note };
 }
 
@@ -64,7 +58,7 @@ export function hasCodexPointer(key: string): boolean {
 export function resolveItemFuzzyKey(
   record: Readonly<Record<string, unknown>>,
   targetKey: string,
-  strictNote = true
+  strictNote = true,
 ): string | null {
   if (!targetKey) return null;
   if (Object.prototype.hasOwnProperty.call(record, targetKey)) {
@@ -99,7 +93,7 @@ export function resolveCraftingCheck(
   quality: ItemQualityTier,
   d20Roll: number,
   modifier: number,
-  materialQty: number
+  materialQty: number,
 ): CraftResolution {
   const dc = QUALITY_TIER_SPECS[quality].dc;
   const safeMat = Math.max(1, Math.floor(materialQty));
@@ -112,7 +106,7 @@ export function resolveCraftingCheck(
       dc,
       materialsConsumed: safeMat,
       craftedQty: 0,
-      bonusCharge: 0
+      bonusCharge: 0,
     };
   }
   if (total < dc) {
@@ -123,7 +117,7 @@ export function resolveCraftingCheck(
       dc,
       materialsConsumed: Math.max(1, Math.floor(safeMat * 0.5)),
       craftedQty: 0,
-      bonusCharge: 0
+      bonusCharge: 0,
     };
   }
   if (d20Roll >= 20 || total >= dc + 5) {
@@ -134,7 +128,7 @@ export function resolveCraftingCheck(
       dc,
       materialsConsumed: safeMat,
       craftedQty: 1,
-      bonusCharge: 1
+      bonusCharge: 1,
     };
   }
   return {
@@ -144,6 +138,6 @@ export function resolveCraftingCheck(
     dc,
     materialsConsumed: safeMat,
     craftedQty: 1,
-    bonusCharge: 0
+    bonusCharge: 0,
   };
 }

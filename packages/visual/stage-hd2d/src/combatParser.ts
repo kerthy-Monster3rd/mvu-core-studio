@@ -29,12 +29,7 @@ import type { StageCanvasKernel } from "./types.js";
 export type CombatWorldDomain = "realistic" | "fantasy";
 
 export type CombatDomainSubTone =
-  | "cold_steel"
-  | "modern_tactical"
-  | "wilderness"
-  | "high_fantasy"
-  | "dark_fantasy"
-  | "multi_pack";
+  "cold_steel" | "modern_tactical" | "wilderness" | "high_fantasy" | "dark_fantasy" | "multi_pack";
 
 export type ItemMode = "self_apply" | "field_deploy" | "thrown_attack";
 export type StackStyle = "ordered" | "scattered";
@@ -42,12 +37,7 @@ export type UnitSizeClass = "compact" | "standard" | "colossal";
 export type UnitAltitude = "ground" | "airborne";
 export type CombatUnitSide = "ally" | "foe";
 export type ActionTopology =
-  | "foe_single"
-  | "foe_aoe"
-  | "self"
-  | "ally_assist"
-  | "status_control"
-  | "field_deploy";
+  "foe_single" | "foe_aoe" | "self" | "ally_assist" | "status_control" | "field_deploy";
 
 export type CombatDefenseEvent =
   | "normal"
@@ -540,8 +530,14 @@ export interface ParsedCombatScene {
 }
 
 export interface CombatParserHooks {
-  readonly resolveItemAction?: (profile: ItemProfile, combinedText: string) => Partial<ItemProfile> | null | undefined;
-  readonly resolveUnitVisual?: (unit: CombatUnit, descAll: string) => Partial<CombatUnit> | null | undefined;
+  readonly resolveItemAction?: (
+    profile: ItemProfile,
+    combinedText: string,
+  ) => Partial<ItemProfile> | null | undefined;
+  readonly resolveUnitVisual?: (
+    unit: CombatUnit,
+    descAll: string,
+  ) => Partial<CombatUnit> | null | undefined;
 }
 
 export interface CombatParserApi {
@@ -555,17 +551,20 @@ export interface CombatParserApi {
   readonly ITEM_MODE_LABELS: Readonly<Record<ItemMode, string>>;
   readonly STACK_STYLE_LABELS: Readonly<Record<StackStyle, string>>;
   readonly extractOrthoTags: (text: unknown) => OrthoTagsResult;
-  readonly detectWorldDomain: (probeText: unknown, explicitDomain?: string) => CombatWorldDomainInfo;
+  readonly detectWorldDomain: (
+    probeText: unknown,
+    explicitDomain?: string,
+  ) => CombatWorldDomainInfo;
   readonly resolveWeaponArchetype: (
     form: string | null | undefined,
     probeText: unknown,
-    worldDomain: CombatWorldDomain
+    worldDomain: CombatWorldDomain,
   ) => string | null;
   readonly resolveWeaponVariant: (
     weaponKey: string,
     probeText: unknown,
     worldDomain: CombatWorldDomain,
-    beatSeed?: number
+    beatSeed?: number,
   ) => ResolvedWeaponVariant;
   readonly findWeaponVariantOwner: (variantId: unknown) => WeaponVariantOwner | null;
   readonly parseRollFormula: (formulaStr: unknown, resultStr?: unknown) => ParsedRollFormula;
@@ -574,7 +573,7 @@ export interface CombatParserApi {
     actorObj: Readonly<Record<string, unknown>> | null,
     statData: Readonly<Record<string, unknown>> | null | undefined,
     moveText: unknown,
-    isHero?: boolean
+    isHero?: boolean,
   ) => ItemProfile | null;
   readonly resolveSemantics: (
     moveText: unknown,
@@ -583,7 +582,7 @@ export interface CombatParserApi {
     worldDomain: CombatWorldDomain,
     artifact: ItemProfile | null,
     unitPipeHint: string,
-    envOverride?: CombatWorldEnvelope | null
+    envOverride?: CombatWorldEnvelope | null,
   ) => ResolvedSemantics;
   readonly normalizeCombatScene: (input?: CombatSceneInput) => ParsedCombatScene;
   readonly parseRawFightBlock: (rawText: unknown) => RawFightBlock;
@@ -629,28 +628,79 @@ const DOMAIN_LABELS: Readonly<Record<CombatWorldDomain, string>> = Object.freeze
   fantasy: "原生西幻",
 });
 
-const SUBTONE_LABELS: Readonly<Record<Exclude<CombatDomainSubTone, "multi_pack">, string>> = Object.freeze({
-  cold_steel: "冷兵写实",
-  modern_tactical: "现代战术",
-  wilderness: "荒野搏杀",
-  high_fantasy: "剑与魔法",
-  dark_fantasy: "暗黑西幻",
-});
+const SUBTONE_LABELS: Readonly<Record<Exclude<CombatDomainSubTone, "multi_pack">, string>> =
+  Object.freeze({
+    cold_steel: "冷兵写实",
+    modern_tactical: "现代战术",
+    wilderness: "荒野搏杀",
+    high_fantasy: "剑与魔法",
+    dark_fantasy: "暗黑西幻",
+  });
 
 const FANTASY_SIGNALS: readonly DomainSignalRule[] = [
-  { w: 3, sub: "high_fantasy", tag: "魔法体系", re: /魔法|法术|奥术|魔力|秘术|咏唱|魔导|法杖|魔杖|法球|魔晶|符文|结界/i },
-  { w: 3, sub: "high_fantasy", tag: "圣光神术", re: /圣光|圣辉|神术|圣骑士|牧师|圣愈|审判之光|神圣|圣殿/i },
-  { w: 3, sub: "high_fantasy", tag: "西幻生灵", re: /哥布林|史莱姆|兽人|巨龙|飞龙|狮鹫|精灵|矮人|食人魔|魔像|魔物|魔王|地牢/i },
-  { w: 3, sub: "dark_fantasy", tag: "暗黑亡灵", re: /亡灵|骷髅|死灵|幽影|幽灵|巫妖|吸血鬼|恶魔|诅咒|暗影|深渊/i },
-  { w: 2, sub: "high_fantasy", tag: "元素法术", re: /火球|烈焰术|冰霜|寒冰箭|冰锥|雷电术|天雷|连锁闪电|冰封/i },
-  { w: 2, sub: "dark_fantasy", tag: "正交奇幻素", re: /\[(?:[^\]\/]*\/)*(?:冰|雷|光|暗|精神|异变)(?:\/[^\]]*)*\]/ },
+  {
+    w: 3,
+    sub: "high_fantasy",
+    tag: "魔法体系",
+    re: /魔法|法术|奥术|魔力|秘术|咏唱|魔导|法杖|魔杖|法球|魔晶|符文|结界/i,
+  },
+  {
+    w: 3,
+    sub: "high_fantasy",
+    tag: "圣光神术",
+    re: /圣光|圣辉|神术|圣骑士|牧师|圣愈|审判之光|神圣|圣殿/i,
+  },
+  {
+    w: 3,
+    sub: "high_fantasy",
+    tag: "西幻生灵",
+    re: /哥布林|史莱姆|兽人|巨龙|飞龙|狮鹫|精灵|矮人|食人魔|魔像|魔物|魔王|地牢/i,
+  },
+  {
+    w: 3,
+    sub: "dark_fantasy",
+    tag: "暗黑亡灵",
+    re: /亡灵|骷髅|死灵|幽影|幽灵|巫妖|吸血鬼|恶魔|诅咒|暗影|深渊/i,
+  },
+  {
+    w: 2,
+    sub: "high_fantasy",
+    tag: "元素法术",
+    re: /火球|烈焰术|冰霜|寒冰箭|冰锥|雷电术|天雷|连锁闪电|冰封/i,
+  },
+  {
+    w: 2,
+    sub: "dark_fantasy",
+    tag: "正交奇幻素",
+    re: /\[(?:[^\]\/]*\/)*(?:冰|雷|光|暗|精神|异变)(?:\/[^\]]*)*\]/,
+  },
 ];
 
 const REALISTIC_SIGNALS: readonly DomainSignalRule[] = [
-  { w: 3, sub: "modern_tactical", tag: "现代枪械", re: /霰弹枪|步枪|手枪|左轮|冲锋枪|狙击枪|机枪|实弹|子弹|弹匣|口径|防爆盾|战术/i },
-  { w: 3, sub: "modern_tactical", tag: "写实爆破", re: /手雷|烟雾弹|闪光弹|绊雷|地雷|燃烧瓶|急救包|绷带|医护兵|警卫/i },
-  { w: 2, sub: "cold_steel", tag: "冷兵战阵", re: /民兵|佣兵|匪首|强盗|暴徒|骑兵|长矛|重弩|战斧|铁剑|钢刀|盾牌|锁甲|板甲/i },
-  { w: 2, sub: "wilderness", tag: "写实野兽", re: /野狼|灰狼|棕熊|猎犬|野猪|猛虎|荒原|林间|山道|营地/i },
+  {
+    w: 3,
+    sub: "modern_tactical",
+    tag: "现代枪械",
+    re: /霰弹枪|步枪|手枪|左轮|冲锋枪|狙击枪|机枪|实弹|子弹|弹匣|口径|防爆盾|战术/i,
+  },
+  {
+    w: 3,
+    sub: "modern_tactical",
+    tag: "写实爆破",
+    re: /手雷|烟雾弹|闪光弹|绊雷|地雷|燃烧瓶|急救包|绷带|医护兵|警卫/i,
+  },
+  {
+    w: 2,
+    sub: "cold_steel",
+    tag: "冷兵战阵",
+    re: /民兵|佣兵|匪首|强盗|暴徒|骑兵|长矛|重弩|战斧|铁剑|钢刀|盾牌|锁甲|板甲/i,
+  },
+  {
+    w: 2,
+    sub: "wilderness",
+    tag: "写实野兽",
+    re: /野狼|灰狼|棕熊|猎犬|野猪|猛虎|荒原|林间|山道|营地/i,
+  },
 ];
 
 const DEFAULT_BLADE_SWORD: WeaponArchetypeSpec = {
@@ -665,140 +715,588 @@ const DEFAULT_BLADE_SWORD: WeaponArchetypeSpec = {
 
 const WEAPON_ARCHETYPES: Readonly<Record<string, WeaponArchetypeSpec>> = Object.freeze({
   blade_sword: DEFAULT_BLADE_SWORD,
-  blade_saber: { label: "刀·快斩", form: "斩击", trajectory: "cross_slash", material: "steel", cadence: "snap", toneKey: "RED", iconKey: "sword" },
-  blade_axe: { label: "斧·重劈", form: "斩击", trajectory: "close_slash", material: "steel", cadence: "heavy_charge", toneKey: "RED", iconKey: "axe" },
-  pierce_spear: { label: "矛·直刺", form: "穿刺", trajectory: "linear_thrust", material: "steel", cadence: "snap", toneKey: "GOLD", iconKey: "spear" },
-  pierce_rapier: { label: "细剑·迅刺", form: "穿刺", trajectory: "rapier_thrust", material: "steel", cadence: "snap", toneKey: "GOLD", iconKey: "sword" },
-  blunt_hammer: { label: "锤·重砸", form: "钝击", trajectory: "hammer_smash", material: "kinetic_shock", cadence: "heavy_charge", toneKey: "GOLD", iconKey: "hammer" },
-  blunt_fist: { label: "拳·气爆", form: "钝击", trajectory: "point_burst", material: "kinetic_shock", cadence: "snap", toneKey: "RED", iconKey: "relic" },
-  shot_bow: { label: "弓·羽箭", form: "射击", trajectory: "arrow_shot", material: "steel", cadence: "standard", toneKey: "GOLD", iconKey: "bow" },
-  shot_crossbow: { label: "弩·重矢", form: "射击", trajectory: "crossbow_bolt", material: "steel", cadence: "snap", toneKey: "GOLD", iconKey: "crossbow" },
-  shot_firearm: { label: "枪·实弹", form: "射击", trajectory: "ballistic_scatter", material: "steel", cadence: "snap", toneKey: "GOLD", iconKey: "gun" },
-  shot_staff: { label: "杖·魔弹", form: "射击", trajectory: "arcane_bolt", material: "thermal_flame", cadence: "standard", toneKey: "RED", iconKey: "staff" },
-  barrage_arrows: { label: "箭雨齐射", form: "弹幕", trajectory: "arrow_volley", material: "steel", cadence: "standard", toneKey: "GOLD", iconKey: "bow" },
-  barrage_thrown: { label: "投掷抛射", form: "弹幕", trajectory: "arc_lob", material: "thermal_smoke", cadence: "delayed_burst", toneKey: "RED", iconKey: "grenade" },
-  barrage_gunfire: { label: "枪火扫射", form: "弹幕", trajectory: "ballistic_scatter", material: "steel", cadence: "snap", toneKey: "GOLD", iconKey: "gun" },
-  barrage_spell: { label: "法术齐射", form: "弹幕", trajectory: "multi_beam", material: "holy_light", cadence: "standard", toneKey: "GOLD", iconKey: "staff" },
-  shield_tower: { label: "盾·铁壁", form: "护盾", trajectory: "wrap_shield", material: "steel", cadence: "snap", toneKey: "CYAN", iconKey: "shield" },
-  shield_ward: { label: "法·穹盾", form: "护盾", trajectory: "wrap_shield", material: "holy_light", cadence: "snap", toneKey: "CYAN", iconKey: "staff" },
-  heal_bandage: { label: "药·急救", form: "治疗", trajectory: "support_beam", material: "kinetic_shock", cadence: "standard", toneKey: "GREEN", iconKey: "flask" },
-  heal_holy: { label: "光·圣愈", form: "治疗", trajectory: "support_beam", material: "holy_light", cadence: "standard", toneKey: "GREEN", iconKey: "staff" },
-  ctrl_tether: { label: "链锤·弧甩", form: "控制", trajectory: "tether_lash", material: "kinetic_shock", cadence: "snap", toneKey: "GOLD", iconKey: "trap" },
-  ctrl_rune: { label: "印·定格", form: "控制", trajectory: "status_seal", material: "cryo_shard", cadence: "snap", toneKey: "CYAN", iconKey: "staff" },
-  warp_rift: { label: "暗·异变", form: "异变", trajectory: "shadow_rend", material: "shadow_void", cadence: "snap", toneKey: "VIOLET", iconKey: "relic" },
+  blade_saber: {
+    label: "刀·快斩",
+    form: "斩击",
+    trajectory: "cross_slash",
+    material: "steel",
+    cadence: "snap",
+    toneKey: "RED",
+    iconKey: "sword",
+  },
+  blade_axe: {
+    label: "斧·重劈",
+    form: "斩击",
+    trajectory: "close_slash",
+    material: "steel",
+    cadence: "heavy_charge",
+    toneKey: "RED",
+    iconKey: "axe",
+  },
+  pierce_spear: {
+    label: "矛·直刺",
+    form: "穿刺",
+    trajectory: "linear_thrust",
+    material: "steel",
+    cadence: "snap",
+    toneKey: "GOLD",
+    iconKey: "spear",
+  },
+  pierce_rapier: {
+    label: "细剑·迅刺",
+    form: "穿刺",
+    trajectory: "rapier_thrust",
+    material: "steel",
+    cadence: "snap",
+    toneKey: "GOLD",
+    iconKey: "sword",
+  },
+  blunt_hammer: {
+    label: "锤·重砸",
+    form: "钝击",
+    trajectory: "hammer_smash",
+    material: "kinetic_shock",
+    cadence: "heavy_charge",
+    toneKey: "GOLD",
+    iconKey: "hammer",
+  },
+  blunt_fist: {
+    label: "拳·气爆",
+    form: "钝击",
+    trajectory: "point_burst",
+    material: "kinetic_shock",
+    cadence: "snap",
+    toneKey: "RED",
+    iconKey: "relic",
+  },
+  shot_bow: {
+    label: "弓·羽箭",
+    form: "射击",
+    trajectory: "arrow_shot",
+    material: "steel",
+    cadence: "standard",
+    toneKey: "GOLD",
+    iconKey: "bow",
+  },
+  shot_crossbow: {
+    label: "弩·重矢",
+    form: "射击",
+    trajectory: "crossbow_bolt",
+    material: "steel",
+    cadence: "snap",
+    toneKey: "GOLD",
+    iconKey: "crossbow",
+  },
+  shot_firearm: {
+    label: "枪·实弹",
+    form: "射击",
+    trajectory: "ballistic_scatter",
+    material: "steel",
+    cadence: "snap",
+    toneKey: "GOLD",
+    iconKey: "gun",
+  },
+  shot_staff: {
+    label: "杖·魔弹",
+    form: "射击",
+    trajectory: "arcane_bolt",
+    material: "thermal_flame",
+    cadence: "standard",
+    toneKey: "RED",
+    iconKey: "staff",
+  },
+  barrage_arrows: {
+    label: "箭雨齐射",
+    form: "弹幕",
+    trajectory: "arrow_volley",
+    material: "steel",
+    cadence: "standard",
+    toneKey: "GOLD",
+    iconKey: "bow",
+  },
+  barrage_thrown: {
+    label: "投掷抛射",
+    form: "弹幕",
+    trajectory: "arc_lob",
+    material: "thermal_smoke",
+    cadence: "delayed_burst",
+    toneKey: "RED",
+    iconKey: "grenade",
+  },
+  barrage_gunfire: {
+    label: "枪火扫射",
+    form: "弹幕",
+    trajectory: "ballistic_scatter",
+    material: "steel",
+    cadence: "snap",
+    toneKey: "GOLD",
+    iconKey: "gun",
+  },
+  barrage_spell: {
+    label: "法术齐射",
+    form: "弹幕",
+    trajectory: "multi_beam",
+    material: "holy_light",
+    cadence: "standard",
+    toneKey: "GOLD",
+    iconKey: "staff",
+  },
+  shield_tower: {
+    label: "盾·铁壁",
+    form: "护盾",
+    trajectory: "wrap_shield",
+    material: "steel",
+    cadence: "snap",
+    toneKey: "CYAN",
+    iconKey: "shield",
+  },
+  shield_ward: {
+    label: "法·穹盾",
+    form: "护盾",
+    trajectory: "wrap_shield",
+    material: "holy_light",
+    cadence: "snap",
+    toneKey: "CYAN",
+    iconKey: "staff",
+  },
+  heal_bandage: {
+    label: "药·急救",
+    form: "治疗",
+    trajectory: "support_beam",
+    material: "kinetic_shock",
+    cadence: "standard",
+    toneKey: "GREEN",
+    iconKey: "flask",
+  },
+  heal_holy: {
+    label: "光·圣愈",
+    form: "治疗",
+    trajectory: "support_beam",
+    material: "holy_light",
+    cadence: "standard",
+    toneKey: "GREEN",
+    iconKey: "staff",
+  },
+  ctrl_tether: {
+    label: "链锤·弧甩",
+    form: "控制",
+    trajectory: "tether_lash",
+    material: "kinetic_shock",
+    cadence: "snap",
+    toneKey: "GOLD",
+    iconKey: "trap",
+  },
+  ctrl_rune: {
+    label: "印·定格",
+    form: "控制",
+    trajectory: "status_seal",
+    material: "cryo_shard",
+    cadence: "snap",
+    toneKey: "CYAN",
+    iconKey: "staff",
+  },
+  warp_rift: {
+    label: "暗·异变",
+    form: "异变",
+    trajectory: "shadow_rend",
+    material: "shadow_void",
+    cadence: "snap",
+    toneKey: "VIOLET",
+    iconKey: "relic",
+  },
 });
 
 // 22 大类 × 3 变体 = 66 变体注册表
 const WEAPON_VARIANTS: Readonly<Record<string, readonly WeaponVariantSpec[]>> = Object.freeze({
   blade_sword: [
     { id: "sword_knight", label: "骑士长剑", isDefault: true, re: /骑士剑|长剑|直剑|银剑|圣剑/ },
-    { id: "sword_greatsword", label: "双手巨剑", isDefault: false, re: /巨剑|双手剑|大剑|重剑|斩龙剑|阔大剑/ },
-    { id: "sword_broadsword", label: "宽刃阔剑", isDefault: false, re: /阔剑|宽剑|斩铁剑|短重剑|军刀剑/ },
+    {
+      id: "sword_greatsword",
+      label: "双手巨剑",
+      isDefault: false,
+      re: /巨剑|双手剑|大剑|重剑|斩龙剑|阔大剑/,
+    },
+    {
+      id: "sword_broadsword",
+      label: "宽刃阔剑",
+      isDefault: false,
+      re: /阔剑|宽剑|斩铁剑|短重剑|军刀剑/,
+    },
   ],
   blade_saber: [
-    { id: "saber_scimitar", label: "弯刀·雁翎", isDefault: true, re: /弯刀|马刀|雁翎刀|大刀|斩马刀|柳叶刀|环首刀/ },
-    { id: "saber_katana", label: "武士刀·太刀", isDefault: false, re: /武士刀|太刀|打刀|野太刀|居合|浪人刀|忍刀|胁差/ },
-    { id: "saber_tangdao", label: "唐刀·直刀", isDefault: false, re: /唐刀|横刀|陌刀|直刀|仪刀|障刀|苗刀/ },
+    {
+      id: "saber_scimitar",
+      label: "弯刀·雁翎",
+      isDefault: true,
+      re: /弯刀|马刀|雁翎刀|大刀|斩马刀|柳叶刀|环首刀/,
+    },
+    {
+      id: "saber_katana",
+      label: "武士刀·太刀",
+      isDefault: false,
+      re: /武士刀|太刀|打刀|野太刀|居合|浪人刀|忍刀|胁差/,
+    },
+    {
+      id: "saber_tangdao",
+      label: "唐刀·直刀",
+      isDefault: false,
+      re: /唐刀|横刀|陌刀|直刀|仪刀|障刀|苗刀/,
+    },
   ],
   blade_axe: [
     { id: "axe_crescent", label: "新月战斧", isDefault: true, re: /战斧|手斧|板斧|钩斧|单刃斧/ },
-    { id: "axe_double", label: "双刃巨斧", isDefault: false, re: /双刃斧|双头斧|巨斧|狂战斧|双面斧|重斧/ },
-    { id: "axe_scythe", label: "长柄战镰", isDefault: false, re: /战镰|死神镰|巨镰|镰刀|钩镰|长镰|镰/ },
+    {
+      id: "axe_double",
+      label: "双刃巨斧",
+      isDefault: false,
+      re: /双刃斧|双头斧|巨斧|狂战斧|双面斧|重斧/,
+    },
+    {
+      id: "axe_scythe",
+      label: "长柄战镰",
+      isDefault: false,
+      re: /战镰|死神镰|巨镰|镰刀|钩镰|长镰|镰/,
+    },
   ],
   pierce_spear: [
-    { id: "spear_willow", label: "柳叶红缨枪", isDefault: true, re: /红缨枪|长矛|战矛|短枪|铁枪|银枪|标枪/ },
-    { id: "spear_lance", label: "骑士骑枪", isDefault: false, re: /骑枪|长骑枪|冲锋枪|马枪|重枪|龙枪|长枪/ },
-    { id: "spear_halberd", label: "方天长戟", isDefault: false, re: /长戟|方天画戟|画戟|战戟|钩戟|重戟|戟/ },
+    {
+      id: "spear_willow",
+      label: "柳叶红缨枪",
+      isDefault: true,
+      re: /红缨枪|长矛|战矛|短枪|铁枪|银枪|标枪/,
+    },
+    {
+      id: "spear_lance",
+      label: "骑士骑枪",
+      isDefault: false,
+      re: /骑枪|长骑枪|冲锋枪|马枪|重枪|龙枪|长枪/,
+    },
+    {
+      id: "spear_halberd",
+      label: "方天长戟",
+      isDefault: false,
+      re: /长戟|方天画戟|画戟|战戟|钩戟|重戟|戟/,
+    },
   ],
   pierce_rapier: [
     { id: "rapier_cup", label: "碗手细剑", isDefault: true, re: /细剑|刺剑|西洋剑|决斗剑/ },
-    { id: "rapier_dagger", label: "双持匕首", isDefault: false, re: /匕首|短刃|双匕|苦无|袖剑|暗刃|短刺/ },
-    { id: "rapier_estoc", label: "三棱破甲刺", isDefault: false, re: /破甲刺|三棱刺|重刺剑|穿甲剑|锥剑/ },
+    {
+      id: "rapier_dagger",
+      label: "双持匕首",
+      isDefault: false,
+      re: /匕首|短刃|双匕|苦无|袖剑|暗刃|短刺/,
+    },
+    {
+      id: "rapier_estoc",
+      label: "三棱破甲刺",
+      isDefault: false,
+      re: /破甲刺|三棱刺|重刺剑|穿甲剑|锥剑/,
+    },
   ],
   blunt_hammer: [
     { id: "hammer_maul", label: "八角重钢锤", isDefault: true, re: /重锤|战锤|大锤|铁锤|攻城锤/ },
-    { id: "hammer_mace", label: "钉头狼牙棒", isDefault: false, re: /狼牙棒|钉头锤|晨星锤|骨朵|铁棒|重棍|长棍/ },
-    { id: "hammer_holy", label: "雕纹圣锤", isDefault: false, re: /圣锤|战槌|审判锤|金锤|骑士锤|神锤|裁决锤/ },
+    {
+      id: "hammer_mace",
+      label: "钉头狼牙棒",
+      isDefault: false,
+      re: /狼牙棒|钉头锤|晨星锤|骨朵|铁棒|重棍|长棍/,
+    },
+    {
+      id: "hammer_holy",
+      label: "雕纹圣锤",
+      isDefault: false,
+      re: /圣锤|战槌|审判锤|金锤|骑士锤|神锤|裁决锤/,
+    },
   ],
   blunt_fist: [
-    { id: "fist_gauntlet", label: "重钢拳套", isDefault: true, re: /铁拳|拳套|重拳|直拳|勾拳|钢拳/ },
-    { id: "fist_claw", label: "利爪拳刃", isDefault: false, re: /拳刃|指虎|爪套|钢爪|利爪|猫爪|狼爪|钩爪/ },
-    { id: "fist_monk", label: "缠布武僧拳", isDefault: false, re: /武僧|绷带|缠布|掌风|铁掌|八卦掌|劈掌|气功|寸劲/ },
+    {
+      id: "fist_gauntlet",
+      label: "重钢拳套",
+      isDefault: true,
+      re: /铁拳|拳套|重拳|直拳|勾拳|钢拳/,
+    },
+    {
+      id: "fist_claw",
+      label: "利爪拳刃",
+      isDefault: false,
+      re: /拳刃|指虎|爪套|钢爪|利爪|猫爪|狼爪|钩爪/,
+    },
+    {
+      id: "fist_monk",
+      label: "缠布武僧拳",
+      isDefault: false,
+      re: /武僧|绷带|缠布|掌风|铁掌|八卦掌|劈掌|气功|寸劲/,
+    },
   ],
   shot_bow: [
     { id: "bow_recurve", label: "反曲长弓", isDefault: true, re: /反曲弓|长弓|木弓|精灵弓|弓箭/ },
     { id: "bow_short", label: "猎人短弓", isDefault: false, re: /短弓|猎弓|游侠弓|轻弓|角弓/ },
-    { id: "bow_compound", label: "重型复合大弓", isDefault: false, re: /复合弓|大弓|重弓|战弓|滑轮弓|铁胎弓/ },
+    {
+      id: "bow_compound",
+      label: "重型复合大弓",
+      isDefault: false,
+      re: /复合弓|大弓|重弓|战弓|滑轮弓|铁胎弓/,
+    },
   ],
   shot_crossbow: [
-    { id: "xbow_heavy", label: "重钢机械弩", isDefault: true, re: /重弩|机械弩|攻城弩|钢弩|破甲弩/ },
+    {
+      id: "xbow_heavy",
+      label: "重钢机械弩",
+      isDefault: true,
+      re: /重弩|机械弩|攻城弩|钢弩|破甲弩/,
+    },
     { id: "xbow_hand", label: "单手袖弩", isDefault: false, re: /袖弩|手弩|轻弩|短弩|暗弩|腕弩/ },
-    { id: "xbow_repeater", label: "连发诸葛弩", isDefault: false, re: /连弩|诸葛弩|连发弩|盒弩|机关弩/ },
+    {
+      id: "xbow_repeater",
+      label: "连发诸葛弩",
+      isDefault: false,
+      re: /连弩|诸葛弩|连发弩|盒弩|机关弩/,
+    },
   ],
   shot_firearm: [
     { id: "gun_revolver", label: "战术左轮", isDefault: true, re: /左轮|手枪|火铳|转轮/ },
-    { id: "gun_rifle", label: "长管步枪", isDefault: false, re: /步枪|狙击枪|栓动|卡宾枪|火绳枪|滑膛枪|燧发枪/ },
-    { id: "gun_shotgun", label: "锯短霰弹枪", isDefault: false, re: /霰弹枪|散弹枪|双管枪|喷子|短管枪/ },
+    {
+      id: "gun_rifle",
+      label: "长管步枪",
+      isDefault: false,
+      re: /步枪|狙击枪|栓动|卡宾枪|火绳枪|滑膛枪|燧发枪/,
+    },
+    {
+      id: "gun_shotgun",
+      label: "锯短霰弹枪",
+      isDefault: false,
+      re: /霰弹枪|散弹枪|双管枪|喷子|短管枪/,
+    },
   ],
   shot_staff: [
-    { id: "staff_crescent", label: "弯月法杖", isDefault: true, re: /法杖|弯月杖|长杖|橡木杖|星纹杖/ },
-    { id: "staff_tome", label: "悬浮法典", isDefault: false, re: /法典|魔导书|法书|魔法书|圣典|典籍|卷轴/ },
-    { id: "staff_scepter", label: "棱晶权杖", isDefault: false, re: /权杖|魔杖|短杖|圣杖|宝石杖|水晶杖/ },
+    {
+      id: "staff_crescent",
+      label: "弯月法杖",
+      isDefault: true,
+      re: /法杖|弯月杖|长杖|橡木杖|星纹杖/,
+    },
+    {
+      id: "staff_tome",
+      label: "悬浮法典",
+      isDefault: false,
+      re: /法典|魔导书|法书|魔法书|圣典|典籍|卷轴/,
+    },
+    {
+      id: "staff_scepter",
+      label: "棱晶权杖",
+      isDefault: false,
+      re: /权杖|魔杖|短杖|圣杖|宝石杖|水晶杖/,
+    },
   ],
   barrage_arrows: [
     { id: "volley_feathered", label: "羽箭齐射", isDefault: true, re: /羽箭|箭雨|箭矢齐射|万箭/ },
     { id: "volley_fire", label: "火箭齐射", isDefault: false, re: /火箭|火矢|燃箭|焰箭|流火箭雨/ },
-    { id: "volley_pierce", label: "穿甲钢矢雨", isDefault: false, re: /钢矢|破甲箭|重箭雨|铁箭|穿甲矢/ },
+    {
+      id: "volley_pierce",
+      label: "穿甲钢矢雨",
+      isDefault: false,
+      re: /钢矢|破甲箭|重箭雨|铁箭|穿甲矢/,
+    },
   ],
   barrage_thrown: [
-    { id: "thrown_grenade", label: "黑火药手雷", isDefault: true, re: /手雷|炸弹|爆弹|震爆弹|手榴弹|炮弹/ },
-    { id: "thrown_molotov", label: "燃烧油瓶", isDefault: false, re: /燃烧瓶|燃烧油瓶|火油瓶|油瓶|火焰瓶|燃瓶|火酒瓶/ },
-    { id: "thrown_flask", label: "炼金毒瓶", isDefault: false, re: /毒瓶|酸液瓶|炼金瓶|炼金弹|腐蚀瓶|毒气弹/ },
+    {
+      id: "thrown_grenade",
+      label: "黑火药手雷",
+      isDefault: true,
+      re: /手雷|炸弹|爆弹|震爆弹|手榴弹|炮弹/,
+    },
+    {
+      id: "thrown_molotov",
+      label: "燃烧油瓶",
+      isDefault: false,
+      re: /燃烧瓶|燃烧油瓶|火油瓶|油瓶|火焰瓶|燃瓶|火酒瓶/,
+    },
+    {
+      id: "thrown_flask",
+      label: "炼金毒瓶",
+      isDefault: false,
+      re: /毒瓶|酸液瓶|炼金瓶|炼金弹|腐蚀瓶|毒气弹/,
+    },
   ],
   barrage_gunfire: [
-    { id: "gunfire_smg", label: "冲锋枪点射", isDefault: true, re: /冲锋枪|点射|连射|速射|自动步枪/ },
-    { id: "gunfire_mg", label: "重机枪压制", isDefault: false, re: /重机枪|机枪|加特林|火力压制|压制扫射/ },
-    { id: "gunfire_buckshot", label: "霰弹扇面", isDefault: false, re: /霰弹扇面|霰弹扫射|散弹轰击|鹿弹|霰弹齐射/ },
+    {
+      id: "gunfire_smg",
+      label: "冲锋枪点射",
+      isDefault: true,
+      re: /冲锋枪|点射|连射|速射|自动步枪/,
+    },
+    {
+      id: "gunfire_mg",
+      label: "重机枪压制",
+      isDefault: false,
+      re: /重机枪|机枪|加特林|火力压制|压制扫射/,
+    },
+    {
+      id: "gunfire_buckshot",
+      label: "霰弹扇面",
+      isDefault: false,
+      re: /霰弹扇面|霰弹扫射|散弹轰击|鹿弹|霰弹齐射/,
+    },
   ],
   barrage_spell: [
-    { id: "spell_crescent", label: "月牙光波", isDefault: true, re: /月牙|光波|能量波|法术齐射|魔导齐射/ },
-    { id: "spell_star", label: "追踪星弹", isDefault: false, re: /星弹|星辰|星芒|奥术飞弹|魔法飞弹|光弹/ },
-    { id: "spell_icicle", label: "棱面冰刃雨", isDefault: false, re: /冰刃|冰锥雨|晶刃|冰风暴|霜刃|光剑雨/ },
+    {
+      id: "spell_crescent",
+      label: "月牙光波",
+      isDefault: true,
+      re: /月牙|光波|能量波|法术齐射|魔导齐射/,
+    },
+    {
+      id: "spell_star",
+      label: "追踪星弹",
+      isDefault: false,
+      re: /星弹|星辰|星芒|奥术飞弹|魔法飞弹|光弹/,
+    },
+    {
+      id: "spell_icicle",
+      label: "棱面冰刃雨",
+      isDefault: false,
+      re: /冰刃|冰锥雨|晶刃|冰风暴|霜刃|光剑雨/,
+    },
   ],
   shield_tower: [
-    { id: "shield_kite", label: "纹章鸢盾", isDefault: true, re: /鸢盾|骑士盾|纹章盾|铁壁|架盾|盾牌/ },
-    { id: "shield_tower_rect", label: "巨型方塔盾", isDefault: false, re: /塔盾|方盾|重盾|防爆盾|壁垒盾|巨盾/ },
-    { id: "shield_buckler", label: "铆钉圆盾", isDefault: false, re: /圆盾|小圆盾|手盾|木圆盾|维京盾|圆铁盾/ },
+    {
+      id: "shield_kite",
+      label: "纹章鸢盾",
+      isDefault: true,
+      re: /鸢盾|骑士盾|纹章盾|铁壁|架盾|盾牌/,
+    },
+    {
+      id: "shield_tower_rect",
+      label: "巨型方塔盾",
+      isDefault: false,
+      re: /塔盾|方盾|重盾|防爆盾|壁垒盾|巨盾/,
+    },
+    {
+      id: "shield_buckler",
+      label: "铆钉圆盾",
+      isDefault: false,
+      re: /圆盾|小圆盾|手盾|木圆盾|维京盾|圆铁盾/,
+    },
   ],
   shield_ward: [
-    { id: "ward_rhombus", label: "秘银菱盾", isDefault: true, re: /秘银盾|菱盾|穹盾|法盾|护罩|结界/ },
-    { id: "ward_hex", label: "六角奥术盾", isDefault: false, re: /奥术盾|六角盾|符文盾|魔导屏障|法阵盾|魔力屏障/ },
-    { id: "ward_wings", label: "圣光翼盾", isDefault: false, re: /圣光盾|翼盾|圣盾|天使盾|神圣屏障|羽翼盾/ },
+    {
+      id: "ward_rhombus",
+      label: "秘银菱盾",
+      isDefault: true,
+      re: /秘银盾|菱盾|穹盾|法盾|护罩|结界/,
+    },
+    {
+      id: "ward_hex",
+      label: "六角奥术盾",
+      isDefault: false,
+      re: /奥术盾|六角盾|符文盾|魔导屏障|法阵盾|魔力屏障/,
+    },
+    {
+      id: "ward_wings",
+      label: "圣光翼盾",
+      isDefault: false,
+      re: /圣光盾|翼盾|圣盾|天使盾|神圣屏障|羽翼盾/,
+    },
   ],
   heal_bandage: [
-    { id: "heal_pack", label: "战地绷带", isDefault: true, re: /绷带|包扎|急救|止血|医疗包|战地救护/ },
-    { id: "heal_potion", label: "急救药剂瓶", isDefault: false, re: /药剂|药水|生命药|红药|治疗药|饮用/ },
-    { id: "heal_syringe", label: "肾上腺注射器", isDefault: false, re: /注射|针剂|强心针|肾上腺|兴奋剂|血清/ },
+    {
+      id: "heal_pack",
+      label: "战地绷带",
+      isDefault: true,
+      re: /绷带|包扎|急救|止血|医疗包|战地救护/,
+    },
+    {
+      id: "heal_potion",
+      label: "急救药剂瓶",
+      isDefault: false,
+      re: /药剂|药水|生命药|红药|治疗药|饮用/,
+    },
+    {
+      id: "heal_syringe",
+      label: "肾上腺注射器",
+      isDefault: false,
+      re: /注射|针剂|强心针|肾上腺|兴奋剂|血清/,
+    },
   ],
   heal_holy: [
-    { id: "holy_cross", label: "圣光大十字", isDefault: true, re: /圣愈|圣光愈合|圣疗|治疗术|圣光治疗|愈合/ },
-    { id: "holy_chalice", label: "圣水洗礼杯", isDefault: false, re: /圣水|圣杯|洗礼|甘露|祝福之杯/ },
-    { id: "holy_hymn", label: "颂歌光环", isDefault: false, re: /颂歌|赞美诗|圣歌|神恩|光环治疗|福音/ },
+    {
+      id: "holy_cross",
+      label: "圣光大十字",
+      isDefault: true,
+      re: /圣愈|圣光愈合|圣疗|治疗术|圣光治疗|愈合/,
+    },
+    {
+      id: "holy_chalice",
+      label: "圣水洗礼杯",
+      isDefault: false,
+      re: /圣水|圣杯|洗礼|甘露|祝福之杯/,
+    },
+    {
+      id: "holy_hymn",
+      label: "颂歌光环",
+      isDefault: false,
+      re: /颂歌|赞美诗|圣歌|神恩|光环治疗|福音/,
+    },
   ],
   ctrl_tether: [
-    { id: "tether_flail", label: "尖刺流星锤", isDefault: true, re: /流星锤|链锤|铁链重锤|链球|锁链锤/ },
-    { id: "tether_kusarigama", label: "倒钩锁镰", isDefault: false, re: /锁镰|钩链|链镰|飞镰|钩索|锁钩/ },
-    { id: "tether_net", label: "捕兽铁网索", isDefault: false, re: /捕网|铁网|渔网|束缚网|绳网|套索|网索/ },
+    {
+      id: "tether_flail",
+      label: "尖刺流星锤",
+      isDefault: true,
+      re: /流星锤|链锤|铁链重锤|链球|锁链锤/,
+    },
+    {
+      id: "tether_kusarigama",
+      label: "倒钩锁镰",
+      isDefault: false,
+      re: /锁镰|钩链|链镰|飞镰|钩索|锁钩/,
+    },
+    {
+      id: "tether_net",
+      label: "捕兽铁网索",
+      isDefault: false,
+      re: /捕网|铁网|渔网|束缚网|绳网|套索|网索/,
+    },
   ],
   ctrl_rune: [
-    { id: "rune_lock", label: "八角铁锁扣", isDefault: true, re: /锁扣|定格|封锁|禁锢|封印|符文定身/ },
-    { id: "rune_ice_cage", label: "极冰晶牢", isDefault: false, re: /冰封|冰牢|冻结|寒冰定身|冰晶牢|霜冻/ },
-    { id: "rune_vines", label: "荆棘藤蔓缚", isDefault: false, re: /藤蔓|荆棘|缠绕|根须|树藤|自然束缚|木缚/ },
+    {
+      id: "rune_lock",
+      label: "八角铁锁扣",
+      isDefault: true,
+      re: /锁扣|定格|封锁|禁锢|封印|符文定身/,
+    },
+    {
+      id: "rune_ice_cage",
+      label: "极冰晶牢",
+      isDefault: false,
+      re: /冰封|冰牢|冻结|寒冰定身|冰晶牢|霜冻/,
+    },
+    {
+      id: "rune_vines",
+      label: "荆棘藤蔓缚",
+      isDefault: false,
+      re: /藤蔓|荆棘|缠绕|根须|树藤|自然束缚|木缚/,
+    },
   ],
   warp_rift: [
-    { id: "warp_claws", label: "虚空三裂爪", isDefault: true, re: /裂爪|幽影爪|暗影爪|虚空爪|撕裂/ },
-    { id: "warp_eye", label: "猩红魔眼裂隙", isDefault: false, re: /魔眼|邪眼|诅咒|深渊凝视|暗影弹反|因果|凝视/ },
-    { id: "warp_fracture", label: "空间错位斩", isDefault: false, re: /空间斩|错位|次元斩|裂隙斩|改写|虚空斩/ },
+    {
+      id: "warp_claws",
+      label: "虚空三裂爪",
+      isDefault: true,
+      re: /裂爪|幽影爪|暗影爪|虚空爪|撕裂/,
+    },
+    {
+      id: "warp_eye",
+      label: "猩红魔眼裂隙",
+      isDefault: false,
+      re: /魔眼|邪眼|诅咒|深渊凝视|暗影弹反|因果|凝视/,
+    },
+    {
+      id: "warp_fracture",
+      label: "空间错位斩",
+      isDefault: false,
+      re: /空间斩|错位|次元斩|裂隙斩|改写|虚空斩/,
+    },
   ],
 });
 
@@ -810,18 +1308,73 @@ for (const [wKey, list] of Object.entries(WEAPON_VARIANTS)) {
 }
 
 const RE_POLEARM_GUN = /(?:长|战|标|骑|铁|钢|短|投|刺|银|红缨|龙|马|重)枪/;
-const RE_FIREARM_CTX = /霰弹|步枪|手枪|左轮|冲锋枪|机枪|狙击|火枪|枪管|枪械|弹匣|弹药|口径|实弹|点射|扫射|连射|枪击|火器|火铳/;
+const RE_FIREARM_CTX =
+  /霰弹|步枪|手枪|左轮|冲锋枪|机枪|狙击|火枪|枪管|枪械|弹匣|弹药|口径|实弹|点射|扫射|连射|枪击|火器|火铳/;
 
 const UNIVERSAL_SEMANTIC_RULES: readonly UniversalSemanticRule[] = [
-  { id: "heal", form: "治疗", elem: "无", topology: "support", re: /治疗|治愈|愈合|回血|止血|急救|包扎|绷带|药剂|药水|注射|解毒|恢复|再生|圣愈/i },
-  { id: "shield", form: "护盾", elem: "无", topology: "support", re: /护盾|护罩|屏障|结界|铁壁|格挡姿态|架盾|防爆盾|防御姿态|援护|塔盾/i },
-  { id: "control", form: "控制", elem: "无", topology: "status_control", re: /眩晕|束缚|缴械|嘲讽|震慑|威慑|压制射击|破甲标记|驱散|定身|禁锢|封锁|冰封/i },
-  { id: "warp", form: "异变", elem: "暗", topology: "attack", re: /弹反|因果|改写|诅咒|暗影侵蚀|裂隙/i },
-  { id: "shot", form: "射击", elem: "无", topology: "attack", re: /霰弹|散射|枪火|点射|扫射|连射|左轮|步枪|手枪|机枪|火枪|子弹|射击|枪击|狙击|拉弓|射箭|箭射|弩射|重弩|连弩|手弩|长弓|短弓|火球|寒冰箭/i },
-  { id: "barrage", form: "弹幕", elem: "无", topology: "attack", re: /箭雨|齐射|弹幕|飞刀|飞斧|投掷|标枪|手雷|炸弹|燃烧瓶|烟雾弹|毒气弹|爆破|炮击/i },
-  { id: "pierce", form: "穿刺", elem: "无", topology: "attack", re: /突刺|穿刺|贯通|刺击|枪刺|矛刺|剑刺|刺刀|穿心|戳/i },
-  { id: "blunt", form: "钝击", elem: "无", topology: "attack", re: /直拳|勾拳|肘击|膝撞|扫堂腿|拳压|掌风|铁拳|盾击|猛击|搏击|摔投|裂地|震击|重砸|猛砸|粉碎|碾压|重锤|战锤|撞击|践踏|钝击|俯冲/i },
-  { id: "slash", form: "斩击", elem: "无", topology: "attack", re: /重斩|劈砍|挥砍|斩击|横扫|拔刀|居合|连斩|裂爪|撕咬|猛扑|利爪|匕首|战斧|巨斧|镰|斩/i },
+  {
+    id: "heal",
+    form: "治疗",
+    elem: "无",
+    topology: "support",
+    re: /治疗|治愈|愈合|回血|止血|急救|包扎|绷带|药剂|药水|注射|解毒|恢复|再生|圣愈/i,
+  },
+  {
+    id: "shield",
+    form: "护盾",
+    elem: "无",
+    topology: "support",
+    re: /护盾|护罩|屏障|结界|铁壁|格挡姿态|架盾|防爆盾|防御姿态|援护|塔盾/i,
+  },
+  {
+    id: "control",
+    form: "控制",
+    elem: "无",
+    topology: "status_control",
+    re: /眩晕|束缚|缴械|嘲讽|震慑|威慑|压制射击|破甲标记|驱散|定身|禁锢|封锁|冰封/i,
+  },
+  {
+    id: "warp",
+    form: "异变",
+    elem: "暗",
+    topology: "attack",
+    re: /弹反|因果|改写|诅咒|暗影侵蚀|裂隙/i,
+  },
+  {
+    id: "shot",
+    form: "射击",
+    elem: "无",
+    topology: "attack",
+    re: /霰弹|散射|枪火|点射|扫射|连射|左轮|步枪|手枪|机枪|火枪|子弹|射击|枪击|狙击|拉弓|射箭|箭射|弩射|重弩|连弩|手弩|长弓|短弓|火球|寒冰箭/i,
+  },
+  {
+    id: "barrage",
+    form: "弹幕",
+    elem: "无",
+    topology: "attack",
+    re: /箭雨|齐射|弹幕|飞刀|飞斧|投掷|标枪|手雷|炸弹|燃烧瓶|烟雾弹|毒气弹|爆破|炮击/i,
+  },
+  {
+    id: "pierce",
+    form: "穿刺",
+    elem: "无",
+    topology: "attack",
+    re: /突刺|穿刺|贯通|刺击|枪刺|矛刺|剑刺|刺刀|穿心|戳/i,
+  },
+  {
+    id: "blunt",
+    form: "钝击",
+    elem: "无",
+    topology: "attack",
+    re: /直拳|勾拳|肘击|膝撞|扫堂腿|拳压|掌风|铁拳|盾击|猛击|搏击|摔投|裂地|震击|重砸|猛砸|粉碎|碾压|重锤|战锤|撞击|践踏|钝击|俯冲/i,
+  },
+  {
+    id: "slash",
+    form: "斩击",
+    elem: "无",
+    topology: "attack",
+    re: /重斩|劈砍|挥砍|斩击|横扫|拔刀|居合|连斩|裂爪|撕咬|猛扑|利爪|匕首|战斧|巨斧|镰|斩/i,
+  },
 ];
 
 const ELEM_LEXEMES: readonly { readonly elem: string; readonly re: RegExp }[] = [
@@ -852,10 +1405,62 @@ const ELEM_TO_MATERIAL: Readonly<Record<string, ElemMaterialMapEntry>> = Object.
 });
 
 const INTENSITY_PROFILES: readonly IntensityProfile[] = Object.freeze([
-  { tier: 0, key: "graze", label: "刮擦", scale: 0.7, debris: 4, knock: 3, lift: 0, shake: 0, stopMs: 0, invMs: 0, scar: false, speedLines: false },
-  { tier: 1, key: "normal", label: "常规", scale: 0.96, debris: 7, knock: 7, lift: 1, shake: 2, stopMs: 38, invMs: 0, scar: false, speedLines: false },
-  { tier: 2, key: "heavy", label: "重创", scale: 1.18, debris: 11, knock: 11, lift: 2, shake: 4, stopMs: 68, invMs: 0, scar: true, speedLines: true },
-  { tier: 3, key: "devastate", label: "斩杀", scale: 1.3, debris: 15, knock: 14, lift: 3, shake: 5, stopMs: 92, invMs: 65, scar: true, speedLines: true },
+  {
+    tier: 0,
+    key: "graze",
+    label: "刮擦",
+    scale: 0.7,
+    debris: 4,
+    knock: 3,
+    lift: 0,
+    shake: 0,
+    stopMs: 0,
+    invMs: 0,
+    scar: false,
+    speedLines: false,
+  },
+  {
+    tier: 1,
+    key: "normal",
+    label: "常规",
+    scale: 0.96,
+    debris: 7,
+    knock: 7,
+    lift: 1,
+    shake: 2,
+    stopMs: 38,
+    invMs: 0,
+    scar: false,
+    speedLines: false,
+  },
+  {
+    tier: 2,
+    key: "heavy",
+    label: "重创",
+    scale: 1.18,
+    debris: 11,
+    knock: 11,
+    lift: 2,
+    shake: 4,
+    stopMs: 68,
+    invMs: 0,
+    scar: true,
+    speedLines: true,
+  },
+  {
+    tier: 3,
+    key: "devastate",
+    label: "斩杀",
+    scale: 1.3,
+    debris: 15,
+    knock: 14,
+    lift: 3,
+    shake: 5,
+    stopMs: 92,
+    invMs: 65,
+    scar: true,
+    speedLines: true,
+  },
 ]);
 
 const DEFAULT_INTENSITY_PROFILE: IntensityProfile = INTENSITY_PROFILES[1] ?? {
@@ -886,7 +1491,7 @@ function testAssetMatch(entry: WorldPackAssetEntry, text: string): boolean {
 export function createCombatParser(
   kernel: StageCanvasKernel,
   worldAdapters: WorldAdapterRegistry,
-  hooks?: CombatParserHooks
+  hooks?: CombatParserHooks,
 ): CombatParserApi {
   const K = kernel;
   const WA = worldAdapters;
@@ -941,7 +1546,9 @@ export function createCombatParser(
 
     const totalScore = fanScore + realScore;
     const confidence =
-      totalScore === 0 ? 0.5 : K.clamp(Math.abs(fanScore - realScore) / Math.max(1, totalScore), 0.5, 1);
+      totalScore === 0
+        ? 0.5
+        : K.clamp(Math.abs(fanScore - realScore) / Math.max(1, totalScore), 0.5, 1);
 
     return {
       worldDomain,
@@ -976,7 +1583,7 @@ export function createCombatParser(
     weaponKey: string,
     probeText: unknown,
     worldDomain: CombatWorldDomain,
-    _beatSeed = 0
+    _beatSeed = 0,
   ): ResolvedWeaponVariant {
     const s = String(probeText || "");
     const customList = WA.getActiveWeaponVariants(weaponKey);
@@ -989,10 +1596,12 @@ export function createCombatParser(
     if (!list || list.length === 0) return { id: "", label: "", explicit: false };
     // 先匹配非默认特征变体，再匹配基准变体
     for (const item of list) {
-      if (!item.isDefault && item.re.test(s)) return { id: item.id, label: item.label, explicit: true };
+      if (!item.isDefault && item.re.test(s))
+        return { id: item.id, label: item.label, explicit: true };
     }
     for (const item of list) {
-      if (item.isDefault && item.re.test(s)) return { id: item.id, label: item.label, explicit: true };
+      if (item.isDefault && item.re.test(s))
+        return { id: item.id, label: item.label, explicit: true };
     }
     // 未显式指名时按默认型兜底（explicit=false 允许无放回牌库同场防重轮换）
     const def = list.find((x) => x.isDefault) ?? list[0];
@@ -1007,7 +1616,7 @@ export function createCombatParser(
   function resolveWeaponArchetype(
     form: string | null | undefined,
     probeText: unknown,
-    worldDomain: CombatWorldDomain
+    worldDomain: CombatWorldDomain,
   ): string | null {
     const s = String(probeText || "");
     const isFantasy = worldDomain === "fantasy";
@@ -1015,7 +1624,10 @@ export function createCombatParser(
     const isCrossbow = /弩|连弩|重弩|手弩/.test(s);
     const isBow = /弓|箭|箭矢|箭雨|火矢|钢矢|穿甲矢/.test(s) && !isCrossbow;
     const isStaff =
-      isFantasy && /法杖|魔杖|权杖|法典|魔导书|法书|圣典|典籍|卷轴|法术|魔法|火球|寒冰箭|奥术|圣光|咏唱|魔导/.test(s);
+      isFantasy &&
+      /法杖|魔杖|权杖|法典|魔导书|法书|圣典|典籍|卷轴|法术|魔法|火球|寒冰箭|奥术|圣光|咏唱|魔导/.test(
+        s,
+      );
     const isAxe = /斧|镰/.test(s);
     const isSaber = /刀|匕首|弯刀|短刃|爪|咬|抓/.test(s);
     const isSword = /剑|大剑|长剑|重剑/.test(s);
@@ -1026,9 +1638,12 @@ export function createCombatParser(
     const isFist = /拳|掌|肘|膝|踢|摔|盾击|搏|指虎|爪套|钢爪|寸劲/.test(s);
     const isThrown =
       /手雷|炸弹|爆弹|手榴弹|燃烧瓶|燃烧油瓶|火油瓶|油瓶|火焰瓶|烟雾弹|飞刀|投斧|毒瓶|酸液瓶|炼金瓶|腐蚀瓶|毒气弹|投掷|抛投|抛射|陷阱|绊雷/.test(
-        s
+        s,
       );
-    const isTether = /锁链|铁链|长鞭|甩鞭|绳索|捕网|铁网|渔网|束缚网|套索|网索|锁镰|钩链|链镰|飞镰|钩索|锁钩/.test(s);
+    const isTether =
+      /锁链|铁链|长鞭|甩鞭|绳索|捕网|铁网|渔网|束缚网|套索|网索|锁镰|钩链|链镰|飞镰|钩索|锁钩/.test(
+        s,
+      );
 
     if (form === "射击") {
       if (isCrossbow) return "shot_crossbow";
@@ -1061,13 +1676,18 @@ export function createCombatParser(
     }
     if (form === "护盾") {
       return isFantasy &&
-        (/秘银盾|菱盾|穹盾|法盾|护罩|结界|奥术盾|六角盾|符文盾|魔导屏障|圣光盾|翼盾|圣盾|天使盾|神圣屏障/.test(s) ||
+        (/秘银盾|菱盾|穹盾|法盾|护罩|结界|奥术盾|六角盾|符文盾|魔导屏障|圣光盾|翼盾|圣盾|天使盾|神圣屏障/.test(
+          s,
+        ) ||
           !/铁壁|塔盾|方盾|重盾|防爆盾|圆盾|鸢盾|盾牌/.test(s))
         ? "shield_ward"
         : "shield_tower";
     }
     if (form === "治疗") {
-      return isFantasy && !/绷带|急救|包扎|药剂|药水|生命药|红药|治疗药|止血|注射|针剂|强心针|肾上腺|血清|医疗包/.test(s)
+      return isFantasy &&
+        !/绷带|急救|包扎|药剂|药水|生命药|红药|治疗药|止血|注射|针剂|强心针|肾上腺|血清|医疗包/.test(
+          s,
+        )
         ? "heal_holy"
         : "heal_bandage";
     }
@@ -1113,7 +1733,8 @@ export function createCombatParser(
       roundNum,
       roundTag: tag,
       initiativeSide,
-      initiativeLabel: initiativeSide === "ally" ? "我方先攻" : initiativeSide === "foe" ? "敌方先攻" : "",
+      initiativeLabel:
+        initiativeSide === "ally" ? "我方先攻" : initiativeSide === "foe" ? "敌方先攻" : "",
     };
   }
 
@@ -1121,7 +1742,7 @@ export function createCombatParser(
     actorObj: Readonly<Record<string, unknown>> | null,
     statData: Readonly<Record<string, unknown>> | null | undefined,
     moveText: unknown,
-    isHero = false
+    isHero = false,
   ): ItemProfile | null {
     const stat = K.isObj(statData) ? statData : {};
     const codex = K.isObj(stat["器物志"]) ? stat["器物志"] : {};
@@ -1139,7 +1760,9 @@ export function createCombatParser(
       Boolean(
         pk &&
           move &&
-          (move.includes(pk) || pk.includes(move) || (moveSplit && (moveSplit.includes(pk) || pk.includes(moveSplit))))
+          (move.includes(pk) ||
+            pk.includes(move) ||
+            (moveSplit && (moveSplit.includes(pk) || pk.includes(moveSplit)))),
       );
 
     if (isHero) {
@@ -1209,11 +1832,13 @@ export function createCombatParser(
     if (
       !pureName &&
       /【[^】]+】|手雷|燃烧瓶|烟雾弹|闪光弹|毒气弹|炸弹|地雷|绊雷|陷阱|捕兽夹|药剂|药水|急救|解毒剂|绷带|注射|飞刀|投斧|标枪/.test(
-        move
+        move,
       )
     ) {
       rawItem = move;
-      const clean = move.replace(/^(?:投掷|抛投|扔出|饮用|注射|激活|布设|部署|引爆|使用|甩出)/, "").trim();
+      const clean = move
+        .replace(/^(?:投掷|抛投|扔出|饮用|注射|激活|布设|部署|引爆|使用|甩出)/, "")
+        .trim();
       pureName = stripItemName(clean || move);
     }
     if (!pureName) {
@@ -1233,18 +1858,23 @@ export function createCombatParser(
     const quality = parseQualityTier(combined);
     const isConsumable =
       /消耗品|投掷|手雷|炸弹|燃烧瓶|烟雾弹|闪光弹|毒气弹|地雷|绊雷|陷阱|药剂|药水|急救|解毒剂|绷带|注射|饮用|引爆|布设/.test(
-        combined
+        combined,
       );
 
     let mode: ItemMode = "thrown_attack";
-    if (/饮用|注射|包扎|绷带|药剂|药水|急救|解毒|治疗|恢复|自用|护盾|补给/.test(combined)) mode = "self_apply";
-    else if (/烟雾弹|烟幕|燃烧瓶|火海|毒气弹|毒雾|地雷|绊雷|陷阱|捕兽|布设|部署/.test(combined)) mode = "field_deploy";
+    if (/饮用|注射|包扎|绷带|药剂|药水|急救|解毒|治疗|恢复|自用|护盾|补给/.test(combined))
+      mode = "self_apply";
+    else if (/烟雾弹|烟幕|燃烧瓶|火海|毒气弹|毒雾|地雷|绊雷|陷阱|捕兽|布设|部署/.test(combined))
+      mode = "field_deploy";
 
     let fieldHazard: ItemFieldHazard | null = null;
     if (mode === "field_deploy") {
-      if (/烟雾|烟幕/.test(combined)) fieldHazard = { kind: "smoke", label: "浓烟遮蔽", toneKey: "GOLD" };
-      else if (/地雷|绊雷|陷阱|捕兽|地刺/.test(combined)) fieldHazard = { kind: "trap", label: "地面陷阱", toneKey: "RED" };
-      else if (/毒气|毒雾|酸液|腐蚀/.test(combined)) fieldHazard = { kind: "toxic_zone", label: "毒雾蚀区", toneKey: "GREEN" };
+      if (/烟雾|烟幕/.test(combined))
+        fieldHazard = { kind: "smoke", label: "浓烟遮蔽", toneKey: "GOLD" };
+      else if (/地雷|绊雷|陷阱|捕兽|地刺/.test(combined))
+        fieldHazard = { kind: "trap", label: "地面陷阱", toneKey: "RED" };
+      else if (/毒气|毒雾|酸液|腐蚀/.test(combined))
+        fieldHazard = { kind: "toxic_zone", label: "毒雾蚀区", toneKey: "GREEN" };
       else fieldHazard = { kind: "fire_zone", label: "灼烧火区", toneKey: "RED" };
     }
 
@@ -1312,7 +1942,7 @@ export function createCombatParser(
   function gateMaterialByDomainAndAdapter(
     mat: string,
     worldDomain: CombatWorldDomain,
-    envOverride?: CombatWorldEnvelope | null
+    envOverride?: CombatWorldEnvelope | null,
   ): string {
     let out = mat;
     // 核心物理域门控：纯写实域严禁漏出西幻元素材质
@@ -1338,10 +1968,13 @@ export function createCombatParser(
     worldDomain: CombatWorldDomain,
     artifact: ItemProfile | null,
     unitPipeHint: string,
-    envOverride?: CombatWorldEnvelope | null
+    envOverride?: CombatWorldEnvelope | null,
   ): ResolvedSemantics {
-    const probe = `${String(moveText || "")} ${String(resultText || "")} ${unitPipeHint || ""}`.trim();
-    const artProbe = artifact ? `${artifact.rawName || ""} ${artifact.name || ""} ${artifact.desc || ""}`.trim() : "";
+    const probe =
+      `${String(moveText || "")} ${String(resultText || "")} ${unitPipeHint || ""}`.trim();
+    const artProbe = artifact
+      ? `${artifact.rawName || ""} ${artifact.name || ""} ${artifact.desc || ""}`.trim()
+      : "";
     const fullProbe = `${probe} ${artProbe}`.trim();
     const ad: CombatWorldEnvelope = envOverride ?? WA.composeEnvelope();
     const adLabel = ad.labelText || ad.label || "扩展包";
@@ -1360,7 +1993,11 @@ export function createCombatParser(
             weaponVariant: rule.weaponVariant ?? null,
             customVfxId: rule.customVfxId ?? null,
             trajectory: rule.trajectory || "close_slash",
-            material: gateMaterialByDomainAndAdapter(rule.material || "steel", worldDomain, envOverride),
+            material: gateMaterialByDomainAndAdapter(
+              rule.material || "steel",
+              worldDomain,
+              envOverride,
+            ),
             cadence: rule.cadence || "standard",
             toneKey: rule.toneKey || "GOLD",
             explicitOrtho: false,
@@ -1418,7 +2055,8 @@ export function createCombatParser(
 
     // 由攻击类型代表延伸对应标志武器原型（先查招式本体，再查器物/管道）
     let weaponKey =
-      resolveWeaponArchetype(form, probe, worldDomain) || resolveWeaponArchetype(form, fullProbe, worldDomain);
+      resolveWeaponArchetype(form, probe, worldDomain) ||
+      resolveWeaponArchetype(form, fullProbe, worldDomain);
     if (!form && weaponKey) {
       const matchedArchetype = WEAPON_ARCHETYPES[weaponKey];
       if (matchedArchetype) {
@@ -1432,12 +2070,15 @@ export function createCombatParser(
         worldDomain === "fantasy"
           ? ["blade_sword", "pierce_spear", "shot_bow", "shot_staff", "blunt_hammer"]
           : ["blade_sword", "pierce_spear", "shot_bow", "shot_firearm", "blunt_fist"];
-      const pickedKey = fallbackWeapons[K.hash32(seedKey || probe || "x") % fallbackWeapons.length] ?? "blade_sword";
+      const pickedKey =
+        fallbackWeapons[K.hash32(seedKey || probe || "x") % fallbackWeapons.length] ??
+        "blade_sword";
       weaponKey = pickedKey;
       form = (WEAPON_ARCHETYPES[pickedKey] ?? DEFAULT_BLADE_SWORD).form;
       routeTier = "T3·域兜底";
     }
-    if (!weaponKey) weaponKey = resolveWeaponArchetype(form, fullProbe, worldDomain) || "blade_sword";
+    if (!weaponKey)
+      weaponKey = resolveWeaponArchetype(form, fullProbe, worldDomain) || "blade_sword";
 
     const wa = WEAPON_ARCHETYPES[weaponKey] ?? DEFAULT_BLADE_SWORD;
     if (form === "护盾" || form === "治疗") topology = "support";
@@ -1469,7 +2110,12 @@ export function createCombatParser(
         (weaponKey === "shot_staff" || weaponKey === "barrage_spell" || /雷|闪电|电弧/.test(probe))
       ) {
         trajectory = "chain_zigzag";
-      } else if (worldDomain === "fantasy" && resolvedElem === "火" && form === "弹幕" && weaponKey === "barrage_spell") {
+      } else if (
+        worldDomain === "fantasy" &&
+        resolvedElem === "火" &&
+        form === "弹幕" &&
+        weaponKey === "barrage_spell"
+      ) {
         trajectory = "sky_drop";
       }
     }
@@ -1493,16 +2139,18 @@ export function createCombatParser(
   function classifySizeAndAltitude(
     archetype: UnitArchetype,
     text: string,
-    opts: ParseCombatUnitOpts = {}
+    opts: ParseCombatUnitOpts = {},
   ): { readonly sizeClass: UnitSizeClass; readonly altitude: UnitAltitude } {
     const full = String(text || "");
     let sizeClass: UnitSizeClass = opts.sizeClass || "standard";
     if (!opts.sizeClass) {
-      if (archetype === "boss" || /巨型|重型|首领|统帅|巨龙|巨兽|霸主|巨像|BOSS/i.test(full)) sizeClass = "colossal";
+      if (archetype === "boss" || /巨型|重型|首领|统帅|巨龙|巨兽|霸主|巨像|BOSS/i.test(full))
+        sizeClass = "colossal";
       else if (/小型|微型|斥候|侦察犬|幼/.test(full)) sizeClass = "compact";
     }
     let altitude: UnitAltitude = opts.altitude || "ground";
-    if (!opts.altitude && /空中|飞行|浮空|悬浮|飞龙|狮鹫|鹰|翼|幽灵/.test(full)) altitude = "airborne";
+    if (!opts.altitude && /空中|飞行|浮空|悬浮|飞龙|狮鹫|鹰|翼|幽灵/.test(full))
+      altitude = "airborne";
     return { sizeClass, altitude };
   }
 
@@ -1510,13 +2158,17 @@ export function createCombatParser(
     archetype: UnitArchetype,
     isSentient: boolean,
     text: string,
-    explicitStyle?: StackStyle
+    explicitStyle?: StackStyle,
   ): StackStyle {
     if (explicitStyle === "ordered" || explicitStyle === "scattered") return explicitStyle;
-    if (archetype === "beast" || /兽潮|兽群|虫群|狼群|犬群|暴徒|帮派|杂兵|匪群|散兵|哥布林群/.test(text)) {
+    if (
+      archetype === "beast" ||
+      /兽潮|兽群|虫群|狼群|犬群|暴徒|帮派|杂兵|匪群|散兵|哥布林群/.test(text)
+    ) {
       return "scattered";
     }
-    if (/小队|民兵|亲卫|骑兵|突击队|警卫|卫队|联队|方阵|军阵|步兵|列阵|骑士团/.test(text)) return "ordered";
+    if (/小队|民兵|亲卫|骑兵|突击队|警卫|卫队|联队|方阵|军阵|步兵|列阵|骑士团/.test(text))
+      return "ordered";
     return isSentient ? "ordered" : "scattered";
   }
 
@@ -1524,7 +2176,7 @@ export function createCombatParser(
     name: string,
     pipeStr: unknown,
     side: CombatUnitSide,
-    opts: ParseCombatUnitOpts = {}
+    opts: ParseCombatUnitOpts = {},
   ): CombatUnit {
     const s = String(pipeStr || "").trim();
     const isHero = Boolean(opts.isHero);
@@ -1532,27 +2184,44 @@ export function createCombatParser(
     const cntM = s.match(/数量\s*[:：]\s*(\d+)\s*\/\s*(\d+)/);
     const countCur = cntM ? safeInt(cntM[1], 1) : opts.countCur || 1;
     const countMax = cntM ? safeInt(cntM[2], 1) : opts.countMax || 1;
-    const isSwarm = Boolean(opts.isSwarm) || countMax >= 3 || /群|集群|编队|小队|亲卫|民兵|潮|方阵|骑士团/.test(name);
+    const isSwarm =
+      Boolean(opts.isSwarm) ||
+      countMax >= 3 ||
+      /群|集群|编队|小队|亲卫|民兵|潮|方阵|骑士团/.test(name);
     const hpM = s.match(/HP\s*[:：]\s*(-?\d+)\s*\/\s*(\d+)/i);
-    const maxHp = hpM ? Math.max(1, safeInt(hpM[2], 40)) : Math.max(1, safeInt(opts.fallbackMaxHp, 40));
-    const hp = hpM ? K.clamp(safeInt(hpM[1], maxHp), 0, maxHp) : K.clamp(safeInt(opts.fallbackHp, maxHp), 0, maxHp);
+    const maxHp = hpM
+      ? Math.max(1, safeInt(hpM[2], 40))
+      : Math.max(1, safeInt(opts.fallbackMaxHp, 40));
+    const hp = hpM
+      ? K.clamp(safeInt(hpM[1], maxHp), 0, maxHp)
+      : K.clamp(safeInt(opts.fallbackHp, maxHp), 0, maxHp);
     const acM = s.match(/AC\s*[:：]?\s*(\d+)/i) || roleEntry.match(/AC\s*[:：]?\s*(\d+)/i);
-    const dcM = s.match(/(?:异常\s*)?DC\s*[:：]?\s*(\d+)/i) || roleEntry.match(/DC\s*[:：]?\s*(\d+)/i);
+    const dcM =
+      s.match(/(?:异常\s*)?DC\s*[:：]?\s*(\d+)/i) || roleEntry.match(/DC\s*[:：]?\s*(\d+)/i);
     const stM = s.match(/状态\s*[:：]\s*([^|｜]+)/);
     const actM = s.match(/动作\s*[:：]\s*([^|｜]+)/);
     const actionPipe = actM && actM[1] ? actM[1].trim() : "";
     const statusParsed = parseUnitStatusString(stM && stM[1] ? stM[1] : opts.fallbackTag || "");
     const shM = s.match(/护盾\s*[:：]?\s*(\d+)/);
     const vhM = s.match(/(?:载具|外甲|耐久)\s*[:：]?\s*(\d+)/);
-    const shield = isHero ? safeInt(opts.heroShield, 0) : shM ? safeInt(shM[1], 0) : safeInt(opts.fallbackShield, 0);
-    const vehicle = isHero ? safeInt(opts.heroVehicle, 0) : vhM ? safeInt(vhM[1], 0) : safeInt(opts.fallbackVehicle, 0);
+    const shield = isHero
+      ? safeInt(opts.heroShield, 0)
+      : shM
+        ? safeInt(shM[1], 0)
+        : safeInt(opts.fallbackShield, 0);
+    const vehicle = isHero
+      ? safeInt(opts.heroVehicle, 0)
+      : vhM
+        ? safeInt(vhM[1], 0)
+        : safeInt(opts.fallbackVehicle, 0);
 
     const fullIdent = `${name} ${s}`;
     const hasExplicitDowned = /倒地|濒死/.test(fullIdent);
     const inRoles = Boolean(roleEntry);
-    const isConstructOrFeral = /造物|召唤|蒸汽|发条|齿轮|炮台|机关|器械|魔像|骷髅|史莱姆|兽群|狼群|犬群|虫群|哥布林/.test(
-      fullIdent
-    );
+    const isConstructOrFeral =
+      /造物|召唤|蒸汽|发条|齿轮|炮台|机关|器械|魔像|骷髅|史莱姆|兽群|狼群|犬群|虫群|哥布林/.test(
+        fullIdent,
+      );
     const isAllySquad =
       side === "ally" &&
       isSwarm &&
@@ -1561,7 +2230,11 @@ export function createCombatParser(
     const isSentient =
       isHero ||
       (side === "ally" && (inRoles || hasExplicitDowned || isAllySquad)) ||
-      (side === "ally" && !opts.hasRolesRoot && !isConstructOrFeral && !isSwarm && opts.isSentient !== false);
+      (side === "ally" &&
+        !opts.hasRolesRoot &&
+        !isConstructOrFeral &&
+        !isSwarm &&
+        opts.isSentient !== false);
 
     const descAll = `${name} ${s} ${roleEntry} ${opts.weaponText || ""} ${opts.armorText || ""}`;
     const archetype = classifyArchetype(descAll, vehicle > 0);
@@ -1639,7 +2312,9 @@ export function createCombatParser(
         .map((s) => s.trim())
         .filter(Boolean);
       for (const seg of segs) {
-        const m = seg.match(/^(.+?)\s+HP\s*[:：]?\s*(-?\d+)\s*\/\s*(\d+)(?:\s*[\[【(（]([^\]】)）]+)[\]】)）])?/i);
+        const m = seg.match(
+          /^(.+?)\s+HP\s*[:：]?\s*(-?\d+)\s*\/\s*(\d+)(?:\s*[\[【(（]([^\]】)）]+)[\]】)）])?/i,
+        );
         if (m && m[1]) {
           parsed.statuses.push({
             side,
@@ -1674,7 +2349,7 @@ export function createCombatParser(
         continue;
       }
       const actionKey = Object.keys(kv).find((k) =>
-        /我方动作|主角动作|友方动作|敌方反击|敌方动作|状态结算|持续结算|场地触发|行动/.test(k)
+        /我方动作|主角动作|友方动作|敌方反击|敌方动作|状态结算|持续结算|场地触发|行动/.test(k),
       );
       if (actionKey) {
         const isFoe = /敌方/.test(actionKey);
@@ -1719,8 +2394,12 @@ export function createCombatParser(
     const prevStat = K.isObj(input.prevStat) ? input.prevStat : null;
     const prevRoleMap = prevStat && K.isObj(prevStat["角色"]) ? prevStat["角色"] : {};
 
-    const rawActions: readonly RawFightAction[] = Array.isArray(rawParsed.actions) ? rawParsed.actions : [];
-    const rawSceneBeats: readonly CombatSceneBeatInput[] = Array.isArray(scene.beats) ? scene.beats : [];
+    const rawActions: readonly RawFightAction[] = Array.isArray(rawParsed.actions)
+      ? rawParsed.actions
+      : [];
+    const rawSceneBeats: readonly CombatSceneBeatInput[] = Array.isArray(scene.beats)
+      ? scene.beats
+      : [];
     const combatFoesObj = K.isObj(combatObj["敌方"]) ? combatObj["敌方"] : {};
     const combatAlliesObj = K.isObj(combatObj["友方"]) ? combatObj["友方"] : {};
 
@@ -1772,20 +2451,25 @@ export function createCombatParser(
 
     const roundInfo = parseRoundHeader(
       rawParsed.round || combatObj["回合"] || scene.round || "R01",
-      rawParsed.init || rawParsed.initiativeRaw || combatObj["回合"] || ""
+      rawParsed.init || rawParsed.initiativeRaw || combatObj["回合"] || "",
     );
     const curBuffs = parseBuffPool(buffObj);
     const loc = String(envObj["地点"] || scene.loc || "").trim();
-    const seed = ((scene.seed ?? 0) >>> 0) || K.hash32(`${roundInfo.roundTag}|${loc}|${rawActions.length || 1}`);
-    const geneSeed = ((scene.geneSeed ?? 0) >>> 0) || seed;
+    const seed =
+      (scene.seed ?? 0) >>> 0 || K.hash32(`${roundInfo.roundTag}|${loc}|${rawActions.length || 1}`);
+    const geneSeed = (scene.geneSeed ?? 0) >>> 0 || seed;
     const recipeSalt = (scene.recipeSalt ?? 0) >>> 0;
     const chaosMix = Boolean(scene.chaosMix);
     const recipeLock = K.isObj(scene.recipeLock) ? scene.recipeLock : {};
 
-    const parsedStatuses: readonly RawFightStatus[] = Array.isArray(rawParsed.statuses) ? rawParsed.statuses : [];
+    const parsedStatuses: readonly RawFightStatus[] = Array.isArray(rawParsed.statuses)
+      ? rawParsed.statuses
+      : [];
     const allyStatuses = parsedStatuses.filter((s) => s.side === "ally");
     const foeStatuses = parsedStatuses.filter((s) => s.side === "foe");
-    const sceneActors: readonly CombatSceneActorInput[] = Array.isArray(scene.actors) ? scene.actors : [];
+    const sceneActors: readonly CombatSceneActorInput[] = Array.isArray(scene.actors)
+      ? scene.actors
+      : [];
     const allies: CombatUnit[] = [];
     const foes: CombatUnit[] = [];
     const addedAlly = new Set<string>();
@@ -1799,7 +2483,7 @@ export function createCombatParser(
       for (const sa of sceneActors) {
         const stHit =
           (sa.side === "ally" ? allyStatuses : foeStatuses).find(
-            (st) => sa.name && (st.actorName || st.name) === sa.name
+            (st) => sa.name && (st.actorName || st.name) === sa.name,
           ) || (sa.id === "hero" ? (allyStatuses[0] ?? null) : null);
         const u = parseCombatUnitPipe(
           sa.name || stHit?.actorName || stHit?.name || (sa.side === "ally" ? "主角" : "敌影"),
@@ -1816,7 +2500,9 @@ export function createCombatParser(
             countCur: sa.countCur,
             countMax: sa.countMax,
             fallbackHp:
-              sa.hp ?? stHit?.hp ?? Math.round((sa.maxHp || stHit?.maxHp || 40) * ((sa.hpPct ?? 100) / 100)),
+              sa.hp ??
+              stHit?.hp ??
+              Math.round((sa.maxHp || stHit?.maxHp || 40) * ((sa.hpPct ?? 100) / 100)),
             fallbackMaxHp: sa.maxHp || stHit?.maxHp || 40,
             fallbackAc: sa.ac,
             fallbackTag: sa.tag || stHit?.tag || "",
@@ -1826,14 +2512,16 @@ export function createCombatParser(
             fallbackVehicle: sa.vehicle || 0,
             weaponText: sa.id === "hero" ? input.heroWeapon || sa.weapon || "" : sa.weapon || "",
             seedSalt: geneSeed,
-          }
+          },
         );
         if (sa.side === "ally" && allies.length < 3) allies.push(u);
         else if (sa.side === "foe" && foes.length < 3) foes.push(u);
       }
     } else {
       const firstAllyStatus = allyStatuses[0];
-      const heroName = String(heroObj["姓名"] || firstAllyStatus?.actorName || firstAllyStatus?.name || "主角").trim();
+      const heroName = String(
+        heroObj["姓名"] || firstAllyStatus?.actorName || firstAllyStatus?.name || "主角",
+      ).trim();
       addedAlly.add(heroName);
       addedAlly.add("主角");
       const heroBaselineLow = Object.entries(heroObj).some(([k, v]) => {
@@ -1844,7 +2532,9 @@ export function createCombatParser(
       const heroBuffStatusStr = curBuffs.debuffs
         .map((d) => (d.dotPerTurn > 0 ? `${d.name}-${d.dotPerTurn}/轮` : d.name))
         .join("·");
-      const heroMergedTag = [firstAllyStatus?.tag || "", heroBuffStatusStr].filter(Boolean).join("·");
+      const heroMergedTag = [firstAllyStatus?.tag || "", heroBuffStatusStr]
+        .filter(Boolean)
+        .join("·");
       allies.push(
         parseCombatUnitPipe(heroName, "", "ally", {
           id: "hero",
@@ -1862,7 +2552,7 @@ export function createCombatParser(
           hasDebuff: curBuffs.debuffs.length > 0,
           baselineLow: heroBaselineLow,
           seedSalt: geneSeed,
-        })
+        }),
       );
       for (const [nm, pipe] of Object.entries(combatAlliesObj)) {
         if (allies.length >= 3 || addedAlly.has(nm)) continue;
@@ -1873,7 +2563,7 @@ export function createCombatParser(
             roleEntry: String(roleMap[nm] ?? prevRoleMap[nm] ?? ""),
             hasRolesRoot: Object.keys(roleMap).length + Object.keys(prevRoleMap).length > 0,
             seedSalt: geneSeed,
-          })
+          }),
         );
       }
       for (const st of allyStatuses.slice(1)) {
@@ -1888,7 +2578,7 @@ export function createCombatParser(
             fallbackTag: st.tag,
             roleEntry: String(roleMap[stName] ?? prevRoleMap[stName] ?? ""),
             seedSalt: geneSeed,
-          })
+          }),
         );
       }
       for (const [nm, pipe] of Object.entries(combatFoesObj)) {
@@ -1899,7 +2589,7 @@ export function createCombatParser(
             id: `foe_${foes.length}`,
             roleEntry: String(roleMap[nm] ?? ""),
             seedSalt: geneSeed,
-          })
+          }),
         );
       }
       for (const st of foeStatuses) {
@@ -1914,12 +2604,16 @@ export function createCombatParser(
             fallbackTag: st.tag,
             roleEntry: String(roleMap[stName] ?? ""),
             seedSalt: geneSeed,
-          })
+          }),
         );
       }
     }
-    if (!allies.length) allies.push(parseCombatUnitPipe("主角", "", "ally", { id: "hero", isHero: true, seedSalt: geneSeed }));
-    if (!foes.length) foes.push(parseCombatUnitPipe("敌影", "", "foe", { id: "foe_0", seedSalt: geneSeed }));
+    if (!allies.length)
+      allies.push(
+        parseCombatUnitPipe("主角", "", "ally", { id: "hero", isHero: true, seedSalt: geneSeed }),
+      );
+    if (!foes.length)
+      foes.push(parseCombatUnitPipe("敌影", "", "foe", { id: "foe_0", seedSalt: geneSeed }));
 
     // 遵循 5 轴原子规范移动端时长上限（<=6 Beats，Studio 可通过 scene.allowUnboundedBeats 解除）
     const rawBeatLen = Math.max(rawActions.length, rawSceneBeats.length, 1);
@@ -2002,11 +2696,18 @@ export function createCombatParser(
         }
         const btProbe = `${btActor} ${btMove} ${act.result || ""}`;
         const isDotBt = Boolean(
-          act.isDotTick || /持续结算|DOT结算|灼烧结算|中毒结算|流血结算|\[[^\]]*DOT[^\]]*\]/i.test(btProbe)
+          act.isDotTick ||
+            /持续结算|DOT结算|灼烧结算|中毒结算|流血结算|\[[^\]]*DOT[^\]]*\]/i.test(btProbe),
         );
         const isShieldBt = /护盾|护罩|屏障|结界|铁壁|架盾|援护/.test(btProbe);
-        const isHealBt = !isDotBt && !isShieldBt && (dmgInfo.isPlusSign || /治疗|包扎|急救|圣愈|恢复/.test(btProbe));
-        const isAoe = !isDotBt && !isHealBt && /全体|群体|范围|横扫|震荡波|齐射|箭雨|手雷|燃烧瓶|爆破|AOE/i.test(btProbe);
+        const isHealBt =
+          !isDotBt &&
+          !isShieldBt &&
+          (dmgInfo.isPlusSign || /治疗|包扎|急救|圣愈|恢复/.test(btProbe));
+        const isAoe =
+          !isDotBt &&
+          !isHealBt &&
+          /全体|群体|范围|横扫|震荡波|齐射|箭雨|手雷|燃烧瓶|爆破|AOE/i.test(btProbe);
 
         if (isDotBt) {
           const dotProbe = btActor || btProbe;
@@ -2015,12 +2716,18 @@ export function createCombatParser(
           if (hitAllyDot >= 0 && hitFoeDot < 0) {
             const targetAlly = allies[hitAllyDot];
             if (!allyFromPrev[hitAllyDot] && targetAlly) {
-              simAllyHp[hitAllyDot] = Math.min(targetAlly.maxHp, (simAllyHp[hitAllyDot] ?? 0) + dmgInfo.total);
+              simAllyHp[hitAllyDot] = Math.min(
+                targetAlly.maxHp,
+                (simAllyHp[hitAllyDot] ?? 0) + dmgInfo.total,
+              );
             }
           } else if (hitFoeDot >= 0 && hitAllyDot < 0) {
             const targetFoe = foes[hitFoeDot];
             if (!foeFromPrev[hitFoeDot] && targetFoe) {
-              simFoeHp[hitFoeDot] = Math.min(targetFoe.maxHp, (simFoeHp[hitFoeDot] ?? 0) + dmgInfo.total);
+              simFoeHp[hitFoeDot] = Math.min(
+                targetFoe.maxHp,
+                (simFoeHp[hitFoeDot] ?? 0) + dmgInfo.total,
+              );
             }
           } else if (act.side === "foe") {
             const ally0 = allies[0];
@@ -2051,26 +2758,31 @@ export function createCombatParser(
             ? true
             : btExpAllySelf
               ? false
-              : (act.side === "ally" && !dmgInfo.isSelfReflect) || (act.side === "foe" && dmgInfo.isSelfReflect);
+              : (act.side === "ally" && !dmgInfo.isSelfReflect) ||
+                (act.side === "foe" && dmgInfo.isSelfReflect);
           if (hitFoe) {
             if (isAoe) {
               foes.forEach((f, idx) => {
-                if (!foeFromPrev[idx]) simFoeHp[idx] = Math.min(f.maxHp, (simFoeHp[idx] ?? 0) + dmgInfo.total);
+                if (!foeFromPrev[idx])
+                  simFoeHp[idx] = Math.min(f.maxHp, (simFoeHp[idx] ?? 0) + dmgInfo.total);
               });
             } else {
               const di = Math.max(0, matchNameIdx(foes, btProbe));
               const f = foes[di];
-              if (!foeFromPrev[di] && f) simFoeHp[di] = Math.min(f.maxHp, (simFoeHp[di] ?? 0) + dmgInfo.total);
+              if (!foeFromPrev[di] && f)
+                simFoeHp[di] = Math.min(f.maxHp, (simFoeHp[di] ?? 0) + dmgInfo.total);
             }
           } else {
             if (isAoe) {
               allies.forEach((a, idx) => {
-                if (!allyFromPrev[idx]) simAllyHp[idx] = Math.min(a.maxHp, (simAllyHp[idx] ?? 0) + dmgInfo.total);
+                if (!allyFromPrev[idx])
+                  simAllyHp[idx] = Math.min(a.maxHp, (simAllyHp[idx] ?? 0) + dmgInfo.total);
               });
             } else {
               const di = Math.max(0, matchNameIdx(allies, btProbe));
               const a = allies[di];
-              if (!allyFromPrev[di] && a) simAllyHp[di] = Math.min(a.maxHp, (simAllyHp[di] ?? 0) + dmgInfo.total);
+              if (!allyFromPrev[di] && a)
+                simAllyHp[di] = Math.min(a.maxHp, (simAllyHp[di] ?? 0) + dmgInfo.total);
             }
           }
         }
@@ -2098,12 +2810,17 @@ export function createCombatParser(
         const hitsArtifact =
           !hitsRoster &&
           (Object.keys(codexMap).some(
-            (k) => k && (k === prefix || stripItemName(k) === prefix || prefix.includes(stripItemName(k)))
+            (k) =>
+              k &&
+              (k === prefix || stripItemName(k) === prefix || prefix.includes(stripItemName(k))),
           ) ||
             Object.keys(bagMap).some(
-              (k) => k && (k === prefix || stripItemName(k) === prefix || prefix.includes(stripItemName(k)))
+              (k) =>
+                k &&
+                (k === prefix || stripItemName(k) === prefix || prefix.includes(stripItemName(k))),
             ));
-        const shouldExtractActor = hitsRoster || (!hitsArtifact && (isCompanion || (side === "foe" && foes.length > 1)));
+        const shouldExtractActor =
+          hitsRoster || (!hitsArtifact && (isCompanion || (side === "foe" && foes.length > 1)));
         if (shouldExtractActor) {
           actActorName = prefix;
           rawMoveStr = restMove || rawMoveStr;
@@ -2120,7 +2837,8 @@ export function createCombatParser(
       if (input.rawFightText || typeof sb.atkIdx !== "number") {
         const hitA = matchNameIdx(atkList, actActorName || probe);
         if (hitA >= 0) atkIdx = hitA;
-        else if (side === "ally" && isCompanion && allies.length > 1) atkIdx = 1 + (bIdx % (allies.length - 1));
+        else if (side === "ally" && isCompanion && allies.length > 1)
+          atkIdx = 1 + (bIdx % (allies.length - 1));
         else if (side === "foe") atkIdx = bIdx % foes.length;
       }
 
@@ -2130,10 +2848,19 @@ export function createCombatParser(
       const artifact =
         sb.artifact !== undefined
           ? sb.artifact
-          : parseItemProfile(atkUnit.isHero ? heroObj : null, stat, move, Boolean(side === "ally" && atkUnit.isHero));
-      const matchedSkillEntry = Object.entries(skillMap).find(([sk]) => sk && (move.includes(sk) || sk.includes(move)));
+          : parseItemProfile(
+              atkUnit.isHero ? heroObj : null,
+              stat,
+              move,
+              Boolean(side === "ally" && atkUnit.isHero),
+            );
+      const matchedSkillEntry = Object.entries(skillMap).find(
+        ([sk]) => sk && (move.includes(sk) || sk.includes(move)),
+      );
       const matchedSkillStr = matchedSkillEntry ? String(matchedSkillEntry[1] ?? "") : "";
-      const unitPipeHint = [matchedSkillStr, atkUnit.actionPipe || "", atkUnit.weaponText || ""].filter(Boolean).join(" ");
+      const unitPipeHint = [matchedSkillStr, atkUnit.actionPipe || "", atkUnit.weaponText || ""]
+        .filter(Boolean)
+        .join(" ");
       const sem = resolveSemantics(
         move,
         act.result || "",
@@ -2141,23 +2868,36 @@ export function createCombatParser(
         worldDomain,
         artifact,
         unitPipeHint,
-        composedEnv
+        composedEnv,
       );
 
       const isDotTick = Boolean(
-        sb.isDotTick || act.isDotTick || sem.mech === "DOT" || /持续结算|DOT结算|灼烧结算|中毒结算|流血结算/.test(probe)
+        sb.isDotTick ||
+          act.isDotTick ||
+          sem.mech === "DOT" ||
+          /持续结算|DOT结算|灼烧结算|中毒结算|流血结算/.test(probe),
       );
       const isSupportIntent =
-        sem.topology === "support" || dmgInfo.isPlusSign || /治疗|包扎|急救|圣愈|护盾|援护|恢复/.test(probe);
+        sem.topology === "support" ||
+        dmgInfo.isPlusSign ||
+        /治疗|包扎|急救|圣愈|护盾|援护|恢复/.test(probe);
       const isAoe =
         !isSupportIntent &&
         !isDotTick &&
-        Boolean(sb.isAoe || sem.mech === "AOE" || /全体|群体|范围|横扫|震荡波|齐射|箭雨|手雷|燃烧瓶|爆破|AOE/i.test(probe));
+        Boolean(
+          sb.isAoe ||
+            sem.mech === "AOE" ||
+            /全体|群体|范围|横扫|震荡波|齐射|箭雨|手雷|燃烧瓶|爆破|AOE/i.test(probe),
+        );
       const isMultiHit =
         !isSupportIntent &&
         !isDotTick &&
         !isAoe &&
-        Boolean(sb.isMultiHit || sem.mech === "连击" || /连斩|连击|连射|三连|双连|乱舞|多段|速射/.test(probe));
+        Boolean(
+          sb.isMultiHit ||
+            sem.mech === "连击" ||
+            /连斩|连击|连射|三连|双连|乱舞|多段|速射/.test(probe),
+        );
 
       let targetSide: CombatUnitSide = side === "ally" ? "foe" : "ally";
       let defList = foeList;
@@ -2208,7 +2948,9 @@ export function createCombatParser(
         } else {
           if (defIdx < 0) defIdx = matchNameIdx(defList, probe);
           if (defIdx < 0) {
-            const liveIdx = defList.findIndex((_, idx) => (targetSide === "foe" ? (simFoeHp[idx] ?? 0) : (simAllyHp[idx] ?? 0)) > 0);
+            const liveIdx = defList.findIndex(
+              (_, idx) => (targetSide === "foe" ? (simFoeHp[idx] ?? 0) : (simAllyHp[idx] ?? 0)) > 0,
+            );
             defIdx = liveIdx >= 0 ? liveIdx : 0;
           }
         }
@@ -2217,19 +2959,24 @@ export function createCombatParser(
         if (defIdx < 0) defIdx = matchNameIdx(defList, probe);
         if (defIdx < 0 && roll.vsType === "AC" && roll.targetVal !== null) {
           const acHit = defList.findIndex(
-            (u, idx) => u.ac === roll.targetVal && (targetSide === "foe" ? (simFoeHp[idx] ?? 0) : (simAllyHp[idx] ?? 0)) > 0
+            (u, idx) =>
+              u.ac === roll.targetVal &&
+              (targetSide === "foe" ? (simFoeHp[idx] ?? 0) : (simAllyHp[idx] ?? 0)) > 0,
           );
           if (acHit >= 0) defIdx = acHit;
         }
         if (defIdx < 0) {
-          const liveIdx = defList.findIndex((_, idx) => (targetSide === "foe" ? (simFoeHp[idx] ?? 0) : (simAllyHp[idx] ?? 0)) > 0);
+          const liveIdx = defList.findIndex(
+            (_, idx) => (targetSide === "foe" ? (simFoeHp[idx] ?? 0) : (simAllyHp[idx] ?? 0)) > 0,
+          );
           defIdx = liveIdx >= 0 ? liveIdx : 0;
         }
         if (sb.actionTopology === "status_control") actionTopology = "status_control";
         else if (artifact?.fieldHazard) actionTopology = "field_deploy";
         else if (
           (sem.topology === "status_control" && dmgInfo.total === 0) ||
-          (/眩晕|束缚|缴械|破甲|嘲讽|威慑|定身|封锁/.test(`${move} ${act.result || ""}`) && dmgInfo.total === 0)
+          (/眩晕|束缚|缴械|破甲|嘲讽|威慑|定身|封锁/.test(`${move} ${act.result || ""}`) &&
+            dmgInfo.total === 0)
         ) {
           actionTopology = "status_control";
         } else if (isAoe) actionTopology = "foe_aoe";
@@ -2237,23 +2984,33 @@ export function createCombatParser(
       }
 
       const defUnit = defList[defIdx] ?? defList[0] ?? foes[0]!;
-      const effectiveAc = roll.vsType === "AC" && roll.targetVal !== null ? roll.targetVal : defUnit.ac;
-      const outcome: ParsedRollFormula["outcome"] = actFormula || act.result ? roll.outcome : (sb.outcome || "hit");
+      const effectiveAc =
+        roll.vsType === "AC" && roll.targetVal !== null ? roll.targetVal : defUnit.ac;
+      const outcome: ParsedRollFormula["outcome"] =
+        actFormula || act.result ? roll.outcome : sb.outcome || "hit";
       const isSelf = actionTopology === "self";
       const isAssist = actionTopology === "ally_assist";
       const isControl = actionTopology === "status_control";
       const controlLabel = isControl
-        ? (`${move} ${act.result || ""}`.match(/眩晕|束缚|缴械|破甲|嘲讽|威慑|定身|压制|封锁|驱散/)?.[0] ?? "控制")
+        ? (`${move} ${act.result || ""}`.match(
+            /眩晕|束缚|缴械|破甲|嘲讽|威慑|定身|压制|封锁|驱散/,
+          )?.[0] ?? "控制")
         : "";
 
       const dmg = typeof sb.dmgNum === "number" ? Math.max(0, sb.dmgNum) : dmgInfo.total;
-      const trueDmg = Boolean(sb.trueDmg || sem.mech === "穿盾真伤" || /穿盾真伤|穿盾|真伤|无视护盾/.test(probe));
+      const trueDmg = Boolean(
+        sb.trueDmg || sem.mech === "穿盾真伤" || /穿盾真伤|穿盾|真伤|无视护盾/.test(probe),
+      );
       const hitCount = isMultiHit ? sb.hitCount || 3 : 1;
       const targetIdxs =
         actionTopology === "foe_aoe"
           ? defList
               .map((_, idx) => idx)
-              .filter((idx) => (targetSide === "foe" ? (simFoeHp[idx] ?? 0) : (simAllyHp[idx] ?? 0)) > 0 || idx === defIdx)
+              .filter(
+                (idx) =>
+                  (targetSide === "foe" ? (simFoeHp[idx] ?? 0) : (simAllyHp[idx] ?? 0)) > 0 ||
+                  idx === defIdx,
+              )
           : [defIdx];
 
       const pre: CombatUnitSnapshot = {
@@ -2349,7 +3106,13 @@ export function createCombatParser(
           }
           const prevHp = tHp[ti] ?? 0;
           const targetDefUnit = defList[ti];
-          const minFloor = !sb.lethal && (hasLiveStat || parsedStatuses.length > 0) && targetDefUnit && targetDefUnit.hp > 0 ? 1 : 0;
+          const minFloor =
+            !sb.lethal &&
+            (hasLiveStat || parsedStatuses.length > 0) &&
+            targetDefUnit &&
+            targetDefUnit.hp > 0
+              ? 1
+              : 0;
           const nextHp = sb.lethal && ti === defIdx ? 0 : Math.max(minFloor, prevHp - remaining);
           const dealt = Math.max(0, prevHp - nextHp);
           tHp[ti] = nextHp;
@@ -2360,7 +3123,8 @@ export function createCombatParser(
           }
         }
         if (!trueDmg && !isDotTick) {
-          if (shieldAbsorb > 0 && vehicleAbsorb === 0 && hpDmg === 0 && !shieldBroken) defenseEvent = "shield_absorb";
+          if (shieldAbsorb > 0 && vehicleAbsorb === 0 && hpDmg === 0 && !shieldBroken)
+            defenseEvent = "shield_absorb";
           else if (vehicleBroken) defenseEvent = "vehicle_break";
           else if (shieldBroken) defenseEvent = "shield_break";
           else if (vehicleAbsorb > 0 && hpDmg === 0) defenseEvent = "vehicle_absorb";
@@ -2371,7 +3135,12 @@ export function createCombatParser(
 
       const postDefSwarmCnt = calcLiveSwarmCount(defUnit, tHp[defIdx] ?? 0);
       const swarmLoss =
-        defUnit.isSwarm && !isSelf && !isAssist && !isControl && outcome !== "miss" && outcome !== "fumble"
+        defUnit.isSwarm &&
+        !isSelf &&
+        !isAssist &&
+        !isControl &&
+        outcome !== "miss" &&
+        outcome !== "fumble"
           ? Math.max(0, preDefSwarmCnt - postDefSwarmCnt)
           : 0;
       const post: CombatUnitSnapshot = {
@@ -2402,13 +3171,21 @@ export function createCombatParser(
         else if (isDotTick || isControl || defenseEvent === "warp_apply") intensityTier = 1;
         else if (isSelf || isAssist) intensityTier = dmgRatio >= 0.3 ? 2 : 1;
         else if (killed || dmgRatio >= 0.55) intensityTier = 3;
-        else if (outcome === "crit" || dmgRatio >= 0.3 || shieldBroken || vehicleBroken || swarmLoss >= 2) intensityTier = 2;
+        else if (
+          outcome === "crit" ||
+          dmgRatio >= 0.3 ||
+          shieldBroken ||
+          vehicleBroken ||
+          swarmLoss >= 2
+        )
+          intensityTier = 2;
         else if (dmgRatio >= 0.12) intensityTier = 1;
         else intensityTier = 0;
       }
 
       const resolvedMech =
-        sem.mech || (trueDmg ? "穿盾真伤" : isDotTick ? "DOT" : isAoe ? "AOE" : isMultiHit ? "连击" : "单体");
+        sem.mech ||
+        (trueDmg ? "穿盾真伤" : isDotTick ? "DOT" : isAoe ? "AOE" : isMultiHit ? "连击" : "单体");
       const orthoTags: CombatOrthoTags = {
         form: sem.form,
         elem: sem.elem,
@@ -2419,10 +3196,16 @@ export function createCombatParser(
 
       const mpM = move.match(/(?:MP|魔力|精力)\s*[-－]\s*(\d+)|耗蓝\s*(\d+)/i);
       const mpCost = mpM ? safeInt(mpM[1] || mpM[2], 0) : 0;
-      const matchedSkillKey = Object.keys(skillMap).find((sk) => sk && move.includes(stripItemName(sk)));
-      const isActiveSkill = mpCost > 0 || Boolean(matchedSkillKey) || /主动技|奥义|战技|法术/.test(move);
-      const beatSeedVal = (seed ^ Math.imul(bIdx + 1, 2654435761) ^ Math.imul(recipeSalt, 2246822519)) >>> 0;
-      const artVariantProbe = artifact ? `${artifact.rawName || ""} ${artifact.name || ""} ${artifact.desc || ""}` : "";
+      const matchedSkillKey = Object.keys(skillMap).find(
+        (sk) => sk && move.includes(stripItemName(sk)),
+      );
+      const isActiveSkill =
+        mpCost > 0 || Boolean(matchedSkillKey) || /主动技|奥义|战技|法术/.test(move);
+      const beatSeedVal =
+        (seed ^ Math.imul(bIdx + 1, 2654435761) ^ Math.imul(recipeSalt, 2246822519)) >>> 0;
+      const artVariantProbe = artifact
+        ? `${artifact.rawName || ""} ${artifact.name || ""} ${artifact.desc || ""}`
+        : "";
       const varProbe = `${move} ${act.result || ""} ${unitPipeHint} ${artVariantProbe}`;
       const explicitVarId = sb.weaponVariant || sem.weaponVariant || "";
       const explicitVarMeta = explicitVarId ? findWeaponVariantOwner(explicitVarId) : null;
@@ -2510,7 +3293,9 @@ export function createCombatParser(
     }
 
     const locFinal = String(envObj["地点"] || scene.loc || "").trim();
-    const locSummary = String(envObj["地点简记"] || envObj["场景简记"] || scene.locSummary || "").trim();
+    const locSummary = String(
+      envObj["地点简记"] || envObj["场景简记"] || scene.locSummary || "",
+    ).trim();
     const time = String(envObj["时间"] || scene.time || "").trim();
     const envInferred = inferBiomeAndAtmo(locFinal, locSummary, time, scene);
 
@@ -2548,14 +3333,21 @@ export function createCombatParser(
       },
       delta: {
         beatCount: beats.length,
-        totalAllyDmg: beats.filter((b) => b.side === "ally" && !b.isSelf && !b.isAssist).reduce((s, b) => s + b.dmg, 0),
-        totalFoeDmg: beats.filter((b) => b.side === "foe" && !b.isSelf && !b.isAssist).reduce((s, b) => s + b.dmg, 0),
+        totalAllyDmg: beats
+          .filter((b) => b.side === "ally" && !b.isSelf && !b.isAssist)
+          .reduce((s, b) => s + b.dmg, 0),
+        totalFoeDmg: beats
+          .filter((b) => b.side === "foe" && !b.isSelf && !b.isAssist)
+          .reduce((s, b) => s + b.dmg, 0),
         kills: beats.filter((b) => b.killed).map((b) => `${b.defName}(B${b.bIdx + 1})`),
         breaks: beats
           .filter((b) => b.shieldBroken || b.vehicleBroken)
           .map((b) => `${b.defName}:${b.vehicleBroken ? "爆甲" : "破盾"}`),
         hazardsDeployed: beats
-          .filter((b): b is CombatStep & { readonly spawnedHazard: CombatHazardInstance } => b.spawnedHazard !== null)
+          .filter(
+            (b): b is CombatStep & { readonly spawnedHazard: CombatHazardInstance } =>
+              b.spawnedHazard !== null,
+          )
           .map((b) => `${b.spawnedHazard.label}(B${b.bIdx + 1})`),
       },
       control: {

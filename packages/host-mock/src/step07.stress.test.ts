@@ -4,13 +4,9 @@ import type {
   RealmStateSlot,
   SessionStateEnvelope,
   WalEntry,
-  WorldDomainSnapshot
+  WorldDomainSnapshot,
 } from "@mvu/protocol";
-import {
-  SNAPSHOT_MAX_BYTES,
-  SNAPSHOT_WARN_BYTES,
-  utf8ByteLength
-} from "@mvu/protocol";
+import { SNAPSHOT_MAX_BYTES, SNAPSHOT_WARN_BYTES, utf8ByteLength } from "@mvu/protocol";
 import {
   appendWalEntryWithGlobalLruCap,
   applySwipeStateUpdate,
@@ -20,36 +16,26 @@ import {
   deleteFloorAndMarkDownstreamStale,
   findAncestorCommittedFloor,
   registerNewSwipe,
-  switchActiveSwipe
+  switchActiveSwipe,
 } from "@mvu/kernel";
 import { createMvuBasePlugin, type MvuBaseState } from "@mvu/plugin-mvu-base";
 import { createD20CombatPlugin, type D20CombatState } from "@mvu/plugin-d20-combat";
 import { createItemsEconomyPlugin } from "@mvu/plugin-items-economy";
 import { createAtlasPlugin, type AtlasPluginState } from "@mvu/plugin-atlas";
 import { createMemoryCodexPlugin } from "@mvu/plugin-memory-codex";
-import {
-  createStressPawnshopPlugin,
-  type StressPawnshopState
-} from "@mvu/plugin-stress-pawnshop";
-import {
-  createStressCraftingPlugin,
-  type StressCraftingState
-} from "@mvu/plugin-stress-crafting";
+import { createStressPawnshopPlugin, type StressPawnshopState } from "@mvu/plugin-stress-pawnshop";
+import { createStressCraftingPlugin, type StressCraftingState } from "@mvu/plugin-stress-crafting";
 import {
   createStressAnomaliesPlugin,
-  type StressAnomaliesState
+  type StressAnomaliesState,
 } from "@mvu/plugin-stress-anomalies";
-import {
-  createBrowserColdBlobStore,
-  exportPortableSave,
-  importPortableSave
-} from "@mvu/ui";
+import { createBrowserColdBlobStore, exportPortableSave, importPortableSave } from "@mvu/ui";
 import { runModuleConformanceSuite } from "./pluginConformance.js";
 
 const STRESS_WORLD: WorldDomainSnapshot = {
   worldId: "world_step07_stress",
   characterId: "char_hero_07",
-  loreEntries: ["翡翠大本营与午夜镜廊的边界裂隙正在扩张。"]
+  loreEntries: ["翡翠大本营与午夜镜廊的边界裂隙正在扩张。"],
 };
 
 function buildLargeBuildingGrid(revision: number): Record<string, unknown> {
@@ -70,13 +56,13 @@ function buildLargeBuildingGrid(revision: number): Record<string, unknown> {
     buildings: [
       { id: "forge_01", name: "星辉锻炉", x: 10, y: 12, level: revision },
       { id: "pawn_01", name: "翡翠当铺", x: 18, y: 12, level: 1 },
-      { id: "ward_01", name: "结界塔", x: 24, y: 24, level: revision }
+      { id: "ward_01", name: "结界塔", x: 24, y: 24, level: revision },
     ],
     rows,
     paddingNotes: Array.from(
       { length: 260 },
-      (_, i) => `sector_${i}_rev_${revision}_verified_tile_metadata_payload`
-    )
+      (_, i) => `sector_${i}_rev_${revision}_verified_tile_metadata_payload`,
+    ),
   };
 }
 
@@ -98,20 +84,23 @@ describe("STEP-07 extreme 4-in-1 stress bench & 300-turn endurance", () => {
     const pawnReport = runModuleConformanceSuite(createStressPawnshopPlugin(), {
       world: STRESS_WORLD,
       sampleDelta: { reputationDelta: 5, note: "成交" },
-      sampleAction: { actionType: "sell_stock", params: { itemName: "旧铜怀表", qty: 1 } }
+      sampleAction: { actionType: "sell_stock", params: { itemName: "旧铜怀表", qty: 1 } },
     });
     expect(pawnReport.allPassed).toBe(true);
 
     const craftReport = runModuleConformanceSuite(createStressCraftingPlugin(), {
       world: STRESS_WORLD,
-      sampleDelta: { materialGain: { "星铁矿": 2 }, summaryNote: "补给完成" },
-      sampleAction: { actionType: "craft_weapon", params: { recipeId: "starlight_blade", equip: true } }
+      sampleDelta: { materialGain: { 星铁矿: 2 }, summaryNote: "补给完成" },
+      sampleAction: {
+        actionType: "craft_weapon",
+        params: { recipeId: "starlight_blade", equip: true },
+      },
     });
     expect(craftReport.allPassed).toBe(true);
 
     const anomReport = runModuleConformanceSuite(createStressAnomaliesPlugin(), {
       world: STRESS_WORLD,
-      sampleDelta: { contaminationDelta: 10, cluesDelta: 1, addRule: "守则3：不要相信钟表时间" }
+      sampleDelta: { contaminationDelta: 10, cluesDelta: 1, addRule: "守则3：不要相信钟表时间" },
     });
     expect(anomReport.allPassed).toBe(true);
   });
@@ -136,7 +125,7 @@ describe("STEP-07 extreme 4-in-1 stress bench & 300-turn endurance", () => {
     const hubGridPayload = buildLargeBuildingGrid(1);
     const hubGridRef = await coldStore.putJson(hubGridPayload, {
       label: "hub_grid_rev1",
-      fallbackSummary: "48x48 翡翠大本营防线蓝图 rev.1"
+      fallbackSummary: "48x48 翡翠大本营防线蓝图 rev.1",
     });
     expect(hubGridRef.byteLength).toBeGreaterThan(8 * 1024);
 
@@ -145,7 +134,7 @@ describe("STEP-07 extreme 4-in-1 stress bench & 300-turn endurance", () => {
       turnUid: "turn_01_hub",
       initialSwipeUid: floor1SwipeUid,
       content: "在翡翠大本营完成工坊锻造与当铺售卖。",
-      sendDate: "2026-12-13T10:00:00Z"
+      sendDate: "2026-12-13T10:00:00Z",
     });
 
     const d1 = engine.dispatchAction({
@@ -155,7 +144,7 @@ describe("STEP-07 extreme 4-in-1 stress bench & 300-turn endurance", () => {
       baseEnvelope: null,
       baseTurnUid: "",
       baseSwipeUid: "",
-      nowMs: 1_700_000_001_100
+      nowMs: 1_700_000_001_100,
     });
     expect(d1.ok).toBe(true);
 
@@ -167,10 +156,10 @@ describe("STEP-07 extreme 4-in-1 stress bench & 300-turn endurance", () => {
       baseEnvelope: null,
       baseTurnUid: "",
       baseSwipeUid: "",
-      nowMs: 1_700_000_001_200
+      nowMs: 1_700_000_001_200,
     });
     expect(d2.ok).toBe(true);
-    expect(d2.emittedEvents.some(e => e.type === "stress.crafting.forged")).toBe(true);
+    expect(d2.emittedEvents.some((e) => e.type === "stress.crafting.forged")).toBe(true);
 
     // Sell stock in pawnshop -> cascades mvu.gold.delta to mvu-base
     const d3 = engine.dispatchAction({
@@ -180,14 +169,14 @@ describe("STEP-07 extreme 4-in-1 stress bench & 300-turn endurance", () => {
       baseEnvelope: null,
       baseTurnUid: "",
       baseSwipeUid: "",
-      nowMs: 1_700_000_001_300
+      nowMs: 1_700_000_001_300,
     });
     expect(d3.ok).toBe(true);
-    expect(d3.emittedEvents.some(e => e.type === "mvu.gold.delta")).toBe(true);
+    expect(d3.emittedEvents.some((e) => e.type === "mvu.gold.delta")).toBe(true);
 
     const token1 = engine.getTokenManager().issueToken({
       floorTurnUid: floor1.turnUid,
-      swipeUid: floor1SwipeUid
+      swipeUid: floor1SwipeUid,
     });
     const commit1 = engine.commitTurn({
       turnUid: floor1.turnUid,
@@ -196,9 +185,9 @@ describe("STEP-07 extreme 4-in-1 stress bench & 300-turn endurance", () => {
       updatedAtMs: 1_700_000_001_500,
       ancestorState: null,
       rawDeltas: {
-        atlas: { location: "翡翠大本营", locationSummary: "工坊与当铺并立的基地" }
+        atlas: { location: "翡翠大本营", locationSummary: "工坊与当铺并立的基地" },
       },
-      token: token1
+      token: token1,
     });
     expect(commit1.status).toBe("committed");
     if (commit1.status !== "committed" || !commit1.envelope) return;
@@ -227,7 +216,7 @@ describe("STEP-07 extreme 4-in-1 stress bench & 300-turn endurance", () => {
       turnUid: "turn_02_hub_d20",
       initialSwipeUid: floor2SwipeUid,
       content: "开启 D20 战斗规则，锻造并装备星辉长剑。",
-      sendDate: "2026-12-13T10:05:00Z"
+      sendDate: "2026-12-13T10:05:00Z",
     });
 
     const forgeWeapon = engine.dispatchAction({
@@ -237,14 +226,14 @@ describe("STEP-07 extreme 4-in-1 stress bench & 300-turn endurance", () => {
       baseEnvelope: commit1.envelope,
       baseTurnUid: commit1.envelope.meta.turnUid,
       baseSwipeUid: commit1.envelope.meta.swipeUid,
-      nowMs: 1_700_000_002_100
+      nowMs: 1_700_000_002_100,
     });
     expect(forgeWeapon.ok).toBe(true);
-    expect(forgeWeapon.emittedEvents.some(e => e.type === "items.equip.changed")).toBe(true);
+    expect(forgeWeapon.emittedEvents.some((e) => e.type === "items.equip.changed")).toBe(true);
 
     const token2 = engine.getTokenManager().issueToken({
       floorTurnUid: floor2.turnUid,
-      swipeUid: floor2SwipeUid
+      swipeUid: floor2SwipeUid,
     });
     const commit2 = engine.commitTurn({
       turnUid: floor2.turnUid,
@@ -253,9 +242,9 @@ describe("STEP-07 extreme 4-in-1 stress bench & 300-turn endurance", () => {
       updatedAtMs: 1_700_000_002_300,
       ancestorState: commit1.envelope,
       rawDeltas: {
-        atlas: { location: "北境裂隙", locationSummary: "通往午夜镜廊的传送门" }
+        atlas: { location: "北境裂隙", locationSummary: "通往午夜镜廊的传送门" },
       },
-      token: token2
+      token: token2,
     });
     expect(commit2.status).toBe("committed");
     if (commit2.status !== "committed" || !commit2.envelope) return;
@@ -273,7 +262,7 @@ describe("STEP-07 extreme 4-in-1 stress bench & 300-turn endurance", () => {
       name: "午夜镜廊",
       kind: "realm",
       createdAtMs: 1_700_000_003_000,
-      rulesPrompt: "午夜镜廊内一切镜面皆具污染性。"
+      rulesPrompt: "午夜镜廊内一切镜面皆具污染性。",
     };
     engine.enterRealm(mirrorRealm);
 
@@ -293,14 +282,18 @@ describe("STEP-07 extreme 4-in-1 stress bench & 300-turn endurance", () => {
       turnUid: "turn_03_realm",
       swipeUid: "swipe_03_a",
       queryText: "午夜镜廊里的镜子映出了禁忌倒影",
-      includeDicePool: true
+      includeDicePool: true,
     });
     // Verify 0-Token sleep for hub modules in Layer A, Layer B (Codex), and Layer C (Live State)
     expect(assembledRealm.layerA.includedPluginIds).not.toContain("stress-pawnshop");
     expect(assembledRealm.layerA.includedPluginIds).not.toContain("stress-crafting");
     expect(assembledRealm.layerA.includedPluginIds).toContain("stress-anomalies");
-    expect(assembledRealm.layerB.recalledCodexIds.some(id => id.startsWith("stress-anomalies:"))).toBe(true);
-    expect(assembledRealm.layerB.recalledCodexIds.some(id => id.startsWith("stress-pawnshop:"))).toBe(false);
+    expect(
+      assembledRealm.layerB.recalledCodexIds.some((id) => id.startsWith("stress-anomalies:")),
+    ).toBe(true);
+    expect(
+      assembledRealm.layerB.recalledCodexIds.some((id) => id.startsWith("stress-pawnshop:")),
+    ).toBe(false);
     expect(assembledRealm.layerC.text).not.toContain("stress-pawnshop");
     expect(assembledRealm.layerC.text).not.toContain("stress-crafting");
     expect(assembledRealm.layerC.text).toContain("stress-anomalies");
@@ -311,7 +304,7 @@ describe("STEP-07 extreme 4-in-1 stress bench & 300-turn endurance", () => {
       turnUid: "turn_03_realm",
       initialSwipeUid: floor3SwipeUid,
       content: "我在镜廊中不慎直视了镜中倒影！",
-      sendDate: "2026-12-13T10:10:00Z"
+      sendDate: "2026-12-13T10:10:00Z",
     });
 
     const tabooA = engine.dispatchAction({
@@ -321,7 +314,7 @@ describe("STEP-07 extreme 4-in-1 stress bench & 300-turn endurance", () => {
       baseEnvelope: commit2.envelope,
       baseTurnUid: commit2.envelope.meta.turnUid,
       baseSwipeUid: commit2.envelope.meta.swipeUid,
-      nowMs: 1_700_000_003_200
+      nowMs: 1_700_000_003_200,
     });
     expect(tabooA.ok).toBe(true);
 
@@ -336,17 +329,17 @@ describe("STEP-07 extreme 4-in-1 stress bench & 300-turn endurance", () => {
       baseTurnUid: commit2.envelope.meta.turnUid,
       baseSwipeUid: commit2.envelope.meta.swipeUid,
       nowMs: 1_700_000_003_200,
-      persistToStagedDraft: false
+      persistToStagedDraft: false,
     });
     expect(tabooReplay.ok).toBe(true);
     expect(JSON.stringify(tabooReplay.draftNamespaces["stress-anomalies"])).toBe(
-      JSON.stringify(tabooA.draftNamespaces["stress-anomalies"])
+      JSON.stringify(tabooA.draftNamespaces["stress-anomalies"]),
     );
     replayEngine.dispose();
 
     const token3a = engine.getTokenManager().issueToken({
       floorTurnUid: floor3.turnUid,
-      swipeUid: floor3SwipeUid
+      swipeUid: floor3SwipeUid,
     });
     const commit3a = engine.commitTurn({
       turnUid: floor3.turnUid,
@@ -355,9 +348,9 @@ describe("STEP-07 extreme 4-in-1 stress bench & 300-turn endurance", () => {
       updatedAtMs: 1_700_000_003_400,
       ancestorState: commit2.envelope,
       rawDeltas: {
-        atlas: { location: "禁忌镜廊深处", locationSummary: "充满扭曲倒影的死胡同" }
+        atlas: { location: "禁忌镜廊深处", locationSummary: "充满扭曲倒影的死胡同" },
       },
-      token: token3a
+      token: token3a,
     });
     expect(commit3a.status).toBe("committed");
     if (commit3a.status !== "committed" || !commit3a.envelope) return;
@@ -369,7 +362,7 @@ describe("STEP-07 extreme 4-in-1 stress bench & 300-turn endurance", () => {
     const swiped = registerNewSwipe(floor3, {
       content: "另一条分支：绕过镜面进入暗门。",
       sendDate: "2026-12-13T10:11:00Z",
-      nextSwipeUid: "swipe_03_b"
+      nextSwipeUid: "swipe_03_b",
     });
     floor3 = switchActiveSwipe(swiped.floor, swiped.createdSwipe.swipeUid);
     floors[2] = floor3;
@@ -378,7 +371,7 @@ describe("STEP-07 extreme 4-in-1 stress bench & 300-turn endurance", () => {
     const afterDelete = deleteFloorAndMarkDownstreamStale(
       floors,
       floor3.turnUid,
-      1_700_000_003_600
+      1_700_000_003_600,
     );
     engine.exitRealm();
     const ancestorAfterRollback = findAncestorCommittedFloor(afterDelete.floors, "normal");
@@ -386,7 +379,9 @@ describe("STEP-07 extreme 4-in-1 stress bench & 300-turn endurance", () => {
     expect(JSON.stringify(ancestorAfterRollback.ancestorState)).toBe(hub2SnapshotJson);
 
     // Verify zero ghost atlas nodes and 100% intact ColdBlobRef grid
-    const rolledBackAtlas = ancestorAfterRollback.ancestorState?.namespaces["atlas"] as AtlasPluginState;
+    const rolledBackAtlas = ancestorAfterRollback.ancestorState?.namespaces[
+      "atlas"
+    ] as AtlasPluginState;
     expect(Object.keys(rolledBackAtlas.nodes)).not.toContain("禁忌镜廊深处");
     const rolledBackCraft = ancestorAfterRollback.ancestorState?.namespaces[
       "stress-crafting"
@@ -403,7 +398,7 @@ describe("STEP-07 extreme 4-in-1 stress bench & 300-turn endurance", () => {
       turnUid: "turn_04_clear",
       initialSwipeUid: floor4SwipeUid,
       content: "破解全部怪谈守则，镜廊崩塌并将战利品带回大本营。",
-      sendDate: "2026-12-13T10:15:00Z"
+      sendDate: "2026-12-13T10:15:00Z",
     });
     const clearAction = engine.dispatchAction({
       pluginId: "stress-anomalies",
@@ -412,13 +407,13 @@ describe("STEP-07 extreme 4-in-1 stress bench & 300-turn endurance", () => {
       baseEnvelope: commit2.envelope,
       baseTurnUid: commit2.envelope.meta.turnUid,
       baseSwipeUid: commit2.envelope.meta.swipeUid,
-      nowMs: 1_700_000_004_100
+      nowMs: 1_700_000_004_100,
     });
     expect(clearAction.ok).toBe(true);
 
     const token4 = engine.getTokenManager().issueToken({
       floorTurnUid: floor4.turnUid,
-      swipeUid: floor4SwipeUid
+      swipeUid: floor4SwipeUid,
     });
     const commit4 = engine.commitTurn({
       turnUid: floor4.turnUid,
@@ -427,7 +422,7 @@ describe("STEP-07 extreme 4-in-1 stress bench & 300-turn endurance", () => {
       updatedAtMs: 1_700_000_004_300,
       ancestorState: commit2.envelope,
       rawDeltas: {},
-      token: token4
+      token: token4,
     });
     expect(commit4.status).toBe("committed");
     if (commit4.status !== "committed" || !commit4.envelope) return;
@@ -453,23 +448,23 @@ describe("STEP-07 extreme 4-in-1 stress bench & 300-turn endurance", () => {
           role: "assistant" as const,
           text: f.content,
           turnUid: f.turnUid,
-          status: f.status
+          status: f.status,
         })),
         moduleToggles: {
           "d20-combat": true,
           "stress-pawnshop": true,
           "stress-crafting": true,
-          "stress-anomalies": true
+          "stress-anomalies": true,
         },
         realms: [mirrorRealm],
         activeRealmId: null,
         stagedDraft: null,
-        exportedAtMs: 1_700_000_005_000
+        exportedAtMs: 1_700_000_005_000,
       },
-      coldStore
+      coldStore,
     );
     expect(exported.save.missingBlobHashes).toEqual([]);
-    expect(exported.save.coldBlobs.some(b => b.hash === hubGridRef.hash)).toBe(true);
+    expect(exported.save.coldBlobs.some((b) => b.hash === hubGridRef.hash)).toBe(true);
 
     // Import into a brand-new ColdBlobStore and verify 100% lossless integrity
     const freshColdStore = createBrowserColdBlobStore({ forceMemoryFallback: true });
@@ -506,7 +501,7 @@ describe("STEP-07 extreme 4-in-1 stress bench & 300-turn endurance", () => {
       realmId: "realm_endurance",
       name: "无尽回廊",
       kind: "realm",
-      createdAtMs: 1_700_000_000_000
+      createdAtMs: 1_700_000_000_000,
     };
 
     for (let turn = 1; turn <= 300; turn += 1) {
@@ -527,7 +522,7 @@ describe("STEP-07 extreme 4-in-1 stress bench & 300-turn endurance", () => {
       if (!inRealm && turn % 25 === 1) {
         const blobRef = await coldStore.putJson(buildLargeBuildingGrid(turn), {
           label: `grid_turn_${turn}`,
-          fallbackSummary: `营地蓝图 rev.${turn}`
+          fallbackSummary: `营地蓝图 rev.${turn}`,
         });
         const attach = engine.dispatchAction({
           pluginId: "stress-crafting",
@@ -536,7 +531,7 @@ describe("STEP-07 extreme 4-in-1 stress bench & 300-turn endurance", () => {
           baseEnvelope: currentEnvelope,
           baseTurnUid: anchorTurnUid,
           baseSwipeUid: anchorSwipeUid,
-          nowMs: nowMs + 10
+          nowMs: nowMs + 10,
         });
         expect(attach.ok).toBe(true);
       }
@@ -550,7 +545,7 @@ describe("STEP-07 extreme 4-in-1 stress bench & 300-turn endurance", () => {
           baseEnvelope: currentEnvelope,
           baseTurnUid: anchorTurnUid,
           baseSwipeUid: anchorSwipeUid,
-          nowMs: nowMs + 5
+          nowMs: nowMs + 5,
         });
         expect(seedGold.ok).toBe(true);
       }
@@ -564,7 +559,7 @@ describe("STEP-07 extreme 4-in-1 stress bench & 300-turn endurance", () => {
           baseEnvelope: currentEnvelope,
           baseTurnUid: anchorTurnUid,
           baseSwipeUid: anchorSwipeUid,
-          nowMs: nowMs + 20
+          nowMs: nowMs + 20,
         });
         expect(intake.ok).toBe(true);
       } else if (inRealm) {
@@ -575,7 +570,7 @@ describe("STEP-07 extreme 4-in-1 stress bench & 300-turn endurance", () => {
           baseEnvelope: currentEnvelope,
           baseTurnUid: anchorTurnUid,
           baseSwipeUid: anchorSwipeUid,
-          nowMs: nowMs + 20
+          nowMs: nowMs + 20,
         });
         expect(taboo.ok).toBe(true);
       }
@@ -587,14 +582,14 @@ describe("STEP-07 extreme 4-in-1 stress bench & 300-turn endurance", () => {
           turnUid,
           swipeUid,
           queryText: inRealm ? "镜子 禁忌 守则" : "当铺 工坊 翡翠大本营",
-          includeDicePool: true
+          includeDicePool: true,
         });
         expect(ctx.layerC.text.length).toBeGreaterThan(0);
       }
 
       const token = engine.getTokenManager().issueToken({
         floorTurnUid: turnUid,
-        swipeUid
+        swipeUid,
       });
 
       const content = `第 ${turn} 轮巡检记录（${inRealm ? "无尽回廊" : "翡翠大本营"}）`;
@@ -606,11 +601,11 @@ describe("STEP-07 extreme 4-in-1 stress bench & 300-turn endurance", () => {
         ancestorState: currentEnvelope,
         rawDeltas: {
           "mvu-base": {
-            env: { location: `区域_${turn % 8}`, time: `${String(turn % 24).padStart(2, "0")}:00` }
+            env: { location: `区域_${turn % 8}`, time: `${String(turn % 24).padStart(2, "0")}:00` },
           },
           atlas: {
             location: `区域_${turn % 8}`,
-            locationSummary: `第 ${turn} 轮探索记录`
+            locationSummary: `第 ${turn} 轮探索记录`,
           },
           ...(turn % 15 === 0
             ? {
@@ -620,18 +615,18 @@ describe("STEP-07 extreme 4-in-1 stress bench & 300-turn endurance", () => {
                       title: `阶段纪要_${turn}`,
                       summary: `第 ${turn} 轮在区域_${turn % 8}完成巡检`,
                       keywords: [`区域_${turn % 8}`, "巡检"],
-                      importance: 2
-                    }
-                  ]
-                }
+                      importance: 2,
+                    },
+                  ],
+                },
               }
-            : {})
+            : {}),
         },
-        token
+        token,
       });
       expect(
         commit.status,
-        `turn=${turn} failure=${commit.failureReason ?? "none"} errors=${JSON.stringify(commit.pluginErrors)}`
+        `turn=${turn} failure=${commit.failureReason ?? "none"} errors=${JSON.stringify(commit.pluginErrors)}`,
       ).toBe("committed");
       if (commit.status !== "committed" || !commit.envelope) return;
 
@@ -651,7 +646,7 @@ describe("STEP-07 extreme 4-in-1 stress bench & 300-turn endurance", () => {
         `2026-12-13T10:${String(turn % 60).padStart(2, "0")}:00Z`,
         content,
         currentEnvelope,
-        nowMs + 50
+        nowMs + 50,
       );
       walEntries = appendWalEntryWithGlobalLruCap(walEntries, wal, 6);
       expect(walEntries.length).toBeLessThanOrEqual(6);

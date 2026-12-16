@@ -7,7 +7,7 @@ import {
   parseDirectorNotesTag,
   parseFightTag,
   parseTimeTag,
-  segmentStructuredMessage
+  segmentStructuredMessage,
 } from "./structuredTags.js";
 import type {
   ParsedCharacterData,
@@ -15,7 +15,7 @@ import type {
   ParsedFightData,
   ParsedTimeData,
   RollOutcome,
-  TimeAtmosphere
+  TimeAtmosphere,
 } from "./structuredTags.js";
 
 function clampPct(cur: number, max: number): number {
@@ -71,7 +71,9 @@ export function FightTagCard(props: FightTagCardProps) {
         data-mvu-fight-mode={d.mode}
         onClick={() => setExpanded(true)}
       >
-        <span>▸ {d.mode === "settlement" ? "✦" : "⚔"} {shortTitle}（点击展开）</span>
+        <span>
+          ▸ {d.mode === "settlement" ? "✦" : "⚔"} {shortTitle}（点击展开）
+        </span>
         <span className="mvu-tag-pill mvu-tag-pill-gold">展开</span>
       </button>
     );
@@ -97,7 +99,11 @@ export function FightTagCard(props: FightTagCardProps) {
     d.mode === "settlement"
       ? d.changes.length > 0 || d.rules.length > 0 || Boolean(d.effect) || Boolean(d.settlement)
       : d.mode === "check"
-        ? d.checks.length > 0 || d.rules.length > 0 || Boolean(d.formula) || Boolean(d.result) || Boolean(d.effect)
+        ? d.checks.length > 0 ||
+          d.rules.length > 0 ||
+          Boolean(d.formula) ||
+          Boolean(d.result) ||
+          Boolean(d.effect)
         : d.actions.length > 0 ||
           d.statuses.length > 0 ||
           Boolean(d.effect) ||
@@ -108,7 +114,15 @@ export function FightTagCard(props: FightTagCardProps) {
     d.checks.length > 0
       ? d.checks
       : d.formula || d.result || d.effect
-        ? [{ topic: d.topic, formula: d.formula, result: d.result, effect: d.effect, outcome: "hit" as const }]
+        ? [
+            {
+              topic: d.topic,
+              formula: d.formula,
+              result: d.result,
+              effect: d.effect,
+              outcome: "hit" as const,
+            },
+          ]
         : [];
 
   return (
@@ -167,11 +181,10 @@ export function FightTagCard(props: FightTagCardProps) {
                     <div className="mvu-tag-row">
                       <div className="mvu-tag-row-top">
                         <span>
-                          {ck.topic || (checkList.length > 1 ? `检定 #${idx + 1}` : d.topic || "检定算式")}
+                          {ck.topic ||
+                            (checkList.length > 1 ? `检定 #${idx + 1}` : d.topic || "检定算式")}
                         </span>
-                        <span className={outcomePillClass(ck.outcome)}>
-                          {ck.result || "结算"}
-                        </span>
+                        <span className={outcomePillClass(ck.outcome)}>{ck.result || "结算"}</span>
                       </div>
                       {ck.formula ? <div className="mvu-tag-sub">{ck.formula}</div> : null}
                     </div>
@@ -221,8 +234,7 @@ export function FightTagCard(props: FightTagCardProps) {
               ))}
 
               {d.statuses.map((st, idx) => {
-                const hpPct =
-                  st.hp !== null && st.maxHp !== null ? clampPct(st.hp, st.maxHp) : 100;
+                const hpPct = st.hp !== null && st.maxHp !== null ? clampPct(st.hp, st.maxHp) : 100;
                 const fillCls =
                   st.side === "foe"
                     ? "mvu-tag-fill mvu-tag-fill-foe"
@@ -416,7 +428,7 @@ export function DirectorNotesCard(props: DirectorNotesCardProps) {
         className="mvu-director-toggle"
         data-mvu-director-toggle="true"
         aria-expanded={expanded}
-        onClick={() => setExpanded(prev => !prev)}
+        onClick={() => setExpanded((prev) => !prev)}
       >
         <span className="mvu-director-title">
           <span>🎬 导演手记</span>
@@ -464,7 +476,7 @@ export interface StructuredTagRegistry {
 }
 
 export function createStructuredTagRegistry(
-  initial?: readonly StructuredTagRenderer[]
+  initial?: readonly StructuredTagRenderer[],
 ): StructuredTagRegistry {
   const byTag = new Map<string, StructuredTagRenderer>();
   const register = (renderer: StructuredTagRenderer): void => {
@@ -487,7 +499,7 @@ export function createStructuredTagRegistry(
     },
     list(): readonly StructuredTagRenderer[] {
       return [...byTag.values()];
-    }
+    },
   };
 }
 
@@ -531,39 +543,39 @@ export interface CreateMasicDefaultTagRenderersOptions {
  * hosts/presets can compose, override, or omit them cleanly.
  */
 export function createMasicDefaultTagRenderers(
-  options: CreateMasicDefaultTagRenderersOptions = {}
+  options: CreateMasicDefaultTagRenderersOptions = {},
 ): readonly StructuredTagRenderer[] {
   return [
     {
       id: "masic:fight",
       tagName: "fight",
       title: "战斗 / 检定 / 结算",
-      render: raw => <FightTagCard data={parseFightTag(raw)} />
+      render: (raw) => <FightTagCard data={parseFightTag(raw)} />,
     },
     {
       id: "masic:character",
       tagName: "character",
       title: "角色档案",
-      render: raw => (
+      render: (raw) => (
         <CharacterTagCard
           data={parseCharacterTag(raw)}
           raw={raw}
           {...(options.onSaveCharacter ? { onSaveCharacter: options.onSaveCharacter } : {})}
         />
-      )
+      ),
     },
     {
       id: "masic:time",
       tagName: "time",
       title: "时间 / 地点",
-      render: raw => <TimeTagCard data={parseTimeTag(raw)} />
+      render: (raw) => <TimeTagCard data={parseTimeTag(raw)} />,
     },
     {
       id: "masic:director_notes",
       tagName: "director_notes",
       title: "导演笔记",
-      render: raw => <DirectorNotesCard data={parseDirectorNotesTag(raw)} />
-    }
+      render: (raw) => <DirectorNotesCard data={parseDirectorNotesTag(raw)} />,
+    },
   ];
 }
 
@@ -584,12 +596,7 @@ export interface RichMessageContentProps {
  */
 export function RichMessageContent(props: RichMessageContentProps) {
   if (props.enableStructuredCards === false) {
-    return (
-      <SafeMarkdown
-        text={props.text}
-        {...(props.cache ? { cache: props.cache } : {})}
-      />
-    );
+    return <SafeMarkdown text={props.text} {...(props.cache ? { cache: props.cache } : {})} />;
   }
 
   const customRenderers = props.customTagRenderers ?? [];
@@ -605,15 +612,10 @@ export function RichMessageContent(props: RichMessageContentProps) {
   const segments = segmentStructuredMessage(
     props.text,
     extraTagNames.length > 0 ? extraTagNames : undefined,
-    { includeBuiltins: props.disableBuiltinTags !== true }
+    { includeBuiltins: props.disableBuiltinTags !== true },
   );
   if (segments.length === 0) {
-    return (
-      <SafeMarkdown
-        text={props.text}
-        {...(props.cache ? { cache: props.cache } : {})}
-      />
-    );
+    return <SafeMarkdown text={props.text} {...(props.cache ? { cache: props.cache } : {})} />;
   }
 
   const renderCustomNode = (
@@ -621,7 +623,7 @@ export function RichMessageContent(props: RichMessageContentProps) {
     tagName: string,
     raw: string,
     unclosed: boolean,
-    key: string
+    key: string,
   ): ReactNode => {
     try {
       const rendered = renderer.render(raw, { tagName, unclosed });
@@ -696,7 +698,7 @@ export function RichMessageContent(props: RichMessageContentProps) {
                 "director_notes",
                 seg.raw,
                 seg.unclosed,
-                `dn-${idx}`
+                `dn-${idx}`,
               );
             }
             return <DirectorNotesCard key={`dn-${idx}`} data={seg.parsed} />;
@@ -705,11 +707,7 @@ export function RichMessageContent(props: RichMessageContentProps) {
             const renderer = customMap.get(seg.tagName);
             if (!renderer) {
               return (
-                <CustomTagCardFallback
-                  key={`custom-${idx}`}
-                  tagName={seg.tagName}
-                  raw={seg.raw}
-                />
+                <CustomTagCardFallback key={`custom-${idx}`} tagName={seg.tagName} raw={seg.raw} />
               );
             }
             return renderCustomNode(renderer, seg.tagName, seg.raw, seg.unclosed, `custom-${idx}`);

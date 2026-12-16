@@ -20,7 +20,12 @@ const geminiPath = path.join(ROOT, "GEMINI.md");
 if (fs.existsSync(geminiPath)) {
   const bytes = fs.statSync(geminiPath).size;
   if (bytes > 20 * 1024) {
-    report(geminiPath, 1, "GEMINI_SIZE_LIMIT", `GEMINI.md is ${bytes} bytes (> 20480 bytes hard cap)`);
+    report(
+      geminiPath,
+      1,
+      "GEMINI_SIZE_LIMIT",
+      `GEMINI.md is ${bytes} bytes (> 20480 bytes hard cap)`,
+    );
   }
 }
 
@@ -34,7 +39,7 @@ function resolvePackageMeta(filePath) {
       pkgName: `@mvu/preset-${parts[1]}`,
       pkgRoot: presetDir,
       layer: "preset",
-      isNonDom: false
+      isNonDom: false,
     };
   }
   if (parts[0] === "importers" && parts.length >= 2) {
@@ -43,7 +48,7 @@ function resolvePackageMeta(filePath) {
       pkgName: `@mvu/importer-${parts[1]}`,
       pkgRoot: impDir,
       layer: "importer",
-      isNonDom: true
+      isNonDom: true,
     };
   }
   if (parts[0] === "plugins" && parts.length >= 2) {
@@ -52,7 +57,7 @@ function resolvePackageMeta(filePath) {
       pkgName: `@mvu/plugin-${parts[1]}`,
       pkgRoot: pluginDir,
       layer: "plugin",
-      isNonDom: true
+      isNonDom: true,
     };
   }
   if (parts[0] === "views" && parts.length >= 2) {
@@ -73,7 +78,7 @@ function resolvePackageMeta(filePath) {
       pkgName,
       pkgRoot: viewDir,
       layer: "view",
-      isNonDom: false
+      isNonDom: false,
     };
   }
   if (parts[0] === "visual" && parts.length >= 2) {
@@ -95,7 +100,7 @@ function resolvePackageMeta(filePath) {
       pkgName,
       pkgRoot: visualDir,
       layer: isPixelCore ? "pixel-core" : "visual-dom",
-      isNonDom: isPixelCore
+      isNonDom: isPixelCore,
     };
   }
   const top = parts[0];
@@ -105,7 +110,7 @@ function resolvePackageMeta(filePath) {
     pkgName: `@mvu/${top}`,
     pkgRoot,
     layer: top,
-    isNonDom: nonDomSet.has(top)
+    isNonDom: nonDomSet.has(top),
   };
 }
 
@@ -147,11 +152,7 @@ function isAllowedWorkspaceImport(meta, targetPkg) {
 function walkFiles(dir, out = []) {
   if (!fs.existsSync(dir)) return out;
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (
-      entry.name === "node_modules" ||
-      entry.name === "dist" ||
-      entry.name === ".tsc-out"
-    ) {
+    if (entry.name === "node_modules" || entry.name === "dist" || entry.name === ".tsc-out") {
       continue;
     }
     const full = path.join(dir, entry.name);
@@ -164,7 +165,8 @@ function walkFiles(dir, out = []) {
   return out;
 }
 
-const SUPPRESSION_RE = /@(ts-ignore|ts-expect-error|ts-nocheck)\b|(eslint-disable|biome-ignore|oxlint-disable)\b/i;
+const SUPPRESSION_RE =
+  /@(ts-ignore|ts-expect-error|ts-nocheck)\b|(eslint-disable|biome-ignore|oxlint-disable)\b/i;
 const REM_UNIT_RE = /(?<![a-zA-Z0-9_-])(?:\d+\.\d+|\d+|\.\d+)rem\b/i;
 
 const FORBIDDEN_NON_DOM_GLOBALS = new Set([
@@ -202,7 +204,7 @@ const FORBIDDEN_NON_DOM_GLOBALS = new Set([
   "global",
   "require",
   "__dirname",
-  "__filename"
+  "__filename",
 ]);
 
 const NODE_BUILTINS = new Set([
@@ -237,7 +239,7 @@ const NODE_BUILTINS = new Set([
   "v8",
   "vm",
   "worker_threads",
-  "zlib"
+  "zlib",
 ]);
 
 const ST_GLOBALS = new Set([
@@ -253,14 +255,14 @@ const ST_GLOBALS = new Set([
   "event_types",
   "substituteParams",
   "getRequestHeaders",
-  "slashCommandParser"
+  "slashCommandParser",
 ]);
 
 const FORBIDDEN_XSS_PROPS = new Set([
   "innerHTML",
   "outerHTML",
   "insertAdjacentHTML",
-  "dangerouslySetInnerHTML"
+  "dangerouslySetInnerHTML",
 ]);
 
 function unwrapParens(node) {
@@ -314,7 +316,7 @@ function checkComments(filePath, content, sf) {
     ts.ScriptTarget.ES2022,
     false,
     ts.LanguageVariant.Standard,
-    content
+    content,
   );
   let token = scanner.scan();
   while (token !== ts.SyntaxKind.EndOfFileToken) {
@@ -328,7 +330,7 @@ function checkComments(filePath, content, sf) {
           filePath,
           getLine(sf, scanner.getTokenPos()),
           "NO_SUPPRESSION_COMMENT",
-          `Forbidden suppression comment: ${text.trim().slice(0, 80)}`
+          `Forbidden suppression comment: ${text.trim().slice(0, 80)}`,
         );
       }
     }
@@ -339,7 +341,7 @@ function checkComments(filePath, content, sf) {
 function checkCssFile(filePath, meta) {
   if (meta.layer !== "ui" && meta.layer !== "view" && meta.layer !== "visual-dom") return;
   const raw = fs.readFileSync(filePath, "utf8");
-  const stripped = raw.replace(/\/\*[\s\S]*?\*\//g, match => match.replace(/[^\n]/g, " "));
+  const stripped = raw.replace(/\/\*[\s\S]*?\*\//g, (match) => match.replace(/[^\n]/g, " "));
   const lines = stripped.split("\n");
   lines.forEach((lineText, idx) => {
     if (REM_UNIT_RE.test(lineText)) {
@@ -347,7 +349,7 @@ function checkCssFile(filePath, meta) {
         filePath,
         idx + 1,
         "NO_REM_IN_UI",
-        `Forbidden 'rem' unit in Shadow DOM stylesheet: ${lineText.trim()}`
+        `Forbidden 'rem' unit in Shadow DOM stylesheet: ${lineText.trim()}`,
       );
     }
   });
@@ -359,7 +361,12 @@ function checkImportSpecifier(filePath, sf, specNode, meta, isTestFile) {
 
   // Deep workspace subpath import: @mvu/<pkg>/...
   if (/^@mvu\/[^/]+\/.+/.test(spec)) {
-    report(filePath, line, "NO_DEEP_WORKSPACE_IMPORT", `Deep workspace subpath import forbidden: '${spec}'`);
+    report(
+      filePath,
+      line,
+      "NO_DEEP_WORKSPACE_IMPORT",
+      `Deep workspace subpath import forbidden: '${spec}'`,
+    );
     return;
   }
 
@@ -370,7 +377,7 @@ function checkImportSpecifier(filePath, sf, specNode, meta, isTestFile) {
         filePath,
         line,
         "STAR_DEPENDENCY_VIOLATION",
-        `Package '${meta.pkgName}' is not allowed to import '${spec}'`
+        `Package '${meta.pkgName}' is not allowed to import '${spec}'`,
       );
     }
     return;
@@ -386,7 +393,7 @@ function checkImportSpecifier(filePath, sf, specNode, meta, isTestFile) {
         filePath,
         line,
         "NO_CROSS_PACKAGE_RELATIVE_IMPORT",
-        `Relative import escapes package src boundary: '${spec}'`
+        `Relative import escapes package src boundary: '${spec}'`,
       );
     }
     return;
@@ -399,7 +406,7 @@ function checkImportSpecifier(filePath, sf, specNode, meta, isTestFile) {
         filePath,
         line,
         "NO_NODE_IN_NON_DOM_PKG",
-        `Non-DOM package '${meta.pkgName}' cannot import Node builtin '${spec}'`
+        `Non-DOM package '${meta.pkgName}' cannot import Node builtin '${spec}'`,
       );
     }
   }
@@ -419,7 +426,7 @@ function checkTsFile(filePath, meta) {
   // Track local variable names initialized/typed explicitly as `unknown` to catch split-line unknown casts
   const unknownVars = new Set();
 
-  const walk = node => {
+  const walk = (node) => {
     // 1. Explicit `any` anywhere
     if (node.kind === ts.SyntaxKind.AnyKeyword) {
       report(filePath, getLine(sf, node.getStart(sf)), "NO_ANY", "Explicit 'any' is forbidden");
@@ -454,7 +461,7 @@ function checkTsFile(filePath, meta) {
           filePath,
           getLine(sf, node.getStart(sf)),
           "NO_UNKNOWN_DOUBLE_CAST",
-          "Double cast through 'unknown' ('as unknown as' or split-line equivalent) is forbidden"
+          "Double cast through 'unknown' ('as unknown as' or split-line equivalent) is forbidden",
         );
       }
     }
@@ -493,7 +500,7 @@ function checkTsFile(filePath, meta) {
             filePath,
             getLine(sf, node.getStart(sf)),
             "NO_DYNAMIC_EXEC",
-            `Forbidden dynamic code execution: ${node.expression.text}()`
+            `Forbidden dynamic code execution: ${node.expression.text}()`,
           );
         }
       }
@@ -510,7 +517,7 @@ function checkTsFile(filePath, meta) {
             filePath,
             getLine(sf, node.getStart(sf)),
             "NO_XSS_API",
-            `Forbidden DOM write API: document.${propName}()`
+            `Forbidden DOM write API: document.${propName}()`,
           );
         }
         if (propName === "html") {
@@ -518,7 +525,7 @@ function checkTsFile(filePath, meta) {
             filePath,
             getLine(sf, node.getStart(sf)),
             "NO_XSS_API",
-            "Forbidden jQuery-style .html() call"
+            "Forbidden jQuery-style .html() call",
           );
         }
       }
@@ -531,7 +538,12 @@ function checkTsFile(filePath, meta) {
         (ts.isIdentifier(expr) && expr.text === "Function") ||
         (ts.isPropertyAccessExpression(expr) && expr.name.text === "Function");
       if (isFunctionCtor) {
-        report(filePath, getLine(sf, node.getStart(sf)), "NO_DYNAMIC_EXEC", "Forbidden 'new Function(...)'");
+        report(
+          filePath,
+          getLine(sf, node.getStart(sf)),
+          "NO_DYNAMIC_EXEC",
+          "Forbidden 'new Function(...)'",
+        );
       }
 
       const isUrlCtor =
@@ -542,7 +554,7 @@ function checkTsFile(filePath, meta) {
           filePath,
           getLine(sf, node.getStart(sf)),
           "NO_TWO_ARG_URL",
-          "new URL(raw) must be called with a single argument (base parameter is forbidden)"
+          "new URL(raw) must be called with a single argument (base parameter is forbidden)",
         );
       }
     }
@@ -553,7 +565,7 @@ function checkTsFile(filePath, meta) {
         filePath,
         getLine(sf, node.name.getStart(sf)),
         "NO_XSS_API",
-        `Forbidden XSS property access: .${node.name.text}`
+        `Forbidden XSS property access: .${node.name.text}`,
       );
     }
     if (
@@ -565,7 +577,7 @@ function checkTsFile(filePath, meta) {
         filePath,
         getLine(sf, node.argumentExpression.getStart(sf)),
         "NO_XSS_API",
-        `Forbidden XSS bracket access: ['${node.argumentExpression.text}']`
+        `Forbidden XSS bracket access: ['${node.argumentExpression.text}']`,
       );
     }
     if (
@@ -577,7 +589,7 @@ function checkTsFile(filePath, meta) {
         filePath,
         getLine(sf, node.name.getStart(sf)),
         "NO_XSS_API",
-        `Forbidden JSX XSS attribute: ${node.name.text}`
+        `Forbidden JSX XSS attribute: ${node.name.text}`,
       );
     }
 
@@ -595,7 +607,7 @@ function checkTsFile(filePath, meta) {
             filePath,
             getLine(sf, node.getStart(sf)),
             "NO_DOM_OR_NODE_GLOBAL",
-            `Non-DOM package '${meta.pkgName}' references forbidden global '${name}'`
+            `Non-DOM package '${meta.pkgName}' references forbidden global '${name}'`,
           );
         }
       }
@@ -610,7 +622,7 @@ function checkTsFile(filePath, meta) {
             filePath,
             getLine(sf, node.getStart(sf)),
             "NO_ST_GLOBAL_LEAK",
-            `Only @mvu/host-st may reference SillyTavern global '${name}'`
+            `Only @mvu/host-st may reference SillyTavern global '${name}'`,
           );
         }
       }
@@ -626,7 +638,7 @@ function checkTsFile(filePath, meta) {
         filePath,
         getLine(sf, node.name.getStart(sf)),
         "NO_ST_GLOBAL_LEAK",
-        `Only @mvu/host-st may access SillyTavern property '.${node.name.text}'`
+        `Only @mvu/host-st may access SillyTavern property '.${node.name.text}'`,
       );
     }
 
@@ -645,7 +657,7 @@ function checkTsFile(filePath, meta) {
           filePath,
           getLine(sf, node.getStart(sf)),
           "NO_REM_IN_UI",
-          `Forbidden 'rem' unit in UI inline/template style: ${JSON.stringify(node.text.slice(0, 60))}`
+          `Forbidden 'rem' unit in UI inline/template style: ${JSON.stringify(node.text.slice(0, 60))}`,
         );
       }
     }
@@ -687,7 +699,7 @@ for (const coreDir of ["protocol", "kernel", "subapi"]) {
           filePath,
           idx + 1,
           "CORE_DOMAIN_LEAKAGE",
-          `Core package '@mvu/${coreDir}' must not reference domain/host-specific token '${m[0]}'`
+          `Core package '@mvu/${coreDir}' must not reference domain/host-specific token '${m[0]}'`,
         );
       }
     }
@@ -711,7 +723,7 @@ for (const filePath of walkFiles(hostStDir)) {
         filePath,
         idx + 1,
         "HOST_ST_DIRECT_PLUGIN_IMPORT",
-        `host-st must assemble business plugins via @mvu/preset-* instead of directly importing '${m[1]}'`
+        `host-st must assemble business plugins via @mvu/preset-* instead of directly importing '${m[1]}'`,
       );
     }
     const leak = HOST_ST_DOMAIN_LEAKAGE_RE.exec(lines[idx]);
@@ -720,7 +732,7 @@ for (const filePath of walkFiles(hostStDir)) {
         filePath,
         idx + 1,
         "HOST_ST_DOMAIN_LEAKAGE",
-        `host-st must remain domain-agnostic and delegate '${leak[0]}' to MvuRulepackPreset`
+        `host-st must remain domain-agnostic and delegate '${leak[0]}' to MvuRulepackPreset`,
       );
     }
   }
@@ -735,5 +747,5 @@ if (errors.length > 0) {
 }
 
 console.log(
-  `[check-boundaries] PASS: checked ${checkedTs} TS/TSX file(s) and ${checkedCss} CSS file(s), 0 violations.`
+  `[check-boundaries] PASS: checked ${checkedTs} TS/TSX file(s) and ${checkedCss} CSS file(s), 0 violations.`,
 );

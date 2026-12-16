@@ -28,7 +28,13 @@ import type {
 export const PART_LIB_VER = "2.1.0-socket-contract";
 export const PART_STORAGE_KEY = "MVU_CUSTOM_PROC_PARTS_V2";
 export const PART_DISABLE_BUILTIN_KEY = "MVU_CUSTOM_PROC_DISABLE_BUILTIN_V2";
-export const VALID_PART_SLOTS: readonly PartSlot[] = Object.freeze(["head", "torso", "legs", "hand", "back"]);
+export const VALID_PART_SLOTS: readonly PartSlot[] = Object.freeze([
+  "head",
+  "torso",
+  "legs",
+  "hand",
+  "back",
+]);
 export const PART_SLOT_LABELS: Readonly<Record<PartSlot, string>> = Object.freeze({
   head: "头部/头饰",
   torso: "躯干/服饰",
@@ -151,7 +157,12 @@ export interface PartLib {
   countOpaquePixels(grid: PixelGrid | null | undefined): number;
   computeGridHash(slot: string, bakedGrid: PixelGrid | null | undefined): string;
   inferSlotForLayer(layer: Pick<CqLayer, "id" | "name"> | null | undefined): PartSlot;
-  encodeChildAnchor(anchorLocalX: number, anchorLocalY: number, gw: number, gh: number): ChildAnchorResult;
+  encodeChildAnchor(
+    anchorLocalX: number,
+    anchorLocalY: number,
+    gw: number,
+    gh: number,
+  ): ChildAnchorResult;
   buildDefaultPartAnchors(slot: PartSlot, grid: PixelGrid | null | undefined): DefaultPartAnchors;
   analyzeRigAnatomy(validItems: readonly RigAnatomyItem[]): RigAnatomyResult;
   trimPartGrid(grid: PixelGrid | null | undefined): string[][];
@@ -230,12 +241,20 @@ export function computeGridHash(slot: string, bakedGrid: PixelGrid | null | unde
   return `${String(slot || "head")}_${h.toString(36)}`;
 }
 
-export function inferSlotForLayer(layer: Pick<CqLayer, "id" | "name"> | null | undefined): PartSlot {
-  const txt = `${String((layer && layer.id) || "")} ${String((layer && layer.name) || "")}`.toLowerCase();
+export function inferSlotForLayer(
+  layer: Pick<CqLayer, "id" | "name"> | null | undefined,
+): PartSlot {
+  const txt =
+    `${String((layer && layer.id) || "")} ${String((layer && layer.name) || "")}`.toLowerCase();
   if (/back|cloak|wing|tail|cape|scarf|banner|披风|后摆|翼|背|旗|披巾/.test(txt)) return "back";
   if (/torso|body|outfit|躯干|服饰|礼服|甲|袍|衣/.test(txt)) return "torso";
   if (/leg|boot|thigh|下肢|腿|靴/.test(txt)) return "legs";
-  if (/weapon|blade|sword|staff|gun|bow|axe|spear|gauntlet|arm|gear_|武器|主手|剑|刀|杖|弓|拳套/.test(txt)) return "hand";
+  if (
+    /weapon|blade|sword|staff|gun|bow|axe|spear|gauntlet|arm|gear_|武器|主手|剑|刀|杖|弓|拳套/.test(
+      txt,
+    )
+  )
+    return "hand";
   return "head";
 }
 
@@ -306,7 +325,9 @@ export function bakeLayerToDirectHexWithOffset(
     : { grid: toStringMatrix(tr.grid), offsetX: tr.offsetX, offsetY: tr.offsetY };
 }
 
-export function widestContiguousSpan(row: string | readonly string[] | null | undefined): ContiguousSpan {
+export function widestContiguousSpan(
+  row: string | readonly string[] | null | undefined,
+): ContiguousSpan {
   if (!row) return { l: -1, r: -1, w: 0 };
   let bestL = -1;
   let bestR = -1;
@@ -484,7 +505,8 @@ export function inspectSplittableRig(
     if (countOpaquePixels(bakedInfo.grid) < 2) continue;
     const slot = inferSlotForLayer(L);
     const hash = computeGridHash(slot, bakedInfo.grid);
-    const label = (namePrefix ? `${namePrefix.slice(0, 6)}·` : "") + (L.name || PART_SLOT_LABELS[slot]);
+    const label =
+      (namePrefix ? `${namePrefix.slice(0, 6)}·` : "") + (L.name || PART_SLOT_LABELS[slot]);
     const wm = worldMap.get(L.id);
     const origWorldX = Number(((wm ? wm.mat[4] : Number(L.x) || 0) + bakedInfo.offsetX).toFixed(3));
     const origWorldY = Number(((wm ? wm.mat[5] : Number(L.y) || 0) + bakedInfo.offsetY).toFixed(3));
@@ -518,21 +540,38 @@ export function inspectSplittableRig(
       const wy = item.origWorldY;
       if (item.slot === "torso") {
         item.sockets = {
-          neck: { x: Number((anat.neckX - wx).toFixed(3)), y: Number((anat.neckY - wy).toFixed(3)) },
-          back: { x: Number((anat.backX - wx).toFixed(3)), y: Number((anat.backY - wy).toFixed(3)) },
-          hand: { x: Number((anat.handX - wx).toFixed(3)), y: Number((anat.handY - wy).toFixed(3)) },
+          neck: {
+            x: Number((anat.neckX - wx).toFixed(3)),
+            y: Number((anat.neckY - wy).toFixed(3)),
+          },
+          back: {
+            x: Number((anat.backX - wx).toFixed(3)),
+            y: Number((anat.backY - wy).toFixed(3)),
+          },
+          hand: {
+            x: Number((anat.handX - wx).toFixed(3)),
+            y: Number((anat.handY - wy).toFixed(3)),
+          },
         };
         item.hasIntegratedLegs = !anat.hasLegsLayer;
         const enc = anat.hasLegsLayer
           ? encodeChildAnchor(anat.waistX - wx, anat.waistY - wy, gw, gh)
-          : { pivotX: clamp01((anat.neckX - wx) / gw), pivotY: 0.9, attachOffsetX: 0, attachOffsetY: 0 };
+          : {
+              pivotX: clamp01((anat.neckX - wx) / gw),
+              pivotY: 0.9,
+              attachOffsetX: 0,
+              attachOffsetY: 0,
+            };
         item.pivotX = enc.pivotX;
         item.pivotY = enc.pivotY;
         item.attachOffsetX = enc.attachOffsetX;
         item.attachOffsetY = enc.attachOffsetY;
       } else if (item.slot === "legs") {
         item.sockets = {
-          waist: { x: Number((anat.waistX - wx).toFixed(3)), y: Number((anat.waistY - wy).toFixed(3)) },
+          waist: {
+            x: Number((anat.waistX - wx).toFixed(3)),
+            y: Number((anat.waistY - wy).toFixed(3)),
+          },
         };
         item.pivotX = clamp01((anat.waistX - wx) / gw);
         item.pivotY = 0.9;
@@ -644,14 +683,25 @@ function parsePartRecord(raw: unknown): PartRecord | null {
     hash: typeof raw.hash === "string" ? raw.hash : computeGridHash(slot, grid),
     grid,
     originGroup: typeof raw.originGroup === "string" ? raw.originGroup : "",
-    origWorldX: typeof raw.origWorldX === "number" && Number.isFinite(raw.origWorldX) ? raw.origWorldX : 0,
-    origWorldY: typeof raw.origWorldY === "number" && Number.isFinite(raw.origWorldY) ? raw.origWorldY : 0,
-    origStageW: typeof raw.origStageW === "number" && Number.isFinite(raw.origStageW) ? raw.origStageW : 32,
-    origStageH: typeof raw.origStageH === "number" && Number.isFinite(raw.origStageH) ? raw.origStageH : 32,
-    origZIndex: typeof raw.origZIndex === "number" && Number.isFinite(raw.origZIndex) ? raw.origZIndex : 0,
+    origWorldX:
+      typeof raw.origWorldX === "number" && Number.isFinite(raw.origWorldX) ? raw.origWorldX : 0,
+    origWorldY:
+      typeof raw.origWorldY === "number" && Number.isFinite(raw.origWorldY) ? raw.origWorldY : 0,
+    origStageW:
+      typeof raw.origStageW === "number" && Number.isFinite(raw.origStageW) ? raw.origStageW : 32,
+    origStageH:
+      typeof raw.origStageH === "number" && Number.isFinite(raw.origStageH) ? raw.origStageH : 32,
+    origZIndex:
+      typeof raw.origZIndex === "number" && Number.isFinite(raw.origZIndex) ? raw.origZIndex : 0,
     sockets: parseSockets(raw.sockets) ?? defaults.sockets,
-    pivotX: typeof raw.pivotX === "number" && Number.isFinite(raw.pivotX) ? clamp01(raw.pivotX) : defaults.pivotX,
-    pivotY: typeof raw.pivotY === "number" && Number.isFinite(raw.pivotY) ? clamp01(raw.pivotY) : defaults.pivotY,
+    pivotX:
+      typeof raw.pivotX === "number" && Number.isFinite(raw.pivotX)
+        ? clamp01(raw.pivotX)
+        : defaults.pivotX,
+    pivotY:
+      typeof raw.pivotY === "number" && Number.isFinite(raw.pivotY)
+        ? clamp01(raw.pivotY)
+        : defaults.pivotY,
     attachOffsetX:
       typeof raw.attachOffsetX === "number" && Number.isFinite(raw.attachOffsetX)
         ? raw.attachOffsetX
@@ -661,10 +711,15 @@ function parsePartRecord(raw: unknown): PartRecord | null {
         ? raw.attachOffsetY
         : defaults.attachOffsetY,
     hasIntegratedLegs:
-      typeof raw.hasIntegratedLegs === "boolean" ? raw.hasIntegratedLegs : defaults.hasIntegratedLegs,
+      typeof raw.hasIntegratedLegs === "boolean"
+        ? raw.hasIntegratedLegs
+        : defaults.hasIntegratedLegs,
     blendMode,
     skipOutline: Boolean(raw.skipOutline),
-    createdAt: typeof raw.createdAt === "number" && Number.isFinite(raw.createdAt) ? raw.createdAt : Date.now(),
+    createdAt:
+      typeof raw.createdAt === "number" && Number.isFinite(raw.createdAt)
+        ? raw.createdAt
+        : Date.now(),
   };
 }
 
@@ -676,7 +731,9 @@ export function createPartLib(storage?: PartStorageAdapter): PartLib {
 
   function setStorage(adapter: PartStorageAdapter | null): void {
     storageAdapter =
-      adapter && typeof adapter.read === "function" && typeof adapter.write === "function" ? adapter : null;
+      adapter && typeof adapter.read === "function" && typeof adapter.write === "function"
+        ? adapter
+        : null;
   }
 
   function readStore(key: string): string | null {
@@ -775,23 +832,47 @@ export function createPartLib(storage?: PartStorageAdapter): PartLib {
       schema: "MVU_RIG_PART_V2",
       id: pid,
       slot: s,
-      name: String(name || (layer && layer.name) || `自定${PART_SLOT_LABELS[s]}`).trim().slice(0, 14),
+      name: String(name || (layer && layer.name) || `自定${PART_SLOT_LABELS[s]}`)
+        .trim()
+        .slice(0, 14),
       hash,
       grid: bakedGrid,
       originGroup: originGroup ? String(originGroup) : "",
-      origWorldX: origWorldX !== null && origWorldX !== undefined && Number.isFinite(numWorldX) ? numWorldX : 0,
-      origWorldY: origWorldY !== null && origWorldY !== undefined && Number.isFinite(numWorldY) ? numWorldY : 0,
-      origStageW: origStageW !== null && origStageW !== undefined && Number.isFinite(numStageW) ? numStageW : 32,
-      origStageH: origStageH !== null && origStageH !== undefined && Number.isFinite(numStageH) ? numStageH : 32,
-      origZIndex: origZIndex !== null && origZIndex !== undefined && Number.isFinite(numZIndex) ? numZIndex : 0,
+      origWorldX:
+        origWorldX !== null && origWorldX !== undefined && Number.isFinite(numWorldX)
+          ? numWorldX
+          : 0,
+      origWorldY:
+        origWorldY !== null && origWorldY !== undefined && Number.isFinite(numWorldY)
+          ? numWorldY
+          : 0,
+      origStageW:
+        origStageW !== null && origStageW !== undefined && Number.isFinite(numStageW)
+          ? numStageW
+          : 32,
+      origStageH:
+        origStageH !== null && origStageH !== undefined && Number.isFinite(numStageH)
+          ? numStageH
+          : 32,
+      origZIndex:
+        origZIndex !== null && origZIndex !== undefined && Number.isFinite(numZIndex)
+          ? numZIndex
+          : 0,
       sockets: sockets || defaults.sockets,
-      pivotX: typeof pivotX === "number" && Number.isFinite(pivotX) ? clamp01(pivotX) : defaults.pivotX,
-      pivotY: typeof pivotY === "number" && Number.isFinite(pivotY) ? clamp01(pivotY) : defaults.pivotY,
+      pivotX:
+        typeof pivotX === "number" && Number.isFinite(pivotX) ? clamp01(pivotX) : defaults.pivotX,
+      pivotY:
+        typeof pivotY === "number" && Number.isFinite(pivotY) ? clamp01(pivotY) : defaults.pivotY,
       attachOffsetX:
-        typeof attachOffsetX === "number" && Number.isFinite(attachOffsetX) ? attachOffsetX : defaults.attachOffsetX,
+        typeof attachOffsetX === "number" && Number.isFinite(attachOffsetX)
+          ? attachOffsetX
+          : defaults.attachOffsetX,
       attachOffsetY:
-        typeof attachOffsetY === "number" && Number.isFinite(attachOffsetY) ? attachOffsetY : defaults.attachOffsetY,
-      hasIntegratedLegs: typeof hasIntegratedLegs === "boolean" ? hasIntegratedLegs : defaults.hasIntegratedLegs,
+        typeof attachOffsetY === "number" && Number.isFinite(attachOffsetY)
+          ? attachOffsetY
+          : defaults.attachOffsetY,
+      hasIntegratedLegs:
+        typeof hasIntegratedLegs === "boolean" ? hasIntegratedLegs : defaults.hasIntegratedLegs,
       blendMode: layer && isBlendMode(layer.blendMode) ? layer.blendMode : "normal",
       skipOutline: Boolean(layer && layer.skipOutline),
       createdAt: Date.now(),
@@ -1159,7 +1240,9 @@ export function buildProceduralPalettes(
   const activePal = pal || getDefaultPalette();
   const t: ToneRamp = tone || activePal.GOLD || { hi: "#fff3c4", mid: "#d9a441", dark: "#734c18" };
   const normTheme = String(themeKey || "NEUTRAL").toUpperCase();
-  const base: CqColorTheme = isColorThemeKey(normTheme) ? TONE_PALETTE_PROFILES[normTheme] : NEUTRAL_THEME;
+  const base: CqColorTheme = isColorThemeKey(normTheme)
+    ? TONE_PALETTE_PROFILES[normTheme]
+    : NEUTRAL_THEME;
   const cc: RigCustomColors = customColors || {};
   const hSeed = (Number(seed) || 0) >>> 0;
   const hasSeed = hSeed > 0;
@@ -1176,7 +1259,10 @@ export function buildProceduralPalettes(
   const toneGarb = normTheme !== "NEUTRAL" && t.dark ? mixHex(base.garb, t.dark, 0.32) : base.garb;
 
   const hairR = deriveCQRamp(
-    cc.hair || (normTheme === "NEUTRAL" && !hasSeed ? base.hair : mixHex(base.hair, seedHair, hasSeed ? 0.55 : 0)),
+    cc.hair ||
+      (normTheme === "NEUTRAL" && !hasSeed
+        ? base.hair
+        : mixHex(base.hair, seedHair, hasSeed ? 0.55 : 0)),
     { hueShiftHi: 12, hueShiftLo: 16 },
   );
   const garbR = deriveCQRamp(cc.garbMain || toneGarb, { hueShiftHi: 10, hueShiftLo: 14 });
@@ -1477,8 +1563,10 @@ export function buildProceduralFallbackParts(
   const hairPool: readonly number[] =
     headBase === "male" ? [0, 3, 0, 1] : headBase === "universal" ? [0, 1, 2, 3] : [1, 2, 3, 1];
   const hairIdx = hairPool[h % hairPool.length] ?? 0;
-  const bodyVariant = arch === "armored" || arch === "boss" ? 2 : arch === "agile" ? 1 : (h >>> 3) % 4;
-  const hasMantle = arch === "boss" || arch === "armored" || arch === "agile" || (h >>> 6) % 3 === 0;
+  const bodyVariant =
+    arch === "armored" || arch === "boss" ? 2 : arch === "agile" ? 1 : (h >>> 3) % 4;
+  const hasMantle =
+    arch === "boss" || arch === "armored" || arch === "agile" || (h >>> 6) % 3 === 0;
 
   // 1) 前发冠与偏分刘海（严格位于 y=30..35 及左耳鬓 x=30..32，绝不遮挡眼部 x=33..35 / 41..42, y=36..38）
   const hf = createGridCanvas(15, 11);
@@ -1675,7 +1763,14 @@ export function buildHumanRig(
 
   const effColors: RigCustomColors = Object.assign({}, opts.customColors || {});
   if (headBase === "male" || d.blushMode === "none") effColors.blush = "none";
-  const { cqPalette, mvuPalette } = buildProceduralPalettes(pal, tone, resolvedThemeKey, isDowned, effColors, seed);
+  const { cqPalette, mvuPalette } = buildProceduralPalettes(
+    pal,
+    tone,
+    resolvedThemeKey,
+    isDowned,
+    effColors,
+    seed,
+  );
 
   const partLib = opts.partLib ?? null;
   const builtinOff = partLib !== null && partLib.isBuiltinDisabled();
@@ -1695,11 +1790,17 @@ export function buildHumanRig(
 
   const useFallbackSilhouette = opts.fallbackSilhouette !== false && !builtinOff;
   const silParts = useFallbackSilhouette
-    ? buildProceduralFallbackParts(headBase, seed || hash32(`${headBase}|${faceSlot}|${resolvedThemeKey}|${arch}`), arch)
+    ? buildProceduralFallbackParts(
+        headBase,
+        seed || hash32(`${headBase}|${faceSlot}|${resolvedThemeKey}|${arch}`),
+        arch,
+      )
     : null;
 
   const bodyPart =
-    !builtinOff && !customTorso ? buildNeutralMannequinBody(isDowned, silParts ? silParts.bodyVariant : -1) : null;
+    !builtinOff && !customTorso
+      ? buildNeutralMannequinBody(isDowned, silParts ? silParts.bodyVariant : -1)
+      : null;
   const bodyOX = bodyPart ? bodyPart.ox : 31;
   const bodyOY = bodyPart ? bodyPart.oy : 42;
   const bodyGrid: PixelGrid = customTorso ? customTorso.grid : bodyPart ? bodyPart.grid : [["."]];
@@ -1726,7 +1827,11 @@ export function buildHumanRig(
   // 躯干层 (Root, Z20)
   layers.push({
     id: "torso",
-    name: customTorso ? customTorso.name || "躯干·自定" : silParts ? "中性程序剪影躯干" : "中性素体躯干",
+    name: customTorso
+      ? customTorso.name || "躯干·自定"
+      : silParts
+        ? "中性程序剪影躯干"
+        : "中性素体躯干",
     boneRole: "body",
     parentId: null,
     zIndex: 20,
@@ -1825,7 +1930,12 @@ export function buildHumanRig(
       grid: customHead.grid,
     });
   } else if (!builtinOff) {
-    const headGrid = buildUniversalCQHeadBase(headBase, faceSlot, Boolean(opts.blinking), opts.scanStep || 0);
+    const headGrid = buildUniversalCQHeadBase(
+      headBase,
+      faceSlot,
+      Boolean(opts.blinking),
+      opts.scanStep || 0,
+    );
     layers.push({
       id: "head_base",
       name: `中性裸脸底模·${headBase}`,

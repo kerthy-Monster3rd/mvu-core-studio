@@ -11,10 +11,18 @@ export type MarkdownInlineNode =
   | { readonly kind: "link"; readonly label: string; readonly href: string };
 
 export type MarkdownBlockNode =
-  | { readonly kind: "heading"; readonly level: 1 | 2 | 3; readonly inlines: readonly MarkdownInlineNode[] }
+  | {
+      readonly kind: "heading";
+      readonly level: 1 | 2 | 3;
+      readonly inlines: readonly MarkdownInlineNode[];
+    }
   | { readonly kind: "paragraph"; readonly lines: readonly (readonly MarkdownInlineNode[])[] }
   | { readonly kind: "blockquote"; readonly lines: readonly (readonly MarkdownInlineNode[])[] }
-  | { readonly kind: "list"; readonly ordered: boolean; readonly items: readonly (readonly MarkdownInlineNode[])[] }
+  | {
+      readonly kind: "list";
+      readonly ordered: boolean;
+      readonly items: readonly (readonly MarkdownInlineNode[])[];
+    }
   | { readonly kind: "code_block"; readonly lang: string; readonly code: string };
 
 /**
@@ -151,7 +159,7 @@ export function parseSafeMarkdown(source: string): readonly MarkdownBlockNode[] 
       blocks.push({
         kind: "heading",
         level,
-        inlines: parseInlineMarkdown(headingMatch[2] ?? "")
+        inlines: parseInlineMarkdown(headingMatch[2] ?? ""),
       });
       i++;
       continue;
@@ -230,7 +238,7 @@ export interface SafeMarkdownCache {
  * Bounded LRU cache (default cap 60 per GEMINI.md §1) for parsed Markdown ASTs.
  */
 export function createSafeMarkdownCache(
-  maxEntries: number = SAFE_MARKDOWN_LRU_CAP
+  maxEntries: number = SAFE_MARKDOWN_LRU_CAP,
 ): SafeMarkdownCache {
   const cap = Math.max(1, maxEntries);
   const store = new Map<string, readonly MarkdownBlockNode[]>();
@@ -259,7 +267,7 @@ export function createSafeMarkdownCache(
     },
     clear(): void {
       store.clear();
-    }
+    },
   };
 }
 

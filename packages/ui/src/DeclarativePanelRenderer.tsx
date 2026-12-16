@@ -4,13 +4,13 @@ import type {
   DeclarativeActionBinding,
   DeclarativeActionTone,
   DeclarativePanelSpec,
-  DeclarativePanelWidget
+  DeclarativePanelWidget,
 } from "@mvu/protocol";
 
 export type DeclarativeActionDispatcher = (
   pluginId: string,
   actionType: string,
-  params?: Readonly<Record<string, unknown>>
+  params?: Readonly<Record<string, unknown>>,
 ) => CustomViewDispatchResult | void;
 
 export interface DeclarativePanelRendererProps {
@@ -108,7 +108,7 @@ function DeclarativeActionButton(props: ActionButtonProps) {
 export function DeclarativePanelRenderer(props: DeclarativePanelRendererProps) {
   const [pendingConfirmKey, setPendingConfirmKey] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ readonly ok: boolean; readonly text: string } | null>(
-    null
+    null,
   );
 
   const executeAction = (action: DeclarativeActionBinding) => {
@@ -126,7 +126,7 @@ export function DeclarativePanelRenderer(props: DeclarativePanelRendererProps) {
     } catch (err) {
       setFeedback({
         ok: false,
-        text: err instanceof Error ? err.message : "操作执行异常"
+        text: err instanceof Error ? err.message : "操作执行异常",
       });
     }
   };
@@ -147,10 +147,7 @@ export function DeclarativePanelRenderer(props: DeclarativePanelRendererProps) {
               </span>
             </div>
             <div className="mvu-dpanel-track">
-              <div
-                className={resolveBarFillClass(widget.tone, pct)}
-                style={{ width: `${pct}%` }}
-              />
+              <div className={resolveBarFillClass(widget.tone, pct)} style={{ width: `${pct}%` }} />
             </div>
           </div>
         );
@@ -208,7 +205,7 @@ export function DeclarativePanelRenderer(props: DeclarativePanelRendererProps) {
             {widget.items.length === 0 ? (
               <div className="mvu-drawer-meta">（暂无条目）</div>
             ) : (
-              widget.items.map(item => (
+              widget.items.map((item) => (
                 <div key={item.id} className="mvu-dpanel-list-item">
                   <div className="mvu-dpanel-list-info">
                     <span className="mvu-dpanel-item-name">{item.label}</span>
@@ -250,7 +247,9 @@ export function DeclarativePanelRenderer(props: DeclarativePanelRendererProps) {
             <p className="mvu-dpanel-subtitle">{props.spec.subtitle}</p>
           ) : null}
         </div>
-        {props.spec.badge ? <span className="mvu-pill mvu-pill-info">{props.spec.badge}</span> : null}
+        {props.spec.badge ? (
+          <span className="mvu-pill mvu-pill-info">{props.spec.badge}</span>
+        ) : null}
       </header>
 
       {feedback ? (
@@ -263,7 +262,7 @@ export function DeclarativePanelRenderer(props: DeclarativePanelRendererProps) {
       ) : null}
 
       <div className="mvu-dpanel-body">
-        {props.spec.sections.map(sec => (
+        {props.spec.sections.map((sec) => (
           <div key={sec.id} className="mvu-dpanel-section" data-mvu-panel-section={sec.id}>
             {sec.title ? <div className="mvu-dpanel-sec-title">{sec.title}</div> : null}
             {sec.widgets.map((w, idx) => renderWidget(w, sec.id, idx))}
@@ -275,25 +274,21 @@ export function DeclarativePanelRenderer(props: DeclarativePanelRendererProps) {
 }
 
 export function sortDeclarativePanels(
-  panels: readonly DeclarativePanelSpec[]
+  panels: readonly DeclarativePanelSpec[],
 ): readonly DeclarativePanelSpec[] {
   return [...panels].sort(
-    (a, b) => (a.order ?? 100) - (b.order ?? 100) || a.panelId.localeCompare(b.panelId)
+    (a, b) => (a.order ?? 100) - (b.order ?? 100) || a.panelId.localeCompare(b.panelId),
   );
 }
 
 export function DeclarativePanelList(props: DeclarativePanelListProps) {
   const sorted = sortDeclarativePanels(props.panels);
   if (sorted.length === 0) {
-    return (
-      <p className="mvu-drawer-empty">
-        {props.emptyText ?? "当前无可用声明式操作面板"}
-      </p>
-    );
+    return <p className="mvu-drawer-empty">{props.emptyText ?? "当前无可用声明式操作面板"}</p>;
   }
   return (
     <div className="mvu-dpanel-stack">
-      {sorted.map(spec => (
+      {sorted.map((spec) => (
         <DeclarativePanelRenderer
           key={`${spec.pluginId}:${spec.panelId}`}
           spec={spec}

@@ -8,7 +8,7 @@ export const MODULE_GM_PROMPT = [
   "≥3同类低阶敌或无智造物合并为单集群：HP>50%「围攻」(检定+2/基础骰×2)，HP≤50%「崩溃」恢复原值。",
   "抗性：弱点×1.5向下取整｜抗性减半保底1｜免疫为0（穿盾真伤破护盾与载具）。短休回 d6+体调 HP 与 50% 精力；长休全满。",
   "经验防刷：同阶单敌 50~100｜精英/集群 150~250｜Boss 350~600；高出1大位阶归0；集群首只100%其余20%；单次受位阶上限锁死(普300/精1000/稀3000/史8000/传20000)。",
-  "</mvu_gm_ext_combat>"
+  "</mvu_gm_ext_combat>",
 ].join("\n");
 
 export const MODULE_EXTRACTION_HINT = [
@@ -16,5 +16,5 @@ export const MODULE_EXTRACTION_HINT = [
   "- damage / bypassShield（常规受击走护盾→载具→HP，穿盾真伤设 bypassShield: true）",
   "- heal / mpDelta / expDelta / pbSet / weapon / armor / attributes",
   "- rest: { mode: 'short'|'long', explicitRoll?: 1..6 }",
-  "- encounter: { active?, round?, initiativeOwner?, alliesSet?, enemiesSet?, clear? }（敌方 0HP 自动剔除，全灭自动清盘）"
+  "- encounter: { active?, round?, initiativeOwner?, alliesSet?, enemiesSet?, clear? }（敌方 0HP 自动剔除，全灭自动清盘）",
 ].join("\n");

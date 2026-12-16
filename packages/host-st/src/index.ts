@@ -15,12 +15,9 @@ import type {
   StageCue,
   StagedDraftState,
   StageRenderer,
-  WorldDomainSnapshot
+  WorldDomainSnapshot,
 } from "@mvu/protocol";
-import {
-  DEFAULT_SWIPE_DEBOUNCE_MS,
-  EXTENSION_SETTINGS_KEY
-} from "@mvu/protocol";
+import { DEFAULT_SWIPE_DEBOUNCE_MS, EXTENSION_SETTINGS_KEY } from "@mvu/protocol";
 import {
   applySwipeStateUpdate,
   buildPromptContextPlan,
@@ -33,22 +30,19 @@ import {
   deleteFloorAndMarkDownstreamStale,
   editFloorContent,
   findAncestorCommittedFloor,
-  shouldSkipBeforeGenerate
+  shouldSkipBeforeGenerate,
 } from "@mvu/kernel";
 import type {
   AssembledContext,
   DispatchActionResult,
   ModuleToggleResult,
-  WalRecoveryPlan
+  WalRecoveryPlan,
 } from "@mvu/kernel";
-import {
-  createSubApiDiagnosticsBuffer,
-  createSubApiOrchestrator
-} from "@mvu/subapi";
+import { createSubApiDiagnosticsBuffer, createSubApiOrchestrator } from "@mvu/subapi";
 import type {
   SubApiDiagnosticEntry,
   SubApiOrchestratorResult,
-  SubApiPluginTarget
+  SubApiPluginTarget,
 } from "@mvu/subapi";
 import { createMasicRulepackPreset } from "@mvu/preset-masic";
 import {
@@ -57,7 +51,7 @@ import {
   createCustomViewRegistry,
   createNeutralCardStageRenderer,
   createStageRendererRegistry,
-  mountMvuShadowShell
+  mountMvuShadowShell,
 } from "@mvu/ui";
 import type {
   BrowserWalStore,
@@ -66,7 +60,7 @@ import type {
   ShellMessage,
   StageRendererRegistry,
   UiModuleToggleItem,
-  UiVisualPackStatus
+  UiVisualPackStatus,
 } from "@mvu/ui";
 import {
   createNativeAbortControllerAdapter,
@@ -78,7 +72,7 @@ import {
   persistFloorToStMessage,
   readHostStSettings,
   resolveActiveCharacterKey,
-  writeHostStSettings
+  writeHostStSettings,
 } from "./stBridge.js";
 import type {
   MvuHostStSettings,
@@ -86,7 +80,7 @@ import type {
   StContext,
   StEventSource,
   StRawMessage,
-  StRawSwipeInfo
+  StRawSwipeInfo,
 } from "./stBridge.js";
 import { createStNativeFloorRenderer } from "./stFloorMount.js";
 import type { StNativeFloorRenderer } from "./stFloorMount.js";
@@ -94,13 +88,13 @@ import {
   buildBranchWorldbookName,
   parseInitVarBlock,
   resolveStWorldbookApiFromGlobal,
-  syncEntriesToStBranchWorldbook
+  syncEntriesToStBranchWorldbook,
 } from "./stWorldbookSync.js";
 import type {
   BranchWorldbookSyncInput,
   BranchWorldbookSyncResult,
   StWorldbookApi,
-  StWorldbookEntry
+  StWorldbookEntry,
 } from "./stWorldbookSync.js";
 
 export type {
@@ -109,7 +103,7 @@ export type {
   StContext,
   StEventSource,
   StRawMessage,
-  StRawSwipeInfo
+  StRawSwipeInfo,
 };
 export {
   DEFAULT_HOST_ST_SETTINGS,
@@ -120,7 +114,7 @@ export {
   listStConnectionProfiles,
   persistFloorToStMessage,
   readHostStSettings,
-  writeHostStSettings
+  writeHostStSettings,
 } from "./stBridge.js";
 export { createStNativeFloorRenderer, extractNativeFloorCardSegments } from "./stFloorMount.js";
 export type { StNativeFloorRenderer } from "./stFloorMount.js";
@@ -128,13 +122,13 @@ export {
   buildBranchWorldbookName,
   parseInitVarBlock,
   resolveStWorldbookApiFromGlobal,
-  syncEntriesToStBranchWorldbook
+  syncEntriesToStBranchWorldbook,
 } from "./stWorldbookSync.js";
 export type {
   BranchWorldbookSyncInput,
   BranchWorldbookSyncResult,
   StWorldbookApi,
-  StWorldbookEntry
+  StWorldbookEntry,
 } from "./stWorldbookSync.js";
 
 export interface GenerationProbeRecord {
@@ -199,14 +193,14 @@ export interface HostStRuntime {
   readonly dispatchAction: (
     pluginId: string,
     actionType: string,
-    params?: Readonly<Record<string, unknown>>
+    params?: Readonly<Record<string, unknown>>,
   ) => DispatchActionResult;
   readonly getStagedDraft: () => StagedDraftState | null;
   readonly discardStagedDraft: () => boolean;
   readonly buildDeclarativePanels: () => readonly DeclarativePanelSpec[];
   readonly assemblePromptContext: (
     mode?: GenerateMode,
-    queryText?: string
+    queryText?: string,
   ) => AssembledContext | null;
   readonly getFloors: () => readonly FloorRecord[];
   readonly getActiveSummary: () => string;
@@ -222,13 +216,13 @@ export interface HostStRuntime {
   readonly runWithQuietReentrancyGuard: <T>(task: () => Promise<T>) => Promise<T>;
   readonly syncAssistantFloor: (
     messageIndex: number,
-    options?: { readonly debounced?: boolean; readonly overrideHint?: string }
+    options?: { readonly debounced?: boolean; readonly overrideHint?: string },
   ) => Promise<HostStSyncOutcome | null>;
   readonly recompileCurrentFloor: (overrideHint?: string) => Promise<HostStSyncOutcome | null>;
   readonly retryFailedFloor: (turnUid: string) => Promise<HostStSyncOutcome | null>;
   readonly recoverChatWal: (
     chatId: string,
-    hostMessages: readonly HostMessageSnapshot[]
+    hostMessages: readonly HostMessageSnapshot[],
   ) => Promise<WalRecoveryPlan>;
   readonly dispose: () => void;
 }
@@ -253,11 +247,11 @@ function defaultBrowserScheduler(): SchedulerLike {
   return {
     now: () => Date.now(),
     setTimeout: (cb, ms) => globalThis.setTimeout(cb, ms),
-    clearTimeout: handle => {
+    clearTimeout: (handle) => {
       if (typeof handle === "number") {
         globalThis.clearTimeout(handle);
       }
-    }
+    },
   };
 }
 
@@ -273,7 +267,7 @@ function parseNumericMessageIndex(arg: unknown): number | null {
 
 export function createHostStRuntime(
   ctxOrGetter: StContext | (() => StContext),
-  mountTargetOrOptions?: HTMLElement | HostStRuntimeOptions
+  mountTargetOrOptions?: HTMLElement | HostStRuntimeOptions,
 ): HostStRuntime {
   const getFreshContext: () => StContext =
     typeof ctxOrGetter === "function" ? ctxOrGetter : () => ctxOrGetter;
@@ -297,12 +291,12 @@ export function createHostStRuntime(
   let activeWorld: WorldDomainSnapshot = extractWorldDomainFromStContext(initialCtx);
 
   const tokens = createConcurrencyTokenManager({
-    createAbortController: createNativeAbortControllerAdapter
+    createAbortController: createNativeAbortControllerAdapter,
   });
   const kernel = createKernelEngine({
     world: activeWorld,
     codec,
-    tokenManager: tokens
+    tokenManager: tokens,
   });
   const diagnostics = createSubApiDiagnosticsBuffer();
   const walStore = createBrowserWalStore();
@@ -322,7 +316,7 @@ export function createHostStRuntime(
   let syncStatus: FloorStatus = "idle";
   let walNotice: string | null = `WAL 就绪 (${walStore.getBackend()})`;
 
-  const runWithQuietReentrancyGuard = async <T,>(task: () => Promise<T>): Promise<T> => {
+  const runWithQuietReentrancyGuard = async <T>(task: () => Promise<T>): Promise<T> => {
     quietReentrancyDepth++;
     try {
       return await task();
@@ -339,7 +333,7 @@ export function createHostStRuntime(
   const subApiTransport = createStSubApiTransport({
     getFreshContext,
     getSettings,
-    runWithQuietReentrancyGuard
+    runWithQuietReentrancyGuard,
   });
 
   const orchestrator = createSubApiOrchestrator({
@@ -350,7 +344,7 @@ export function createHostStRuntime(
     ...(opts.timeoutMs !== undefined ? { timeoutMs: opts.timeoutMs } : {}),
     ...(opts.maxRetries !== undefined ? { maxRetries: opts.maxRetries } : {}),
     diagnostics,
-    validateToken: token => tokens.validate(token)
+    validateToken: (token) => tokens.validate(token),
   });
 
   const setPromptContext = (value: string): void => {
@@ -365,7 +359,7 @@ export function createHostStRuntime(
       return "未挂载规则插件（内核空转就绪）";
     }
     const formatted = kernel.formatSummaries(envelope);
-    const parts = Object.values(formatted).filter(v => v.length > 0);
+    const parts = Object.values(formatted).filter((v) => v.length > 0);
     return parts.length > 0 ? parts.join(" | ") : "未挂载规则插件（内核空转就绪）";
   };
 
@@ -379,13 +373,13 @@ export function createHostStRuntime(
       return {
         envelope: latest.ancestorState,
         baseTurnUid: latest.ancestorState.meta.turnUid,
-        baseSwipeUid: latest.ancestorState.meta.swipeUid
+        baseSwipeUid: latest.ancestorState.meta.swipeUid,
       };
     }
     return {
       envelope: null,
       baseTurnUid: "turn_0",
-      baseSwipeUid: "swipe_turn_0_0"
+      baseSwipeUid: "swipe_turn_0_0",
     };
   };
 
@@ -404,7 +398,7 @@ export function createHostStRuntime(
 
   const getModuleToggleItems = (): readonly UiModuleToggleItem[] => {
     const rm = kernel.getRealmManager();
-    return kernel.listPluginIds().map(pluginId => {
+    return kernel.listPluginIds().map((pluginId) => {
       const manifest = kernel.getPluginManifest(pluginId);
       return {
         pluginId,
@@ -414,7 +408,7 @@ export function createHostStRuntime(
         criticality: manifest?.criticality ?? "critical",
         extractionMode: manifest?.extractionMode ?? "subapi",
         toggleable: manifest?.toggleable ?? true,
-        enabled: rm.isModuleEnabledFlag(pluginId)
+        enabled: rm.isModuleEnabledFlag(pluginId),
       };
     });
   };
@@ -427,7 +421,7 @@ export function createHostStRuntime(
   const dispatchAction = (
     pluginId: string,
     actionType: string,
-    params?: Readonly<Record<string, unknown>>
+    params?: Readonly<Record<string, unknown>>,
   ): DispatchActionResult => {
     const latest = getLatestCommittedContext();
     const res = kernel.dispatchAction({
@@ -438,7 +432,7 @@ export function createHostStRuntime(
       baseTurnUid: latest.baseTurnUid,
       baseSwipeUid: latest.baseSwipeUid,
       nowMs: scheduler.now(),
-      persistToStagedDraft: true
+      persistToStagedDraft: true,
     });
     if (res.ok) {
       refreshShellAndStage();
@@ -460,12 +454,12 @@ export function createHostStRuntime(
         return res.ok
           ? { ok: true }
           : { ok: false, reason: res.reason ?? res.failureCode ?? "DISPATCH_FAILED" };
-      }
+      },
     });
 
   const assemblePromptContext = (
     mode: GenerateMode = "normal",
-    queryText?: string
+    queryText?: string,
   ): AssembledContext | null => {
     const plan = buildPromptContextPlan(floors, mode, floors.length);
     const hasDraft = kernel.getStagedDraftManager().getDraft() !== null;
@@ -474,9 +468,9 @@ export function createHostStRuntime(
     }
     const baseTurnUid = plan.ancestorState?.meta.turnUid ?? "turn_0";
     const baseSwipeUid = plan.ancestorState?.meta.swipeUid ?? "swipe_turn_0_0";
-    const recentMessages = floors.slice(-6).map(f => ({
+    const recentMessages = floors.slice(-6).map((f) => ({
       role: f.role,
-      content: f.content
+      content: f.content,
     }));
     const currentSettings = getSettings();
     const hasNativeStWorldbook = resolveStWorldbookApiFromGlobal() !== null;
@@ -490,7 +484,7 @@ export function createHostStRuntime(
       includePluginGmPrompts: currentSettings.includePluginGmPrompts,
       includeDynamicCodex: !hasNativeStWorldbook,
       promptPacks: activeMainGmPacks,
-      promptOverrides: currentSettings.subApiPromptOverrides
+      promptOverrides: currentSettings.subApiPromptOverrides,
     });
   };
 
@@ -505,7 +499,9 @@ export function createHostStRuntime(
   let lastIngestedStoryFingerprint = "";
   let worldbookStatus: string | null = null;
   let sharedWorldAdapters:
-    | ReturnType<typeof import("@mvu/stage-hd2d")["createHd2dStageRenderer"]>["suite"]["worldAdapters"]
+    | ReturnType<
+        typeof import("@mvu/stage-hd2d")["createHd2dStageRenderer"]
+      >["suite"]["worldAdapters"]
     | undefined;
 
   const getActiveStateSnapshot = (): Readonly<Record<string, unknown>> | null => {
@@ -526,8 +522,8 @@ export function createHostStRuntime(
       api: wbApi,
       characterName: charName,
       chatId,
-      entries
-    }).then(res => {
+      entries,
+    }).then((res) => {
       if (res.ok) {
         worldbookStatus = `已同步 ${res.bookName}（+${res.upsertedCount} 条绿灯条目${res.forkedFrom ? ` · 分叉自 ${res.forkedFrom}` : ""}）`;
         shell?.update({ worldbookStatus });
@@ -537,7 +533,9 @@ export function createHostStRuntime(
 
   const feedLatestAssistantStoryToStage = (): void => {
     if (!activeStageEnqueueFromText) return;
-    const latestAssistant = [...floors].reverse().find(f => f.role === "assistant" && f.content.trim().length > 0);
+    const latestAssistant = [...floors]
+      .reverse()
+      .find((f) => f.role === "assistant" && f.content.trim().length > 0);
     if (!latestAssistant) return;
     const fp = `${latestAssistant.turnUid}:${latestAssistant.activeSwipeUid ?? ""}:${computeContentFingerprint(latestAssistant.content)}`;
     if (fp === lastIngestedStoryFingerprint) return;
@@ -554,11 +552,12 @@ export function createHostStRuntime(
       summary,
       cues: lastCues,
       budgetWarning: lastBudgetWarning,
-      walNotice
+      walNotice,
     });
     feedLatestAssistantStoryToStage();
 
-    const nativeFloorMessages: Array<{ readonly messageIndex: number; readonly content: string }> = [];
+    const nativeFloorMessages: Array<{ readonly messageIndex: number; readonly content: string }> =
+      [];
     for (const f of floors) {
       if (f.role !== "assistant") continue;
       const msgIdx = floorToMsgIdx.get(f.turnUid);
@@ -599,7 +598,7 @@ export function createHostStRuntime(
       modules: getModuleToggleItems(),
       realms: kernel.getRealmManager().listRealms(),
       activeRealmId: kernel.getActiveRealm()?.realmId ?? null,
-      stagedDraft: kernel.getStagedDraftManager().getDraft()
+      stagedDraft: kernel.getStagedDraftManager().getDraft(),
     });
   };
 
@@ -609,7 +608,7 @@ export function createHostStRuntime(
       role: f.role,
       text: f.content,
       turnUid: f.turnUid,
-      ...(f.role === "assistant" ? { status: f.status } : {})
+      ...(f.role === "assistant" ? { status: f.status } : {}),
     }));
   };
 
@@ -632,7 +631,7 @@ export function createHostStRuntime(
     const existing = findAncestorCommittedFloor(floors, "normal", floors.length);
     if (existing.ancestorState !== null) return false;
 
-    const firstAssistantIdx = floors.findIndex(f => f.role === "assistant");
+    const firstAssistantIdx = floors.findIndex((f) => f.role === "assistant");
     if (firstAssistantIdx < 0) return false;
     const targetFloor = floors[firstAssistantIdx];
     if (!targetFloor) return false;
@@ -654,7 +653,7 @@ export function createHostStRuntime(
     const swipeUid = targetFloor.activeSwipeUid ?? `${targetFloor.turnUid}_s0`;
     const seedToken = tokens.issueToken({
       floorTurnUid: targetFloor.turnUid,
-      swipeUid
+      swipeUid,
     });
     const commitRes = kernel.commitTurn({
       turnUid: targetFloor.turnUid,
@@ -663,11 +662,16 @@ export function createHostStRuntime(
       updatedAtMs: scheduler.now(),
       ancestorState: null,
       rawDeltas: deltas,
-      token: seedToken
+      token: seedToken,
     });
     if (commitRes.status !== "committed" || !commitRes.envelope) return false;
 
-    const seededFloor = applySwipeStateUpdate(targetFloor, swipeUid, "committed", commitRes.envelope);
+    const seededFloor = applySwipeStateUpdate(
+      targetFloor,
+      swipeUid,
+      "committed",
+      commitRes.envelope,
+    );
     floors[firstAssistantIdx] = seededFloor;
     syncStatus = "committed";
 
@@ -696,7 +700,7 @@ export function createHostStRuntime(
     kernel.registerPlugin(plugin);
     pluginTargets.set(plugin.id, {
       id: plugin.id,
-      extractionSpec: plugin.extractionSpec
+      extractionSpec: plugin.extractionSpec,
     });
     refreshShellAndStage();
   };
@@ -732,7 +736,7 @@ export function createHostStRuntime(
 
   const syncAssistantFloor = async (
     messageIndex: number,
-    syncOptions: { readonly debounced?: boolean; readonly overrideHint?: string } = {}
+    syncOptions: { readonly debounced?: boolean; readonly overrideHint?: string } = {},
   ): Promise<HostStSyncOutcome | null> => {
     if (disposed) return null;
 
@@ -744,7 +748,7 @@ export function createHostStRuntime(
     }
 
     const hydrated = hydrateFromFreshChat();
-    const floorIdx = floors.findIndex(f => floorToMsgIdx.get(f.turnUid) === messageIndex);
+    const floorIdx = floors.findIndex((f) => floorToMsgIdx.get(f.turnUid) === messageIndex);
     if (floorIdx < 0) return null;
 
     const targetFloor = floors[floorIdx];
@@ -761,11 +765,11 @@ export function createHostStRuntime(
 
     const token = tokens.issueToken({
       floorTurnUid: targetFloor.turnUid,
-      swipeUid
+      swipeUid,
     });
 
     const extractableIds = new Set(kernel.getSubApiExtractablePluginIds());
-    const activeTargets = [...pluginTargets.values()].filter(t => extractableIds.has(t.id));
+    const activeTargets = [...pluginTargets.values()].filter((t) => extractableIds.has(t.id));
 
     const currentSettings = getSettings();
     const trimmedHint = syncOptions.overrideHint?.trim() ?? "";
@@ -781,7 +785,7 @@ export function createHostStRuntime(
       ...(currentSettings.subApiExtraNote.trim().length > 0
         ? { extraNote: currentSettings.subApiExtraNote.trim() }
         : {}),
-      ...(trimmedHint.length > 0 ? { overrideHint: trimmedHint } : {})
+      ...(trimmedHint.length > 0 ? { overrideHint: trimmedHint } : {}),
     };
 
     const subApiResult = syncOptions.debounced
@@ -796,7 +800,7 @@ export function createHostStRuntime(
         summary: getActiveSummary(),
         cues: lastCues,
         budgetWarning: lastBudgetWarning,
-        subApiResult
+        subApiResult,
       };
     }
 
@@ -816,7 +820,7 @@ export function createHostStRuntime(
         summary: getActiveSummary(),
         cues: lastCues,
         budgetWarning: lastBudgetWarning,
-        subApiResult
+        subApiResult,
       };
     }
 
@@ -827,7 +831,7 @@ export function createHostStRuntime(
       updatedAtMs: scheduler.now(),
       ancestorState: ancestor.ancestorState,
       rawDeltas: subApiResult.deltas,
-      token
+      token,
     });
 
     if (commitRes.status !== "committed" || !commitRes.envelope) {
@@ -847,7 +851,7 @@ export function createHostStRuntime(
         summary: getActiveSummary(),
         cues: lastCues,
         budgetWarning: lastBudgetWarning,
-        subApiResult
+        subApiResult,
       };
     }
 
@@ -855,7 +859,7 @@ export function createHostStRuntime(
       floors[floorIdx] ?? targetFloor,
       swipeUid,
       "committed",
-      commitRes.envelope
+      commitRes.envelope,
     );
     floors[floorIdx] = updatedFloor;
     lastCues = commitRes.stageCues;
@@ -878,7 +882,7 @@ export function createHostStRuntime(
       updatedFloor.sendDate ?? new Date(scheduler.now()).toISOString(),
       updatedFloor.content,
       commitRes.envelope,
-      scheduler.now()
+      scheduler.now(),
     );
     await walStore.append(walEntry);
     walNotice = `WAL 已写入 (${walStore.getBackend()})`;
@@ -894,21 +898,21 @@ export function createHostStRuntime(
       summary: getActiveSummary(),
       cues: commitRes.stageCues,
       budgetWarning: commitRes.budgetWarning,
-      subApiResult
+      subApiResult,
     };
   };
 
   const recompileCurrentFloor = async (
-    overrideHint?: string
+    overrideHint?: string,
   ): Promise<HostStSyncOutcome | null> => {
     hydrateFromFreshChat();
-    const latestAssistant = [...floors].reverse().find(f => f.role === "assistant");
+    const latestAssistant = [...floors].reverse().find((f) => f.role === "assistant");
     if (!latestAssistant) return null;
     const msgIdx = floorToMsgIdx.get(latestAssistant.turnUid);
     if (msgIdx === undefined) return null;
     return syncAssistantFloor(msgIdx, {
       debounced: false,
-      ...(overrideHint ? { overrideHint } : {})
+      ...(overrideHint ? { overrideHint } : {}),
     });
   };
 
@@ -920,7 +924,7 @@ export function createHostStRuntime(
 
   const recoverChatWal = async (
     chatId: string,
-    hostMessages: readonly HostMessageSnapshot[]
+    hostMessages: readonly HostMessageSnapshot[],
   ): Promise<WalRecoveryPlan> => {
     const plan = await walStore.recoverForChat(chatId, hostMessages);
     if (plan.recoveries.length > 0) {
@@ -937,7 +941,7 @@ export function createHostStRuntime(
           content: typeof msg.mes === "string" ? msg.mes : "",
           state: rec.entry.envelope,
           activeSwipeUid: rec.entry.envelope.meta.swipeUid,
-          sendDate: rec.entry.sendDate
+          sendDate: rec.entry.sendDate,
         };
         const persisted = persistFloorToStMessage(msg, recoveredFloor, codec);
         if (persisted.ok) {
@@ -962,7 +966,7 @@ export function createHostStRuntime(
       mode,
       dryRun,
       rawType,
-      quietReentrancyDepth
+      quietReentrancyDepth,
     };
     const skippedByGuard = shouldSkipBeforeGenerate(event);
     recordedGenerations.push({
@@ -971,7 +975,7 @@ export function createHostStRuntime(
       dryRun,
       quietReentrancyDepth,
       skippedByGuard,
-      argTypes: args.map(a => (a === null ? "null" : typeof a))
+      argTypes: args.map((a) => (a === null ? "null" : typeof a)),
     });
     if (skippedByGuard) {
       return;
@@ -1006,7 +1010,7 @@ export function createHostStRuntime(
     if (msgIdx < 0 || msgIdx >= rawChat.length) return;
 
     hydrateFromFreshChat();
-    const floor = floors.find(f => floorToMsgIdx.get(f.turnUid) === msgIdx);
+    const floor = floors.find((f) => floorToMsgIdx.get(f.turnUid) === msgIdx);
     if (!floor || floor.role !== "assistant") return;
 
     if (floor.status === "committed" && floor.state) {
@@ -1056,14 +1060,14 @@ export function createHostStRuntime(
     const trimmed = name.trim() || `动态副本-${kernel.getRealmManager().listRealms().length + 1}`;
     const realmId = createDeterministicUid(
       "realm",
-      `${trimmed}|${scheduler.now()}|${kernel.getRealmManager().listRealms().length}`
+      `${trimmed}|${scheduler.now()}|${kernel.getRealmManager().listRealms().length}`,
     );
     const slot: RealmStateSlot = {
       realmId,
       name: trimmed,
       kind: "realm",
       createdAtMs: scheduler.now(),
-      ...(rulesPrompt !== undefined ? { rulesPrompt } : {})
+      ...(rulesPrompt !== undefined ? { rulesPrompt } : {}),
     };
     const entered = kernel.enterRealm(slot);
     refreshShellAndStage();
@@ -1104,13 +1108,13 @@ export function createHostStRuntime(
       try {
         const mod = await import("@mvu/stage-hd2d");
         const stageRenderer = mod.createHd2dStageRenderer(
-          sharedWorldAdapters ? { worldAdapters: sharedWorldAdapters } : {}
+          sharedWorldAdapters ? { worldAdapters: sharedWorldAdapters } : {},
         );
         sharedWorldAdapters = stageRenderer.suite.worldAdapters;
-        activeStageEnqueueFromText = text => stageRenderer.enqueueFromText(text);
+        activeStageEnqueueFromText = (text) => stageRenderer.enqueueFromText(text);
         lastIngestedStoryFingerprint = "";
         const stageView = mod.createHd2dStageCustomView({
-          controller: stageRenderer
+          controller: stageRenderer,
         });
         stageRendererRegistry.register(stageRenderer);
         stageRendererRegistry.setActive(stageRenderer.id);
@@ -1141,11 +1145,11 @@ export function createHostStRuntime(
         const painterFetcher = createStPainterFetcher({
           getFreshContext,
           getSettings,
-          runWithQuietReentrancyGuard
+          runWithQuietReentrancyGuard,
         });
         const studioView = mod.createStudioPaintCustomView({
           ...(sharedWorldAdapters ? { worldAdapters: sharedWorldAdapters } : {}),
-          painterFetcher
+          painterFetcher,
         });
         studioPaintStatus = "ready";
         visualNotice = "1D 像素工坊已就绪（请切至「视图」标签页打开）";
@@ -1179,23 +1183,23 @@ export function createHostStRuntime(
       syncStatus,
       walNotice,
       theme: initialSettings.theme,
-      onThemeChange: theme => {
+      onThemeChange: (theme) => {
         updateSettings({ theme });
         refreshShellAndStage();
       },
       subApiProfiles: listStConnectionProfiles(initialCtx),
       subApiProfileId: initialSettings.subApiProfileId,
-      onSelectSubApiProfile: profileId => {
+      onSelectSubApiProfile: (profileId) => {
         updateSettings({ subApiProfileId: profileId.trim() });
         refreshShellAndStage();
       },
       paintApiProfileId: initialSettings.paintApiProfileId,
-      onSelectPaintApiProfile: profileId => {
+      onSelectPaintApiProfile: (profileId) => {
         updateSettings({ paintApiProfileId: profileId.trim() });
         refreshShellAndStage();
       },
       includePluginGmPrompts: initialSettings.includePluginGmPrompts,
-      onToggleIncludePluginGmPrompts: enabled => {
+      onToggleIncludePluginGmPrompts: (enabled) => {
         updateSettings({ includePluginGmPrompts: enabled });
         refreshShellAndStage();
       },
@@ -1206,12 +1210,12 @@ export function createHostStRuntime(
         updateSettings({
           subApiPromptOverrides: {
             ...cur.subApiPromptOverrides,
-            [sectionId]: override
-          }
+            [sectionId]: override,
+          },
         });
         refreshShellAndStage();
       },
-      onResetPromptOverride: sectionId => {
+      onResetPromptOverride: (sectionId) => {
         const cur = getSettings();
         const nextOverrides = { ...cur.subApiPromptOverrides };
         delete nextOverrides[sectionId];
@@ -1219,16 +1223,16 @@ export function createHostStRuntime(
         refreshShellAndStage();
       },
       subApiCustomPrompts: initialSettings.subApiCustomPrompts,
-      onChangeSubApiCustomPrompts: entries => {
+      onChangeSubApiCustomPrompts: (entries) => {
         updateSettings({ subApiCustomPrompts: entries });
         refreshShellAndStage();
       },
       subApiExtraNote: initialSettings.subApiExtraNote,
-      onChangeSubApiExtraNote: note => {
+      onChangeSubApiExtraNote: (note) => {
         updateSettings({ subApiExtraNote: note });
         refreshShellAndStage();
       },
-      onRecompileCurrentFloor: hint => {
+      onRecompileCurrentFloor: (hint) => {
         void recompileCurrentFloor(hint);
       },
       hd2dStageStatus,
@@ -1248,12 +1252,10 @@ export function createHostStRuntime(
       realms: kernel.getRealmManager().listRealms(),
       activeRealmId: kernel.getActiveRealm()?.realmId ?? null,
       stagedDraft: kernel.getStagedDraftManager().getDraft(),
-      onSend: text => {
+      onSend: (text) => {
         const freshCtx = getFreshContext();
         const textarea =
-          typeof document !== "undefined"
-            ? document.getElementById("send_textarea")
-            : null;
+          typeof document !== "undefined" ? document.getElementById("send_textarea") : null;
         if (textarea instanceof HTMLTextAreaElement) {
           textarea.value = text;
           textarea.dispatchEvent(new Event("input", { bubbles: true }));
@@ -1274,19 +1276,21 @@ export function createHostStRuntime(
           void freshCtx.generate("swipe");
         }
       },
-      onRetryFailed: turnUid => {
+      onRetryFailed: (turnUid) => {
         if (turnUid) {
           void retryFailedFloor(turnUid);
           return;
         }
         const failed = [...floors]
           .reverse()
-          .find(f => f.role === "assistant" && (f.status === "sync_failed" || f.status === "stale"));
+          .find(
+            (f) => f.role === "assistant" && (f.status === "sync_failed" || f.status === "stale"),
+          );
         if (failed) {
           void retryFailedFloor(failed.turnUid);
         }
       },
-      onResetCircuit: pluginId => {
+      onResetCircuit: (pluginId) => {
         kernel.resetPluginCircuit(pluginId);
         refreshShellAndStage();
       },
@@ -1301,8 +1305,11 @@ export function createHostStRuntime(
         kernel.setModuleEnabled(pluginId, enabled);
         refreshShellAndStage();
       },
-      onSwitchRealm: realmId => {
-        const target = kernel.getRealmManager().listRealms().find(r => r.realmId === realmId);
+      onSwitchRealm: (realmId) => {
+        const target = kernel
+          .getRealmManager()
+          .listRealms()
+          .find((r) => r.realmId === realmId);
         if (target) {
           kernel.enterRealm(target);
         } else {
@@ -1310,24 +1317,24 @@ export function createHostStRuntime(
         }
         refreshShellAndStage();
       },
-      onCreateRealm: name => {
+      onCreateRealm: (name) => {
         createDynamicRealm(name);
       },
       onDiscardStagedDraft: () => {
         kernel.getStagedDraftManager().discard();
         refreshShellAndStage();
       },
-      onExpandChange: expanded => {
+      onExpandChange: (expanded) => {
         const fresh = getFreshContext();
         const key = resolveActiveCharacterKey(fresh);
         const cur = getSettings();
         updateSettings({
           expandedByCharacter: {
             ...cur.expandedByCharacter,
-            [key]: expanded
-          }
+            [key]: expanded,
+          },
         });
-      }
+      },
     });
   }
 
@@ -1402,9 +1409,9 @@ export function createHostStRuntime(
     unregisterPlugin,
     getRegisteredPluginIds: () => [...pluginTargets.keys()],
     registerCustomView,
-    registerStageRenderer: renderer => stageRendererRegistry.register(renderer),
-    setActiveStageRenderer: id => stageRendererRegistry.setActive(id),
-    mountLazyStagePack: async loader => {
+    registerStageRenderer: (renderer) => stageRendererRegistry.register(renderer),
+    setActiveStageRenderer: (id) => stageRendererRegistry.setActive(id),
+    mountLazyStagePack: async (loader) => {
       const pack = await loader();
       stageRendererRegistry.register(pack.stageRenderer);
       stageRendererRegistry.setActive(pack.stageRenderer.id);
@@ -1415,7 +1422,7 @@ export function createHostStRuntime(
       }
       return pack.stageRenderer.id;
     },
-    mountLazyCustomView: async loader => {
+    mountLazyCustomView: async (loader) => {
       const view = await loader();
       registerCustomView(view);
       return view.id;
@@ -1428,7 +1435,7 @@ export function createHostStRuntime(
       return res;
     },
     getModuleToggleItems,
-    enterRealm: realm => {
+    enterRealm: (realm) => {
       const entered = kernel.enterRealm(realm);
       refreshShellAndStage();
       return entered;
@@ -1468,7 +1475,7 @@ export function createHostStRuntime(
     recompileCurrentFloor,
     retryFailedFloor,
     recoverChatWal,
-    dispose
+    dispose,
   };
 }
 
@@ -1485,10 +1492,10 @@ export function bootHostSt(): HostStRuntime | null {
   if (activeRuntime) {
     activeRuntime.dispose();
   }
-  activeRuntime = createHostStRuntime(
-    () => window.SillyTavern?.getContext?.() ?? {},
-    { mountTarget: document.body, registerV2DefaultPack: true }
-  );
+  activeRuntime = createHostStRuntime(() => window.SillyTavern?.getContext?.() ?? {}, {
+    mountTarget: document.body,
+    registerV2DefaultPack: true,
+  });
   return activeRuntime;
 }
 

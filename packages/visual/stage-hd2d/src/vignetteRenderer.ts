@@ -91,7 +91,9 @@ export function createVignetteRenderer(
   actorHelper?: NoncombatActorHelper | null,
 ): VignetteRenderer {
   const parser = createNoncombatParser(kernel, worldAdapters);
-  const ownedCharRenderer = actorHelper ? null : createCharacterRenderer(kernel, worldAdapters, spriteBank);
+  const ownedCharRenderer = actorHelper
+    ? null
+    : createCharacterRenderer(kernel, worldAdapters, spriteBank);
   const helper: NoncombatActorHelper =
     actorHelper || createNoncombatActorHelper(kernel, worldAdapters, spriteBank, ownedCharRenderer);
 
@@ -114,7 +116,15 @@ export function createVignetteRenderer(
 
   function getTriggers(stageData: VignetteStageData | null | undefined): VignetteTrigger[] {
     const vt: VignetteType = stageData?.delta?.vignetteType || "location";
-    return [{ id: `vig_${vt}`, atMs: 420, stopMs: vt === "crisis" ? 48 : 0, invMs: 0, type: `vignette_${vt}` }];
+    return [
+      {
+        id: `vig_${vt}`,
+        atMs: 420,
+        stopMs: vt === "crisis" ? 48 : 0,
+        invMs: 0,
+        type: `vignette_${vt}`,
+      },
+    ];
   }
 
   function renderFrame(
@@ -152,7 +162,13 @@ export function createVignetteRenderer(
     const bodyH = bodyBot - bodyTop;
 
     const toneKey: ToneKey =
-      vType === "crisis" ? "RED" : vType === "rest" ? "GOLD" : vType === "quest" ? "VIOLET" : "CYAN";
+      vType === "crisis"
+        ? "RED"
+        : vType === "rest"
+          ? "GOLD"
+          : vType === "quest"
+            ? "VIOLET"
+            : "CYAN";
     const tone = kernel.getTone(pal, toneKey);
     const goldTone = kernel.getTone(pal, "GOLD");
 
@@ -271,7 +287,14 @@ export function createVignetteRenderer(
       const walkStart = Math.max(safeBox.x0 + 12, Math.round(vw * 0.16));
       const walkSpan = Math.min(40, Math.max(16, Math.round(vw * 0.26)));
       const walkX = Math.round(walkStart + kernel.easeOutQuad(p) * walkSpan);
-      actorJobs.push({ unit: leadAlly, vx: walkX, vy: bodyBot, facing: 1, pose: "walk", toneKey: "CYAN" });
+      actorJobs.push({
+        unit: leadAlly,
+        vx: walkX,
+        vy: bodyBot,
+        facing: 1,
+        pose: "walk",
+        toneKey: "CYAN",
+      });
     }
 
     vCtx.fillStyle = pal.K0;
@@ -290,7 +313,9 @@ export function createVignetteRenderer(
     for (const job of actorJobs) {
       const srX0 = job.minVxLeft !== undefined ? Math.round(job.minVxLeft * sx) : 4;
       const srX1 =
-        job.maxVxRight !== undefined ? Math.max(srX0 + 40, Math.round(job.maxVxRight * sx)) : rect.w - 4;
+        job.maxVxRight !== undefined
+          ? Math.max(srX0 + 40, Math.round(job.maxVxRight * sx))
+          : rect.w - 4;
       helper.drawActorToken(ctx, {
         name: job.unit.name,
         archetype: job.unit.archetype,
@@ -314,17 +339,29 @@ export function createVignetteRenderer(
     kernel.drawCornerBadge(
       ctx,
       d.stamp ||
-        (vType === "crisis" ? "WARNING" : vType === "rest" ? "RESTED" : vType === "quest" ? "QUEST" : "ARRIVED"),
+        (vType === "crisis"
+          ? "WARNING"
+          : vType === "rest"
+            ? "RESTED"
+            : vType === "quest"
+              ? "QUEST"
+              : "ARRIVED"),
       pal,
       vType === "rest" ? kernel.getTone(pal, "GREEN") : tone,
       Math.floor(rect.w * 0.48),
     );
     ctx.fillStyle = pal.K3;
     ctx.font =
-      (metrics.isCompact ? "bold 10px" : "bold 11px") + ' "JetBrains Mono", "PingFang SC", sans-serif';
+      (metrics.isCompact ? "bold 10px" : "bold 11px") +
+      ' "JetBrains Mono", "PingFang SC", sans-serif';
     ctx.textBaseline = "middle";
     const line = d.subtitle ? `${d.title} · ${d.subtitle}` : d.title;
-    ctx.fillText(String(line || ""), 8, rect.h - Math.round(footerH * sy * 0.48), Math.max(60, rect.w - 16));
+    ctx.fillText(
+      String(line || ""),
+      8,
+      rect.h - Math.round(footerH * sy * 0.48),
+      Math.max(60, rect.w - 16),
+    );
     ctx.restore();
 
     return { active: simMs < (durMs || getDurationMs(stageData)), vignetteType: vType };

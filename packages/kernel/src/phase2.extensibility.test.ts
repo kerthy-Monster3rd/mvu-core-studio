@@ -6,7 +6,7 @@ import {
   generatePreRolledDicePool,
   mergeDicePoolSpecs,
   resolveModuleManifest,
-  validatePluginEventGraph
+  validatePluginEventGraph,
 } from "./index.js";
 
 describe("Phase 2 · DicePoolSpec & Custom Dice Aggregation", () => {
@@ -15,8 +15,8 @@ describe("Phase 2 · DicePoolSpec & Custom Dice Aggregation", () => {
       d100Count: 4,
       customDice: [
         { sides: 10, count: 3, label: "bonus_d10" },
-        { sides: 3, count: 2, label: "san_d3" }
-      ]
+        { sides: 3, count: 2, label: "san_d3" },
+      ],
     };
     const merged = mergeDicePoolSpecs([cocSpec]);
     expect(merged.d20Count).toBe(0);
@@ -26,7 +26,7 @@ describe("Phase 2 · DicePoolSpec & Custom Dice Aggregation", () => {
     const pool = generatePreRolledDicePool({
       turnUid: "turn_coc_01",
       swipeUid: "swipe_coc_01",
-      ...merged
+      ...merged,
     });
     expect(pool.d20).toHaveLength(0);
     expect(pool.d100).toHaveLength(4);
@@ -45,7 +45,7 @@ describe("Phase 2 · DicePoolSpec & Custom Dice Aggregation", () => {
   it("merges multiple active plugins by taking max dice counts deterministically", () => {
     const merged = mergeDicePoolSpecs([
       { d20Count: 2, customDice: [{ sides: 6, count: 3, label: "wod_d6" }] },
-      { d20Count: 6, d100Count: 2, customDice: [{ sides: 6, count: 5, label: "wod_d6" }] }
+      { d20Count: 6, d100Count: 2, customDice: [{ sides: 6, count: 5, label: "wod_d6" }] },
     ]);
     expect(merged.d20Count).toBe(6);
     expect(merged.d100Count).toBe(2);
@@ -68,7 +68,7 @@ describe("Phase 2 · Core Domain Events & Static Event Graph Validation", () => 
       scope: "realm",
       emits: [CORE_DOMAIN_EVENTS.ABSORB_DAMAGE],
       listens: [CORE_DOMAIN_EVENTS.CLOCK_TICK],
-      dicePoolSpec: { d100Count: 3 }
+      dicePoolSpec: { d100Count: 3 },
     });
     expect(resolved.emits).toEqual([CORE_DOMAIN_EVENTS.ABSORB_DAMAGE]);
     expect(resolved.listens).toEqual([CORE_DOMAIN_EVENTS.CLOCK_TICK]);
@@ -78,23 +78,23 @@ describe("Phase 2 · Core Domain Events & Static Event Graph Validation", () => 
   it("passes valid DAG event graphs and detects orphan events and cycles", () => {
     const valid = validatePluginEventGraph([
       { id: "combat", manifest: { emits: [CORE_DOMAIN_EVENTS.ABSORB_DAMAGE] } },
-      { id: "base", manifest: { listens: [CORE_DOMAIN_EVENTS.ABSORB_DAMAGE] } }
+      { id: "base", manifest: { listens: [CORE_DOMAIN_EVENTS.ABSORB_DAMAGE] } },
     ]);
     expect(valid.ok).toBe(true);
     expect(valid.orphanEvents).toHaveLength(0);
     expect(valid.cycles).toHaveLength(0);
 
     const orphan = validatePluginEventGraph([
-      { id: "combat", manifest: { emits: ["custom.unhandled.event"] } }
+      { id: "combat", manifest: { emits: ["custom.unhandled.event"] } },
     ]);
     expect(orphan.ok).toBe(false);
     expect(orphan.orphanEvents).toEqual([
-      { pluginId: "combat", eventType: "custom.unhandled.event" }
+      { pluginId: "combat", eventType: "custom.unhandled.event" },
     ]);
 
     const cyclic = validatePluginEventGraph([
       { id: "plugin-a", manifest: { emits: ["ev.ab"], listens: ["ev.ba"] } },
-      { id: "plugin-b", manifest: { emits: ["ev.ba"], listens: ["ev.ab"] } }
+      { id: "plugin-b", manifest: { emits: ["ev.ba"], listens: ["ev.ab"] } },
     ]);
     expect(cyclic.ok).toBe(false);
     expect(cyclic.cycles.length).toBeGreaterThanOrEqual(1);

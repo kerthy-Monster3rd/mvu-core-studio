@@ -6,16 +6,10 @@ import type {
   CustomViewSlot,
 } from "@mvu/protocol";
 import { createFreeDrawStudio } from "./freeDrawStudio.js";
-import type {
-  WorkshopShellController,
-  WorkshopShellOptions,
-} from "./types.js";
+import type { WorkshopShellController, WorkshopShellOptions } from "./types.js";
 import { createWorkshopShell } from "./workshopShell.js";
 import type { WorkshopShellDeps } from "./workshopShell.js";
-import {
-  createStudioDialog,
-  createWorkshopLayout,
-} from "./workshopTemplate.js";
+import { createStudioDialog, createWorkshopLayout } from "./workshopTemplate.js";
 
 export const STUDIO_PAINT_VIEW_ID = "view-studio-paint" as const;
 export const STUDIO_PAINT_PLUGIN_ID = "studio-paint" as const;
@@ -47,7 +41,7 @@ export function createDefaultWorkshopDeps(): WorkshopShellDeps {
  * workshopTemplate, freeDrawStudio, and workshopShell.
  */
 export function createStudioPaintWorkshop(
-  options: WorkshopShellOptions = {}
+  options: WorkshopShellOptions = {},
 ): WorkshopShellController {
   return createWorkshopShell(options, createDefaultWorkshopDeps());
 }
@@ -57,7 +51,7 @@ export function createStudioPaintWorkshop(
  * pulling @mvu/studio-paint into the core host-st initial bundle.
  */
 export async function loadStudioPaintWorkshop(
-  options: WorkshopShellOptions = {}
+  options: WorkshopShellOptions = {},
 ): Promise<WorkshopShellController> {
   return createStudioPaintWorkshop(options);
 }
@@ -75,7 +69,7 @@ export interface StudioPaintCustomViewOptions extends WorkshopShellOptions {
  * for mounting the Shadow-DOM-safe 1D pixel workshop with full VRAM cleanup.
  */
 export function createStudioPaintCustomView(
-  options: StudioPaintCustomViewOptions = {}
+  options: StudioPaintCustomViewOptions = {},
 ): CustomViewRenderer {
   let ownedController: WorkshopShellController | null = null;
   let activeCleanup: (() => void) | null = null;
@@ -91,10 +85,7 @@ export function createStudioPaintCustomView(
     }
   };
 
-  const mount = (
-    container: CustomViewMountTarget,
-    bridge: CustomViewBridge
-  ): (() => void) => {
+  const mount = (container: CustomViewMountTarget, bridge: CustomViewBridge): (() => void) => {
     unmount();
 
     const hostEl = container as HTMLElement;

@@ -1,11 +1,7 @@
 import * as v from "valibot";
 import type { DslRouteHandler } from "@mvu/protocol";
 import { compileUpdateVariableDslToDeltas } from "./dslBridge.js";
-import type {
-  CleaningStage,
-  SubApiCleaningResult,
-  SubApiPluginTarget
-} from "./types.js";
+import type { CleaningStage, SubApiCleaningResult, SubApiPluginTarget } from "./types.js";
 
 /**
  * Stage 1 of the 4-stage cleaning pipeline per GEMINI.md §5:
@@ -69,13 +65,13 @@ export function extractTopLevelBraceSlices(text: string): readonly string[] {
         escapeNext = false;
       } else if (ch === "\\") {
         escapeNext = true;
-      } else if (ch === "\"") {
+      } else if (ch === '"') {
         inString = false;
       }
       continue;
     }
 
-    if (ch === "\"") {
+    if (ch === '"') {
       if (depth > 0) {
         inString = true;
       }
@@ -105,16 +101,13 @@ export function extractTopLevelBraceSlices(text: string): readonly string[] {
 }
 
 export const SubApiEnvelopeSchema = v.object({
-  deltas: v.record(
-    v.pipe(v.string(), v.minLength(1), v.maxLength(64)),
-    v.unknown()
-  )
+  deltas: v.record(v.pipe(v.string(), v.minLength(1), v.maxLength(64)), v.unknown()),
 });
 
 export type ValidatedSubApiEnvelope = v.InferOutput<typeof SubApiEnvelopeSchema>;
 
 export function validateSubApiEnvelope(
-  raw: unknown
+  raw: unknown,
 ):
   | { readonly ok: true; readonly data: ValidatedSubApiEnvelope }
   | { readonly ok: false; readonly reason: string } {
@@ -122,7 +115,7 @@ export function validateSubApiEnvelope(
   if (result.success) {
     return { ok: true, data: result.output };
   }
-  const message = result.issues.map(issue => issue.message).join("; ");
+  const message = result.issues.map((issue) => issue.message).join("; ");
   return { ok: false, reason: message || "Invalid sub-API envelope" };
 }
 
@@ -135,19 +128,22 @@ export function createBoundedStringSchema(minLength: number, maxLength: number) 
 }
 
 export function createBoundedArraySchema<
-  TItem extends v.BaseSchema<unknown, unknown, v.BaseIssue<unknown>>
+  TItem extends v.BaseSchema<unknown, unknown, v.BaseIssue<unknown>>,
 >(itemSchema: TItem, maxLength: number) {
   return v.pipe(v.array(itemSchema), v.maxLength(maxLength));
 }
 
 function tryValidateCandidate(
   candidate: string,
-  pluginMap: ReadonlyMap<string, SubApiPluginTarget>
+  pluginMap: ReadonlyMap<string, SubApiPluginTarget>,
 ):
   | {
       readonly ok: true;
       readonly deltas: Readonly<Record<string, unknown>>;
-      readonly optionalPluginErrors: readonly { readonly pluginId: string; readonly reason: string }[];
+      readonly optionalPluginErrors: readonly {
+        readonly pluginId: string;
+        readonly reason: string;
+      }[];
     }
   | {
       readonly ok: false;
@@ -181,14 +177,14 @@ function tryValidateCandidate(
       if (plugin.manifest?.criticality === "optional") {
         optionalPluginErrors.push({
           pluginId,
-          reason: `Optional plugin '${pluginId}' delta invalid: ${pluginCheck.reason}`
+          reason: `Optional plugin '${pluginId}' delta invalid: ${pluginCheck.reason}`,
         });
         continue;
       }
       return {
         ok: false,
         code: "PLUGIN_SCHEMA_INVALID",
-        reason: `Plugin '${pluginId}' delta invalid: ${pluginCheck.reason}`
+        reason: `Plugin '${pluginId}' delta invalid: ${pluginCheck.reason}`,
       };
     }
     validatedDeltas[pluginId] = pluginCheck.value;
@@ -209,7 +205,7 @@ function tryValidateCandidate(
 export function cleanAndValidateSubApiReply(
   rawText: string,
   plugins: readonly SubApiPluginTarget[],
-  extraDslRoutes?: readonly DslRouteHandler[]
+  extraDslRoutes?: readonly DslRouteHandler[],
 ): SubApiCleaningResult {
   const stripped = stripThinkingTags(rawText);
   if (stripped.length === 0) {
@@ -218,7 +214,7 @@ export function cleanAndValidateSubApiReply(
       code: "EMPTY_RESPONSE",
       reason: "Sub-API reply is empty after stripping <think> tags",
       strippedText: stripped,
-      candidateCount: 0
+      candidateCount: 0,
     };
   }
 
@@ -231,7 +227,7 @@ export function cleanAndValidateSubApiReply(
 
   const tryList = (
     candidates: readonly string[],
-    stage: CleaningStage
+    stage: CleaningStage,
   ):
     | { readonly hit: SubApiCleaningResult }
     | {
@@ -258,8 +254,8 @@ export function cleanAndValidateSubApiReply(
             matchedSlice: candidate,
             deltas: checked.deltas,
             candidateCount: totalCandidates,
-            optionalPluginErrors: checked.optionalPluginErrors
-          }
+            optionalPluginErrors: checked.optionalPluginErrors,
+          },
         };
       }
       if (!bestError || checked.code === "PLUGIN_SCHEMA_INVALID") {
@@ -302,7 +298,7 @@ export function cleanAndValidateSubApiReply(
         matchedSlice: dslCompiled.rawBlock,
         deltas: dslChecked.deltas,
         candidateCount: totalCandidates,
-        optionalPluginErrors: dslChecked.optionalPluginErrors
+        optionalPluginErrors: dslChecked.optionalPluginErrors,
       };
     }
     return {
@@ -310,7 +306,7 @@ export function cleanAndValidateSubApiReply(
       code: dslChecked.code,
       reason: dslChecked.reason,
       strippedText: stripped,
-      candidateCount: totalCandidates
+      candidateCount: totalCandidates,
     };
   }
 
@@ -320,20 +316,20 @@ export function cleanAndValidateSubApiReply(
       code: "NO_JSON_CANDIDATE",
       reason: "No fenced JSON block or balanced {...} object found in sub-API reply",
       strippedText: stripped,
-      candidateCount: 0
+      candidateCount: 0,
     };
   }
 
   const finalError =
     fenceRes.error?.code === "PLUGIN_SCHEMA_INVALID"
       ? fenceRes.error
-      : braceRes.error ?? fenceRes.error;
+      : (braceRes.error ?? fenceRes.error);
 
   return {
     ok: false,
     code: finalError ? finalError.code : "ENVELOPE_INVALID",
     reason: finalError ? finalError.reason : "All JSON candidates failed validation",
     strippedText: stripped,
-    candidateCount: totalCandidates
+    candidateCount: totalCandidates,
   };
 }

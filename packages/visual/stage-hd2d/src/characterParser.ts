@@ -58,20 +58,12 @@ export interface CharacterSpriteDna extends HumanRigDna {
 }
 
 export type CharacterChangeKind =
-  | "camp_flip"
-  | "role_evolve"
-  | "status_shift"
-  | "relation_shift"
-  | "panel_upgrade";
+  "camp_flip" | "role_evolve" | "status_shift" | "relation_shift" | "panel_upgrade";
 
 export type CharacterStageVariant = "boss_rift" | "heroic_cut" | "crisis_shift" | "dossier";
 
 export type CharacterWaveform =
-  | "MANIC_SPIKE"
-  | "RESONANT_SINE"
-  | "GLITCH_NOISE"
-  | "SQUARE_DATA"
-  | "HEARTBEAT";
+  "MANIC_SPIKE" | "RESONANT_SINE" | "GLITCH_NOISE" | "SQUARE_DATA" | "HEARTBEAT";
 
 export interface CharacterChangeItem {
   readonly field: string;
@@ -286,7 +278,8 @@ export function parsePanelMetrics(
   const hp = hpM ? safeInt(hpM[1], 0) : 0;
   const ac = acM ? safeInt(acM[1], 0) : 0;
   const dc = dcM ? safeInt(dcM[1], 0) : 0;
-  const isCivilian = (/平民|非战|无武装|普通人/.test(s) && hp === 0) || (hp === 0 && ac === 0 && dc === 0);
+  const isCivilian =
+    (/平民|非战|无武装|普通人/.test(s) && hp === 0) || (hp === 0 && ac === 0 && dc === 0);
   let threat = 18;
   if (!isCivilian) {
     threat = clampFn(Math.round(hp * 0.62 + ac * 1.45 + dc * 1.25), 22, 100);
@@ -299,7 +292,9 @@ export function parsePanelMetrics(
   return { hp, ac, dc, isCivilian, threat, statPills };
 }
 
-export function extractTraits(details: readonly { readonly k: string; readonly v: string }[] | undefined): CharacterTraits {
+export function extractTraits(
+  details: readonly { readonly k: string; readonly v: string }[] | undefined,
+): CharacterTraits {
   const out: CharacterTraits = {
     personality: "",
     speechStyle: "",
@@ -316,7 +311,8 @@ export function extractTraits(details: readonly { readonly k: string; readonly v
     if (/性格底色|性格|气质/.test(k)) out.personality = v;
     else if (/语言风格|口吻|语态/.test(k)) out.speechStyle = v;
     else if (/典型台词|台词|语录|口头禅/.test(k)) out.quote = v;
-    else if (/外观|武装|外貌|装束|特征/.test(k)) out.appearance = out.appearance ? `${out.appearance} ${v}` : v;
+    else if (/外观|武装|外貌|装束|特征/.test(k))
+      out.appearance = out.appearance ? `${out.appearance} ${v}` : v;
     else if (/关系|态度|好感|阵营变化/.test(k)) out.relation = v;
     else if (/状态|伤势|阶段/.test(k)) out.status = v;
   }
@@ -396,7 +392,8 @@ function resolveToneKey(
     if (pk === "status_shift") return changeDiff.isRecovery ? "GREEN" : "RED";
   }
   if (profile.isEnemy) {
-    if (hasFantasy && /暗影|亡灵|深渊|诅咒|幽影|灵体/.test(full) && !/红|血|火|炎|魔王/.test(full)) return "VIOLET";
+    if (hasFantasy && /暗影|亡灵|深渊|诅咒|幽影|灵体/.test(full) && !/红|血|火|炎|魔王/.test(full))
+      return "VIOLET";
     return "RED";
   }
   if (/友方|同伴|盟友/.test(profile.camp)) {
@@ -422,13 +419,20 @@ function resolveStageVariant(
     if (changeDiff.primaryKind === "status_shift") return "crisis_shift";
     return "dossier";
   }
-  if (metrics.threat >= 82 || /首领|BOSS|魔王|领主|统帅|霸主/i.test(`${profile.role} ${profile.target}`)) {
+  if (
+    metrics.threat >= 82 ||
+    /首领|BOSS|魔王|领主|统帅|霸主/i.test(`${profile.role} ${profile.target}`)
+  ) {
     return "boss_rift";
   }
-  if (metrics.isCivilian || /掌柜|侦探|学者|医师|商人|平民/.test(`${profile.role} ${profile.panel}`)) {
+  if (
+    metrics.isCivilian ||
+    /掌柜|侦探|学者|医师|商人|平民/.test(`${profile.role} ${profile.panel}`)
+  ) {
     return "dossier";
   }
-  if (profile.isEnemy || /骑士|剑士|战士|先锋|猎手|刺客|游侠|翼装/.test(profile.role)) return "heroic_cut";
+  if (profile.isEnemy || /骑士|剑士|战士|先锋|猎手|刺客|游侠|翼装/.test(profile.role))
+    return "heroic_cut";
   return "dossier";
 }
 
@@ -529,9 +533,14 @@ export function computeCharacterDiff(
     kinds.add("role_evolve");
     changes.push({ field: "职阶", prev: prevProfile.role, cur: curProfile.role, toneKey: "GOLD" });
   }
-  if (prevMetrics.hp !== curMetrics.hp || prevMetrics.ac !== curMetrics.ac || prevMetrics.dc !== curMetrics.dc) {
+  if (
+    prevMetrics.hp !== curMetrics.hp ||
+    prevMetrics.ac !== curMetrics.ac ||
+    prevMetrics.dc !== curMetrics.dc
+  ) {
     const hpDrop = prevMetrics.hp > 0 && curMetrics.hp < prevMetrics.hp;
-    if (hpDrop && curMetrics.hp <= Math.max(4, Math.round(prevMetrics.hp * 0.35))) kinds.add("status_shift");
+    if (hpDrop && curMetrics.hp <= Math.max(4, Math.round(prevMetrics.hp * 0.35)))
+      kinds.add("status_shift");
     else kinds.add("panel_upgrade");
     changes.push({
       field: "面板",
@@ -563,7 +572,8 @@ export function computeCharacterDiff(
 
   if (opts.forceChangeKind && opts.forceChangeKind !== "auto") {
     kinds.add(opts.forceChangeKind);
-    if (!changes.length) changes.push({ field: "状态", prev: "旧态", cur: "新态", toneKey: "GOLD" });
+    if (!changes.length)
+      changes.push({ field: "状态", prev: "旧态", cur: "新态", toneKey: "GOLD" });
   }
 
   const changeKinds = Array.from(kinds);
@@ -664,7 +674,9 @@ export function normalizeCharacterScene(
   );
 
   const rawDna = decodeSpriteDna(profile, metrics, traits, envEnvelope, geneSeed, kernel);
-  const dnaLock: CharacterDnaLock = kernel.isObj(controlOverrides.dnaLock) ? controlOverrides.dnaLock : {};
+  const dnaLock: CharacterDnaLock = kernel.isObj(controlOverrides.dnaLock)
+    ? controlOverrides.dnaLock
+    : {};
   const pickLock = (val: string | undefined, fallback: string): string =>
     val && val !== "auto" ? val : fallback;
 
@@ -702,7 +714,12 @@ export function normalizeCharacterScene(
       geneSeed ^ 0x51a3,
       kernel,
     );
-    prevToneKey = resolveToneKey(characterDiff.prevProfile, characterDiff.prevMetrics, envEnvelope, null);
+    prevToneKey = resolveToneKey(
+      characterDiff.prevProfile,
+      characterDiff.prevMetrics,
+      envEnvelope,
+      null,
+    );
   }
 
   const toneKey = resolveToneKey(profile, metrics, envEnvelope, characterDiff);
@@ -788,9 +805,18 @@ export function normalizeCharacterScene(
       worldDomainLabel: labelText,
       biome: bio.biome === "auto" ? "town" : bio.biome,
       indoor: bio.indoor,
-      atmo: bio.atmo === "auto" ? (profile.isEnemy && metrics.threat >= 80 ? "war" : "night") : bio.atmo,
+      atmo:
+        bio.atmo === "auto"
+          ? profile.isEnemy && metrics.threat >= 80
+            ? "war"
+            : "night"
+          : bio.atmo,
       weather:
-        bio.weather === "auto" ? (profile.isEnemy && metrics.threat >= 80 ? "embers" : "dust") : bio.weather,
+        bio.weather === "auto"
+          ? profile.isEnemy && metrics.threat >= 80
+            ? "embers"
+            : "dust"
+          : bio.weather,
       loc,
       locSummary,
       time,
@@ -833,7 +859,8 @@ export function normalizeCharacterScene(
       engineVersion: CQ_ENGINE_VERSION,
       paletteId: kernel.prefs.paletteId,
       perfTier: kernel.prefs.perfTier,
-      playbackSpeed: typeof controlOverrides.playbackSpeed === "number" ? controlOverrides.playbackSpeed : 1,
+      playbackSpeed:
+        typeof controlOverrides.playbackSpeed === "number" ? controlOverrides.playbackSpeed : 1,
       enableFrameBreak:
         typeof controlOverrides.enableFrameBreak === "boolean"
           ? controlOverrides.enableFrameBreak

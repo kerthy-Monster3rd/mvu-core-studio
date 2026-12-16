@@ -2,10 +2,7 @@ import type { DynamicCodexEntry, PluginReadContext } from "@mvu/protocol";
 import { MODULE_ID } from "./manifest.js";
 import type { MemoryCodexState, MemoryRecord } from "./schema.js";
 
-function isRecordVisibleInRealm(
-  rec: MemoryRecord,
-  activeRealmId: string | null
-): boolean {
+function isRecordVisibleInRealm(rec: MemoryRecord, activeRealmId: string | null): boolean {
   if (!rec.realmId) return true;
   return activeRealmId !== null && rec.realmId === activeRealmId;
 }
@@ -17,24 +14,20 @@ function isRecordVisibleInRealm(
  */
 export function buildMemoryCodexEntries(
   state: MemoryCodexState,
-  ctx: PluginReadContext
+  ctx: PluginReadContext,
 ): readonly DynamicCodexEntry[] {
   const activeRealmId = ctx.activeRealm?.realmId ?? null;
-  const visible = state.records.filter(r =>
-    isRecordVisibleInRealm(r, activeRealmId)
-  );
+  const visible = state.records.filter((r) => isRecordVisibleInRealm(r, activeRealmId));
   if (visible.length === 0) {
     return [];
   }
 
   const entries: DynamicCodexEntry[] = [];
   const recentSlice = visible.slice(-state.recentWindow);
-  const recentIds = new Set(recentSlice.map(r => r.id));
+  const recentIds = new Set(recentSlice.map((r) => r.id));
 
   if (recentSlice.length > 0) {
-    const lines = recentSlice.map(
-      r => `- [${r.time}] ${r.title}：${r.summary}`
-    );
+    const lines = recentSlice.map((r) => `- [${r.time}] ${r.title}：${r.summary}`);
     entries.push({
       id: `${MODULE_ID}:recent-window`,
       pluginId: MODULE_ID,
@@ -43,7 +36,7 @@ export function buildMemoryCodexEntries(
       alwaysOn: true,
       priority: 35,
       content: `[RECENT_MEMORY // 最近 ${recentSlice.length} 条]\n${lines.join("\n")}`,
-      tags: ["memory", "recent"]
+      tags: ["memory", "recent"],
     });
   }
 
@@ -61,7 +54,7 @@ export function buildMemoryCodexEntries(
       alwaysOn: rec.pinned,
       priority: 60 + rec.importance * 5,
       content: `[MEMORY // ${rec.title} (${rec.time})] ${rec.summary}`,
-      tags: ["memory", `imp:${rec.importance}`, ...(rec.pinned ? ["pinned"] : [])]
+      tags: ["memory", `imp:${rec.importance}`, ...(rec.pinned ? ["pinned"] : [])],
     });
   }
 

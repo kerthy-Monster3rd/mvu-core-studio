@@ -19,7 +19,7 @@ export const ATLAS_BIOME_VISUALS: Readonly<Record<string, AtlasViewBiomeVisual>>
   ruin: { label: "遗迹/神殿", stroke: "#c084fc", fill: "#1b1026", sym: "遗" },
   mountain: { label: "山岳/高地", stroke: "#94a3b8", fill: "#141a21", sym: "山" },
   town: { label: "聚落/街区", stroke: "#00ff66", fill: "#0c1d13", sym: "镇" },
-  landmark: { label: "地标", stroke: "#34d399", fill: "#0c1d13", sym: "◈" }
+  landmark: { label: "地标", stroke: "#34d399", fill: "#0c1d13", sym: "◈" },
 };
 
 export interface AtlasViewNode {
@@ -82,7 +82,7 @@ export function parseAtlasViewData(raw: unknown): AtlasViewSnapshot {
       nodes: {},
       edges: [],
       roster: {},
-      pendingLoreKeys: []
+      pendingLoreKeys: [],
     };
   }
 
@@ -91,14 +91,10 @@ export function parseAtlasViewData(raw: unknown): AtlasViewSnapshot {
     for (const [k, item] of Object.entries(raw.nodes)) {
       if (!isPlainRecord(item)) continue;
       const name =
-        typeof item.name === "string" && item.name.trim().length > 0
-          ? item.name.trim()
-          : k.trim();
+        typeof item.name === "string" && item.name.trim().length > 0 ? item.name.trim() : k.trim();
       if (!name) continue;
-      const x =
-        typeof item.x === "number" && Number.isFinite(item.x) ? item.x : 0;
-      const y =
-        typeof item.y === "number" && Number.isFinite(item.y) ? item.y : 0;
+      const x = typeof item.x === "number" && Number.isFinite(item.x) ? item.x : 0;
+      const y = typeof item.y === "number" && Number.isFinite(item.y) ? item.y : 0;
       nodes[name] = {
         name,
         x,
@@ -108,7 +104,7 @@ export function parseAtlasViewData(raw: unknown): AtlasViewSnapshot {
         summary: typeof item.summary === "string" ? item.summary : "",
         firstTime: typeof item.firstTime === "string" ? item.firstTime : "未知",
         lastTime: typeof item.lastTime === "string" ? item.lastTime : "未知",
-        locked: item.locked === true
+        locked: item.locked === true,
       };
     }
   }
@@ -130,9 +126,7 @@ export function parseAtlasViewData(raw: unknown): AtlasViewSnapshot {
     for (const [k, item] of Object.entries(raw.roster)) {
       if (!isPlainRecord(item)) continue;
       const name =
-        typeof item.name === "string" && item.name.trim().length > 0
-          ? item.name.trim()
-          : k.trim();
+        typeof item.name === "string" && item.name.trim().length > 0 ? item.name.trim() : k.trim();
       if (!name) continue;
       const keywords = Array.isArray(item.keywords)
         ? item.keywords.filter((x): x is string => typeof x === "string")
@@ -140,38 +134,37 @@ export function parseAtlasViewData(raw: unknown): AtlasViewSnapshot {
       const chronicle: AtlasViewChronicleEntry[] = Array.isArray(item.chronicle)
         ? item.chronicle
             .filter(isPlainRecord)
-            .map(ev => ({
+            .map((ev) => ({
               time: typeof ev.time === "string" ? ev.time : "近期",
-              text: typeof ev.text === "string" ? ev.text : ""
+              text: typeof ev.text === "string" ? ev.text : "",
             }))
-            .filter(ev => ev.text.trim().length > 0)
+            .filter((ev) => ev.text.trim().length > 0)
         : [];
       roster[name] = {
         name,
         keywords,
         dossier: typeof item.dossier === "string" ? item.dossier : "",
         chronicle,
-        locked: item.locked === true
+        locked: item.locked === true,
       };
     }
   }
 
   const pendingLoreKeys = isPlainRecord(raw.pendingLore)
-    ? Object.keys(raw.pendingLore).filter(k => {
+    ? Object.keys(raw.pendingLore).filter((k) => {
         const list = raw.pendingLore && isPlainRecord(raw.pendingLore) ? raw.pendingLore[k] : null;
         return Array.isArray(list) && list.length > 0;
       })
     : [];
 
-  const currentLocation =
-    typeof raw.currentLocation === "string" ? raw.currentLocation.trim() : "";
+  const currentLocation = typeof raw.currentLocation === "string" ? raw.currentLocation.trim() : "";
 
   return {
     currentLocation,
     nodes,
     edges,
     roster,
-    pendingLoreKeys
+    pendingLoreKeys,
   };
 }
 
@@ -180,7 +173,7 @@ export function formatMapNodeLabel(rawName: string, maxLen = 10): string {
   if (s.length <= maxLen) return s;
   const parts = s
     .split(/[·•]+/)
-    .map(p => p.trim())
+    .map((p) => p.trim())
     .filter(Boolean);
   if (parts.length >= 2) {
     let picked = parts[parts.length - 1] ?? s;
@@ -200,7 +193,7 @@ export function formatMapNodeLabel(rawName: string, maxLen = 10): string {
 }
 
 export function buildMapNodeLabels(
-  nodeList: readonly AtlasViewNode[]
+  nodeList: readonly AtlasViewNode[],
 ): ReadonlyMap<string, string> {
   const labelMap = new Map<string, string>();
   const counts = new Map<string, number>();
@@ -217,16 +210,13 @@ export function buildMapNodeLabels(
     const parts = n.name
       .trim()
       .split(/[·•]+/)
-      .map(p => p.trim())
+      .map((p) => p.trim())
       .filter(Boolean);
     const firstPart = parts[0];
     if (parts.length >= 2 && firstPart) {
       const prefix = firstPart.slice(0, 2);
       const combined = `${prefix}·${base}`;
-      labelMap.set(
-        n.name,
-        combined.length > 10 ? `${combined.slice(0, 9)}…` : combined
-      );
+      labelMap.set(n.name, combined.length > 10 ? `${combined.slice(0, 9)}…` : combined);
     }
   }
 
@@ -235,10 +225,7 @@ export function buildMapNodeLabels(
 
 export function clampAtlasZoom(zoom: number): number {
   if (!Number.isFinite(zoom)) return 1.0;
-  return Math.min(
-    ATLAS_MAX_ZOOM,
-    Math.max(ATLAS_MIN_ZOOM, Number(zoom.toFixed(2)))
-  );
+  return Math.min(ATLAS_MAX_ZOOM, Math.max(ATLAS_MIN_ZOOM, Number(zoom.toFixed(2))));
 }
 
 export function projectAtlasPoint(
@@ -246,13 +233,13 @@ export function projectAtlasPoint(
   gy: number,
   camera: Pick<AtlasCameraState, "camX" | "camY" | "zoom">,
   viewportWidth: number,
-  viewportHeight: number
+  viewportHeight: number,
 ): readonly [number, number] {
   const cx = viewportWidth / 2;
   const cy = viewportHeight / 2;
   return [
     cx + (gx * ATLAS_GRID_STEP_X - camera.camX) * camera.zoom,
-    cy + (gy * ATLAS_GRID_STEP_Y - camera.camY) * camera.zoom
+    cy + (gy * ATLAS_GRID_STEP_Y - camera.camY) * camera.zoom,
   ];
 }
 
@@ -263,18 +250,12 @@ export function hitTestAtlasNode(
   camera: Pick<AtlasCameraState, "camX" | "camY" | "zoom">,
   viewportWidth: number,
   viewportHeight: number,
-  hitRadiusPx: number = ATLAS_HIT_RADIUS_PX
+  hitRadiusPx: number = ATLAS_HIT_RADIUS_PX,
 ): AtlasViewNode | null {
   let best: AtlasViewNode | null = null;
   let bestDist = hitRadiusPx;
   for (const n of nodes) {
-    const [nx, ny] = projectAtlasPoint(
-      n.x,
-      n.y,
-      camera,
-      viewportWidth,
-      viewportHeight
-    );
+    const [nx, ny] = projectAtlasPoint(n.x, n.y, camera, viewportWidth, viewportHeight);
     const dist = Math.hypot(px - nx, py - ny);
     if (dist < bestDist) {
       bestDist = dist;

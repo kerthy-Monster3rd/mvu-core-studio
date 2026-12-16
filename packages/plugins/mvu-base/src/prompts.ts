@@ -8,7 +8,7 @@ export const MODULE_GM_PROMPT = [
   "【二、三轴正交词表与叙事解耦】",
   "形态：斩击/穿刺/钝击/射击/弹幕/护盾/治疗/召唤/控制/异变｜属性：火/冰/雷/毒/光/暗/精神｜机制：AOE/连击/DOT/穿盾真伤。",
   "正文专注自然叙事；凡战斗、检定或重要变动统一收口于对应 <fight>（战斗/检定/结算）；重要具名者首登或蜕变出 <character>。",
-  "</mvu_gm_core>"
+  "</mvu_gm_core>",
 ].join("\n");
 
 export const MODULE_EXTRACTION_HINT = [
@@ -21,5 +21,5 @@ export const MODULE_EXTRACTION_HINT = [
   "- rolesSet: { '<纯姓名>': { camp: '友方'|'敌方'|'中立', panel?, hpCurrent?, hpMax?, affinity?, affinityDelta?, status? } | null }（主角禁入 roles）",
   "- skillsSet: { '<技能名>': '<简述>' | null }",
   "- loreAdd: [{ name, text }]（重要人物阶段性经历≤25字）",
-  "非常规/概念系后果须坍缩为 5 原子操作（数值增减/状态Buff/任务进度/实体生灭/叙事权限）。"
+  "非常规/概念系后果须坍缩为 5 原子操作（数值增减/状态Buff/任务进度/实体生灭/叙事权限）。",
 ].join("\n");

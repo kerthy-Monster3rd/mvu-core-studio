@@ -14,5 +14,5 @@ export const MODULE_MANIFEST: MvuModuleManifest = {
   displayName: "HD-2D 地图与角色志 (Atlas)",
   description:
     "拓扑节点自动布点、群系与危险度推断、角色微雕卡与编年史（含 pendingLore 队列）及 [LOC_*]/[CHAR_*] 动态 Codex 召回。",
-  customViewSlots: ["drawer_tab"]
+  customViewSlots: ["drawer_tab"],
 };

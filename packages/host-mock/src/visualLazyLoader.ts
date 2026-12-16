@@ -47,7 +47,7 @@ export interface VisualLazyManager {
 }
 
 export function createVisualLazyManager(
-  onStateChange?: (state: VisualLazyState) => void
+  onStateChange?: (state: VisualLazyState) => void,
 ): VisualLazyManager {
   let stageStatus: LazyVisualPackStatus = "idle";
   let studioStatus: LazyVisualPackStatus = "idle";

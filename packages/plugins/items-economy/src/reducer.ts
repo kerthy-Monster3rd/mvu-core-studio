@@ -4,21 +4,21 @@ import type {
   DomainEventInput,
   PluginExecutionContext,
   PluginMutationOutput,
-  WorldDomainSnapshot
+  WorldDomainSnapshot,
 } from "@mvu/protocol";
 import {
   computeSellPrice,
   hasCodexPointer,
   parseItemKeyMeta,
   resolveCraftingCheck,
-  resolveItemFuzzyKey
+  resolveItemFuzzyKey,
 } from "./rules.js";
 import type {
   ArtifactCodexEntry,
   ItemQualityTier,
   ItemsEconomyConfig,
   ItemsEconomyDelta,
-  ItemsEconomyState
+  ItemsEconomyState,
 } from "./schema.js";
 import {
   DEFAULT_ARMOR,
@@ -27,14 +27,14 @@ import {
   DEFAULT_WEAPON,
   isItemQualityTier,
   MAX_ARTIFACT_CODEX,
-  MAX_INVENTORY_ITEMS
+  MAX_INVENTORY_ITEMS,
 } from "./schema.js";
 
 const DEFAULT_CONFIG: ItemsEconomyConfig = {
   defaultWeapon: DEFAULT_WEAPON,
   defaultArmor: DEFAULT_ARMOR,
   levelUpSkillItem: DEFAULT_LEVEL_UP_SKILL_ITEM,
-  levelUpStatItem: DEFAULT_LEVEL_UP_STAT_ITEM
+  levelUpStatItem: DEFAULT_LEVEL_UP_STAT_ITEM,
 };
 
 export function createInitialItemsEconomyState(): ItemsEconomyState {
@@ -44,7 +44,7 @@ export function createInitialItemsEconomyState(): ItemsEconomyState {
     equippedWeapon: DEFAULT_WEAPON,
     equippedArmor: DEFAULT_ARMOR,
     fallbackWalletGold: 20,
-    config: DEFAULT_CONFIG
+    config: DEFAULT_CONFIG,
   };
 }
 
@@ -70,7 +70,7 @@ function trimCap<T>(rec: Record<string, T>, cap: number): Record<string, T> {
 
 function readAvailableGold(
   state: ItemsEconomyState,
-  ctx?: PluginExecutionContext
+  ctx?: PluginExecutionContext,
 ): { readonly hasMvuBase: boolean; readonly gold: number } {
   if (ctx) {
     const baseNs = ctx.readNamespace("mvu-base");
@@ -101,8 +101,7 @@ export function migrateItemsEconomyState(oldState: unknown): ItemsEconomyState {
     for (const [k, v] of Object.entries(oldState.artifactCodex)) {
       if (!isPlainRecord(v)) continue;
       const quality: ItemQualityTier = isItemQualityTier(v.quality) ? v.quality : "普通";
-      const maxCharges =
-        typeof v.maxCharges === "number" ? clampInt(v.maxCharges, 0, 999) : 1;
+      const maxCharges = typeof v.maxCharges === "number" ? clampInt(v.maxCharges, 0, 999) : 1;
       const charges =
         typeof v.charges === "number" ? clampInt(v.charges, 0, maxCharges) : maxCharges;
       artifactCodex[k.slice(0, 80)] = {
@@ -114,7 +113,7 @@ export function migrateItemsEconomyState(oldState: unknown): ItemsEconomyState {
         orthogonalTags: Array.isArray(v.orthogonalTags)
           ? v.orthogonalTags.filter((t): t is string => typeof t === "string").slice(0, 6)
           : [],
-        effect: typeof v.effect === "string" ? v.effect.slice(0, 200) : ""
+        effect: typeof v.effect === "string" ? v.effect.slice(0, 200) : "",
       };
     }
   }
@@ -138,7 +137,7 @@ export function migrateItemsEconomyState(oldState: unknown): ItemsEconomyState {
     equippedWeapon,
     equippedArmor,
     fallbackWalletGold,
-    config: base.config
+    config: base.config,
   };
 }
 
@@ -149,7 +148,7 @@ export function migrateItemsEconomyState(oldState: unknown): ItemsEconomyState {
  */
 function findDepletedPointerCores(
   prevInventory: Readonly<Record<string, number>>,
-  nextInventory: Readonly<Record<string, number>>
+  nextInventory: Readonly<Record<string, number>>,
 ): readonly string[] {
   const remainingCores = new Set<string>();
   for (const [k, qty] of Object.entries(nextInventory)) {
@@ -177,7 +176,7 @@ function finalizeInventoryAndEquipment(
   rawCodex: Record<string, ArtifactCodexEntry>,
   rawWeapon: string,
   rawArmor: string,
-  touchedCodexKeys: ReadonlySet<string>
+  touchedCodexKeys: ReadonlySet<string>,
 ): {
   readonly inventory: Readonly<Record<string, number>>;
   readonly artifactCodex: Readonly<Record<string, ArtifactCodexEntry>>;
@@ -202,7 +201,7 @@ function finalizeInventoryAndEquipment(
     }
     events.push({
       type: "items.carrier.depleted",
-      payload: { coreName }
+      payload: { coreName },
     });
   }
 
@@ -241,13 +240,13 @@ function finalizeInventoryAndEquipment(
   if (nextWeapon !== prev.equippedWeapon) {
     events.push({
       type: "items.equip.changed",
-      payload: { slot: "weapon", itemName: nextWeapon }
+      payload: { slot: "weapon", itemName: nextWeapon },
     });
   }
   if (nextArmor !== prev.equippedArmor) {
     events.push({
       type: "items.equip.changed",
-      payload: { slot: "armor", itemName: nextArmor }
+      payload: { slot: "armor", itemName: nextArmor },
     });
   }
 
@@ -256,14 +255,14 @@ function finalizeInventoryAndEquipment(
     artifactCodex: trimCap(nextCodex, MAX_ARTIFACT_CODEX),
     equippedWeapon: nextWeapon,
     equippedArmor: nextArmor,
-    events
+    events,
   };
 }
 
 export function reduceItemsEconomyStateV2(
   prev: ItemsEconomyState,
   delta: ItemsEconomyDelta,
-  _ctx?: PluginExecutionContext
+  _ctx?: PluginExecutionContext,
 ): PluginMutationOutput<ItemsEconomyState> {
   const nextInventory: Record<string, number> = { ...prev.inventory };
 
@@ -310,9 +309,7 @@ export function reduceItemsEconomyStateV2(
       const key = resolveItemFuzzyKey(nextCodex, k, true) ?? k;
       const existing = nextCodex[key];
       const maxCharges =
-        v.maxCharges !== undefined
-          ? clampInt(v.maxCharges, 0, 999)
-          : (existing?.maxCharges ?? 1);
+        v.maxCharges !== undefined ? clampInt(v.maxCharges, 0, 999) : (existing?.maxCharges ?? 1);
       const charges =
         v.charges !== undefined
           ? clampInt(v.charges, 0, maxCharges)
@@ -324,7 +321,7 @@ export function reduceItemsEconomyStateV2(
         maxCharges,
         actionCost: v.actionCost ?? existing?.actionCost ?? "[附赠]",
         orthogonalTags: v.orthogonalTags ?? existing?.orthogonalTags ?? [],
-        effect: v.effect ?? existing?.effect ?? ""
+        effect: v.effect ?? existing?.effect ?? "",
       };
       touchedCodex.add(key);
     }
@@ -336,7 +333,7 @@ export function reduceItemsEconomyStateV2(
     nextCodex,
     delta.equippedWeapon ?? prev.equippedWeapon,
     delta.equippedArmor ?? prev.equippedArmor,
-    touchedCodex
+    touchedCodex,
   );
 
   return {
@@ -345,16 +342,16 @@ export function reduceItemsEconomyStateV2(
       inventory: finalized.inventory,
       artifactCodex: finalized.artifactCodex,
       equippedWeapon: finalized.equippedWeapon,
-      equippedArmor: finalized.equippedArmor
+      equippedArmor: finalized.equippedArmor,
     },
-    ...(finalized.events.length > 0 ? { events: finalized.events } : {})
+    ...(finalized.events.length > 0 ? { events: finalized.events } : {}),
   };
 }
 
 export function reduceItemsEconomyState(
   prev: ItemsEconomyState,
   delta: ItemsEconomyDelta,
-  _world: WorldDomainSnapshot
+  _world: WorldDomainSnapshot,
 ): ItemsEconomyState {
   const out = reduceItemsEconomyStateV2(prev, delta);
   if (out.rejected) return prev;
@@ -365,50 +362,75 @@ export function handleItemsEconomyAction(
   prev: ItemsEconomyState,
   actionType: string,
   params: Readonly<Record<string, unknown>>,
-  ctx: PluginExecutionContext
+  ctx: PluginExecutionContext,
 ): PluginMutationOutput<ItemsEconomyState> {
   if (actionType === "buy_item") {
     const itemName = typeof params.itemName === "string" ? params.itemName.trim() : "";
     const unitPrice = params.unitPrice;
-    const qty = typeof params.qty === "number" && Number.isFinite(params.qty) ? Math.floor(params.qty) : 1;
-    if (!itemName || typeof unitPrice !== "number" || !Number.isFinite(unitPrice) || unitPrice <= 0 || qty <= 0) {
-      return { rejected: true, reason: "buy_item requires valid itemName, positive unitPrice, and qty" };
+    const qty =
+      typeof params.qty === "number" && Number.isFinite(params.qty) ? Math.floor(params.qty) : 1;
+    if (
+      !itemName ||
+      typeof unitPrice !== "number" ||
+      !Number.isFinite(unitPrice) ||
+      unitPrice <= 0 ||
+      qty <= 0
+    ) {
+      return {
+        rejected: true,
+        reason: "buy_item requires valid itemName, positive unitPrice, and qty",
+      };
     }
     const totalCost = Math.round(unitPrice) * qty;
     const wallet = readAvailableGold(prev, ctx);
     if (wallet.gold < totalCost) {
       return {
         rejected: true,
-        reason: `Insufficient gold to buy ${itemName}: need ${totalCost}, have ${wallet.gold}`
+        reason: `Insufficient gold to buy ${itemName}: need ${totalCost}, have ${wallet.gold}`,
       };
     }
     const nextInv: Record<string, number> = { ...prev.inventory };
     const key = resolveItemFuzzyKey(nextInv, itemName, true) ?? itemName;
     nextInv[key] = (nextInv[key] ?? 0) + qty;
     const events: DomainEventInput[] = wallet.hasMvuBase
-      ? [{ type: "mvu.gold.delta", payload: { delta: -totalCost, reason: `购买 ${itemName}×${qty}` } }]
+      ? [
+          {
+            type: "mvu.gold.delta",
+            payload: { delta: -totalCost, reason: `购买 ${itemName}×${qty}` },
+          },
+        ]
       : [];
     const fact: ActionFactInput = {
       summary: `购入 ${itemName}×${qty}，花费 ${totalCost} 金币`,
-      tags: ["economy", "buy"]
+      tags: ["economy", "buy"],
     };
     return {
       nextState: {
         ...prev,
         inventory: trimCap(nextInv, MAX_INVENTORY_ITEMS),
-        fallbackWalletGold: wallet.hasMvuBase ? prev.fallbackWalletGold : wallet.gold - totalCost
+        fallbackWalletGold: wallet.hasMvuBase ? prev.fallbackWalletGold : wallet.gold - totalCost,
       },
       ...(events.length > 0 ? { events } : {}),
-      actionFacts: [fact]
+      actionFacts: [fact],
     };
   }
 
   if (actionType === "sell_item") {
     const itemName = typeof params.itemName === "string" ? params.itemName.trim() : "";
     const basePrice = params.basePrice;
-    const qty = typeof params.qty === "number" && Number.isFinite(params.qty) ? Math.floor(params.qty) : 1;
-    if (!itemName || typeof basePrice !== "number" || !Number.isFinite(basePrice) || basePrice <= 0 || qty <= 0) {
-      return { rejected: true, reason: "sell_item requires valid itemName, positive basePrice, and qty" };
+    const qty =
+      typeof params.qty === "number" && Number.isFinite(params.qty) ? Math.floor(params.qty) : 1;
+    if (
+      !itemName ||
+      typeof basePrice !== "number" ||
+      !Number.isFinite(basePrice) ||
+      basePrice <= 0 ||
+      qty <= 0
+    ) {
+      return {
+        rejected: true,
+        reason: "sell_item requires valid itemName, positive basePrice, and qty",
+      };
     }
     const resolvedKey = resolveItemFuzzyKey(prev.inventory, itemName, false);
     const held = resolvedKey ? (prev.inventory[resolvedKey] ?? 0) : 0;
@@ -428,14 +450,19 @@ export function handleItemsEconomyAction(
       { ...prev.artifactCodex },
       prev.equippedWeapon,
       prev.equippedArmor,
-      new Set()
+      new Set(),
     );
     const wallet = readAvailableGold(prev, ctx);
     const events: DomainEventInput[] = [
       ...finalized.events,
       ...(wallet.hasMvuBase
-        ? [{ type: "mvu.gold.delta", payload: { delta: refund, reason: `出售 ${resolvedKey}×${qty}` } }]
-        : [])
+        ? [
+            {
+              type: "mvu.gold.delta",
+              payload: { delta: refund, reason: `出售 ${resolvedKey}×${qty}` },
+            },
+          ]
+        : []),
     ];
     return {
       nextState: {
@@ -444,15 +471,15 @@ export function handleItemsEconomyAction(
         artifactCodex: finalized.artifactCodex,
         equippedWeapon: finalized.equippedWeapon,
         equippedArmor: finalized.equippedArmor,
-        fallbackWalletGold: wallet.hasMvuBase ? prev.fallbackWalletGold : wallet.gold + refund
+        fallbackWalletGold: wallet.hasMvuBase ? prev.fallbackWalletGold : wallet.gold + refund,
       },
       ...(events.length > 0 ? { events } : {}),
       actionFacts: [
         {
           summary: `半价出售 ${resolvedKey}×${qty}，回收 ${refund} 金币`,
-          tags: ["economy", "sell"]
-        }
-      ]
+          tags: ["economy", "sell"],
+        },
+      ],
     };
   }
 
@@ -471,7 +498,9 @@ export function handleItemsEconomyAction(
     return {
       nextState: { ...prev, equippedWeapon: nextWeapon, equippedArmor: nextArmor },
       events: [{ type: "items.equip.changed", payload: { slot, itemName: resolved } }],
-      actionFacts: [{ summary: `装备${slot === "weapon" ? "武器" : "防具"}：${resolved}`, tags: ["equip"] }]
+      actionFacts: [
+        { summary: `装备${slot === "weapon" ? "武器" : "防具"}：${resolved}`, tags: ["equip"] },
+      ],
     };
   }
 
@@ -485,37 +514,47 @@ export function handleItemsEconomyAction(
       nextState: {
         ...prev,
         equippedWeapon: slot === "weapon" ? defaultItem : prev.equippedWeapon,
-        equippedArmor: slot === "armor" ? defaultItem : prev.equippedArmor
+        equippedArmor: slot === "armor" ? defaultItem : prev.equippedArmor,
       },
       events: [{ type: "items.equip.changed", payload: { slot, itemName: defaultItem } }],
-      actionFacts: [{ summary: `卸下${slot === "weapon" ? "武器" : "防具"}，恢复默认`, tags: ["equip"] }]
+      actionFacts: [
+        { summary: `卸下${slot === "weapon" ? "武器" : "防具"}，恢复默认`, tags: ["equip"] },
+      ],
     };
   }
 
   if (actionType === "consume_item") {
     const itemName = typeof params.itemName === "string" ? params.itemName.trim() : "";
-    const qty = typeof params.qty === "number" && Number.isFinite(params.qty) ? Math.floor(params.qty) : 1;
+    const qty =
+      typeof params.qty === "number" && Number.isFinite(params.qty) ? Math.floor(params.qty) : 1;
     if (!itemName || qty <= 0) {
       return { rejected: true, reason: "consume_item requires valid itemName and positive qty" };
     }
     const resolved = resolveItemFuzzyKey(prev.inventory, itemName, false);
     const held = resolved ? (prev.inventory[resolved] ?? 0) : 0;
     if (!resolved || held < qty) {
-      return { rejected: true, reason: `Insufficient quantity for ${itemName}: have ${held}, need ${qty}` };
+      return {
+        rejected: true,
+        reason: `Insufficient quantity for ${itemName}: have ${held}, need ${qty}`,
+      };
     }
     const out = reduceItemsEconomyStateV2(prev, { inventoryAdd: { [resolved]: -qty } }, ctx);
     if (out.rejected) return out;
     return {
       ...out,
-      actionFacts: [{ summary: `消耗道具 ${resolved}×${qty}`, tags: ["consume"] }]
+      actionFacts: [{ summary: `消耗道具 ${resolved}×${qty}`, tags: ["consume"] }],
     };
   }
 
   if (actionType === "use_artifact_charge") {
     const artifactName = typeof params.artifactName === "string" ? params.artifactName.trim() : "";
-    const cost = typeof params.cost === "number" && Number.isFinite(params.cost) ? Math.floor(params.cost) : 1;
+    const cost =
+      typeof params.cost === "number" && Number.isFinite(params.cost) ? Math.floor(params.cost) : 1;
     if (!artifactName || cost <= 0) {
-      return { rejected: true, reason: "use_artifact_charge requires artifactName and positive cost" };
+      return {
+        rejected: true,
+        reason: "use_artifact_charge requires artifactName and positive cost",
+      };
     }
     const resolved = resolveItemFuzzyKey(prev.artifactCodex, artifactName, false);
     const entry = resolved ? prev.artifactCodex[resolved] : undefined;
@@ -525,21 +564,21 @@ export function handleItemsEconomyAction(
     if (entry.charges < cost) {
       return {
         rejected: true,
-        reason: `Insufficient charges on ${resolved}: ${entry.charges}/${entry.maxCharges}`
+        reason: `Insufficient charges on ${resolved}: ${entry.charges}/${entry.maxCharges}`,
       };
     }
     const nextEntry: ArtifactCodexEntry = { ...entry, charges: entry.charges - cost };
     return {
       nextState: {
         ...prev,
-        artifactCodex: { ...prev.artifactCodex, [resolved]: nextEntry }
+        artifactCodex: { ...prev.artifactCodex, [resolved]: nextEntry },
       },
       actionFacts: [
         {
           summary: `启动奇物「${resolved}」，充能 ${nextEntry.charges}/${nextEntry.maxCharges}`,
-          tags: ["artifact"]
-        }
-      ]
+          tags: ["artifact"],
+        },
+      ],
     };
   }
 
@@ -557,12 +596,18 @@ export function handleItemsEconomyAction(
         ? Math.round(params.modifier)
         : 0;
     if (!materialKey || materialQty <= 0 || !outputItemName) {
-      return { rejected: true, reason: "craft_item requires materialKey, positive materialQty, and outputItemName" };
+      return {
+        rejected: true,
+        reason: "craft_item requires materialKey, positive materialQty, and outputItemName",
+      };
     }
     const resolvedMat = resolveItemFuzzyKey(prev.inventory, materialKey, false);
     const held = resolvedMat ? (prev.inventory[resolvedMat] ?? 0) : 0;
     if (!resolvedMat || held < materialQty) {
-      return { rejected: true, reason: `Insufficient material ${materialKey}: have ${held}, need ${materialQty}` };
+      return {
+        rejected: true,
+        reason: `Insufficient material ${materialKey}: have ${held}, need ${materialQty}`,
+      };
     }
     const d20 =
       typeof params.explicitRoll === "number" &&
@@ -589,7 +634,7 @@ export function handleItemsEconomyAction(
       { ...prev.artifactCodex },
       prev.equippedWeapon,
       prev.equippedArmor,
-      new Set()
+      new Set(),
     );
 
     return {
@@ -598,15 +643,15 @@ export function handleItemsEconomyAction(
         inventory: finalized.inventory,
         artifactCodex: finalized.artifactCodex,
         equippedWeapon: finalized.equippedWeapon,
-        equippedArmor: finalized.equippedArmor
+        equippedArmor: finalized.equippedArmor,
       },
       ...(finalized.events.length > 0 ? { events: finalized.events } : {}),
       actionFacts: [
         {
           summary: `生产检定[${quality} DC${resolution.dc}] d20(${resolution.roll})+${modifier}=${resolution.total} -> ${resolution.outcome} (耗材×${resolution.materialsConsumed}, 产出×${resolution.craftedQty}${resolution.bonusCharge > 0 ? ", 精益求精+1充能" : ""})`,
-          tags: ["craft", resolution.outcome]
-        }
-      ]
+          tags: ["craft", resolution.outcome],
+        },
+      ],
     };
   }
 
@@ -616,7 +661,7 @@ export function handleItemsEconomyAction(
 export function handleItemsEconomyEvent(
   prev: ItemsEconomyState,
   event: DomainEvent,
-  _ctx: PluginExecutionContext
+  _ctx: PluginExecutionContext,
 ): PluginMutationOutput<ItemsEconomyState> {
   if (event.type === "combat.level_up") {
     const gained =
@@ -642,8 +687,8 @@ export function handleItemsEconomyEvent(
     return {
       nextState: {
         ...prev,
-        inventory: trimCap(nextInv, MAX_INVENTORY_ITEMS)
-      }
+        inventory: trimCap(nextInv, MAX_INVENTORY_ITEMS),
+      },
     };
   }
 

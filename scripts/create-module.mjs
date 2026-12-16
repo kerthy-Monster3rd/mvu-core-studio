@@ -34,7 +34,7 @@ function parseArgs(argv) {
     diceD100: 0,
     tagName: "",
     dryRun: false,
-    outDir: ""
+    outDir: "",
   };
 
   for (let i = 0; i < argv.length; i++) {
@@ -74,12 +74,12 @@ export function generateModuleFiles(opts) {
     dslMethod = "",
     dslPrefix = "",
     diceD100 = 0,
-    tagName = ""
+    tagName = "",
   } = opts;
   const hasDslRoute = Boolean(dslMethod || dslPrefix);
   if (!MODULE_ID_RE.test(moduleId)) {
     throw new Error(
-      `Invalid module id '${moduleId}'. Must match ${MODULE_ID_RE} (lowercase kebab-case, 2..40 chars).`
+      `Invalid module id '${moduleId}'. Must match ${MODULE_ID_RE} (lowercase kebab-case, 2..40 chars).`,
     );
   }
   if (!["global", "hub", "realm"].includes(scope)) {
@@ -112,16 +112,16 @@ export function generateModuleFiles(opts) {
         exports: {
           ".": {
             types: "./.tsc-out/index.d.ts",
-            default: "./src/index.ts"
-          }
+            default: "./src/index.ts",
+          },
         },
         dependencies: {
-          "@mvu/protocol": "*"
-        }
+          "@mvu/protocol": "*",
+        },
       },
       null,
-      2
-    ) + "\n"
+      2,
+    ) + "\n",
   );
 
   files.set(
@@ -132,21 +132,18 @@ export function generateModuleFiles(opts) {
         compilerOptions: {
           lib: ["ES2022"],
           types: [],
-          rootDir: "./src"
+          rootDir: "./src",
         },
         include: ["src"],
         exclude: ["src/**/*.test.ts", "src/**/*.test.tsx"],
-        references: [{ path: "../../protocol" }]
+        references: [{ path: "../../protocol" }],
       },
       null,
-      2
-    ) + "\n"
+      2,
+    ) + "\n",
   );
 
-  const dicePoolBlock =
-    diceD100 > 0
-      ? `,\n  dicePoolSpec: { d100Count: ${diceD100} }`
-      : "";
+  const dicePoolBlock = diceD100 > 0 ? `,\n  dicePoolSpec: { d100Count: ${diceD100} }` : "";
 
   files.set(
     "src/manifest.ts",
@@ -168,7 +165,7 @@ export const MODULE_MANIFEST: MvuModuleManifest = {
   emits: [],
   listens: []${dicePoolBlock}
 };
-`
+`,
   );
 
   files.set(
@@ -180,7 +177,7 @@ export const MODULE_MANIFEST: MvuModuleManifest = {
 
 export const MODULE_EXTRACTION_HINT =
   "Extract optional numeric counterDelta (-100..100) and optional note (max 120 chars).";
-`
+`,
   );
 
   files.set(
@@ -227,7 +224,7 @@ export function validate${pascal}Delta(
     }
   };
 }
-`
+`,
   );
 
   files.set(
@@ -294,7 +291,7 @@ export function handle${pascal}Action(
   }
   return { rejected: true, reason: "Unsupported action: " + actionType };
 }
-`
+`,
   );
 
   files.set(
@@ -321,7 +318,7 @@ export function build${pascal}CodexEntries(
     }
   ];
 }
-`
+`,
   );
 
   files.set(
@@ -359,7 +356,7 @@ export function build${pascal}Panel(
     ]
   };
 }
-`
+`,
   );
 
   if (hasDslRoute) {
@@ -382,16 +379,14 @@ ${methodsLine}${prefixesLine}  translate(call) {
     return null;
   }
 };
-`
+`,
     );
   }
 
   const dslImportLine = hasDslRoute
     ? `import { ${toCamelCase(moduleId)}DslRoute } from "./dslRoute.js";\n`
     : "";
-  const dslPropLine = hasDslRoute
-    ? `    dslRoute: ${toCamelCase(moduleId)}DslRoute,\n`
-    : "";
+  const dslPropLine = hasDslRoute ? `    dslRoute: ${toCamelCase(moduleId)}DslRoute,\n` : "";
 
   files.set(
     "src/index.ts",
@@ -447,7 +442,7 @@ ${dslPropLine}    formatSummary: state =>
         : "Counter=" + String(state.counter)
   };
 }
-`
+`,
   );
 
   files.set(
@@ -477,7 +472,7 @@ describe("${pkgName}", () => {
     expect(plugin.manifest?.listens).toEqual([]);
   });
 });
-`
+`,
   );
 
   if (normalizedTag) {
@@ -500,7 +495,7 @@ export const ${pascal.toUpperCase()}_TAG_SPEC: ${pascal}TagSpec = {
       .map(line => line.trim())
       .filter(line => line.length > 0)
 };
-`
+`,
     );
   }
 
@@ -513,7 +508,7 @@ function updateRootTsconfigReferences(moduleId) {
   const raw = JSON.parse(fs.readFileSync(tsconfigPath, "utf8"));
   const refs = Array.isArray(raw.references) ? raw.references : [];
   const targetRef = `./packages/plugins/${moduleId}`;
-  if (refs.some(r => r && r.path === targetRef)) {
+  if (refs.some((r) => r && r.path === targetRef)) {
     return false;
   }
   refs.push({ path: targetRef });
@@ -523,13 +518,14 @@ function updateRootTsconfigReferences(moduleId) {
 }
 
 const isMain =
-  process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname);
+  process.argv[1] &&
+  path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname);
 
 if (isMain) {
   const opts = parseArgs(process.argv.slice(2));
   if (!opts.moduleId) {
     console.error(
-      "Usage: npm run create:module -- <module-id> [--scope global|hub|realm] [--extraction subapi|hybrid|none] [--criticality critical|optional] [--dry-run] [--out-dir <path>]"
+      "Usage: npm run create:module -- <module-id> [--scope global|hub|realm] [--extraction subapi|hybrid|none] [--criticality critical|optional] [--dry-run] [--out-dir <path>]",
     );
     process.exit(1);
   }
@@ -547,7 +543,9 @@ if (isMain) {
   for (const [relPath, content] of files.entries()) {
     const absPath = path.join(targetRoot, relPath);
     if (opts.dryRun) {
-      console.log(`[dry-run] would create ${path.relative(ROOT, absPath)} (${content.length} bytes)`);
+      console.log(
+        `[dry-run] would create ${path.relative(ROOT, absPath)} (${content.length} bytes)`,
+      );
     } else {
       fs.mkdirSync(path.dirname(absPath), { recursive: true });
       fs.writeFileSync(absPath, content, "utf8");
@@ -558,7 +556,7 @@ if (isMain) {
     const updated = updateRootTsconfigReferences(opts.moduleId);
     console.log(
       `[create-module] Created ${pkgName} at packages/plugins/${opts.moduleId}` +
-        (updated ? " and updated tsconfig.json references." : ".")
+        (updated ? " and updated tsconfig.json references." : "."),
     );
   }
 }

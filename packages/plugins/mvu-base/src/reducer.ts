@@ -5,7 +5,7 @@ import type {
   PluginExecutionContext,
   PluginMutationOutput,
   StageCue,
-  WorldDomainSnapshot
+  WorldDomainSnapshot,
 } from "@mvu/protocol";
 import type {
   BaselineMeter,
@@ -15,7 +15,7 @@ import type {
   MvuBaseState,
   RoleCamp,
   RoleRecord,
-  TaskClockRecord
+  TaskClockRecord,
 } from "./schema.js";
 import {
   MAX_BASELINES,
@@ -23,7 +23,7 @@ import {
   MAX_LORE_LOG,
   MAX_ROLES,
   MAX_SKILLS,
-  MAX_TASKS
+  MAX_TASKS,
 } from "./schema.js";
 import {
   isBuffDepletedOrEmpty,
@@ -39,7 +39,7 @@ import {
   resolveFuzzyKey,
   sanitizeLocation,
   stripBaselineSuffix,
-  TIME_PLACEHOLDER_SET
+  TIME_PLACEHOLDER_SET,
 } from "./tags.js";
 
 const RE_DOWNED_STATUS = /倒地|濒死/;
@@ -51,7 +51,7 @@ export function createInitialMvuBaseState(): MvuBaseState {
       time: "第1天 08:00",
       location: "起始区域·初始据点",
       currentGoal: "探索当前区域",
-      locationNote: "整装待发的起点"
+      locationNote: "整装待发的起点",
     },
     protagonistName: "主角",
     gold: 20,
@@ -62,8 +62,8 @@ export function createInitialMvuBaseState(): MvuBaseState {
     skills: {},
     loreLog: [],
     config: {
-      autoBaselineCollapse: true
-    }
+      autoBaselineCollapse: true,
+    },
   };
 }
 
@@ -76,10 +76,7 @@ function clampInt(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, Math.round(value)));
 }
 
-function trimRecordCap<T>(
-  record: Record<string, T>,
-  cap: number
-): Record<string, T> {
+function trimRecordCap<T>(record: Record<string, T>, cap: number): Record<string, T> {
   const keys = Object.keys(record);
   if (keys.length <= cap) {
     return record;
@@ -118,7 +115,7 @@ export function migrateMvuBaseState(oldState: unknown): MvuBaseState {
       locationNote:
         typeof oldState.env.locationNote === "string"
           ? oldState.env.locationNote.slice(0, 160)
-          : base.env.locationNote
+          : base.env.locationNote,
     };
   }
 
@@ -149,7 +146,7 @@ export function migrateMvuBaseState(oldState: unknown): MvuBaseState {
             ? v.displayName.trim()
             : stripBaselineSuffix(k),
         current,
-        max
+        max,
       };
     }
   }
@@ -166,15 +163,14 @@ export function migrateMvuBaseState(oldState: unknown): MvuBaseState {
   if (isPlainRecord(oldState.tasks)) {
     for (const [k, v] of Object.entries(oldState.tasks)) {
       if (isForbiddenKey(k) || !isPlainRecord(v)) continue;
-      const maxProgress =
-        typeof v.maxProgress === "number" ? clampInt(v.maxProgress, 1, 100) : 3;
+      const maxProgress = typeof v.maxProgress === "number" ? clampInt(v.maxProgress, 1, 100) : 3;
       const maxRisk = typeof v.maxRisk === "number" ? clampInt(v.maxRisk, 1, 100) : 3;
       tasks[k] = {
         progress: typeof v.progress === "number" ? clampInt(v.progress, 0, maxProgress) : 0,
         maxProgress,
         risk: typeof v.risk === "number" ? clampInt(v.risk, 0, maxRisk) : 0,
         maxRisk,
-        note: typeof v.note === "string" ? v.note.slice(0, 160) : ""
+        note: typeof v.note === "string" ? v.note.slice(0, 160) : "",
       };
     }
   }
@@ -199,7 +195,7 @@ export function migrateMvuBaseState(oldState: unknown): MvuBaseState {
         ...(hpCurrent !== undefined ? { hpCurrent } : {}),
         ...(hpMax !== undefined ? { hpMax } : {}),
         affinity: typeof v.affinity === "number" ? clampInt(v.affinity, -100, 100) : 0,
-        status: typeof v.status === "string" ? v.status.slice(0, 120) : "在场"
+        status: typeof v.status === "string" ? v.status.slice(0, 120) : "在场",
       };
     }
   }
@@ -220,7 +216,7 @@ export function migrateMvuBaseState(oldState: unknown): MvuBaseState {
         loreLog.push({
           name: item.name.slice(0, 60),
           text: item.text.slice(0, 120),
-          time: typeof item.time === "string" ? item.time.slice(0, 60) : ""
+          time: typeof item.time === "string" ? item.time.slice(0, 60) : "",
         });
       }
     }
@@ -241,19 +237,19 @@ export function migrateMvuBaseState(oldState: unknown): MvuBaseState {
     roles: trimRecordCap(roles, MAX_ROLES),
     skills: trimRecordCap(skills, MAX_SKILLS),
     loreLog,
-    config: { autoBaselineCollapse }
+    config: { autoBaselineCollapse },
   };
 }
 
 function resolveBaselineAliasKey(
   meters: Readonly<Record<string, BaselineMeter>>,
-  targetKey: string
+  targetKey: string,
 ): string {
   if (Object.prototype.hasOwnProperty.call(meters, targetKey)) {
     return targetKey;
   }
   const reqBase = stripBaselineSuffix(targetKey);
-  const matches = Object.keys(meters).filter(k => stripBaselineSuffix(k) === reqBase);
+  const matches = Object.keys(meters).filter((k) => stripBaselineSuffix(k) === reqBase);
   return matches.length === 1 && matches[0] !== undefined ? matches[0] : targetKey;
 }
 
@@ -261,7 +257,7 @@ function reconcileBaselines(
   prevMeters: Readonly<Record<string, BaselineMeter>>,
   nextMeters: Readonly<Record<string, BaselineMeter>>,
   buffs: Record<string, string>,
-  autoBaselineCollapse: boolean
+  autoBaselineCollapse: boolean,
 ): {
   readonly events: readonly DomainEventInput[];
   readonly cues: readonly StageCue[];
@@ -284,14 +280,14 @@ function reconcileBaselines(
           type: "mvu.baseline.collapsed",
           payload: {
             key: meter.key,
-            displayName: meter.displayName
-          }
+            displayName: meter.displayName,
+          },
         });
         cues.push({
           type: "baseline_collapse",
           actors: [meter.displayName],
           deltas: { [meter.key]: 0 },
-          tone: "critical"
+          tone: "critical",
         });
       }
     } else if (crashKey in buffs) {
@@ -322,7 +318,7 @@ function isProtagonistAlias(name: string, protagonistName: string): boolean {
 export function reduceMvuBaseStateV2(
   prev: MvuBaseState,
   delta: MvuBaseDelta,
-  _ctx?: PluginExecutionContext
+  _ctx?: PluginExecutionContext,
 ): PluginMutationOutput<MvuBaseState> {
   const nextEnv: EnvState = {
     time:
@@ -336,9 +332,7 @@ export function reduceMvuBaseStateV2(
     currentGoal:
       delta.env?.currentGoal !== undefined ? delta.env.currentGoal.trim() : prev.env.currentGoal,
     locationNote:
-      delta.env?.locationNote !== undefined
-        ? delta.env.locationNote.trim()
-        : prev.env.locationNote
+      delta.env?.locationNote !== undefined ? delta.env.locationNote.trim() : prev.env.locationNote,
   };
 
   const nextProtagonistName =
@@ -360,9 +354,7 @@ export function reduceMvuBaseStateV2(
       const key = resolveBaselineAliasKey(nextBaselines, rawKey);
       const existing = nextBaselines[key];
       const max =
-        mDelta.max !== undefined
-          ? clampInt(mDelta.max, 1, 10_000)
-          : (existing?.max ?? 10);
+        mDelta.max !== undefined ? clampInt(mDelta.max, 1, 10_000) : (existing?.max ?? 10);
       let current = existing?.current ?? max;
       if (mDelta.current !== undefined) {
         current = clampInt(mDelta.current, 0, max);
@@ -375,7 +367,7 @@ export function reduceMvuBaseStateV2(
         key,
         displayName: existing?.displayName ?? stripBaselineSuffix(key),
         current,
-        max
+        max,
       };
     }
   }
@@ -398,7 +390,7 @@ export function reduceMvuBaseStateV2(
     prev.baselineMeters,
     nextBaselines,
     nextBuffs,
-    prev.config.autoBaselineCollapse
+    prev.config.autoBaselineCollapse,
   );
 
   const nextTasks: Record<string, TaskClockRecord> = { ...prev.tasks };
@@ -431,7 +423,7 @@ export function reduceMvuBaseStateV2(
         maxProgress,
         risk,
         maxRisk,
-        note: v.note !== undefined ? v.note : (existing?.note ?? "")
+        note: v.note !== undefined ? v.note : (existing?.note ?? ""),
       };
     }
   }
@@ -449,8 +441,7 @@ export function reduceMvuBaseStateV2(
       }
       const key = resolveFuzzyKey(nextRoles, k, true) ?? k;
       const existing = nextRoles[key];
-      const hpMax =
-        v.hpMax !== undefined ? clampInt(v.hpMax, 1, 100_000) : existing?.hpMax;
+      const hpMax = v.hpMax !== undefined ? clampInt(v.hpMax, 1, 100_000) : existing?.hpMax;
       const hpCurrent =
         v.hpCurrent !== undefined
           ? clampInt(v.hpCurrent, 0, hpMax ?? 100_000)
@@ -467,7 +458,7 @@ export function reduceMvuBaseStateV2(
         ...(hpCurrent !== undefined ? { hpCurrent } : {}),
         ...(hpMax !== undefined ? { hpMax } : {}),
         affinity,
-        status: v.status ?? existing?.status ?? "在场"
+        status: v.status ?? existing?.status ?? "在场",
       };
     }
   }
@@ -492,7 +483,7 @@ export function reduceMvuBaseStateV2(
       nextLoreLog.push({
         name: entry.name,
         text: entry.text,
-        time: nextEnv.time
+        time: nextEnv.time,
       });
     }
   }
@@ -507,20 +498,20 @@ export function reduceMvuBaseStateV2(
     roles: trimRecordCap(nextRoles, MAX_ROLES),
     skills: trimRecordCap(nextSkills, MAX_SKILLS),
     loreLog: nextLoreLog.slice(-MAX_LORE_LOG),
-    config: prev.config
+    config: prev.config,
   };
 
   return {
     nextState,
     ...(baselineOutcome.events.length > 0 ? { events: baselineOutcome.events } : {}),
-    ...(baselineOutcome.cues.length > 0 ? { cues: baselineOutcome.cues } : {})
+    ...(baselineOutcome.cues.length > 0 ? { cues: baselineOutcome.cues } : {}),
   };
 }
 
 export function reduceMvuBaseState(
   prev: MvuBaseState,
   delta: MvuBaseDelta,
-  _world: WorldDomainSnapshot
+  _world: WorldDomainSnapshot,
 ): MvuBaseState {
   const out = reduceMvuBaseStateV2(prev, delta);
   if (out.rejected) {
@@ -533,7 +524,7 @@ export function handleMvuBaseAction(
   prev: MvuBaseState,
   actionType: string,
   params: Readonly<Record<string, unknown>>,
-  _ctx: PluginExecutionContext
+  _ctx: PluginExecutionContext,
 ): PluginMutationOutput<MvuBaseState> {
   if (actionType === "adjust_gold") {
     const delta = params.delta;
@@ -542,16 +533,19 @@ export function handleMvuBaseAction(
     }
     const nextGold = Math.round(prev.gold + delta);
     if (nextGold < 0) {
-      return { rejected: true, reason: `Insufficient gold: have ${prev.gold}, need ${Math.abs(Math.round(delta))}` };
+      return {
+        rejected: true,
+        reason: `Insufficient gold: have ${prev.gold}, need ${Math.abs(Math.round(delta))}`,
+      };
     }
     const reason = typeof params.reason === "string" ? params.reason.trim() : "";
     const fact: ActionFactInput = {
       summary: `Gold ${delta >= 0 ? "+" : ""}${String(Math.round(delta))} -> ${String(nextGold)}${reason ? ` (${reason})` : ""}`,
-      tags: ["gold"]
+      tags: ["gold"],
     };
     return {
       nextState: { ...prev, gold: clampInt(nextGold, 0, 100_000_000) },
-      actionFacts: [fact]
+      actionFacts: [fact],
     };
   }
 
@@ -576,19 +570,19 @@ export function handleMvuBaseAction(
       ...existing,
       progress: clampInt(existing.progress + progressDelta, 0, existing.maxProgress),
       risk: clampInt(existing.risk + riskDelta, 0, existing.maxRisk),
-      note: typeof params.note === "string" ? params.note.slice(0, 160) : existing.note
+      note: typeof params.note === "string" ? params.note.slice(0, 160) : existing.note,
     };
     return {
       nextState: {
         ...prev,
-        tasks: { ...prev.tasks, [taskId]: nextTask }
+        tasks: { ...prev.tasks, [taskId]: nextTask },
       },
       actionFacts: [
         {
           summary: `Task '${taskId}' clock -> 进度:${nextTask.progress}/${nextTask.maxProgress} | 风险:${nextTask.risk}/${nextTask.maxRisk}`,
-          tags: ["task_clock"]
-        }
-      ]
+          tags: ["task_clock"],
+        },
+      ],
     };
   }
 
@@ -606,29 +600,29 @@ export function handleMvuBaseAction(
     const nextCurrent = clampInt(existing.current + delta, 0, existing.max);
     const nextBaselines: Record<string, BaselineMeter> = {
       ...prev.baselineMeters,
-      [key]: { ...existing, current: nextCurrent }
+      [key]: { ...existing, current: nextCurrent },
     };
     const nextBuffs: Record<string, string> = { ...prev.buffs };
     const outcome = reconcileBaselines(
       prev.baselineMeters,
       nextBaselines,
       nextBuffs,
-      prev.config.autoBaselineCollapse
+      prev.config.autoBaselineCollapse,
     );
     return {
       nextState: {
         ...prev,
         baselineMeters: nextBaselines,
-        buffs: sanitizeBuffMap(nextBuffs)
+        buffs: sanitizeBuffMap(nextBuffs),
       },
       ...(outcome.events.length > 0 ? { events: outcome.events } : {}),
       ...(outcome.cues.length > 0 ? { cues: outcome.cues } : {}),
       actionFacts: [
         {
           summary: `Baseline '${existing.displayName}' -> ${nextCurrent}/${existing.max}`,
-          tags: ["baseline"]
-        }
-      ]
+          tags: ["baseline"],
+        },
+      ],
     };
   }
 
@@ -641,7 +635,7 @@ export function handleMvuBaseAction(
     const nextLore = [...prev.loreLog, { name, text, time: prev.env.time }].slice(-MAX_LORE_LOG);
     return {
       nextState: { ...prev, loreLog: nextLore },
-      actionFacts: [{ summary: `Lore(${name}): ${text}`, tags: ["lore"] }]
+      actionFacts: [{ summary: `Lore(${name}): ${text}`, tags: ["lore"] }],
     };
   }
 
@@ -651,7 +645,7 @@ export function handleMvuBaseAction(
 export function handleMvuBaseEvent(
   prev: MvuBaseState,
   event: DomainEvent,
-  _ctx: PluginExecutionContext
+  _ctx: PluginExecutionContext,
 ): PluginMutationOutput<MvuBaseState> {
   if (event.type === "mvu.gold.delta") {
     const delta = event.payload.delta;
@@ -662,11 +656,11 @@ export function handleMvuBaseEvent(
     if (nextGold < 0) {
       return {
         rejected: true,
-        reason: `Insufficient gold for transaction: have ${prev.gold}, delta ${Math.round(delta)}`
+        reason: `Insufficient gold for transaction: have ${prev.gold}, delta ${Math.round(delta)}`,
       };
     }
     return {
-      nextState: { ...prev, gold: clampInt(nextGold, 0, 100_000_000) }
+      nextState: { ...prev, gold: clampInt(nextGold, 0, 100_000_000) },
     };
   }
 
@@ -706,14 +700,14 @@ export function handleMvuBaseEvent(
         ? [
             {
               type: "mvu.vehicle.broken",
-              payload: { brokenVehicles }
-            }
+              payload: { brokenVehicles },
+            },
           ]
         : [];
 
     return {
       nextState: { ...prev, buffs: sanitizeBuffMap(nextBuffs) },
-      ...(events.length > 0 ? { events } : {})
+      ...(events.length > 0 ? { events } : {}),
     };
   }
 
@@ -751,7 +745,7 @@ export function handleMvuBaseEvent(
           ...existing,
           hpCurrent: curHp,
           ...(maxHp !== undefined ? { hpMax: maxHp } : {}),
-          status: nextStatus
+          status: nextStatus,
         };
       }
     }
@@ -759,8 +753,8 @@ export function handleMvuBaseEvent(
       nextState: {
         ...prev,
         buffs: sanitizeBuffMap(nextBuffs),
-        roles: nextRoles
-      }
+        roles: nextRoles,
+      },
     };
   }
 
@@ -771,8 +765,8 @@ export function handleMvuBaseEvent(
     return {
       nextState: {
         ...prev,
-        buffs: sanitizeBuffMap({ ...prev.buffs, 重伤虚弱: "全检定-3(负面)" })
-      }
+        buffs: sanitizeBuffMap({ ...prev.buffs, 重伤虚弱: "全检定-3(负面)" }),
+      },
     };
   }
 
@@ -789,15 +783,15 @@ export function handleMvuBaseEvent(
       nextRoles[rk] = {
         ...rv,
         hpCurrent: rv.hpMax,
-        status: nextStatus
+        status: nextStatus,
       };
     }
     return {
       nextState: {
         ...prev,
         buffs: sanitizeBuffMap(nextBuffs),
-        roles: nextRoles
-      }
+        roles: nextRoles,
+      },
     };
   }
 
@@ -821,8 +815,8 @@ export function handleMvuBaseEvent(
       nextState: {
         ...prev,
         skills: nextSkills,
-        buffs: sanitizeBuffMap(nextBuffs)
-      }
+        buffs: sanitizeBuffMap(nextBuffs),
+      },
     };
   }
 

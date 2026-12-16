@@ -366,8 +366,14 @@ export function createCharacterRenderer(
       const sy0 = Number.isFinite(Number(sr.y0)) ? Number(sr.y0) : 0;
       const sx1 = Number.isFinite(Number(sr.x1)) ? Number(sr.x1) : sx0 + drawW;
       const sy1 = Number.isFinite(Number(sr.y1)) ? Number(sr.y1) : sy0 + drawH;
-      dx = sx1 - sx0 >= drawW ? kernel.clamp(dx, sx0, sx1 - drawW) : Math.round((sx0 + sx1 - drawW) * 0.5);
-      dy = sy1 - sy0 >= drawH ? kernel.clamp(dy, sy0, sy1 - drawH) : Math.round((sy0 + sy1 - drawH) * 0.5);
+      dx =
+        sx1 - sx0 >= drawW
+          ? kernel.clamp(dx, sx0, sx1 - drawW)
+          : Math.round((sx0 + sx1 - drawW) * 0.5);
+      dy =
+        sy1 - sy0 >= drawH
+          ? kernel.clamp(dy, sy0, sy1 - drawH)
+          : Math.round((sy0 + sy1 - drawH) * 0.5);
     }
 
     ctx.save();
@@ -412,7 +418,10 @@ export function createCharacterRenderer(
     const px = kernel.clamp(Math.round(cx - pw / 2) + slipX, 2, Math.max(2, vwLim - pw - 2));
     const py = Math.max(2, Math.round(groundY - ph) + slipY);
 
-    kernel.drawBeveledCard(vCtx, px, py, pw, ph, pal, tone, { active: Boolean(opts.active), hatch: true });
+    kernel.drawBeveledCard(vCtx, px, py, pw, ph, pal, tone, {
+      active: Boolean(opts.active),
+      hatch: true,
+    });
     vCtx.fillStyle = tone.mid;
     vCtx.fillRect(px + 2, py + 2, pw - 4, 2);
 
@@ -424,7 +433,18 @@ export function createCharacterRenderer(
     });
 
     if (isDowned) {
-      kernel.drawJaggedLine(vCtx, px + 5, py + 7, px + pw - 5, py + ph - 9, 4, 2, 77, pal.RED.mid, 1);
+      kernel.drawJaggedLine(
+        vCtx,
+        px + 5,
+        py + 7,
+        px + pw - 5,
+        py + ph - 9,
+        4,
+        2,
+        77,
+        pal.RED.mid,
+        1,
+      );
     }
     return { px, py, pw, ph };
   }
@@ -624,8 +644,16 @@ export function createCharacterRenderer(
     if (prog <= 0 || prog >= 1) return;
     const rng = kernel.makeRng(seed ^ 0x7719aa);
     const sc = kernel.clamp(Number(scaleHint) || 1, 0.56, 1.0);
-    const safeCx = kernel.clamp(Math.round(cx), Math.min(18, Math.round(vw * 0.2)), Math.max(18, vw - 18));
-    const safeCy = kernel.clamp(Math.round(cy), Math.min(14, Math.round(vh * 0.28)), Math.max(14, vh - 14));
+    const safeCx = kernel.clamp(
+      Math.round(cx),
+      Math.min(18, Math.round(vw * 0.2)),
+      Math.max(18, vw - 18),
+    );
+    const safeCy = kernel.clamp(
+      Math.round(cy),
+      Math.min(14, Math.round(vh * 0.28)),
+      Math.max(14, vh - 14),
+    );
     const shards = 13;
     const holeR = kernel.clamp(Math.round(Math.min(vw * 0.12, vh * 0.28)), 9, 17);
     const maxR = Math.hypot(vw, vh);
@@ -806,7 +834,8 @@ export function createCharacterRenderer(
     const pixStep = Math.floor(simMs / 90);
     const switchMs = 420;
     const showingPrev = isChange && simMs < switchMs && Boolean(diff.prevSpriteDna);
-    const activeDna: CharacterSpriteDna = showingPrev && diff.prevSpriteDna ? diff.prevSpriteDna : ch.spriteDna;
+    const activeDna: CharacterSpriteDna =
+      showingPrev && diff.prevSpriteDna ? diff.prevSpriteDna : ch.spriteDna;
     const activeToneKey: ToneKey = showingPrev ? diff.prevToneKey || ch.toneKey : ch.toneKey;
     const tone = kernel.getTone(pal, activeToneKey);
 
@@ -827,7 +856,10 @@ export function createCharacterRenderer(
     }
 
     const horizonY = Math.round(vh * 0.44);
-    const spriteAnchorX = Math.max(safeBox.x0 + 14, Math.round(vw * (metrics.isCompact ? 0.21 : 0.23)));
+    const spriteAnchorX = Math.max(
+      safeBox.x0 + 14,
+      Math.round(vw * (metrics.isCompact ? 0.21 : 0.23)),
+    );
     const groundY = Math.min(vh - 5, safeBox.y1);
 
     drawMoodHorizonOsc(
@@ -856,14 +888,20 @@ export function createCharacterRenderer(
     if (!isChange) {
       const dropP = kernel.clamp(simMs / 280, 0, 1);
       const easeDrop = kernel.easeOutCubic(dropP);
-      const dropSpanX = Math.min(Math.round(22 * metrics.scale), Math.max(5, spriteAnchorX - safeBox.x0 - 4));
+      const dropSpanX = Math.min(
+        Math.round(22 * metrics.scale),
+        Math.max(5, spriteAnchorX - safeBox.x0 - 4),
+      );
       const dropArcY = Math.round(10 * metrics.scale);
       vSpriteCx = kernel.clamp(
         Math.round(spriteAnchorX - (1 - easeDrop) * dropSpanX),
         safeBox.x0 + 6,
         safeBox.x1 - 6,
       );
-      vSpriteGroundY = Math.max(safeBox.y0 + 12, Math.round(groundY - Math.sin(dropP * Math.PI) * dropArcY));
+      vSpriteGroundY = Math.max(
+        safeBox.y0 + 12,
+        Math.round(groundY - Math.sin(dropP * Math.PI) * dropArcY),
+      );
       if (simMs >= 260 && simMs <= 370) {
         landSquash = Math.sin(((simMs - 260) / 110) * Math.PI);
         drawSolidDustClods(vCtx, spriteAnchorX, groundY, (simMs - 260) / 260, pal);
@@ -919,7 +957,10 @@ export function createCharacterRenderer(
         if (diff.primaryKind === "camp_flip" || diff.primaryKind === "role_evolve") {
           shakeX = Math.round(Math.sin(simMs * 0.6) * 2.2 * metrics.scale * (1 - sp));
         }
-      } else if (simMs > 780 && (diff.primaryKind === "role_evolve" || diff.primaryKind === "camp_flip")) {
+      } else if (
+        simMs > 780 &&
+        (diff.primaryKind === "role_evolve" || diff.primaryKind === "camp_flip")
+      ) {
         rimHex = tone.mid;
       }
     }
@@ -944,7 +985,12 @@ export function createCharacterRenderer(
     const dh = vh * 2;
     const ox = Math.floor((w - dw) / 2);
     const oy = Math.floor((h - dh) / 2);
-    const mainSafeRect: CharacterSafeRect = { x0: ox + 2, y0: oy + 2, x1: ox + dw - 2, y1: oy + dh - 2 };
+    const mainSafeRect: CharacterSafeRect = {
+      x0: ox + 2,
+      y0: oy + 2,
+      x1: ox + dw - 2,
+      y1: oy + dh - 2,
+    };
 
     const spriteOpts: DrawRigOptions = {
       cqColorMode: ctrlCfg.cqColorMode,
@@ -977,7 +1023,9 @@ export function createCharacterRenderer(
           maxW: Math.min(42, Math.round(vw * 0.28)),
           maxH: Math.min(46, vh - 6),
           active: !showingPrev,
-          hpPct: ch.metrics.isCivilian ? 1 : kernel.clamp(ch.metrics.hp / Math.max(20, ch.metrics.hp), 0.15, 1),
+          hpPct: ch.metrics.isCivilian
+            ? 1
+            : kernel.clamp(ch.metrics.hp / Math.max(20, ch.metrics.hp), 0.15, 1),
         },
       );
     }
@@ -1010,7 +1058,15 @@ export function createCharacterRenderer(
     vCtx.fillRect(cxDraw + 2, cardY + 2 + headBarH, cardW - 4, 1);
 
     if (showIcon) {
-      kernel.drawMatrix16(vCtx, ch.spriteDna.iconKey, cxDraw + cardW - 18, cardY + headBarH + 4, pal, tone, 1);
+      kernel.drawMatrix16(
+        vCtx,
+        ch.spriteDna.iconKey,
+        cxDraw + cardW - 18,
+        cardY + headBarH + 4,
+        pal,
+        tone,
+        1,
+      );
     }
 
     const barW = Math.max(24, cardW - (showIcon ? 24 : 10));
@@ -1073,7 +1129,12 @@ export function createCharacterRenderer(
     }
 
     const breakEv = (stageData.timeline.events || []).find((e) => e.frameBreak);
-    if (breakEv && ctrlCfg.enableFrameBreak && simMs >= breakEv.startMs && simMs <= breakEv.startMs + 340) {
+    if (
+      breakEv &&
+      ctrlCfg.enableFrameBreak &&
+      simMs >= breakEv.startMs &&
+      simMs <= breakEv.startMs + 340
+    ) {
       if (!shatterCv) shatterCv = kernel.createOffscreen(vw, vh);
       if (shatterCv) {
         if (shatterCv.width !== vw || shatterCv.height !== vh) {
@@ -1104,7 +1165,13 @@ export function createCharacterRenderer(
     ctx.save();
     ctx.translate(shakeX, shakeY);
     const badgeMaxW = Math.max(76, Math.floor(w * (metrics.isCompact ? 0.44 : 0.52)));
-    kernel.drawCornerBadge(ctx, ctrlCfg.plaquePreview ? "TOKEN // CQ2.1" : ch.badgeText, pal, tone, badgeMaxW);
+    kernel.drawCornerBadge(
+      ctx,
+      ctrlCfg.plaquePreview ? "TOKEN // CQ2.1" : ch.badgeText,
+      pal,
+      tone,
+      badgeMaxW,
+    );
 
     if (cardSlideP > 0.35) {
       const tx = ox + (cxDraw + 4) * 2;
@@ -1116,11 +1183,13 @@ export function createCharacterRenderer(
         oy + (cardY + headBarH + Math.max(6, Math.round((barY - (cardY + headBarH)) * 0.52))) * 2;
       ctx.fillStyle = pal.K0;
       ctx.font =
-        (metrics.isCompact ? "900 10.5px" : "900 12px") + ' "JetBrains Mono","PingFang SC",monospace';
+        (metrics.isCompact ? "900 10.5px" : "900 12px") +
+        ' "JetBrains Mono","PingFang SC",monospace';
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
       ctx.fillText(nameTxt.slice(0, 8), tx, headMidY, Math.max(44, tw * 0.56));
-      ctx.font = (metrics.isCompact ? "800 8px" : "800 9px") + ' "JetBrains Mono","PingFang SC",monospace';
+      ctx.font =
+        (metrics.isCompact ? "800 8px" : "800 9px") + ' "JetBrains Mono","PingFang SC",monospace';
       ctx.textAlign = "right";
       ctx.fillText(roleTxt.slice(0, 8), tx + tw, headMidY + 0.5, Math.max(36, tw * 0.42));
 

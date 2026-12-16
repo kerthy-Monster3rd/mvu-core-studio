@@ -32,7 +32,7 @@ export function createQuestLogDemoPlugin(options?: {
     activeQuest: "探索晨曦遗迹",
     progress: 0,
     completedCount: 0,
-    recentEvents: []
+    recentEvents: [],
   });
 
   return {
@@ -55,9 +55,7 @@ export function createQuestLogDemoPlugin(options?: {
           ? Math.max(0, Math.round(oldState.completedCount))
           : 0;
       const recentEvents = Array.isArray(oldState.recentEvents)
-        ? oldState.recentEvents
-            .filter((x): x is string => typeof x === "string")
-            .slice(-6)
+        ? oldState.recentEvents.filter((x): x is string => typeof x === "string").slice(-6)
         : [];
       return { activeQuest, progress, completedCount, recentEvents };
     },
@@ -100,7 +98,7 @@ export function createQuestLogDemoPlugin(options?: {
         }
 
         return { ok: true, value: delta };
-      }
+      },
     },
     reduce(prev: QuestLogDemoState, delta: QuestLogDemoDelta): QuestLogDemoState {
       if (options?.shouldThrow?.()) {
@@ -121,7 +119,7 @@ export function createQuestLogDemoPlugin(options?: {
         activeQuest: nextTitle,
         progress: nextProgress,
         completedCount: nextCompleted,
-        recentEvents: nextEvents
+        recentEvents: nextEvents,
       };
     },
     formatSummary(state: QuestLogDemoState): string {
@@ -137,10 +135,10 @@ export function createQuestLogDemoPlugin(options?: {
           type: "quest_progress",
           actors: ["party"],
           deltas: { quest: activeQuest, progress },
-          tone: progress >= 80 ? "positive" : "neutral"
-        }
+          tone: progress >= 80 ? "positive" : "neutral",
+        },
       ];
-    }
+    },
   };
 }
 
@@ -158,7 +156,7 @@ export const CUE_TIMELINE_STAGE_RENDERER_ID = "cue-timeline-stage" as const;
  * proving custom visual stages (pixel theater / HD2D atlas) can swap cleanly.
  */
 export function createCueTimelineStageRenderer(
-  onTimelineChange?: (entries: readonly CueTimelineEntry[]) => void
+  onTimelineChange?: (entries: readonly CueTimelineEntry[]) => void,
 ): StageRenderer & { readonly getEntries: () => readonly CueTimelineEntry[] } {
   let seq = 0;
   let entries: CueTimelineEntry[] = [];
@@ -170,7 +168,7 @@ export function createCueTimelineStageRenderer(
     capabilities: {
       supportsCues: true,
       supportsThemes: false,
-      supportsAnimatedTransitions: false
+      supportsAnimatedTransitions: false,
     },
     onFrame(frame: StageRendererFrame): void {
       seq++;
@@ -180,8 +178,8 @@ export function createCueTimelineStageRenderer(
           seq,
           worldId: frame.world.worldId,
           summary: frame.summary,
-          cues: frame.cues
-        }
+          cues: frame.cues,
+        },
       ].slice(-12);
       onTimelineChange?.(entries);
     },
@@ -192,7 +190,7 @@ export function createCueTimelineStageRenderer(
     dispose(): void {
       entries = [];
     },
-    getEntries: () => [...entries]
+    getEntries: () => [...entries],
   };
 }
 
@@ -204,8 +202,8 @@ export const BUILTIN_SAMPLE_CARD_JSON = {
     personality: "冷静、克制、重诺。",
     scenario: "微光酒馆二楼，暴风雪即将封锁北境山口。",
     first_mes: "「火炉快熄了。在出发去遗迹之前，先把补给清点清楚。」",
-    tags: ["fantasy", "ranger", "mvu-v1"]
-  }
+    tags: ["fantasy", "ranger", "mvu-v1"],
+  },
 } as const;
 
 export const BUILTIN_SAMPLE_WORLDBOOK_JSON = {
@@ -218,7 +216,7 @@ export const BUILTIN_SAMPLE_WORLDBOOK_JSON = {
       content: "遗迹内魔力浓度高，重伤时体力恢复减半，但符文宝箱产出翻倍。",
       enabled: true,
       constant: true,
-      order: 10
+      order: 10,
     },
     {
       uid: "wb-tavern-2",
@@ -227,7 +225,7 @@ export const BUILTIN_SAMPLE_WORLDBOOK_JSON = {
       content: "在微光酒馆休整可完全恢复生命与体力，并刷新旅商补给。",
       enabled: true,
       constant: false,
-      order: 20
-    }
-  ]
+      order: 20,
+    },
+  ],
 } as const;

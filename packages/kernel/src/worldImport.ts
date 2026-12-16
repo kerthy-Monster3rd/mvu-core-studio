@@ -2,7 +2,7 @@ import type {
   ImportedCharacterCardData,
   ImportedWorldbookData,
   ImportedWorldbookEntry,
-  WorldDomainSnapshot
+  WorldDomainSnapshot,
 } from "@mvu/protocol";
 import { deepFreeze } from "./safety.js";
 
@@ -21,7 +21,7 @@ export interface BuildIsolatedWorldDomainInput {
  * Layer 1 is read-only and completely isolated from Layer 2 session state.
  */
 export function buildIsolatedWorldDomain(
-  input: BuildIsolatedWorldDomainInput
+  input: BuildIsolatedWorldDomainInput,
 ): WorldDomainSnapshot {
   const combinedEntries: ImportedWorldbookEntry[] = [];
   const seenUids = new Set<string>();
@@ -40,12 +40,10 @@ export function buildIsolatedWorldDomain(
   pushEntries(input.card?.embeddedLoreEntries);
   combinedEntries.sort((a, b) => a.order - b.order);
 
-  const loreEntries = combinedEntries
-    .slice(0, MAX_WORLDBOOK_ENTRIES)
-    .map(entry => {
-      const keyTag = entry.keys.length > 0 ? `[${entry.keys.join(", ")}] ` : "";
-      return `${keyTag}${entry.comment}: ${entry.content}`;
-    });
+  const loreEntries = combinedEntries.slice(0, MAX_WORLDBOOK_ENTRIES).map((entry) => {
+    const keyTag = entry.keys.length > 0 ? `[${entry.keys.join(", ")}] ` : "";
+    return `${keyTag}${entry.comment}: ${entry.content}`;
+  });
 
   const worldId =
     input.worldIdOverride ??
@@ -59,13 +57,13 @@ export function buildIsolatedWorldDomain(
     worldbookName: input.worldbook?.name ?? "",
     scenario: input.card?.scenario ?? "",
     tags: input.card ? [...input.card.tags] : [],
-    activeLoreCount: loreEntries.length
+    activeLoreCount: loreEntries.length,
   };
 
   return deepFreeze({
     worldId,
     characterId,
     loreEntries,
-    metadata
+    metadata,
   });
 }

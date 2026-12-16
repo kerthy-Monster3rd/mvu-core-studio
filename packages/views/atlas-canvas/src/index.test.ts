@@ -8,7 +8,7 @@ import {
   formatMapNodeLabel,
   hitTestAtlasNode,
   parseAtlasViewData,
-  releaseCanvasMemory
+  releaseCanvasMemory,
 } from "./index.js";
 
 describe("@mvu/view-atlas", () => {
@@ -16,7 +16,7 @@ describe("@mvu/view-atlas", () => {
     const snap = parseAtlasViewData({
       currentLocation: "灰烬港·锈锚酒馆",
       nodes: {
-        "灰烬港·锈锚酒馆": {
+        灰烬港·锈锚酒馆: {
           name: "灰烬港·锈锚酒馆",
           x: 0,
           y: 0,
@@ -25,9 +25,9 @@ describe("@mvu/view-atlas", () => {
           summary: "海盗聚集地",
           firstTime: "Day 1",
           lastTime: "Day 1",
-          locked: false
+          locked: false,
         },
-        "白银城·锈锚酒馆": {
+        白银城·锈锚酒馆: {
           name: "白银城·锈锚酒馆",
           x: 1,
           y: 0,
@@ -36,8 +36,8 @@ describe("@mvu/view-atlas", () => {
           summary: "分店",
           firstTime: "Day 2",
           lastTime: "Day 2",
-          locked: true
-        }
+          locked: true,
+        },
       },
       edges: [{ from: "灰烬港·锈锚酒馆", to: "白银城·锈锚酒馆" }],
       roster: {
@@ -46,12 +46,12 @@ describe("@mvu/view-atlas", () => {
           keywords: ["林雪薇", "苍蓝药师"],
           dossier: "炼金师",
           chronicle: [{ time: "Day 1", text: "递出解毒剂" }],
-          locked: false
-        }
+          locked: false,
+        },
       },
       pendingLore: {
-        神秘船长: [{ time: "Day 1", text: "留下密信" }]
-      }
+        神秘船长: [{ time: "Day 1", text: "留下密信" }],
+      },
     });
 
     expect(snap.currentLocation).toBe("灰烬港·锈锚酒馆");
@@ -71,7 +71,7 @@ describe("@mvu/view-atlas", () => {
         summary: "",
         firstTime: "Day 1",
         lastTime: "Day 1",
-        locked: false
+        locked: false,
       },
       {
         name: "白银城下城区·锈锚酒馆",
@@ -82,13 +82,13 @@ describe("@mvu/view-atlas", () => {
         summary: "",
         firstTime: "Day 2",
         lastTime: "Day 2",
-        locked: false
-      }
+        locked: false,
+      },
     ]);
     expect(dupLabels.get("灰烬港外城区·锈锚酒馆")).toBe("灰烬·锈锚酒馆");
     expect(dupLabels.get("白银城下城区·锈锚酒馆")).toBe("白银·锈锚酒馆");
     expect(formatMapNodeLabel("超长区域名·极长地标名称超过十个字测试", 10)).toBe(
-      "极长地标名称超过十…"
+      "极长地标名称超过十…",
     );
   });
 
@@ -107,7 +107,7 @@ describe("@mvu/view-atlas", () => {
         summary: "",
         firstTime: "Day 1",
         lastTime: "Day 1",
-        locked: false
+        locked: false,
       },
       {
         name: "东门",
@@ -118,8 +118,8 @@ describe("@mvu/view-atlas", () => {
         summary: "",
         firstTime: "Day 1",
         lastTime: "Day 1",
-        locked: false
-      }
+        locked: false,
+      },
     ];
     const cam = { camX: 0, camY: 0, zoom: 1.0 };
     // Center of 300x240 viewport is (150, 120) -> hits "起点"
@@ -141,7 +141,7 @@ describe("@mvu/view-atlas", () => {
       getSnapshot: () => ({}),
       getPluginState: () => ({}),
       dispatchAction: () => ({ ok: true }),
-      subscribe: () => () => {}
+      subscribe: () => () => {},
     };
 
     // Guard against non-HTMLElement mount targets

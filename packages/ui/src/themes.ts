@@ -36,8 +36,8 @@ export const MVU_UI_THEMES: Readonly<Record<MvuUiThemeId, MvuUiThemeSpec>> = {
       gold: "#f0b90b",
       cyan: "#38bdf8",
       crimson: "#f6465d",
-      text: "#eef1f7"
-    }
+      text: "#eef1f7",
+    },
   },
   hd2d: {
     id: "hd2d",
@@ -51,8 +51,8 @@ export const MVU_UI_THEMES: Readonly<Record<MvuUiThemeId, MvuUiThemeSpec>> = {
       gold: "#ffcc00",
       cyan: "#38f2ff",
       crimson: "#ff2e55",
-      text: "#f4fce8"
-    }
+      text: "#f4fce8",
+    },
   },
   cyber: {
     id: "cyber",
@@ -66,8 +66,8 @@ export const MVU_UI_THEMES: Readonly<Record<MvuUiThemeId, MvuUiThemeSpec>> = {
       gold: "#f472b6",
       cyan: "#60a5fa",
       crimson: "#fb7185",
-      text: "#eef6ff"
-    }
+      text: "#eef6ff",
+    },
   },
   parchment: {
     id: "parchment",
@@ -81,16 +81,16 @@ export const MVU_UI_THEMES: Readonly<Record<MvuUiThemeId, MvuUiThemeSpec>> = {
       gold: "#eab308",
       cyan: "#38bdf8",
       crimson: "#ef4444",
-      text: "#f5efe6"
-    }
-  }
+      text: "#f5efe6",
+    },
+  },
 };
 
 export const MVU_UI_THEME_LIST: readonly MvuUiThemeSpec[] = [
   MVU_UI_THEMES.default,
   MVU_UI_THEMES.hd2d,
   MVU_UI_THEMES.cyber,
-  MVU_UI_THEMES.parchment
+  MVU_UI_THEMES.parchment,
 ];
 
 export function resolveUiThemeId(raw: string | undefined | null): MvuUiThemeId {

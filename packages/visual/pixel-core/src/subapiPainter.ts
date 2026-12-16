@@ -200,11 +200,15 @@ export function createReservedSlotsStore(initial?: Partial<ReservedSlots>): Rese
       return { ...state };
     },
     set(patch: Partial<ReservedSlots> = {}): ReservedSlots {
-      if (patch.syntaxRuleSlot !== undefined) state.syntaxRuleSlot = String(patch.syntaxRuleSlot || "");
-      if (patch.aestheticRuleSlot !== undefined) state.aestheticRuleSlot = String(patch.aestheticRuleSlot || "");
-      if (patch.isolatedRefSlot !== undefined) state.isolatedRefSlot = String(patch.isolatedRefSlot || "");
+      if (patch.syntaxRuleSlot !== undefined)
+        state.syntaxRuleSlot = String(patch.syntaxRuleSlot || "");
+      if (patch.aestheticRuleSlot !== undefined)
+        state.aestheticRuleSlot = String(patch.aestheticRuleSlot || "");
+      if (patch.isolatedRefSlot !== undefined)
+        state.isolatedRefSlot = String(patch.isolatedRefSlot || "");
       if (patch.decompileHook !== undefined) {
-        state.decompileHook = typeof patch.decompileHook === "function" ? patch.decompileHook : null;
+        state.decompileHook =
+          typeof patch.decompileHook === "function" ? patch.decompileHook : null;
       }
       return { ...state };
     },
@@ -229,7 +233,9 @@ export function setReservedSlots(patch: Partial<ReservedSlots> = {}): ReservedSl
 }
 
 export function normalizeOpenAiEndpoint(rawUrl: string): string {
-  const u = String(rawUrl || "").trim().replace(/\/+$/, "");
+  const u = String(rawUrl || "")
+    .trim()
+    .replace(/\/+$/, "");
   if (!u) return "";
   if (/\/chat\/completions$/i.test(u)) return u;
   if (/\/v1$/i.test(u)) return `${u}/chat/completions`;
@@ -291,7 +297,9 @@ export function buildPaintMessages(opts: BuildPaintMessagesOptions = {}): ChatPr
   const sysExtra = ruleBlocks.length ? "\n\n" + ruleBlocks.join("\n\n") : "";
   const rawRef = (slots.isolatedRefSlot || "").trim();
   const cleanRef =
-    rawRef && opts.semanticCodec && typeof opts.semanticCodec.formatIsolatedRefForPrompt === "function"
+    rawRef &&
+    opts.semanticCodec &&
+    typeof opts.semanticCodec.formatIsolatedRefForPrompt === "function"
       ? opts.semanticCodec.formatIsolatedRefForPrompt(rawRef)
       : rawRef;
   const refBlock = cleanRef
@@ -330,8 +338,13 @@ export function extractJsonFromLlmText(
     if (isRecord(res)) return res;
     throw new Error("模型返回内容中未检测到 JSON 对象");
   }
-  let txt = String(rawText || "").replace(RE_THINK, "").trim();
-  txt = txt.replace(/^```(?:json|javascript|js)?\s*/i, "").replace(/\s*```$/i, "").trim();
+  let txt = String(rawText || "")
+    .replace(RE_THINK, "")
+    .trim();
+  txt = txt
+    .replace(/^```(?:json|javascript|js)?\s*/i, "")
+    .replace(/\s*```$/i, "")
+    .trim();
   const firstBrace = txt.indexOf("{");
   const lastBrace = txt.lastIndexOf("}");
   if (firstBrace < 0 || lastBrace <= firstBrace) {
@@ -402,7 +415,12 @@ function parsePointList(
 ): Array<readonly [number, number] | { readonly x: number; readonly y: number }> {
   const out: Array<readonly [number, number] | { readonly x: number; readonly y: number }> = [];
   for (const pt of raw) {
-    if (Array.isArray(pt) && pt.length >= 2 && typeof pt[0] === "number" && typeof pt[1] === "number") {
+    if (
+      Array.isArray(pt) &&
+      pt.length >= 2 &&
+      typeof pt[0] === "number" &&
+      typeof pt[1] === "number"
+    ) {
       out.push([pt[0], pt[1]]);
     } else if (isRecord(pt) && typeof pt.x === "number" && typeof pt.y === "number") {
       out.push({ x: pt.x, y: pt.y });
@@ -418,7 +436,11 @@ export function compileLayerVisualToGrid(
   semanticCodec?: PainterSemanticCodec | null,
 ): void {
   if (!isRecord(layer)) return;
-  if (Array.isArray(layer.primitives) && layer.primitives.length > 0 && !Array.isArray(layer.grid)) {
+  if (
+    Array.isArray(layer.primitives) &&
+    layer.primitives.length > 0 &&
+    !Array.isArray(layer.grid)
+  ) {
     const prims = toPrimitivesArray(layer.primitives);
     layer.grid = rasterizePrimitivesToGrid(
       Number(layer.w) || fallbackW,
@@ -448,10 +470,16 @@ export function compileLayerVisualToGrid(
   } else if (Array.isArray(layer.grid) && layer.grid.length > 0) {
     const maxW = Math.max(
       1,
-      ...layer.grid.map((s) => (typeof s === "string" ? s.length : Array.isArray(s) ? s.length : 0)),
+      ...layer.grid.map((s) =>
+        typeof s === "string" ? s.length : Array.isArray(s) ? s.length : 0,
+      ),
     );
     layer.grid = layer.grid.map((s) =>
-      typeof s === "string" ? (s.length >= maxW ? s.slice(0, maxW) : s + ".".repeat(maxW - s.length)) : s,
+      typeof s === "string"
+        ? s.length >= maxW
+          ? s.slice(0, maxW)
+          : s + ".".repeat(maxW - s.length)
+        : s,
     );
   }
 }
@@ -471,7 +499,8 @@ export function buildAutoMvuPalette(
     const sat = maxC > 0 ? (maxC - minC) / maxC : 0;
     const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
     if (sat > 0.35) {
-      out[k] = r > b + 30 ? (lum > 0.45 ? "#d93848" : "#7a1c28") : lum > 0.5 ? "#3ab4d6" : "#d9a441";
+      out[k] =
+        r > b + 30 ? (lum > 0.45 ? "#d93848" : "#7a1c28") : lum > 0.5 ? "#3ab4d6" : "#d9a441";
     } else {
       const g8 = Math.max(16, Math.min(238, Math.round(lum * 222 + 16)));
       const h = g8.toString(16).padStart(2, "0");
@@ -516,7 +545,8 @@ function toVfxRole(raw: unknown): "trajectory" | "impact" | "material_overlay" {
 }
 
 function toVfxAnchor(raw: unknown): "attacker" | "target" | "projectile" | "fullscreen" {
-  if (raw === "attacker" || raw === "target" || raw === "projectile" || raw === "fullscreen") return raw;
+  if (raw === "attacker" || raw === "target" || raw === "projectile" || raw === "fullscreen")
+    return raw;
   return "target";
 }
 
@@ -579,7 +609,12 @@ export function parseAndRepairLlmOutput(
     if (Array.isArray(rawRig.layers)) {
       for (const l of rawRig.layers) {
         if (isRecord(l)) {
-          compileLayerVisualToGrid(l, Number(rawRig.stageW), Number(rawRig.stageH), opts.semanticCodec);
+          compileLayerVisualToGrid(
+            l,
+            Number(rawRig.stageW),
+            Number(rawRig.stageH),
+            opts.semanticCodec,
+          );
         }
       }
     }
@@ -869,7 +904,7 @@ export function buildMockLlmResponse(
     stageW: 32,
     stageH: 32,
     outlineMode: "none",
-    outlineRatio: 0.20,
+    outlineRatio: 0.2,
     palette: {
       O: { hex: "#4a5568", name: "柔边" },
       G: { hex: "#8896a8", name: "素体灰" },

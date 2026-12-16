@@ -104,7 +104,9 @@ export function createLootRenderer(
   actorHelper?: NoncombatActorHelper | null,
 ): LootRenderer {
   const parser = createNoncombatParser(kernel, worldAdapters);
-  const ownedCharRenderer = actorHelper ? null : createCharacterRenderer(kernel, worldAdapters, spriteBank);
+  const ownedCharRenderer = actorHelper
+    ? null
+    : createCharacterRenderer(kernel, worldAdapters, spriteBank);
   const helper: NoncombatActorHelper =
     actorHelper || createNoncombatActorHelper(kernel, worldAdapters, spriteBank, ownedCharRenderer);
 
@@ -240,7 +242,8 @@ export function createLootRenderer(
       vCtx.fillRect(0, 0, vw, vh);
     }
 
-    const primaryToneKey: ToneKey = mode === "lvup" ? "VIOLET" : mode === "settlement" ? "GREEN" : "GOLD";
+    const primaryToneKey: ToneKey =
+      mode === "lvup" ? "VIOLET" : mode === "settlement" ? "GREEN" : "GOLD";
     const tone = kernel.getTone(pal, primaryToneKey);
     const goldTone = kernel.getTone(pal, "GOLD");
     const cyanTone = kernel.getTone(pal, "CYAN");
@@ -277,7 +280,9 @@ export function createLootRenderer(
       const titleTxt = `LV.${lv.fromLvl} -> LV.${lv.toLvl}`;
       const fullSub = `PB+${lv.pb} HP+${lv.hpGain} MP+${lv.mpGain}`;
       const subTxt =
-        kernel.measurePixelText(fullSub, 1) <= cardW - 6 ? fullSub : `HP+${lv.hpGain} MP+${lv.mpGain}`;
+        kernel.measurePixelText(fullSub, 1) <= cardW - 6
+          ? fullSub
+          : `HP+${lv.hpGain} MP+${lv.mpGain}`;
       kernel.drawPixelText(
         vCtx,
         titleTxt,
@@ -300,7 +305,13 @@ export function createLootRenderer(
         1,
         "center",
       );
-      mainActorJob = { vx: beamX, vy: bodyBot, maxVxRight: cardX - 4, pose: "victory", toneKey: "GOLD" };
+      mainActorJob = {
+        vx: beamX,
+        vy: bodyBot,
+        maxVxRight: cardX - 4,
+        pose: "victory",
+        toneKey: "GOLD",
+      };
     } else if (mode === "settlement") {
       for (let y = 0; y < vh; y += 4) {
         vCtx.fillStyle = y % 8 === 0 ? pal.K1 : pal.K0;
@@ -330,34 +341,68 @@ export function createLootRenderer(
         : "";
       const needCompactHdr =
         Boolean(expTxtLong && goldTxtLong) &&
-        kernel.measurePixelText(expTxtLong, 1) + kernel.measurePixelText(goldTxtLong, 1) + 8 > areaW;
-      const expTxt = needCompactHdr ? (d.expDelta ? `XP+${Math.round(d.expDelta * ease)}` : "") : expTxtLong;
+        kernel.measurePixelText(expTxtLong, 1) + kernel.measurePixelText(goldTxtLong, 1) + 8 >
+          areaW;
+      const expTxt = needCompactHdr
+        ? d.expDelta
+          ? `XP+${Math.round(d.expDelta * ease)}`
+          : ""
+        : expTxtLong;
       const goldTxt = needCompactHdr
         ? d.goldDelta
           ? `G${d.goldDelta > 0 ? "+" : ""}${Math.round(d.goldDelta * ease)}`
           : ""
         : goldTxtLong;
       if (expTxt) {
-        kernel.drawPixelText(vCtx, expTxt, bx, headerY, cyanTone.hi, cyanTone.mid, pal.K0, 1, "left");
+        kernel.drawPixelText(
+          vCtx,
+          expTxt,
+          bx,
+          headerY,
+          cyanTone.hi,
+          cyanTone.mid,
+          pal.K0,
+          1,
+          "left",
+        );
         bx += kernel.measurePixelText(expTxt, 1) + (needCompactHdr ? 6 : 10);
       }
       if (goldTxt && bx + 16 < vw - 2) {
-        kernel.drawPixelText(vCtx, goldTxt, bx, headerY, goldTone.hi, goldTone.mid, pal.K0, 1, "left");
+        kernel.drawPixelText(
+          vCtx,
+          goldTxt,
+          bx,
+          headerY,
+          goldTone.hi,
+          goldTone.mid,
+          pal.K0,
+          1,
+          "left",
+        );
       }
       const items = d.itemsGained || [];
       const slotTop = expTxt || goldTxt ? bodyTop + 10 : bodyTop + 3;
       const availH = Math.max(16, bodyBot - slotTop);
-      const maxSlots = items.length ? Math.min(items.length, areaW < 72 ? 2 : areaW < 104 ? 3 : 4) : 0;
+      const maxSlots = items.length
+        ? Math.min(items.length, areaW < 72 ? 2 : areaW < 104 ? 3 : 4)
+        : 0;
       const gap = metrics.isCompact ? 3 : 5;
       const slotS =
         maxSlots > 0
-          ? kernel.clamp(Math.min(availH, Math.floor((areaW - gap * (maxSlots - 1)) / maxSlots)), 16, 28)
+          ? kernel.clamp(
+              Math.min(availH, Math.floor((areaW - gap * (maxSlots - 1)) / maxSlots)),
+              16,
+              28,
+            )
           : 20;
       const slotY = Math.round(slotTop + Math.max(0, (availH - slotS) * 0.5));
       items.slice(0, maxSlots).forEach((it, idx) => {
         const ix = areaX + idx * (slotS + gap);
         if (ix + slotS > vw - 2) return;
-        const qTone = kernel.getTone(pal, it.qualityTier >= 3 ? "VIOLET" : it.qualityTier === 2 ? "GOLD" : "CYAN");
+        const qTone = kernel.getTone(
+          pal,
+          it.qualityTier >= 3 ? "VIOLET" : it.qualityTier === 2 ? "GOLD" : "CYAN",
+        );
         kernel.drawBeveledCard(vCtx, ix, slotY, slotS, slotS, pal, qTone, {});
         if (it.customIconRig) {
           customItemOverlays.push({
@@ -370,7 +415,15 @@ export function createLootRenderer(
           });
         } else {
           const pad = Math.floor((slotS - 16) * 0.5);
-          kernel.drawMatrix16(vCtx, it.iconKey || "sword", ix + Math.max(0, pad), slotY + Math.max(0, pad), pal, qTone, 1);
+          kernel.drawMatrix16(
+            vCtx,
+            it.iconKey || "sword",
+            ix + Math.max(0, pad),
+            slotY + Math.max(0, pad),
+            pal,
+            qTone,
+            1,
+          );
         }
       });
       mainActorJob = {
@@ -403,11 +456,19 @@ export function createLootRenderer(
         role: hero.roleText,
         cx: Math.round(mainActorJob.vx * sx),
         cy: Math.round(mainActorJob.vy * sy),
-        maxDrawW: Math.min(Math.round(rect.w * 0.26), Math.max(40, Math.round(mainActorJob.maxVxRight * sx))),
+        maxDrawW: Math.min(
+          Math.round(rect.w * 0.26),
+          Math.max(40, Math.round(mainActorJob.maxVxRight * sx)),
+        ),
         maxDrawH: Math.max(44, Math.round(mainBodyH * 0.86)),
         hdMain: true,
         integerSnap: true,
-        safeRect: { x0: 4, y0: 4, x1: Math.max(48, Math.round(mainActorJob.maxVxRight * sx)), y1: mainBodyH },
+        safeRect: {
+          x0: 4,
+          y0: 4,
+          x1: Math.max(48, Math.round(mainActorJob.maxVxRight * sx)),
+          y1: mainBodyH,
+        },
         facing: 1,
         pose: mainActorJob.pose,
         tSec,
@@ -441,13 +502,16 @@ export function createLootRenderer(
     }
 
     const badgeMaxW = Math.floor(rect.w * 0.48);
-    if (mode === "lvup" && d.levelUp?.isMilestone) kernel.drawCornerBadge(ctx, "MILESTONE", pal, tone, badgeMaxW);
-    else if (mode === "settlement") kernel.drawCornerBadge(ctx, "SETTLE // RECORD", pal, tone, badgeMaxW);
+    if (mode === "lvup" && d.levelUp?.isMilestone)
+      kernel.drawCornerBadge(ctx, "MILESTONE", pal, tone, badgeMaxW);
+    else if (mode === "settlement")
+      kernel.drawCornerBadge(ctx, "SETTLE // RECORD", pal, tone, badgeMaxW);
     else if (mode === "loot") kernel.drawCornerBadge(ctx, "LOOT // DROP", pal, goldTone, badgeMaxW);
 
     ctx.fillStyle = pal.K3;
     ctx.font =
-      (metrics.isCompact ? "bold 10px" : "bold 11px") + ' "JetBrains Mono", "PingFang SC", sans-serif';
+      (metrics.isCompact ? "bold 10px" : "bold 11px") +
+      ' "JetBrains Mono", "PingFang SC", sans-serif';
     ctx.textBaseline = "middle";
     const footMidY = rect.h - Math.round(footerH * sy * 0.48);
     if (mode === "settlement") {
@@ -463,11 +527,17 @@ export function createLootRenderer(
         Math.max(60, rect.w - 64),
       );
       ctx.fillStyle = tone.hi;
-      ctx.font = (metrics.isCompact ? "9.5px" : "10px") + ' "JetBrains Mono", "PingFang SC", sans-serif';
+      ctx.font =
+        (metrics.isCompact ? "9.5px" : "10px") + ' "JetBrains Mono", "PingFang SC", sans-serif';
       ctx.fillText(String(rowTxt || ""), 8, footMidY, Math.max(60, rect.w - 16));
     } else {
       const itemNames = (d.itemsGained || []).map((it) => `${it.name}×${it.delta}`).join(" · ");
-      ctx.fillText(String(itemNames || d.topic || "REWARD"), 8, footMidY, Math.max(60, rect.w - 16));
+      ctx.fillText(
+        String(itemNames || d.topic || "REWARD"),
+        8,
+        footMidY,
+        Math.max(60, rect.w - 16),
+      );
     }
     ctx.restore();
 

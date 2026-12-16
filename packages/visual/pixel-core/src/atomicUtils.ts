@@ -55,35 +55,99 @@ export const ORTHO_AXES = Object.freeze({
 });
 
 const ORTHO_FORM_SYNONYM: Readonly<Record<string, string>> = {
-  斩击: "斩击", 劈砍: "斩击", 挥砍: "斩击", 剑气: "斩击",
-  穿刺: "穿刺", 突刺: "穿刺", 贯通: "穿刺",
-  钝击: "钝击", 重砸: "钝击", 震击: "钝击", 格斗: "钝击",
-  射击: "射击", 箭射: "射击", 弩射: "射击", 枪击: "射击", 狙击: "射击", 霰弹: "射击",
-  弹幕: "弹幕", 齐射: "弹幕", 扫射: "弹幕", 箭雨: "弹幕", 投掷: "弹幕",
-  召唤: "召唤", 唤灵: "召唤", 招唤: "召唤",
-  护盾: "护盾", 护罩: "护盾", 屏障: "护盾", 结界: "护盾",
-  治疗: "治疗", 治愈: "治疗", 回血: "治疗", 急救: "治疗",
-  控制: "控制", 定身: "控制", 束缚: "控制", 压制: "控制", 禁锢: "控制", 眩晕: "控制",
-  异变: "异变", 弹反: "异变", 诅咒: "异变", 改写: "异变",
+  斩击: "斩击",
+  劈砍: "斩击",
+  挥砍: "斩击",
+  剑气: "斩击",
+  穿刺: "穿刺",
+  突刺: "穿刺",
+  贯通: "穿刺",
+  钝击: "钝击",
+  重砸: "钝击",
+  震击: "钝击",
+  格斗: "钝击",
+  射击: "射击",
+  箭射: "射击",
+  弩射: "射击",
+  枪击: "射击",
+  狙击: "射击",
+  霰弹: "射击",
+  弹幕: "弹幕",
+  齐射: "弹幕",
+  扫射: "弹幕",
+  箭雨: "弹幕",
+  投掷: "弹幕",
+  召唤: "召唤",
+  唤灵: "召唤",
+  招唤: "召唤",
+  护盾: "护盾",
+  护罩: "护盾",
+  屏障: "护盾",
+  结界: "护盾",
+  治疗: "治疗",
+  治愈: "治疗",
+  回血: "治疗",
+  急救: "治疗",
+  控制: "控制",
+  定身: "控制",
+  束缚: "控制",
+  压制: "控制",
+  禁锢: "控制",
+  眩晕: "控制",
+  异变: "异变",
+  弹反: "异变",
+  诅咒: "异变",
+  改写: "异变",
 };
 
 const ORTHO_ELEM_SYNONYM: Readonly<Record<string, string>> = {
-  无: "无", 物理: "无",
-  火: "火", 焰: "火", 炎: "火", 爆燃: "火",
-  冰: "冰", 霜: "冰", 寒: "冰",
-  雷: "雷", 电: "雷", 雷霆: "雷",
-  毒: "毒", 酸: "毒", 蚀: "毒", 腐蚀: "毒",
-  光: "光", 圣: "光", 圣光: "光", 圣辉: "光",
-  暗: "暗", 暗影: "暗", 幽影: "暗", 亡灵: "暗",
-  精神: "精神", 心灵: "精神", 恐惧: "精神",
+  无: "无",
+  物理: "无",
+  火: "火",
+  焰: "火",
+  炎: "火",
+  爆燃: "火",
+  冰: "冰",
+  霜: "冰",
+  寒: "冰",
+  雷: "雷",
+  电: "雷",
+  雷霆: "雷",
+  毒: "毒",
+  酸: "毒",
+  蚀: "毒",
+  腐蚀: "毒",
+  光: "光",
+  圣: "光",
+  圣光: "光",
+  圣辉: "光",
+  暗: "暗",
+  暗影: "暗",
+  幽影: "暗",
+  亡灵: "暗",
+  精神: "精神",
+  心灵: "精神",
+  恐惧: "精神",
 };
 
 const ORTHO_MECH_SYNONYM: Readonly<Record<string, string>> = {
   单体: "单体",
-  AOE: "AOE", aoe: "AOE", 群体: "AOE", 范围: "AOE",
-  连击: "连击", 多段: "连击", 连射: "连击",
-  DOT: "DOT", dot: "DOT", 持续: "DOT", 灼烧: "DOT", 中毒: "DOT", 流血: "DOT",
-  穿盾真伤: "穿盾真伤", 真伤: "穿盾真伤", 无视护盾: "穿盾真伤",
+  AOE: "AOE",
+  aoe: "AOE",
+  群体: "AOE",
+  范围: "AOE",
+  连击: "连击",
+  多段: "连击",
+  连射: "连击",
+  DOT: "DOT",
+  dot: "DOT",
+  持续: "DOT",
+  灼烧: "DOT",
+  中毒: "DOT",
+  流血: "DOT",
+  穿盾真伤: "穿盾真伤",
+  真伤: "穿盾真伤",
+  无视护盾: "穿盾真伤",
 };
 
 export interface OrthoTagsResult {
@@ -105,7 +169,10 @@ export function extractOrthoTags(text: unknown): OrthoTagsResult {
   while ((m = bracketRe.exec(s)) !== null) {
     const inner = (m[1] ?? "").trim();
     if (!inner) continue;
-    const tokens = inner.split(/[\/|,，、\s+]+/).map((t) => t.trim()).filter(Boolean);
+    const tokens = inner
+      .split(/[\/|,，、\s+]+/)
+      .map((t) => t.trim())
+      .filter(Boolean);
     let matchedAny = false;
     for (const tok of tokens) {
       const fHit = ORTHO_FORM_SYNONYM[tok];
@@ -207,8 +274,11 @@ export function parseRollFormula(formulaStr: unknown, resultStr?: unknown): Pars
       dieSides = safeInt(dieM[2], 20);
       naturalRoll = safeNullableInt(dieM[3]);
     }
-    isNat20 = (dieSides === 20 && naturalRoll === 20) || /自然\s*20|大成功|暴击|NAT\s*20/i.test(combined);
-    isNat1 = (dieSides === 20 && naturalRoll === 1) || /自然\s*1|大失败|失手|NAT\s*1|FUMBLE/i.test(combined);
+    isNat20 =
+      (dieSides === 20 && naturalRoll === 20) || /自然\s*20|大成功|暴击|NAT\s*20/i.test(combined);
+    isNat1 =
+      (dieSides === 20 && naturalRoll === 1) ||
+      /自然\s*1|大失败|失手|NAT\s*1|FUMBLE/i.test(combined);
     const eqM = f.match(/=\s*(-?\d+)/);
     total = eqM ? safeNullableInt(eqM[1]) : null;
     const vsAcM = f.match(/vs\s*(?:护甲(?:等级)?|AC)\s*[:：]?\s*(\d+)/i);
@@ -231,7 +301,8 @@ export function parseRollFormula(formulaStr: unknown, resultStr?: unknown): Pars
   if (isAuto) outcome = "auto";
   else if (isNat1) outcome = "fumble";
   else if (isNat20) outcome = "crit";
-  else if (/闪避|未命中|落空|失败|格挡|抵挡|弹开|招架|偏斜|免疫|MISS|DODGE|BLOCK/i.test(r)) outcome = "miss";
+  else if (/闪避|未命中|落空|失败|格挡|抵挡|弹开|招架|偏斜|免疫|MISS|DODGE|BLOCK/i.test(r))
+    outcome = "miss";
   else if (/命中|成功|生效|击中|击破|击杀|部署|恢复|施加|触发|弹反|HIT/i.test(r)) outcome = "hit";
   else if (margin !== null) outcome = margin >= 0 ? "hit" : "miss";
 
@@ -299,7 +370,13 @@ export interface BuffPoolSummary {
 }
 
 export function parseBuffPool(buffObj: unknown): BuffPoolSummary {
-  const out: BuffPoolSummary = { shieldPoints: 0, vehiclePoints: 0, acBonus: 0, dcBonus: 0, debuffs: [] };
+  const out: BuffPoolSummary = {
+    shieldPoints: 0,
+    vehiclePoints: 0,
+    acBonus: 0,
+    dcBonus: 0,
+    debuffs: [],
+  };
   if (!isRecord(buffObj)) return out;
   for (const [k, rawV] of Object.entries(buffObj)) {
     if (rawV === null || rawV === undefined || rawV === "") continue;
@@ -342,7 +419,10 @@ export function parseUnitStatusString(statusText: unknown): {
   let swarmState: "none" | "siege" | "collapsed" = "none";
   if (/围攻|列阵|齐射阵/.test(raw)) swarmState = "siege";
   else if (/崩溃|溃散|溃退/.test(raw)) swarmState = "collapsed";
-  const parts = raw.split(/[·•,，、;；]+/).map((s) => s.trim()).filter(Boolean);
+  const parts = raw
+    .split(/[·•,，、;；]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
   const tags: UnitStatusTag[] = parts.map((p) => {
     const dotM = p.match(/(-?\d+)\s*(?:HP|生命)?\s*\/\s*(?:轮|回合)/i);
     let kind: UnitStatusTag["kind"] = "stance";
@@ -362,13 +442,20 @@ export function parseUnitStatusString(statusText: unknown): {
               ? "火"
               : "无";
     const toneKey: ToneKey =
-      element === "毒" ? "GREEN" : element === "冰" || element === "雷" ? "CYAN" : element === "暗" ? "VIOLET" : "RED";
+      element === "毒"
+        ? "GREEN"
+        : element === "冰" || element === "雷"
+          ? "CYAN"
+          : element === "暗"
+            ? "VIOLET"
+            : "RED";
     return { raw: p, kind, dotDmg: dotM ? Math.abs(safeInt(dotM[1], 0)) : 0, element, toneKey };
   });
   return { swarmState, tags };
 }
 
-export type UnitArchetype = "slime" | "spirit" | "mech" | "boss" | "beast" | "armored" | "agile" | "human";
+export type UnitArchetype =
+  "slime" | "spirit" | "mech" | "boss" | "beast" | "armored" | "agile" | "human";
 
 export function classifyArchetype(text: unknown, hasVehicle = false): UnitArchetype {
   const full = String(text ?? "");
@@ -402,24 +489,43 @@ export function inferBiomeAndAtmo(
     else if (/黄昏|傍晚|暮|夕阳|酉/i.test(time)) atmo = "dusk";
     else if (/白昼|正午|清晨|上午|午后|巳|午/i.test(time)) atmo = "day";
   }
-  const cleanProp = sc.propStyle === "ruin" ? "ruins" : sc.propStyle === "metro" ? "town" : sc.propStyle || "";
+  const cleanProp =
+    sc.propStyle === "ruin" ? "ruins" : sc.propStyle === "metro" ? "town" : sc.propStyle || "";
   let biome = cleanProp;
   if (!biome && locProbe) {
     if (/堡|城墙|王座|要塞|圣殿|教堂|宫殿|地牢|黑曜|塔/.test(locProbe)) biome = "castle";
     else if (/林|森|树|荒野|丛林|沼泽|哨卡|营地/.test(locProbe)) biome = "forest";
     else if (/山|雪|峰|峡谷|岩|崖|矿洞|洞窟|石阶|冰/.test(locProbe)) biome = "mountain";
-    else if (/(?:Site|Area|Sector|Lab|Wing|Facility)|镇|街|巷|酒馆|市集|关卡|广场|码|桥|村|城|收容/i.test(locProbe))
+    else if (
+      /(?:Site|Area|Sector|Lab|Wing|Facility)|镇|街|巷|酒馆|市集|关卡|广场|码|桥|村|城|收容/i.test(
+        locProbe,
+      )
+    )
       biome = "town";
     else if (/遗迹|废墟|祭坛|古墓|神庙|残垣|石碑/.test(locProbe)) biome = "ruins";
   }
   const weather = sc.weather === "glitch" ? "dust" : sc.weather || "";
-  return { indoor, atmo: atmo || "auto", biome: biome || "auto", weather: weather || "auto", propStyle: cleanProp };
+  return {
+    indoor,
+    atmo: atmo || "auto",
+    biome: biome || "auto",
+    weather: weather || "auto",
+    propStyle: cleanProp,
+  };
 }
 
-export function parseTimebarText(text: unknown): { time: string; loc: string; weatherHint: string; raw: string } {
+export function parseTimebarText(text: unknown): {
+  time: string;
+  loc: string;
+  weatherHint: string;
+  raw: string;
+} {
   const raw = String(text ?? "").trim();
   if (!raw) return { time: "", loc: "", weatherHint: "", raw: "" };
-  const segs = raw.split(/[|｜]/).map((s) => s.trim()).filter(Boolean);
+  const segs = raw
+    .split(/[|｜]/)
+    .map((s) => s.trim())
+    .filter(Boolean);
   return { time: segs[0] || "", loc: segs[1] || "", weatherHint: segs[2] || "", raw };
 }
 
@@ -427,18 +533,27 @@ const CAMP_SUFFIX_RE =
   /\s*[（(]\s*(?:友方|敌方|我方|中立|同伴|队友|主角方|敌军|敌人|怪物|首领|npc|ally|allies|foe|enemy|neutral|companion|player|boss)\s*[）)]\s*$/i;
 
 export function stripCampSuffix(name: unknown): string {
-  return String(name ?? "").replace(CAMP_SUFFIX_RE, "").trim();
+  return String(name ?? "")
+    .replace(CAMP_SUFFIX_RE, "")
+    .trim();
 }
 
-export function normalizeWorldDomain(raw: unknown, target: "canonical" | "pack" | "character" = "canonical"): string {
-  const s = String(raw ?? "").trim().toLowerCase();
+export function normalizeWorldDomain(
+  raw: unknown,
+  target: "canonical" | "pack" | "character" = "canonical",
+): string {
+  const s = String(raw ?? "")
+    .trim()
+    .toLowerCase();
   let canonical = "arcane";
   if (s === "scifi" || s === "sci-fi" || s === "cyber") canonical = "scifi";
   else if (s === "realistic" || s === "grounded" || s === "low_magic") canonical = "grounded";
   else if (s === "mythic" || s === "legendary") canonical = "mythic";
   else if (s === "fantasy" || s === "arcane" || s === "magic") canonical = "arcane";
-  if (target === "pack") return canonical === "grounded" || canonical === "scifi" ? "realistic" : "fantasy";
-  if (target === "character") return canonical === "grounded" || canonical === "scifi" ? "grounded" : "arcane";
+  if (target === "pack")
+    return canonical === "grounded" || canonical === "scifi" ? "realistic" : "fantasy";
+  if (target === "character")
+    return canonical === "grounded" || canonical === "scifi" ? "grounded" : "arcane";
   return canonical;
 }
 
@@ -493,7 +608,9 @@ export function normalizeCharacterProfile(
 const REDOS_RISK_RE = /\([^)]*[+*][^)]*\)[+*?{]|[+*]{2,}|(?:\.\*){3,}|\{\s*\d{3,}/;
 
 export function compileSafeRegex(pattern: unknown): RegExp {
-  const raw = String(pattern ?? "").trim().slice(0, 160);
+  const raw = String(pattern ?? "")
+    .trim()
+    .slice(0, 160);
   if (!raw) return /(?!)/;
   if (!REDOS_RISK_RE.test(raw)) {
     try {

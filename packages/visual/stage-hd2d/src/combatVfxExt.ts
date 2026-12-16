@@ -50,7 +50,7 @@ export interface CombatVfxExtApi {
     recoil: number,
     pal: Hd2dPalette,
     tone: ToneRamp,
-    variantId?: string
+    variantId?: string,
   ) => void;
   readonly drawMaterializedCrossbow: (
     vCtx: CanvasRenderingContext2D,
@@ -61,7 +61,7 @@ export interface CombatVfxExtApi {
     recoil: number,
     pal: Hd2dPalette,
     tone: ToneRamp,
-    variantId?: string
+    variantId?: string,
   ) => void;
   readonly drawMaterializedFirearm: (
     vCtx: CanvasRenderingContext2D,
@@ -71,7 +71,7 @@ export interface CombatVfxExtApi {
     recoil: number,
     pal: Hd2dPalette,
     tone: ToneRamp,
-    variantId?: string
+    variantId?: string,
   ) => void;
   readonly drawMaterializedStaff: (
     vCtx: CanvasRenderingContext2D,
@@ -81,7 +81,7 @@ export interface CombatVfxExtApi {
     charge: number,
     pal: Hd2dPalette,
     tone: ToneRamp,
-    variantId?: string
+    variantId?: string,
   ) => void;
   readonly drawArrowProjectile: (
     vCtx: CanvasRenderingContext2D,
@@ -97,7 +97,7 @@ export interface CombatVfxExtApi {
     yOff?: number,
     arcLift?: number,
     showWeapon?: boolean,
-    variantId?: string
+    variantId?: string,
   ) => void;
   readonly drawCrossbowBolt: (
     vCtx: CanvasRenderingContext2D,
@@ -111,7 +111,7 @@ export interface CombatVfxExtApi {
     pal: Hd2dPalette,
     tone: ToneRamp,
     yOff?: number,
-    variantId?: string
+    variantId?: string,
   ) => void;
   readonly drawArcaneBolt: (
     vCtx: CanvasRenderingContext2D,
@@ -125,7 +125,7 @@ export interface CombatVfxExtApi {
     seed: number,
     pal: Hd2dPalette,
     tone: ToneRamp,
-    mat?: string
+    mat?: string,
   ) => void;
   readonly drawThrustCone: (
     vCtx: CanvasRenderingContext2D,
@@ -139,7 +139,7 @@ export interface CombatVfxExtApi {
     pal: Hd2dPalette,
     tone: ToneRamp,
     isLightRapier?: boolean,
-    variantId?: string
+    variantId?: string,
   ) => void;
   readonly drawKineticBurst: (
     vCtx: CanvasRenderingContext2D,
@@ -150,7 +150,7 @@ export interface CombatVfxExtApi {
     sc: number,
     pal: Hd2dPalette,
     tone: ToneRamp,
-    variantId?: string
+    variantId?: string,
   ) => void;
   readonly drawMuzzleScatter: (
     vCtx: CanvasRenderingContext2D,
@@ -165,7 +165,7 @@ export interface CombatVfxExtApi {
     pal: Hd2dPalette,
     tone: ToneRamp,
     pellets?: number,
-    variantId?: string
+    variantId?: string,
   ) => void;
   readonly drawSmokeBlast: (
     vCtx: CanvasRenderingContext2D,
@@ -174,7 +174,7 @@ export interface CombatVfxExtApi {
     baseHalfW: number,
     prog: number,
     seed: number,
-    pal: Hd2dPalette
+    pal: Hd2dPalette,
   ) => void;
   readonly drawFlamePillar: (
     vCtx: CanvasRenderingContext2D,
@@ -186,7 +186,7 @@ export interface CombatVfxExtApi {
     seed: number,
     pal: Hd2dPalette,
     tone: ToneRamp,
-    coreTone?: ToneRamp | null
+    coreTone?: ToneRamp | null,
   ) => void;
   readonly drawWrapShield: (
     vCtx: CanvasRenderingContext2D,
@@ -198,7 +198,7 @@ export interface CombatVfxExtApi {
     rippleP: number,
     pal: Hd2dPalette,
     tone: ToneRamp,
-    opts?: WrapShieldOpts
+    opts?: WrapShieldOpts,
   ) => void;
   readonly drawCrescentSmear: (
     vCtx: CanvasRenderingContext2D,
@@ -210,7 +210,7 @@ export interface CombatVfxExtApi {
     prog: number,
     pal: Hd2dPalette,
     tone: VfxToneLike,
-    isCrit?: boolean
+    isCrit?: boolean,
   ) => void;
   readonly drawAngularLightning: (
     vCtx: CanvasRenderingContext2D,
@@ -223,7 +223,7 @@ export interface CombatVfxExtApi {
     tone: ToneRamp,
     isHeavy?: boolean,
     prog?: number,
-    opts?: AngularLightningOpts
+    opts?: AngularLightningOpts,
   ) => void;
   readonly drawTetherLash: (
     vCtx: CanvasRenderingContext2D,
@@ -235,7 +235,7 @@ export interface CombatVfxExtApi {
     prog: number,
     pal: Hd2dPalette,
     tone: ToneRamp,
-    variantId?: string
+    variantId?: string,
   ) => void;
   readonly drawArcLobProjectile: (
     vCtx: CanvasRenderingContext2D,
@@ -247,7 +247,7 @@ export interface CombatVfxExtApi {
     prog: number,
     pal: Hd2dPalette,
     tone: ToneRamp,
-    variantId?: string
+    variantId?: string,
   ) => void;
   readonly drawCqMagicCircle: (
     vCtx: CanvasRenderingContext2D,
@@ -256,7 +256,7 @@ export interface CombatVfxExtApi {
     dir: number,
     prog: number,
     pal: Hd2dPalette,
-    tone: ToneRamp
+    tone: ToneRamp,
   ) => void;
   readonly drawCqBubble: (
     vCtx: CanvasRenderingContext2D,
@@ -264,7 +264,7 @@ export interface CombatVfxExtApi {
     cy: number,
     r: number,
     pal: Hd2dPalette,
-    tone: ToneRamp
+    tone: ToneRamp,
   ) => void;
   readonly drawCqToxicSplash: (
     vCtx: CanvasRenderingContext2D,
@@ -273,7 +273,7 @@ export interface CombatVfxExtApi {
     prog: number,
     sc: number,
     seed: number,
-    pal: Hd2dPalette
+    pal: Hd2dPalette,
   ) => void;
   readonly drawMeleeWeaponSweep: (
     vCtx: CanvasRenderingContext2D,
@@ -286,7 +286,7 @@ export interface CombatVfxExtApi {
     pal: Hd2dPalette,
     tone: ToneRamp,
     isHeavy?: boolean,
-    variantId?: string
+    variantId?: string,
   ) => void;
   readonly drawHammerWeapon: (
     vCtx: CanvasRenderingContext2D,
@@ -300,7 +300,7 @@ export interface CombatVfxExtApi {
     intensityTier?: number,
     isHighDrop?: boolean,
     isLowSweep?: boolean,
-    variantId?: string
+    variantId?: string,
   ) => void;
   readonly drawSkyDropWeapon: (
     vCtx: CanvasRenderingContext2D,
@@ -313,7 +313,7 @@ export interface CombatVfxExtApi {
     seed: number,
     pal: Hd2dPalette,
     tone: ToneRamp,
-    isHeavy?: boolean
+    isHeavy?: boolean,
   ) => void;
   readonly drawSpellBarrage: (
     vCtx: CanvasRenderingContext2D,
@@ -329,7 +329,7 @@ export interface CombatVfxExtApi {
     pal: Hd2dPalette,
     tone: ToneRamp,
     count?: number,
-    variantId?: string
+    variantId?: string,
   ) => void;
   readonly drawFrostSpike: (
     vCtx: CanvasRenderingContext2D,
@@ -339,7 +339,7 @@ export interface CombatVfxExtApi {
     halfW: number,
     tilt: number,
     pal: Hd2dPalette,
-    tone: ToneRamp
+    tone: ToneRamp,
   ) => void;
   readonly drawHd2dAtmosphere: (
     vCtx: CanvasRenderingContext2D,
@@ -349,7 +349,7 @@ export interface CombatVfxExtApi {
     ctx5: Hd2dAtmosphereContext | null | undefined,
     tSec: number,
     pal: Hd2dPalette,
-    focusCfg?: Hd2dAtmosphereFocusConfig | null
+    focusCfg?: Hd2dAtmosphereFocusConfig | null,
   ) => void;
   readonly drawElementalShatterShards: (
     vCtx: CanvasRenderingContext2D,
@@ -362,7 +362,7 @@ export interface CombatVfxExtApi {
     seed: number,
     moveScale: number,
     ramp?: Partial<ElemRamp> | null,
-    isExecute?: boolean
+    isExecute?: boolean,
   ) => void;
   readonly drawHd2dImpactVignette: (
     ctx: CanvasRenderingContext2D,
@@ -371,7 +371,7 @@ export interface CombatVfxExtApi {
     focusX: number,
     focusY: number,
     cfg: Hd2dImpactVignetteConfig | null | undefined,
-    pal: Hd2dPalette
+    pal: Hd2dPalette,
   ) => void;
 }
 
@@ -414,7 +414,7 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
     recoil: number,
     pal: Hd2dPalette,
     tone: ToneRamp,
-    variantId = ""
+    variantId = "",
   ): void {
     const bVar = variantId || "bow_recurve";
     const isShort = bVar === "bow_short";
@@ -516,7 +516,7 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
     recoil: number,
     pal: Hd2dPalette,
     tone: ToneRamp,
-    variantId = ""
+    variantId = "",
   ): void {
     const xVar = variantId || "xbow_heavy";
     const isHand = xVar === "xbow_hand";
@@ -581,7 +581,7 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
     recoil: number,
     pal: Hd2dPalette,
     tone: ToneRamp,
-    variantId = ""
+    variantId = "",
   ): void {
     const gVar = variantId || "gun_revolver";
     const isRifle = gVar === "gun_rifle";
@@ -661,7 +661,7 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
     charge: number,
     pal: Hd2dPalette,
     tone: ToneRamp,
-    variantId = ""
+    variantId = "",
   ): void {
     const stVar = variantId || "staff_crescent";
     if (stVar === "staff_tome") {
@@ -781,7 +781,7 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
     yOff = 0,
     arcLift = 6,
     showWeapon = true,
-    variantId = ""
+    variantId = "",
   ): void {
     if (prog <= 0 || prog >= 1) return;
     const isFire = variantId === "volley_fire";
@@ -804,7 +804,15 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
     const quiver = flightP >= 1 ? Math.round(Math.sin(prog * 70) * (1 - prog) * 2) : 0;
     const tailY = headY + quiver;
     drawCenteredPxLine(vCtx, tailX, tailY, headX, headY, pal.K0, isPierce ? 4 : 3);
-    drawCenteredPxLine(vCtx, tailX, tailY, headX, headY, isPierce ? pal.K2 : pal.K3, isPierce ? 2 : 1);
+    drawCenteredPxLine(
+      vCtx,
+      tailX,
+      tailY,
+      headX,
+      headY,
+      isPierce ? pal.K2 : pal.K3,
+      isPierce ? 2 : 1,
+    );
     if (isPierce) drawCenteredPxLine(vCtx, tailX, tailY - 1, headX, headY - 1, pal.K3, 1);
     vCtx.fillStyle = pal.K0;
     vCtx.fillRect(tailX - dir, tailY - 2, 4, 5);
@@ -838,7 +846,14 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
       vCtx.fillRect(headX - dir, headY, 3, 1);
     }
     if (flightP >= 0.92 && prog < 0.85) {
-      drawPixelSpark(vCtx, ex, ey, Math.max(2, Math.round(3.5 * sc)), isFire ? pal.GOLD.hi : tone.hi, pal.K0);
+      drawPixelSpark(
+        vCtx,
+        ex,
+        ey,
+        Math.max(2, Math.round(3.5 * sc)),
+        isFire ? pal.GOLD.hi : tone.hi,
+        pal.K0,
+      );
     }
   }
 
@@ -855,7 +870,7 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
     pal: Hd2dPalette,
     tone: ToneRamp,
     yOff = 0,
-    variantId = ""
+    variantId = "",
   ): void {
     if (prog <= 0 || prog >= 1) return;
     const xVar = variantId || "xbow_heavy";
@@ -925,7 +940,8 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
       if (flightP >= 0.82 && subP < 0.84) {
         const impP = clamp((subP - 0.39) / 0.45, 0, 1);
         drawShockRing(vCtx, ex, ey + 14, Math.round(14 * sc), 4, impP, pal, tone);
-        if (impP < 0.45) drawPixelSpark(vCtx, ex, ey + bt.dy, Math.max(3, Math.round(5 * sc)), pal.K3, pal.K0);
+        if (impP < 0.45)
+          drawPixelSpark(vCtx, ex, ey + bt.dy, Math.max(3, Math.round(5 * sc)), pal.K3, pal.K0);
       }
     }
   }
@@ -938,7 +954,7 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
     _dir: number,
     prog: number,
     pal: Hd2dPalette,
-    tone: ToneRamp
+    tone: ToneRamp,
   ): void {
     if (prog <= 0 || prog >= 1) return;
     const p = easeOutCubic(Math.min(1, prog * 2.4));
@@ -987,7 +1003,7 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
     cy: number,
     r: number,
     pal: Hd2dPalette,
-    tone: ToneRamp
+    tone: ToneRamp,
   ): void {
     // 实心棱面毒晶/魔晶（复用 drawSolidDiamond，保留原函数名兼容拓展包）
     const rad = Math.max(2, Math.round(r));
@@ -1005,7 +1021,7 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
     prog: number,
     sc: number,
     _seed: number,
-    pal: Hd2dPalette
+    pal: Hd2dPalette,
   ): void {
     if (prog <= 0 || prog >= 1) return;
     const icx = Math.round(cx);
@@ -1061,7 +1077,7 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
     _seed: number,
     pal: Hd2dPalette,
     tone: ToneRamp,
-    mat = "thermal_flame"
+    mat = "thermal_flame",
   ): void {
     if (prog <= 0 || prog >= 1) return;
     const sx = Math.round(fromX + dir * 12);
@@ -1101,7 +1117,10 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
         // CQ 极冰棱枪（大号尖锐冰晶矛 + 侧晶翼 + 纯白中心脊）
         for (let i = -7; i <= 7; i++) {
           const px = cx + dir * i;
-          const hh = i < 0 ? Math.max(0, Math.floor((7 + i) * 0.55)) : Math.max(0, Math.floor((7 - i) * 0.65));
+          const hh =
+            i < 0
+              ? Math.max(0, Math.floor((7 + i) * 0.55))
+              : Math.max(0, Math.floor((7 - i) * 0.65));
           vCtx.fillStyle = pal.K0;
           vCtx.fillRect(px, cy - hh - 1, 1, hh * 2 + 3);
           vCtx.fillStyle = tone.mid;
@@ -1191,11 +1210,15 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
     pal: Hd2dPalette,
     tone: ToneRamp,
     isLightRapier = false,
-    variantId = ""
+    variantId = "",
   ): void {
     if (prog <= 0 || prog >= 1) return;
     const advance =
-      prog < 0.42 ? easeOutExpo(prog / 0.42) : prog < 0.74 ? 1 : 1 - easeInQuad((prog - 0.74) / 0.26);
+      prog < 0.42
+        ? easeOutExpo(prog / 0.42)
+        : prog < 0.74
+          ? 1
+          : 1 - easeInQuad((prog - 0.74) / 0.26);
     const fade = prog > 0.8 ? 1 - (prog - 0.8) / 0.2 : 1;
     if (fade <= 0.08) return;
 
@@ -1240,7 +1263,8 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
           vCtx.fillRect(hx, ty - 2, 1, 5);
           vCtx.fillStyle = pal.K1;
           vCtx.fillRect(hx - dir * 3, ty, 3, 1);
-          if (tp > 0.18 && tp < 0.7) drawPixelSpark(vCtx, tx + dir, ty, tp < 0.4 ? 3 : 2, pal.K3, pal.K0);
+          if (tp > 0.18 && tp < 0.7)
+            drawPixelSpark(vCtx, tx + dir, ty, tp < 0.4 ? 3 : 2, pal.K3, pal.K0);
         }
         return;
       }
@@ -1256,7 +1280,12 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
           for (let a = 0; a < 12; a++) {
             const ang = (a / 12) * Math.PI * 2;
             vCtx.fillStyle = Math.cos(ang) * dir > 0 ? tone.hi : pal.K2;
-            vCtx.fillRect(Math.round(rx + Math.cos(ang) * 2), Math.round(tipY + Math.sin(ang) * ry), 1, 1);
+            vCtx.fillRect(
+              Math.round(rx + Math.cos(ang) * 2),
+              Math.round(tipY + Math.sin(ang) * ry),
+              1,
+              1,
+            );
           }
         }
         vCtx.fillStyle = pal.K0;
@@ -1280,7 +1309,8 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
         vCtx.fillRect(hx - dir * 5, tipY - 2, 5, 5);
         vCtx.fillStyle = pal.K3;
         vCtx.fillRect(hx - dir * 4, tipY - 1, 3, 3);
-        if (prog > 0.18 && prog < 0.72) drawPixelSpark(vCtx, tipX + dir * 2, tipY, 4, pal.K3, pal.K0);
+        if (prog > 0.18 && prog < 0.72)
+          drawPixelSpark(vCtx, tipX + dir * 2, tipY, 4, pal.K3, pal.K0);
         return;
       }
       // 基准型 rapier_cup：碗手细剑（Z 字三段极速点刺残影 + 镂空碗形护手）
@@ -1308,7 +1338,8 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
         vCtx.fillRect(hx - dir, ty - 1, 1, 3);
         vCtx.fillStyle = pal.K3;
         vCtx.fillRect(hx - dir * 3, ty, 2, 1);
-        if (tp > 0.2 && tp < 0.72) drawPixelSpark(vCtx, tx + dir, ty, tp < 0.42 ? 3 : 2, pal.K3, pal.K0);
+        if (tp > 0.2 && tp < 0.72)
+          drawPixelSpark(vCtx, tx + dir, ty, tp < 0.42 ? 3 : 2, pal.K3, pal.K0);
       }
       return;
     }
@@ -1451,7 +1482,14 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
       }
     }
     if (prog >= 0.18 && prog < 0.72) {
-      drawPixelSpark(vCtx, tipX + dir * 2, tipY, Math.max(2, Math.round((prog < 0.4 ? 4 : 2) * sc)), pal.K3, pal.K0);
+      drawPixelSpark(
+        vCtx,
+        tipX + dir * 2,
+        tipY,
+        Math.max(2, Math.round((prog < 0.4 ? 4 : 2) * sc)),
+        pal.K3,
+        pal.K0,
+      );
     }
   }
 
@@ -1465,13 +1503,18 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
     sc: number,
     pal: Hd2dPalette,
     tone: ToneRamp,
-    variantId = ""
+    variantId = "",
   ): void {
     if (prog <= 0 || prog >= 1) return;
     const fVar = variantId || "fist_gauntlet";
     const icx = Math.round(cx);
     const icy = Math.round(cy);
-    const punchP = prog < 0.42 ? easeOutExpo(prog / 0.42) : prog < 0.65 ? 1 : 1 - easeInQuad((prog - 0.65) / 0.35);
+    const punchP =
+      prog < 0.42
+        ? easeOutExpo(prog / 0.42)
+        : prog < 0.65
+          ? 1
+          : 1 - easeInQuad((prog - 0.65) / 0.35);
     const fx = Math.round(icx - dir * Math.round((1 - punchP) * 16 + 4));
     const fy = icy;
 
@@ -1595,7 +1638,7 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
     pal: Hd2dPalette,
     tone: ToneRamp,
     pellets = 3,
-    variantId = ""
+    variantId = "",
   ): void {
     if (prog <= 0 || prog >= 1) return;
     const gVar = variantId || "gun_revolver";
@@ -1606,7 +1649,9 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
     const rng = makeRng(seed ^ 0x901a);
     const recoil = prog < 0.22 ? easeOutExpo(1 - prog / 0.22) : 0;
     if (prog < 0.78) {
-      drawWith1pxRim(vCtx, pal.K3, (wCtx) => drawMaterializedFirearm(wCtx, fromX, fromY, dir, recoil, pal, tone, gVar));
+      drawWith1pxRim(vCtx, pal.K3, (wCtx) =>
+        drawMaterializedFirearm(wCtx, fromX, fromY, dir, recoil, pal, tone, gVar),
+      );
     }
     const barrelOff = isRifle || isMg ? 24 : 20;
     const muzX = Math.round(fromX + dir * (barrelOff - recoil * 3));
@@ -1620,13 +1665,22 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
         const x0 = dir > 0 ? muzX : muzX - len;
         vCtx.fillStyle = pal.K0;
         vCtx.fillRect(x0 - 1, muzY + dy, len + 3, 1);
-        vCtx.fillStyle = Math.abs(dy) <= 1 ? pal.K3 : Math.abs(dy) <= Math.ceil(r * 0.5) ? pal.GOLD.hi : tone.mid;
+        vCtx.fillStyle =
+          Math.abs(dy) <= 1 ? pal.K3 : Math.abs(dy) <= Math.ceil(r * 0.5) ? pal.GOLD.hi : tone.mid;
         vCtx.fillRect(x0, muzY + dy, len + 1, 1);
       }
     }
     if (prog >= 0.08 && prog < 0.46) {
       const smP = (prog - 0.08) / 0.38;
-      drawDitheredCloud(vCtx, muzX + dir * (2 + smP * 4), muzY - 2 - smP * 5, 2 + smP * 2.5, (1 - smP) * 0.62, pal.K2, pal.K1);
+      drawDitheredCloud(
+        vCtx,
+        muzX + dir * (2 + smP * 4),
+        muzY - 2 - smP * 5,
+        2 + smP * 2.5,
+        (1 - smP) * 0.62,
+        pal.K2,
+        pal.K1,
+      );
     }
     const laneOffsets = isMg
       ? [-7, 5, -2, 3]
@@ -1676,7 +1730,8 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
           drawPixelSpark(vCtx, hitX, hitY, Math.max(2, Math.round(4.5 * sc)), pal.K3, pal.K0);
         } else {
           const spDist = Math.round(3 + impP * 10 * sc);
-          const ang1 = (dir > 0 ? Math.PI : 0) + (i % 2 === 0 ? -0.65 : 0.65) + (rng() - 0.5) * 0.35;
+          const ang1 =
+            (dir > 0 ? Math.PI : 0) + (i % 2 === 0 ? -0.65 : 0.65) + (rng() - 0.5) * 0.35;
           const sx1 = Math.round(hitX + Math.cos(ang1) * spDist);
           const sy1 = Math.round(hitY + Math.sin(ang1) * spDist + impP * impP * 6);
           vCtx.fillStyle = pal.K0;
@@ -1708,7 +1763,7 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
     baseHalfW: number,
     prog: number,
     seed: number,
-    pal: Hd2dPalette
+    pal: Hd2dPalette,
   ): void {
     if (prog <= 0 || prog >= 1) return;
     const icx = Math.round(cx);
@@ -1718,11 +1773,36 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
     const rng = makeRng(seed ^ 0x6701);
     if (prog < 0.22) {
       const fp = 1 - prog / 0.22;
-      drawDitheredCloud(vCtx, icx, midY, Math.max(4, Math.round((baseHalfW + 5) * (0.5 + 0.6 * fp))), 0.95, pal.K3, pal.GOLD.hi);
+      drawDitheredCloud(
+        vCtx,
+        icx,
+        midY,
+        Math.max(4, Math.round((baseHalfW + 5) * (0.5 + 0.6 * fp))),
+        0.95,
+        pal.K3,
+        pal.GOLD.hi,
+      );
       drawPixelSpark(vCtx, icx, midY, Math.round(6 * fp + 2), pal.K3, pal.K0);
     }
-    drawShockRing(vCtx, icx, gy - 2, Math.round(baseHalfW * 2.5), Math.round(baseHalfW * 0.62), prog, pal, pal.GOLD);
-    fillBayer(vCtx, icx - baseHalfW - 4, gy - 2, (baseHalfW + 4) * 2, 3, Math.round(fade * 12), pal.K0);
+    drawShockRing(
+      vCtx,
+      icx,
+      gy - 2,
+      Math.round(baseHalfW * 2.5),
+      Math.round(baseHalfW * 0.62),
+      prog,
+      pal,
+      pal.GOLD,
+    );
+    fillBayer(
+      vCtx,
+      icx - baseHalfW - 4,
+      gy - 2,
+      (baseHalfW + 4) * 2,
+      3,
+      Math.round(fade * 12),
+      pal.K0,
+    );
     const smokeP = easeOutCubic(prog);
     const puffs = [
       { ox: 0, oy: -6 - smokeP * 18, r: 5 + smokeP * 7, c1: pal.K1, c2: pal.K0 },
@@ -1756,7 +1836,7 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
     seed: number,
     pal: Hd2dPalette,
     tone: ToneRamp,
-    coreTone?: ToneRamp | null
+    coreTone?: ToneRamp | null,
   ): void {
     if (prog <= 0 || prog >= 1) return;
     const icx = Math.round(cx);
@@ -1773,7 +1853,13 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
     };
     const outCol = fireRamp.outline || pal.OUTLINE?.warm || pal.K0;
 
-    const drawClassicFlame = (fx: number, fBaseY: number, fh: number, fw: number, tipShift: number): void => {
+    const drawClassicFlame = (
+      fx: number,
+      fBaseY: number,
+      fh: number,
+      fw: number,
+      tipShift: number,
+    ): void => {
       const h = Math.max(5, Math.round(fh));
       const w = Math.max(2, Math.round(fw));
       for (let r = 0; r < h; r++) {
@@ -1836,7 +1922,7 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
     rippleP: number,
     pal: Hd2dPalette,
     tone: ToneRamp,
-    opts: WrapShieldOpts = {}
+    opts: WrapShieldOpts = {},
   ): void {
     if (prog <= 0) return;
     const icx = Math.round(cx);
@@ -2055,7 +2141,7 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
     prog: number,
     pal: Hd2dPalette,
     tone: VfxToneLike,
-    isCrit = false
+    isCrit = false,
   ): void {
     const icx = Math.round(cx);
     const icy = Math.round(cy);
@@ -2113,7 +2199,7 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
     tone: ToneRamp,
     isHeavy = false,
     prog = 0.45,
-    opts: AngularLightningOpts = {}
+    opts: AngularLightningOpts = {},
   ): void {
     const p = clamp(prog, 0, 1);
     if (p <= 0.01 || p >= 0.99) return;
@@ -2168,15 +2254,20 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
           y: Math.round(base.y + (uy * 0.55 + ny * bSide * 0.85) * (bLen * 0.52)),
         };
         const tipPt: Point2D = {
-          x: Math.round(midPt.x + (ux * 0.82 + nx * bSide * 0.55) * (bLen * 0.58) + (rng() - 0.5) * 3),
-          y: Math.round(midPt.y + (uy * 0.82 + ny * bSide * 0.55) * (bLen * 0.58) + (rng() - 0.5) * 3),
+          x: Math.round(
+            midPt.x + (ux * 0.82 + nx * bSide * 0.55) * (bLen * 0.58) + (rng() - 0.5) * 3,
+          ),
+          y: Math.round(
+            midPt.y + (uy * 0.82 + ny * bSide * 0.55) * (bLen * 0.58) + (rng() - 0.5) * 3,
+          ),
         };
         branches.push([base, midPt, tipPt]);
       }
     }
 
     // 判断余电断续消散阶段是否跳过某段
-    const segAlive = (idx: number): boolean => fadeP <= 0.15 || ((seed + idx * 13) % 7) / 7 >= fadeP * 0.85;
+    const segAlive = (idx: number): boolean =>
+      fadeP <= 0.15 || ((seed + idx * 13) % 7) / 7 >= fadeP * 0.85;
 
     // Pass 1：居中黑墨描边（木刻高反差轮廓）
     for (let i = 0; i < drawSegs; i++) {
@@ -2231,7 +2322,8 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
       if (head) drawPixelSpark(vCtx, head.x, head.y, isHeavy ? 4 : 3, pal.K3, pal.K0);
     } else if (isPeak && !opts.noEndSpark) {
       const tail = pts[pts.length - 1];
-      if (tail) drawPixelSpark(vCtx, tail.x, tail.y, isHeavy ? 4 : 2, p < 0.4 ? pal.K3 : tone.hi, pal.K0);
+      if (tail)
+        drawPixelSpark(vCtx, tail.x, tail.y, isHeavy ? 4 : 2, p < 0.4 ? pal.K3 : tone.hi, pal.K0);
     }
     if (fadeP > 0.15) {
       for (let s = 0; s < (isHeavy ? 5 : 3); s++) {
@@ -2257,7 +2349,7 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
     prog: number,
     pal: Hd2dPalette,
     tone: ToneRamp,
-    variantId = ""
+    variantId = "",
   ): void {
     if (prog <= 0 || prog >= 1) return;
     const tVar = variantId || "tether_flail";
@@ -2298,7 +2390,15 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
     if (tVar === "tether_kusarigama") {
       // 倒钩锁镰：链端寒光弯月镰钩刃 + 短柄
       drawCenteredPxLine(vCtx, tipX - dir * 2, tipY + 4, tipX + dir * 2, tipY - 5, pal.K0, 3);
-      drawCenteredPxLine(vCtx, tipX - dir * 2, tipY + 4, tipX + dir * 2, tipY - 5, pal.GOLD.dark, 1);
+      drawCenteredPxLine(
+        vCtx,
+        tipX - dir * 2,
+        tipY + 4,
+        tipX + dir * 2,
+        tipY - 5,
+        pal.GOLD.dark,
+        1,
+      );
       const hx = tipX + dir * 2;
       const hy = tipY - 5;
       drawCenteredPxLine(vCtx, hx, hy, hx - dir * 7, hy - 2, pal.K0, 4);
@@ -2355,7 +2455,7 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
     prog: number,
     pal: Hd2dPalette,
     tone: ToneRamp,
-    variantId = ""
+    variantId = "",
   ): void {
     if (prog <= 0 || prog >= 0.98) return;
     const tVar = variantId || "thrown_grenade";
@@ -2451,7 +2551,7 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
     pal: Hd2dPalette,
     tone: ToneRamp,
     isHeavy = false,
-    variantId = ""
+    variantId = "",
   ): void {
     if (prog <= 0.01 || prog >= 0.78) return;
     const p = easeOutExpo(clamp(prog / 0.54, 0, 1));
@@ -2464,7 +2564,17 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
 
     const pivotX = Math.round(cx - dir * Math.round((isAxe || isGreat ? 17 : 13) * sc));
     const pivotY = Math.round(cy + Math.round((isAxe ? 2 : 1) * sc));
-    const baseRad = isScythe ? 27 : isAxe ? 25 : isGreat ? 28 : isKatana || isTangdao ? 24 : isSaber ? 21 : 23;
+    const baseRad = isScythe
+      ? 27
+      : isAxe
+        ? 25
+        : isGreat
+          ? 28
+          : isKatana || isTangdao
+            ? 24
+            : isSaber
+              ? 21
+              : 23;
     const rad = Math.round(baseRad * sc);
     const aStart = dir > 0 ? -Math.PI * 0.8 : -Math.PI * 0.2;
     const aEnd = dir > 0 ? Math.PI * 0.26 : Math.PI * 0.74;
@@ -2483,7 +2593,15 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
       const aVar = variantId || "axe_crescent";
       // 修长暗木/铁木长柄
       drawCenteredPxLine(vCtx, hiltX, hiltY, tipX, tipY, pal.K0, 3);
-      drawCenteredPxLine(vCtx, hiltX, hiltY, tipX, tipY, aVar === "axe_scythe" ? pal.K2 : pal.GOLD.dark, 1);
+      drawCenteredPxLine(
+        vCtx,
+        hiltX,
+        hiltY,
+        tipX,
+        tipY,
+        aVar === "axe_scythe" ? pal.K2 : pal.GOLD.dark,
+        1,
+      );
       const hX = Math.round(pivotX + ux * (rad - 4));
       const hY = Math.round(pivotY + uy * (rad - 4));
 
@@ -2497,8 +2615,24 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
         drawCenteredPxLine(vCtx, sMidX, sMidY, sTipX, sTipY, pal.K0, 3);
         drawCenteredPxLine(vCtx, hX, hY, sMidX, sMidY, pal.K2, 3);
         drawCenteredPxLine(vCtx, sMidX, sMidY, sTipX, sTipY, pal.K2, 1);
-        drawCenteredPxLine(vCtx, Math.round(hX - ux), Math.round(hY - uy), Math.round(sMidX - ux), Math.round(sMidY - uy), pal.K3, 1);
-        drawCenteredPxLine(vCtx, Math.round(sMidX - ux), Math.round(sMidY - uy), sTipX, sTipY, tone.hi, 1);
+        drawCenteredPxLine(
+          vCtx,
+          Math.round(hX - ux),
+          Math.round(hY - uy),
+          Math.round(sMidX - ux),
+          Math.round(sMidY - uy),
+          pal.K3,
+          1,
+        );
+        drawCenteredPxLine(
+          vCtx,
+          Math.round(sMidX - ux),
+          Math.round(sMidY - uy),
+          sTipX,
+          sTipY,
+          tone.hi,
+          1,
+        );
         // 柄顶短尾刺
         vCtx.fillStyle = pal.K0;
         vCtx.fillRect(tipX - 1, tipY - 1, 3, 3);
@@ -2574,7 +2708,15 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
         // 笔直刀背 + 1px 纯白单侧锋刃
         drawCenteredPxLine(vCtx, hiltX, hiltY, tipX, tipY, pal.K0, 4);
         drawCenteredPxLine(vCtx, hiltX, hiltY, tipX, tipY, pal.K2, 2);
-        drawCenteredPxLine(vCtx, Math.round(hiltX + nx * 0.9), Math.round(hiltY + ny * 0.9), tipX, tipY, pal.K3, 1);
+        drawCenteredPxLine(
+          vCtx,
+          Math.round(hiltX + nx * 0.9),
+          Math.round(hiltY + ny * 0.9),
+          tipX,
+          tipY,
+          pal.K3,
+          1,
+        );
         // 鎏金方正吞口 + 窄方格
         const gx0 = Math.round(hiltX - nx * 2);
         const gy0 = Math.round(hiltY - ny * 2);
@@ -2595,7 +2737,12 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
         drawCenteredPxLine(vCtx, handleBackX, handleBackY, hiltX, hiltY, pal.K0, 3);
         drawCenteredPxLine(vCtx, handleBackX, handleBackY, hiltX, hiltY, pal.K1, 1);
         vCtx.fillStyle = pal.K3;
-        vCtx.fillRect(Math.round((handleBackX + hiltX) * 0.5), Math.round((handleBackY + hiltY) * 0.5), 1, 1);
+        vCtx.fillRect(
+          Math.round((handleBackX + hiltX) * 0.5),
+          Math.round((handleBackY + hiltY) * 0.5),
+          1,
+          1,
+        );
         const midX = Math.round((hiltX + tipX) * 0.5 + nx * 1.5);
         const midY = Math.round((hiltY + tipY) * 0.5 + ny * 1.5);
         drawCenteredPxLine(vCtx, hiltX, hiltY, midX, midY, pal.K0, 3);
@@ -2608,7 +2755,7 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
           Math.round(midX + nx * 0.8),
           Math.round(midY + ny * 0.8),
           pal.K3,
-          1
+          1,
         );
         drawCenteredPxLine(vCtx, midX, midY, tipX, tipY, pal.K3, 1);
         // 精致圆金镡（3×3）
@@ -2627,7 +2774,15 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
       drawCenteredPxLine(vCtx, midX, midY, tipX, tipY, pal.K0, 4);
       drawCenteredPxLine(vCtx, hiltX, hiltY, midX, midY, pal.K2, 2);
       drawCenteredPxLine(vCtx, midX, midY, tipX, tipY, pal.K2, 2);
-      drawCenteredPxLine(vCtx, Math.round(hiltX + nx), Math.round(hiltY + ny), Math.round(midX + nx), Math.round(midY + ny), pal.K3, 1);
+      drawCenteredPxLine(
+        vCtx,
+        Math.round(hiltX + nx),
+        Math.round(hiltY + ny),
+        Math.round(midX + nx),
+        Math.round(midY + ny),
+        pal.K3,
+        1,
+      );
       drawCenteredPxLine(vCtx, Math.round(midX + nx), Math.round(midY + ny), tipX, tipY, pal.K3, 1);
       const gx0 = Math.round(hiltX - nx * 3.0);
       const gy0 = Math.round(hiltY - ny * 3.0);
@@ -2640,9 +2795,12 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
 
     // 剑系 3 变体：sword_knight（骑士长剑） / sword_greatsword（双手巨剑） / sword_broadsword（宽刃阔剑）
     const swVar = variantId || "sword_knight";
-    const bladeInk = swVar === "sword_greatsword" ? 6 : swVar === "sword_broadsword" ? 5 : isHeavy ? 5 : 4;
-    const bladeMid = swVar === "sword_greatsword" ? 4 : swVar === "sword_broadsword" ? 3 : isHeavy ? 3 : 2;
-    const taperFrac = swVar === "sword_broadsword" ? 0.8 : swVar === "sword_greatsword" ? 0.76 : 0.68;
+    const bladeInk =
+      swVar === "sword_greatsword" ? 6 : swVar === "sword_broadsword" ? 5 : isHeavy ? 5 : 4;
+    const bladeMid =
+      swVar === "sword_greatsword" ? 4 : swVar === "sword_broadsword" ? 3 : isHeavy ? 3 : 2;
+    const taperFrac =
+      swVar === "sword_broadsword" ? 0.8 : swVar === "sword_greatsword" ? 0.76 : 0.68;
     const midX = Math.round(lerp(hiltX, tipX, taperFrac));
     const midY = Math.round(lerp(hiltY, tipY, taperFrac));
 
@@ -2651,20 +2809,45 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
     drawCenteredPxLine(vCtx, hiltX, hiltY, midX, midY, pal.K2, bladeMid);
     // 双手巨剑带中央血槽暗线 + 亮刃双边
     if (swVar === "sword_greatsword") {
-      drawCenteredPxLine(vCtx, Math.round(hiltX + nx), Math.round(hiltY + ny), Math.round(midX + nx), Math.round(midY + ny), pal.K3, 1);
-      drawCenteredPxLine(vCtx, Math.round(hiltX - nx), Math.round(hiltY - ny), Math.round(midX - nx), Math.round(midY - ny), pal.K3, 1);
+      drawCenteredPxLine(
+        vCtx,
+        Math.round(hiltX + nx),
+        Math.round(hiltY + ny),
+        Math.round(midX + nx),
+        Math.round(midY + ny),
+        pal.K3,
+        1,
+      );
+      drawCenteredPxLine(
+        vCtx,
+        Math.round(hiltX - nx),
+        Math.round(hiltY - ny),
+        Math.round(midX - nx),
+        Math.round(midY - ny),
+        pal.K3,
+        1,
+      );
       drawCenteredPxLine(vCtx, hiltX, hiltY, midX, midY, pal.K1, 1);
     } else {
       drawCenteredPxLine(vCtx, hiltX, hiltY, tipX, tipY, pal.K3, 1);
     }
     // 护手与长柄配重球
-    const guardLen = swVar === "sword_greatsword" ? 7 : swVar === "sword_broadsword" ? 5 : isHeavy ? 6 : 4;
+    const guardLen =
+      swVar === "sword_greatsword" ? 7 : swVar === "sword_broadsword" ? 5 : isHeavy ? 6 : 4;
     const gx0 = Math.round(hiltX - nx * guardLen);
     const gy0 = Math.round(hiltY - ny * guardLen);
     const gx1 = Math.round(hiltX + nx * guardLen);
     const gy1 = Math.round(hiltY + ny * guardLen);
     drawCenteredPxLine(vCtx, gx0, gy0, gx1, gy1, pal.K0, 3);
-    drawCenteredPxLine(vCtx, gx0, gy0, gx1, gy1, swVar === "sword_broadsword" ? pal.K3 : pal.GOLD.hi, 1);
+    drawCenteredPxLine(
+      vCtx,
+      gx0,
+      gy0,
+      gx1,
+      gy1,
+      swVar === "sword_broadsword" ? pal.K3 : pal.GOLD.hi,
+      1,
+    );
     const pomDist = swVar === "sword_greatsword" ? 6 : 3;
     const pomX = Math.round(hiltX - ux * pomDist);
     const pomY = Math.round(hiltY - uy * pomDist);
@@ -2691,7 +2874,7 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
     intensityTier = 1,
     isHighDrop = false,
     isLowSweep = false,
-    variantId = ""
+    variantId = "",
   ): void {
     const hVar = variantId || "hammer_maul";
     const swingP = clamp(actP / 0.56, 0, 1);
@@ -2706,7 +2889,13 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
       : dir > 0
         ? -Math.PI * (isHighDrop ? 0.96 : 0.86)
         : -Math.PI * (isHighDrop ? 0.04 : 0.14);
-    const aEnd = isLowSweep ? (dir > 0 ? -Math.PI * 0.22 : Math.PI * 1.22) : dir > 0 ? 0.14 : Math.PI - 0.14;
+    const aEnd = isLowSweep
+      ? dir > 0
+        ? -Math.PI * 0.22
+        : Math.PI * 1.22
+      : dir > 0
+        ? 0.14
+        : Math.PI - 0.14;
     const curAng = lerp(aStart, aEnd, easeSw);
     const headX = Math.round(pivotX + Math.cos(curAng) * rad);
     const headY = Math.round(pivotY + Math.sin(curAng) * rad);
@@ -2734,7 +2923,15 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
       const isVerticalHead = Math.abs(ux) >= Math.abs(uy) * 0.85;
       drawWith1pxRim(vCtx, hVar === "hammer_holy" ? pal.GOLD.hi : mTone.hi, (wCtx) => {
         drawCenteredPxLine(wCtx, pivotX, pivotY, headX, headY, pal.K0, 3);
-        drawCenteredPxLine(wCtx, pivotX, pivotY, headX, headY, hVar === "hammer_holy" ? pal.GOLD.mid : pal.GOLD.dark, 1);
+        drawCenteredPxLine(
+          wCtx,
+          pivotX,
+          pivotY,
+          headX,
+          headY,
+          hVar === "hammer_holy" ? pal.GOLD.mid : pal.GOLD.dark,
+          1,
+        );
         wCtx.fillStyle = pal.K0;
         wCtx.fillRect(pivotX - 2, pivotY - 2, 5, 5);
         wCtx.fillStyle = pal.GOLD.hi;
@@ -2820,9 +3017,25 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
     // 3) 砸落冲击波环
     if (actP > 0.26) {
       const impP = clamp((actP - 0.26) / 0.74, 0, 1);
-      drawShockRing(vCtx, targetX, targetY - 2, Math.round((24 + intensityTier * 5) * sc), Math.round(6 * sc), impP, pal, mTone);
+      drawShockRing(
+        vCtx,
+        targetX,
+        targetY - 2,
+        Math.round((24 + intensityTier * 5) * sc),
+        Math.round(6 * sc),
+        impP,
+        pal,
+        mTone,
+      );
       if (impP < 0.45) {
-        drawPixelSpark(vCtx, targetX, targetY - 8, Math.round((6 + intensityTier) * sc), pal.K3, pal.K0);
+        drawPixelSpark(
+          vCtx,
+          targetX,
+          targetY - 8,
+          Math.round((6 + intensityTier) * sc),
+          pal.K3,
+          pal.K0,
+        );
       }
     }
   }
@@ -2839,7 +3052,7 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
     seed: number,
     pal: Hd2dPalette,
     tone: ToneRamp,
-    isHeavy = false
+    isHeavy = false,
   ): void {
     if (prog <= 0 || prog >= 1) return;
     const fallP = clamp(prog / 0.44, 0, 1);
@@ -2854,21 +3067,47 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
     // 雷系：直接调用高压电弧从天顶劈下，杜绝直线
     if (mat === "voltaic_arc") {
       const jSeed = (seed + Math.floor(prog * 10) * 23) >>> 0;
-      drawAngularLightning(vCtx, targetX + dir * 2, 0, targetX, targetY - 2, jSeed, pal, tone, true, prog, {
-        segs: 6,
-        amp: 6,
-        branches: 3,
-      });
+      drawAngularLightning(
+        vCtx,
+        targetX + dir * 2,
+        0,
+        targetX,
+        targetY - 2,
+        jSeed,
+        pal,
+        tone,
+        true,
+        prog,
+        {
+          segs: 6,
+          amp: 6,
+          branches: 3,
+        },
+      );
       if (prog > 0.22 && prog < 0.85) {
-        drawShockRing(vCtx, targetX, targetY - 2, Math.round(24 * sc), 6, clamp((prog - 0.22) / 0.63, 0, 1), pal, tone);
+        drawShockRing(
+          vCtx,
+          targetX,
+          targetY - 2,
+          Math.round(24 * sc),
+          6,
+          clamp((prog - 0.22) / 0.63, 0, 1),
+          pal,
+          tone,
+        );
       }
       return;
     }
 
     // 光/暗系：高空垂直贯落的实体像素巨剑（十字护手+双刃宽剑身）
     if (mat === "holy_light" || mat === "shadow_void") {
-      const bladeH = Math.min(Math.round((isHeavy ? 26 : 22) * sc), Math.max(12, Math.round(targetY - 6)));
-      const tipY = Math.round(lerp(Math.min(6, targetY - 12), targetY - 2, easeOutExpo(clamp(prog / 0.36, 0, 1))));
+      const bladeH = Math.min(
+        Math.round((isHeavy ? 26 : 22) * sc),
+        Math.max(12, Math.round(targetY - 6)),
+      );
+      const tipY = Math.round(
+        lerp(Math.min(6, targetY - 12), targetY - 2, easeOutExpo(clamp(prog / 0.36, 0, 1))),
+      );
       const hiltY = Math.max(4, tipY - bladeH);
       const fade = prog > 0.68 ? 1 - (prog - 0.68) / 0.32 : 1;
       if (fade > 0.15) {
@@ -2950,7 +3189,16 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
         vCtx.fillStyle = pal.K3;
         vCtx.fillRect(curX - 2, curY - 3, 1, 2);
       }
-      if (prog >= 0.38) drawCqToxicSplash(vCtx, ex, targetY, clamp((prog - 0.38) / 0.62, 0, 1), sc * 1.1, seed ^ 0x451, pal);
+      if (prog >= 0.38)
+        drawCqToxicSplash(
+          vCtx,
+          ex,
+          targetY,
+          clamp((prog - 0.38) / 0.62, 0, 1),
+          sc * 1.1,
+          seed ^ 0x451,
+          pal,
+        );
       return;
     }
     if (mat === "thermal_flame" || mat === "thermal_smoke") {
@@ -3029,7 +3277,7 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
     pal: Hd2dPalette,
     tone: ToneRamp,
     count = 3,
-    variantId = ""
+    variantId = "",
   ): void {
     if (prog <= 0 || prog >= 1) return;
     const spVar = variantId || "spell_crescent";
@@ -3044,8 +3292,18 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
     if (prog < 0.48) drawCqMagicCircle(vCtx, sx - dir * 2, sy, dir, prog / 0.48, pal, tone);
 
     const lanes = [
-      { syOff: Math.round(-9 * arcCap), eyOff: Math.round(-6 * arcCap), arc: Math.round(15 * arcCap), d: 0.0 },
-      { syOff: Math.round(6 * arcCap), eyOff: Math.round(4 * arcCap), arc: Math.round(-10 * arcCap), d: 0.09 },
+      {
+        syOff: Math.round(-9 * arcCap),
+        eyOff: Math.round(-6 * arcCap),
+        arc: Math.round(15 * arcCap),
+        d: 0.0,
+      },
+      {
+        syOff: Math.round(6 * arcCap),
+        eyOff: Math.round(4 * arcCap),
+        arc: Math.round(-10 * arcCap),
+        d: 0.09,
+      },
       { syOff: -2, eyOff: 0, arc: Math.round(5 * arcCap), d: 0.17 },
       { syOff: Math.round(-11 * arcCap), eyOff: 2, arc: Math.round(19 * arcCap), d: 0.25 },
     ];
@@ -3059,7 +3317,11 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
         const ep = easeOutCubic(t);
         return {
           x: Math.round(lerp(sx, ex, ep)),
-          y: clamp(Math.round(lerp(sy + ln.syOff, ey + ln.eyOff, ep) - Math.sin(t * Math.PI) * ln.arc), 3, cvH - 4),
+          y: clamp(
+            Math.round(lerp(sy + ln.syOff, ey + ln.eyOff, ep) - Math.sin(t * Math.PI) * ln.arc),
+            3,
+            cvH - 4,
+          ),
         };
       };
 
@@ -3095,7 +3357,15 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
           const tipY = Math.round(cur.y + uy * 5);
           drawCenteredPxLine(vCtx, tailX, tailY, tipX, tipY, pal.K0, 5);
           drawCenteredPxLine(vCtx, tailX, tailY, tipX, tipY, tone.mid, 3);
-          drawCenteredPxLine(vCtx, Math.round(tailX + nx), Math.round(tailY + ny), tipX, tipY, tone.hi, 1);
+          drawCenteredPxLine(
+            vCtx,
+            Math.round(tailX + nx),
+            Math.round(tailY + ny),
+            tipX,
+            tipY,
+            tone.hi,
+            1,
+          );
           drawCenteredPxLine(vCtx, cur.x, cur.y, tipX, tipY, pal.K3, 1);
         } else {
           // 基准型 spell_crescent：月牙光波
@@ -3109,14 +3379,37 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
           drawCenteredPxLine(vCtx, w2x, w2y, tipX, tipY, pal.K0, 4);
           drawCenteredPxLine(vCtx, w1x, w1y, tipX, tipY, tone.mid, 2);
           drawCenteredPxLine(vCtx, w2x, w2y, tipX, tipY, tone.mid, 2);
-          drawCenteredPxLine(vCtx, Math.round((w1x + tipX) * 0.5), Math.round((w1y + tipY) * 0.5), tipX, tipY, pal.K3, 1);
-          drawCenteredPxLine(vCtx, Math.round((w2x + tipX) * 0.5), Math.round((w2y + tipY) * 0.5), tipX, tipY, pal.K3, 1);
+          drawCenteredPxLine(
+            vCtx,
+            Math.round((w1x + tipX) * 0.5),
+            Math.round((w1y + tipY) * 0.5),
+            tipX,
+            tipY,
+            pal.K3,
+            1,
+          );
+          drawCenteredPxLine(
+            vCtx,
+            Math.round((w2x + tipX) * 0.5),
+            Math.round((w2y + tipY) * 0.5),
+            tipX,
+            tipY,
+            pal.K3,
+            1,
+          );
           vCtx.fillStyle = pal.K3;
           vCtx.fillRect(tipX, tipY, 2, 2);
         }
       } else {
         const hp = clamp((sp - 0.72) / 0.28, 0, 1);
-        drawPixelSpark(vCtx, ex, ey + ln.eyOff, Math.max(2, Math.round((4 - hp * 2) * sc)), pal.K3, pal.K0);
+        drawPixelSpark(
+          vCtx,
+          ex,
+          ey + ln.eyOff,
+          Math.max(2, Math.round((4 - hp * 2) * sc)),
+          pal.K3,
+          pal.K0,
+        );
       }
     }
   }
@@ -3129,7 +3422,7 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
     halfW: number,
     tilt: number,
     pal: Hd2dPalette,
-    tone: ToneRamp
+    tone: ToneRamp,
   ): void {
     if (h < 3) return;
     const iceRamp: ElemRamp = pal.ELEM_RAMPS?.ice ?? {
@@ -3140,7 +3433,13 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
       outline: pal.K0,
     };
     const outCol = iceRamp.outline || pal.OUTLINE?.cool || pal.K0;
-    const drawSingleCrystal = (bx: number, gy: number, ch: number, cw: number, ct: number): void => {
+    const drawSingleCrystal = (
+      bx: number,
+      gy: number,
+      ch: number,
+      cw: number,
+      ct: number,
+    ): void => {
       if (ch < 3) return;
       for (let r = 0; r < ch; r++) {
         const t = r / ch;
@@ -3173,7 +3472,15 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
     drawSingleCrystal(baseX - 6, groundY, Math.round(h * 0.62), Math.max(2, halfW - 1), -3);
     drawSingleCrystal(baseX + 6, groundY, Math.round(h * 0.56), Math.max(2, halfW - 1), 4);
     drawSingleCrystal(baseX, groundY, h, halfW, tilt);
-    if (h >= 10) drawPixelSpark(vCtx, Math.round(baseX + tilt * 0.7), Math.round(groundY - h * 0.72), 2, iceRamp.core, outCol);
+    if (h >= 10)
+      drawPixelSpark(
+        vCtx,
+        Math.round(baseX + tilt * 0.7),
+        Math.round(groundY - h * 0.72),
+        2,
+        iceRamp.core,
+        outCol,
+      );
   }
 
   function vfxHexToRgba(hex: string, alpha: number): string {
@@ -3193,7 +3500,7 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
     ctx5: Hd2dAtmosphereContext | null | undefined,
     tSec: number,
     pal: Hd2dPalette,
-    focusCfg?: Hd2dAtmosphereFocusConfig | null
+    focusCfg?: Hd2dAtmosphereFocusConfig | null,
   ): void {
     const atmoKey = resolveAtmoKey(ctx5?.atmo);
     const dio = pal.DIORAMA?.atmo ? pal.DIORAMA.atmo[atmoKey] || pal.DIORAMA.atmo.night : null;
@@ -3221,7 +3528,9 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
       const al = 0.16 * pow * (0.85 + 0.15 * Math.sin(tSec * 7.5));
       vCtx.fillStyle = vfxHexToRgba(midHex, al);
       for (let dy = -ry; dy <= ry; dy++) {
-        const span = Math.round(rx * Math.sqrt(Math.max(0, 1 - (dy * dy) / ((ry + 0.4) * (ry + 0.4)))));
+        const span = Math.round(
+          rx * Math.sqrt(Math.max(0, 1 - (dy * dy) / ((ry + 0.4) * (ry + 0.4)))),
+        );
         if (span > 0) vCtx.fillRect(fx - span, fy - 2 + dy, span * 2, 1);
       }
       // 蓄力/支援施法局部像素光环（紧贴脚底与身后）
@@ -3248,7 +3557,7 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
     hiCol: string,
     midCol: string,
     thickness: number,
-    outCol: string
+    outCol: string,
   ): void {
     if (radius < 2) return;
     const icx = Math.round(cx);
@@ -3278,7 +3587,7 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
     seed: number,
     moveScale: number,
     ramp?: Partial<ElemRamp> | null,
-    isExecute = false
+    isExecute = false,
   ): void {
     const r: ElemRamp = {
       core: ramp?.core ?? "#fffdf2",
@@ -3298,7 +3607,14 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
       }
     }
     if (ep < 0.3) {
-      drawPixelSpark(vCtx, epicX, epicY, Math.round((isExecute ? 10 : 7) * moveScale * (1 - ep / 0.3)), r.core, outCol);
+      drawPixelSpark(
+        vCtx,
+        epicX,
+        epicY,
+        Math.round((isExecute ? 10 : 7) * moveScale * (1 - ep / 0.3)),
+        r.core,
+        outCol,
+      );
     }
     // 向冲击方向迸射的 4 阶菱形属性碎晶
     const sprayP = easeOutExpo(clamp(ep / 0.78, 0, 1));
@@ -3330,7 +3646,7 @@ export function createCombatVfxExt(kernel: StageCanvasKernel): CombatVfxExtApi {
     focusX: number,
     focusY: number,
     cfg: Hd2dImpactVignetteConfig | null | undefined,
-    pal: Hd2dPalette
+    pal: Hd2dPalette,
   ): void {
     if (!cfg || cfg.vigAlpha <= 0.01) return;
     const dio = pal.DIORAMA?.atmo ? pal.DIORAMA.atmo.night : null;

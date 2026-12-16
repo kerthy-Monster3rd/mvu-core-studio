@@ -6,7 +6,7 @@
 export const FORBIDDEN_OBJECT_KEYS: ReadonlySet<string> = new Set([
   "__proto__",
   "prototype",
-  "constructor"
+  "constructor",
 ]);
 
 export const EMPTY_MARKER_SET: ReadonlySet<string> = new Set([
@@ -18,7 +18,7 @@ export const EMPTY_MARKER_SET: ReadonlySet<string> = new Set([
   "已清除",
   "已失效",
   "已过期",
-  "已耗尽"
+  "已耗尽",
 ]);
 
 export const TIME_PLACEHOLDER_SET: ReadonlySet<string> = new Set([
@@ -29,7 +29,7 @@ export const TIME_PLACEHOLDER_SET: ReadonlySet<string> = new Set([
   "环境氛围",
   "无",
   "未知",
-  "待定"
+  "待定",
 ]);
 
 // 5 hard tail-tags for buffs + 1 baseline key tag
@@ -45,8 +45,7 @@ export const RE_DEPLETED_BUFF =
 
 const RE_SHIELD_VAL_NAMED =
   /((?:剩余|护盾值?|吸收|点数|耐久度?)\s*[:：]?\s*)(\d+)(?![\d.]|\s*(?:%|倍|回合|轮|分钟|小时|天|秒|次))/;
-const RE_SHIELD_VAL_LEAD =
-  /^(\s*)(\d+)(?![\d.]|\s*(?:回合|轮|分钟|小时|天|秒|%|倍|次))/;
+const RE_SHIELD_VAL_LEAD = /^(\s*)(\d+)(?![\d.]|\s*(?:回合|轮|分钟|小时|天|秒|%|倍|次))/;
 const RE_SHIELD_VAL_UNIT =
   /()(\d+)(?=\s*(?:点|HP|耐久)(?![\d.]|\s*(?:%|倍|回合|轮|分钟|小时|天|秒|次)))/i;
 
@@ -115,7 +114,7 @@ export function parseShieldPoints(raw: string): ParsedShieldPoints | null {
 export function replaceShieldPoints(
   raw: string,
   parsed: ParsedShieldPoints,
-  nextVal: number
+  nextVal: number,
 ): string {
   const safeVal = Math.max(0, Math.floor(nextVal));
   const re =
@@ -139,24 +138,18 @@ export function parseKeyMeta(key: string): KeyMeta {
   const qualMatch = raw.match(/^(?:【([^】]+)】|\[([^\]]+)\])\s*/);
   const quality = qualMatch ? (qualMatch[1] ?? qualMatch[2] ?? "").trim() : "";
   const withoutQual = qualMatch ? raw.slice(qualMatch[0].length) : raw;
-  const suffixMatch = withoutQual.match(
-    /(?:\s*(?:[（(][^）)]*[）)]|[\[【][^\]】]*[\]】]))+\s*$/
-  );
-  const coreRaw = suffixMatch
-    ? withoutQual.slice(0, suffixMatch.index).trim()
-    : withoutQual.trim();
+  const suffixMatch = withoutQual.match(/(?:\s*(?:[（(][^）)]*[）)]|[\[【][^\]】]*[\]】]))+\s*$/);
+  const coreRaw = suffixMatch ? withoutQual.slice(0, suffixMatch.index).trim() : withoutQual.trim();
   const core = coreRaw || withoutQual.trim();
   const note =
-    coreRaw && suffixMatch
-      ? suffixMatch[0].replace(/[（(【\[\]】）)\s]+/g, "").toLowerCase()
-      : "";
+    coreRaw && suffixMatch ? suffixMatch[0].replace(/[（(【\[\]】）)\s]+/g, "").toLowerCase() : "";
   return { raw, quality, core, note };
 }
 
 export function resolveFuzzyKey(
   record: Readonly<Record<string, unknown>>,
   targetKey: string,
-  strictNote = false
+  strictNote = false,
 ): string | null {
   if (!targetKey) {
     return null;

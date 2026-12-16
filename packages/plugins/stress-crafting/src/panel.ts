@@ -4,7 +4,7 @@ import type { StressCraftingState } from "./schema.js";
 
 export function buildStressCraftingPanel(
   state: StressCraftingState,
-  _ctx: PluginReadContext
+  _ctx: PluginReadContext,
 ): DeclarativePanelSpec {
   return {
     panelId: `${MODULE_ID}-panel`,
@@ -22,9 +22,11 @@ export function buildStressCraftingPanel(
           {
             kind: "key_value",
             label: "冷存储指针",
-            value: state.baseGridRef ? `${state.baseGridRef.hash.slice(0, 8)} (${state.baseGridRef.byteLength}B)` : "未挂载"
-          }
-        ]
+            value: state.baseGridRef
+              ? `${state.baseGridRef.hash.slice(0, 8)} (${state.baseGridRef.byteLength}B)`
+              : "未挂载",
+          },
+        ],
       },
       {
         id: "actions",
@@ -37,18 +39,18 @@ export function buildStressCraftingPanel(
                 label: "锻造并装备星辉长剑",
                 actionType: "craft_weapon",
                 params: { recipeId: "starlight_blade", equip: true },
-                tone: "primary"
+                tone: "primary",
               },
               {
                 label: "锻造镇魂提灯",
                 actionType: "craft_weapon",
                 params: { recipeId: "ward_lantern", listForSale: true },
-                tone: "default"
-              }
-            ]
-          }
-        ]
-      }
-    ]
+                tone: "default",
+              },
+            ],
+          },
+        ],
+      },
+    ],
   };
 }

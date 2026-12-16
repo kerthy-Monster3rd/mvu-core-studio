@@ -3,7 +3,7 @@ import {
   CORE_STATS_INVENTORY_CAP,
   CORE_STATS_RELATIONSHIPS_CAP,
   CORE_STATS_SCHEMA_VERSION,
-  createCoreStatsRefPlugin
+  createCoreStatsRefPlugin,
 } from "./index.js";
 
 const world = { worldId: "w1", characterId: "c1", loreEntries: [] };
@@ -36,12 +36,12 @@ describe("@mvu/plugin-core-stats-ref", () => {
       loadDelta: 60,
       inventoryAdd: [
         { id: "potion", name: "Healing Potion", qty: 2, weight: 1 },
-        { id: "sword", name: "Iron Sword", qty: 1, weight: 8 }
+        { id: "sword", name: "Iron Sword", qty: 1, weight: 8 },
       ],
       relationshipDeltas: [
         { actorId: "aria", name: "Aria", affinityDelta: 35 },
-        { actorId: "bandit", name: "Bandit", affinityDelta: -40 }
-      ]
+        { actorId: "bandit", name: "Bandit", affinityDelta: -40 },
+      ],
     });
     expect(v1.ok).toBe(true);
     if (!v1.ok) return;
@@ -58,19 +58,19 @@ describe("@mvu/plugin-core-stats-ref", () => {
     expect(state.inventory).toHaveLength(2);
     expect(state.relationships).toEqual([
       { actorId: "aria", name: "Aria", affinity: 35, tier: "friendly" },
-      { actorId: "bandit", name: "Bandit", affinity: -40, tier: "hostile" }
+      { actorId: "bandit", name: "Bandit", affinity: -40, tier: "hostile" },
     ]);
 
     const cues = plugin.postCommit?.({ "core-stats-ref": state }, world) ?? [];
     expect(cues).toHaveLength(3);
-    expect(cues.map(c => c.tone)).toEqual(["critical", "warning", "warning"]);
+    expect(cues.map((c) => c.tone)).toEqual(["critical", "warning", "warning"]);
 
     // Enforce inventory cap = 40
     for (let batch = 0; batch < 5; batch++) {
       const adds = Array.from({ length: 10 }, (_, idx) => ({
         id: `item_${batch}_${idx}`,
         name: `Item ${batch}-${idx}`,
-        qty: 1
+        qty: 1,
       }));
       const checked = plugin.extractionSpec.validate({ inventoryAdd: adds });
       expect(checked.ok).toBe(true);
@@ -85,7 +85,7 @@ describe("@mvu/plugin-core-stats-ref", () => {
       const rels = Array.from({ length: 10 }, (_, idx) => ({
         actorId: `npc_${batch}_${idx}`,
         name: `NPC ${batch}-${idx}`,
-        affinityDelta: 10
+        affinityDelta: 10,
       }));
       const checked = plugin.extractionSpec.validate({ relationshipDeltas: rels });
       expect(checked.ok).toBe(true);
@@ -102,7 +102,7 @@ describe("@mvu/plugin-core-stats-ref", () => {
 
     const migrated = plugin.migrate(
       { hp: 60, maxHp: 100, load: 55, maxLoad: 50, encumbered: true },
-      1
+      1,
     );
     expect(migrated.hp).toBe(60);
     expect(migrated.mp).toBe(50);

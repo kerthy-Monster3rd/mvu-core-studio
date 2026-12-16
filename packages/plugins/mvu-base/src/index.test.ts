@@ -5,13 +5,13 @@ import {
   parseShieldPoints,
   replaceShieldPoints,
   resolveFuzzyKey,
-  sanitizeLocation
+  sanitizeLocation,
 } from "./index.js";
 
 const TEST_WORLD: WorldDomainSnapshot = {
   worldId: "test_world",
   characterId: "test_char",
-  loreEntries: []
+  loreEntries: [],
 };
 
 function makeCtx(): PluginExecutionContext {
@@ -27,21 +27,18 @@ function makeCtx(): PluginExecutionContext {
       nextFloat: () => 0.5,
       nextInt: (min: number) => min,
       rollDice: (count: number) => Array.from({ length: count }, () => 4),
-      pick: <T>(items: readonly T[]) => items[0] as T
-    }
+      pick: <T>(items: readonly T[]) => items[0] as T,
+    },
   };
 }
 
-function makeEvent(
-  type: string,
-  payload: Readonly<Record<string, unknown>>
-): DomainEvent {
+function makeEvent(type: string, payload: Readonly<Record<string, unknown>>): DomainEvent {
   return {
     eventId: "ev_1",
     sourcePluginId: "test",
     hop: 1,
     type,
-    payload
+    payload,
   };
 }
 
@@ -52,15 +49,15 @@ describe("@mvu/plugin-mvu-base", () => {
     expect(plugin.manifest?.toggleable).toBe(false);
     expect(plugin.extractionSpec.validate(null).ok).toBe(false);
     expect(plugin.extractionSpec.validate({ goldDelta: Number.NaN }).ok).toBe(false);
-    expect(
-      plugin.extractionSpec.validate(JSON.parse('{"buffsSet":{"__proto__":"bad"}}')).ok
-    ).toBe(false);
+    expect(plugin.extractionSpec.validate(JSON.parse('{"buffsSet":{"__proto__":"bad"}}')).ok).toBe(
+      false,
+    );
     expect(plugin.extractionSpec.validate({ skillsSet: { constructor: "bad" } }).ok).toBe(false);
     expect(
       plugin.extractionSpec.validate({
         env: { location: "翡翠林地（雾气弥漫）" },
-        goldDelta: 30
-      }).ok
+        goldDelta: 30,
+      }).ok,
     ).toBe(true);
   });
 
@@ -73,10 +70,10 @@ describe("@mvu/plugin-mvu-base", () => {
         env: {
           time: "未知",
           location: "旧书店(雨夜)",
-          currentGoal: "查访失踪案"
-        }
+          currentGoal: "查访失踪案",
+        },
       },
-      TEST_WORLD
+      TEST_WORLD,
     );
     expect(s1.env.time).toBe("第1天 08:00");
     expect(s1.env.location).toBe("旧书店");
@@ -102,10 +99,10 @@ describe("@mvu/plugin-mvu-base", () => {
           无效护盾: "减伤50%(护盾)",
           空标记: "已解除",
           归零盾: "剩余0点(护盾)",
-          星辰赐福: "全检定+1(永久)"
-        }
+          星辰赐福: "全检定+1(永久)",
+        },
       },
-      TEST_WORLD
+      TEST_WORLD,
     );
     expect(s1.buffs["圣光护盾"]).toBe("剩余10点(护盾)");
     expect(s1.buffs["星辰赐福"]).toBe("全检定+1(永久)");
@@ -121,37 +118,35 @@ describe("@mvu/plugin-mvu-base", () => {
       plugin.initialState(),
       {
         baselineMeters: {
-          "理智值(底线)": { current: 10, max: 10 }
-        }
+          "理智值(底线)": { current: 10, max: 10 },
+        },
       },
-      TEST_WORLD
+      TEST_WORLD,
     );
     const outCrash = plugin.reduceV2!(
       s0,
       {
         baselineMeters: {
-          理智值: { current: 0 }
-        }
+          理智值: { current: 0 },
+        },
       },
-      ctx
+      ctx,
     );
     expect("rejected" in outCrash && outCrash.rejected).toBeFalsy();
     if (!("rejected" in outCrash && outCrash.rejected) && "nextState" in outCrash) {
       expect(outCrash.nextState.baselineMeters["理智值(底线)"]?.current).toBe(0);
-      expect(outCrash.nextState.buffs["理智值归零"]).toBe(
-        "核心底线崩溃·强制失控/退场(负面)"
-      );
-      expect(outCrash.events?.some(e => e.type === "mvu.baseline.collapsed")).toBe(true);
+      expect(outCrash.nextState.buffs["理智值归零"]).toBe("核心底线崩溃·强制失控/退场(负面)");
+      expect(outCrash.events?.some((e) => e.type === "mvu.baseline.collapsed")).toBe(true);
 
       // Recovery > 0 clears crash buff automatically
       const outRecover = plugin.reduceV2!(
         outCrash.nextState,
         {
           baselineMeters: {
-            "理智值(底线)": { delta: 3 }
-          }
+            "理智值(底线)": { delta: 3 },
+          },
         },
-        ctx
+        ctx,
       );
       if (!("rejected" in outRecover && outRecover.rejected) && "nextState" in outRecover) {
         expect(outRecover.nextState.baselineMeters["理智值(底线)"]?.current).toBe(3);
@@ -169,16 +164,16 @@ describe("@mvu/plugin-mvu-base", () => {
         rolesSet: {
           主角: { camp: "友方", status: "不应写入" },
           艾伦: { camp: "友方", status: "不应写入" },
-          林默: { camp: "友方", panel: "平民", affinity: 15, status: "协助翻阅旧账" }
+          林默: { camp: "友方", panel: "平民", affinity: 15, status: "协助翻阅旧账" },
         },
         skillsSet: {
-          "Dr.陈的速记": "信息整理+2"
+          "Dr.陈的速记": "信息整理+2",
         },
         tasksSet: {
-          潜入档案室: { progress: 1, maxProgress: 3, risk: 0, maxRisk: 3, note: "撬开外锁" }
-        }
+          潜入档案室: { progress: 1, maxProgress: 3, risk: 0, maxRisk: 3, note: "撬开外锁" },
+        },
       },
-      TEST_WORLD
+      TEST_WORLD,
     );
     expect("主角" in s1.roles).toBe(false);
     expect("艾伦" in s1.roles).toBe(false);
@@ -189,7 +184,7 @@ describe("@mvu/plugin-mvu-base", () => {
       s1,
       "advance_task_clock",
       { taskId: "潜入档案室", progressDelta: 5, riskDelta: 1 },
-      makeCtx()
+      makeCtx(),
     );
     expect(actRes.rejected).toBeFalsy();
     if (!actRes.rejected) {
@@ -211,16 +206,16 @@ describe("@mvu/plugin-mvu-base", () => {
           战吼: "命中+2(战时)",
           中毒: "每轮掉血(负面)",
           星辰赐福: "全检定+1(永久)",
-          秘宝核心: "精神免疫(永久)"
+          秘宝核心: "精神免疫(永久)",
         },
         skillsSet: {
-          秘宝核心: "[反应] 折射射线"
+          秘宝核心: "[反应] 折射射线",
         },
         rolesSet: {
-          艾琳娜: { camp: "友方", panel: "游侠", hpCurrent: 20, hpMax: 20, status: "在场" }
-        }
+          艾琳娜: { camp: "友方", panel: "游侠", hpCurrent: 20, hpMax: 20, status: "在场" },
+        },
       },
-      TEST_WORLD
+      TEST_WORLD,
     );
 
     // 1. Insufficient gold rejects transaction atomically
@@ -231,22 +226,22 @@ describe("@mvu/plugin-mvu-base", () => {
     const absorbed = plugin.handleEvent!(
       s0,
       makeEvent("mvu.buffs.absorb_damage", { amount: 15 }),
-      ctx
+      ctx,
     );
     expect(absorbed.rejected).toBeFalsy();
     if (!absorbed.rejected) {
       expect("圣光护盾" in absorbed.nextState.buffs).toBe(false);
       expect("蒸汽机甲" in absorbed.nextState.buffs).toBe(false);
-      expect(absorbed.events?.some(e => e.type === "mvu.vehicle.broken")).toBe(true);
+      expect(absorbed.events?.some((e) => e.type === "mvu.vehicle.broken")).toBe(true);
     }
 
     // 3. combat.closed clears (护盾)/(战时) but keeps (永久), writes back ally HP
     const closed = plugin.handleEvent!(
       s0,
       makeEvent("combat.closed", {
-        allies: { 艾琳娜: { hp: 0, maxHp: 20 } }
+        allies: { 艾琳娜: { hp: 0, maxHp: 20 } },
       }),
-      ctx
+      ctx,
     );
     expect(closed.rejected).toBeFalsy();
     if (!closed.rejected) {
@@ -257,11 +252,7 @@ describe("@mvu/plugin-mvu-base", () => {
       expect(closed.nextState.roles["艾琳娜"]?.status).toBe("倒地濒死");
 
       // 4. combat.rest.long clears (负面)/(战时), heals ally & recovers status
-      const rested = plugin.handleEvent!(
-        closed.nextState,
-        makeEvent("combat.rest.long", {}),
-        ctx
-      );
+      const rested = plugin.handleEvent!(closed.nextState, makeEvent("combat.rest.long", {}), ctx);
       if (!rested.rejected) {
         expect("中毒" in rested.nextState.buffs).toBe(false);
         expect(rested.nextState.buffs["星辰赐福"]).toBe("全检定+1(永久)");
@@ -274,7 +265,7 @@ describe("@mvu/plugin-mvu-base", () => {
     const cleaned = plugin.handleEvent!(
       s0,
       makeEvent("items.carrier.depleted", { coreName: "秘宝核心" }),
-      ctx
+      ctx,
     );
     if (!cleaned.rejected) {
       expect("秘宝核心" in cleaned.nextState.skills).toBe(false);

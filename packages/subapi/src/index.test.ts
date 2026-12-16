@@ -12,7 +12,7 @@ import {
   cleanAndValidateSubApiReply,
   buildSubApiPrompt,
   createSubApiDiagnosticsBuffer,
-  createSubApiOrchestrator
+  createSubApiOrchestrator,
 } from "./index.js";
 import type { SubApiPluginTarget } from "./index.js";
 
@@ -32,7 +32,7 @@ function createFakeScheduler() {
       if (typeof handle === "number") {
         timers.delete(handle);
       }
-    }
+    },
   };
 
   async function flushMicrotasks(): Promise<void> {
@@ -79,7 +79,10 @@ const samplePlugin: SubApiPluginTarget = {
         return { ok: false, reason: "Delta must be object" };
       }
       const hp = (raw as { readonly hpDelta?: unknown }).hpDelta;
-      if (hp !== undefined && (typeof hp !== "number" || !Number.isFinite(hp) || hp < -500 || hp > 500)) {
+      if (
+        hp !== undefined &&
+        (typeof hp !== "number" || !Number.isFinite(hp) || hp < -500 || hp > 500)
+      ) {
         return { ok: false, reason: "hpDelta out of bounds" };
       }
       const note = (raw as { readonly note?: unknown }).note;
@@ -90,18 +93,18 @@ const samplePlugin: SubApiPluginTarget = {
         ok: true,
         value: {
           ...(hp !== undefined ? { hpDelta: hp } : {}),
-          ...(note !== undefined ? { note } : {})
-        }
+          ...(note !== undefined ? { note } : {}),
+        },
       };
-    }
-  }
+    },
+  },
 };
 
 describe("@mvu/subapi", () => {
   it("strips paired, orphan closing, and unclosed <think> tags in order", () => {
-    expect(stripThinkingTags("<THINK>plan</think>{\"deltas\":{}}")).toBe("{\"deltas\":{}}");
-    expect(stripThinkingTags("leftover</think>{\"deltas\":{}}")).toBe("{\"deltas\":{}}");
-    expect(stripThinkingTags("{\"deltas\":{}}<think>truncated")).toBe("{\"deltas\":{}}");
+    expect(stripThinkingTags('<THINK>plan</think>{"deltas":{}}')).toBe('{"deltas":{}}');
+    expect(stripThinkingTags('leftover</think>{"deltas":{}}')).toBe('{"deltas":{}}');
+    expect(stripThinkingTags('{"deltas":{}}<think>truncated')).toBe('{"deltas":{}}');
   });
 
   it("validates envelopes and bounded finite numbers with valibot", () => {
@@ -120,12 +123,12 @@ describe("@mvu/subapi", () => {
   it("extracts JSON fences back-to-front and falls back to balanced brace scanner with braces inside strings", () => {
     const multiFence = [
       "```json",
-      "{\"deltas\":{\"core-stats-ref\":{\"hpDelta\":-10}}}",
+      '{"deltas":{"core-stats-ref":{"hpDelta":-10}}}',
       "```",
       "Revised:",
       "```json",
-      "{\"deltas\":{\"core-stats-ref\":{\"hpDelta\":-20}}}",
-      "```"
+      '{"deltas":{"core-stats-ref":{"hpDelta":-20}}}',
+      "```",
     ].join("\n");
 
     expect(extractJsonFenceBlocks(multiFence)).toHaveLength(2);
@@ -137,8 +140,8 @@ describe("@mvu/subapi", () => {
     }
 
     const withBraceInString =
-      "<think>ignore {fake}</think>Prefix {\"notEnvelope\":true} middle " +
-      "{\"deltas\":{\"core-stats-ref\":{\"hpDelta\":-7,\"note\":\"Rune } { \\\"ok\\\"\"}}}" +
+      '<think>ignore {fake}</think>Prefix {"notEnvelope":true} middle ' +
+      '{"deltas":{"core-stats-ref":{"hpDelta":-7,"note":"Rune } { \\"ok\\""}}}' +
       "<think>unclosed tail";
     const slices = extractTopLevelBraceSlices(stripThinkingTags(withBraceInString));
     expect(slices).toHaveLength(2);
@@ -149,7 +152,7 @@ describe("@mvu/subapi", () => {
       expect(braceRes.stage).toBe("balanced_brace");
       expect(braceRes.deltas["core-stats-ref"]).toEqual({
         hpDelta: -7,
-        note: "Rune } { \"ok\""
+        note: 'Rune } { "ok"',
       });
     }
   });
@@ -163,7 +166,7 @@ describe("@mvu/subapi", () => {
 
     const outOfBounds = cleanAndValidateSubApiReply(
       JSON.stringify({ deltas: { "core-stats-ref": { hpDelta: 99999 } } }),
-      [samplePlugin]
+      [samplePlugin],
     );
     expect(outOfBounds.ok).toBe(false);
     if (!outOfBounds.ok) {
@@ -177,7 +180,7 @@ describe("@mvu/subapi", () => {
       ancestorSummary: "HP 80/100",
       latestStory: longStory,
       plugins: [samplePlugin],
-      maxStoryChars: 400
+      maxStoryChars: 400,
     });
     expect(built.storyTruncated).toBe(true);
     expect(built.summaryTruncated).toBe(false);
@@ -201,15 +204,15 @@ describe("@mvu/subapi", () => {
         }
         return {
           rawText: JSON.stringify({ deltas: { "core-stats-ref": { hpDelta: -5 } } }),
-          channel: "mock"
+          channel: "mock",
         };
-      }
+      },
     });
 
     const p1 = orch.executeNow({
       ancestorSummary: "HP 100/100",
       latestStory: "Hit by arrow",
-      plugins: [samplePlugin]
+      plugins: [samplePlugin],
     });
     await advanceBy(150);
     const r1 = await p1;
@@ -225,13 +228,13 @@ describe("@mvu/subapi", () => {
       requestSubApi: async () => {
         schemaCalls++;
         return { rawText: "broken {{{ json", channel: "mock" };
-      }
+      },
     });
 
     const r2 = await orchSchema.executeNow({
       ancestorSummary: "HP 100/100",
       latestStory: "Broken turn",
-      plugins: [samplePlugin]
+      plugins: [samplePlugin],
     });
     expect(r2.ok).toBe(false);
     expect(schemaCalls).toBe(1);
@@ -251,19 +254,19 @@ describe("@mvu/subapi", () => {
     const orch = createSubApiOrchestrator({
       scheduler,
       timeoutMs: SUBAPI_DEFAULT_TIMEOUT_MS,
-      requestSubApi: req =>
+      requestSubApi: (req) =>
         new Promise((_resolve, reject) => {
           req.signal.addEventListener("abort", () => {
             observedAbort = true;
             reject(new Error("Aborted"));
           });
-        })
+        }),
     });
 
     const pending = orch.executeNow({
       ancestorSummary: "HP 100/100",
       latestStory: "Slow model",
-      plugins: [samplePlugin]
+      plugins: [samplePlugin],
     });
 
     await advanceBy(SUBAPI_DEFAULT_TIMEOUT_MS + 10);
@@ -284,37 +287,39 @@ describe("@mvu/subapi", () => {
     const orch = createSubApiOrchestrator({
       scheduler,
       debounceMs: 600,
-      validateToken: token =>
+      validateToken: (token) =>
         token.generationToken === activeGen
           ? { valid: true }
           : { valid: false, reason: "GENERATION_SUPERSEDED" },
-      requestSubApi: async req => {
+      requestSubApi: async (req) => {
         networkCalls++;
         return {
           rawText: JSON.stringify({
-            deltas: { "core-stats-ref": { hpDelta: req.userPrompt.includes("swipe-3") ? -30 : -1 } }
+            deltas: {
+              "core-stats-ref": { hpDelta: req.userPrompt.includes("swipe-3") ? -30 : -1 },
+            },
           }),
-          channel: "mock"
+          channel: "mock",
         };
-      }
+      },
     });
 
     const p1 = orch.scheduleDebounced({
       ancestorSummary: "HP 100/100",
       latestStory: "swipe-1",
-      plugins: [samplePlugin]
+      plugins: [samplePlugin],
     });
     await advanceBy(200);
     const p2 = orch.scheduleDebounced({
       ancestorSummary: "HP 100/100",
       latestStory: "swipe-2",
-      plugins: [samplePlugin]
+      plugins: [samplePlugin],
     });
     await advanceBy(200);
     const p3 = orch.scheduleDebounced({
       ancestorSummary: "HP 100/100",
       latestStory: "swipe-3",
-      plugins: [samplePlugin]
+      plugins: [samplePlugin],
     });
 
     const r1 = await p1;
@@ -337,11 +342,11 @@ describe("@mvu/subapi", () => {
       generationToken: 1,
       floorTurnUid: "t1",
       swipeUid: "s1",
-      signal: ctrl.signal
+      signal: ctrl.signal,
     };
     const orchMid = createSubApiOrchestrator({
       scheduler,
-      validateToken: t =>
+      validateToken: (t) =>
         t.generationToken === activeGen
           ? { valid: true }
           : { valid: false, reason: "GENERATION_SUPERSEDED" },
@@ -349,15 +354,15 @@ describe("@mvu/subapi", () => {
         activeGen = 2; // superseded while awaiting
         return {
           rawText: JSON.stringify({ deltas: { "core-stats-ref": { hpDelta: -9 } } }),
-          channel: "mock"
+          channel: "mock",
         };
-      }
+      },
     });
     const staleRes = await orchMid.executeNow({
       ancestorSummary: "HP 100/100",
       latestStory: "stale check",
       plugins: [samplePlugin],
-      token
+      token,
     });
     expect(staleRes.ok).toBe(false);
     if (!staleRes.ok) {
@@ -374,12 +379,12 @@ describe("@mvu/subapi", () => {
       requestSubApi: async () => {
         called = true;
         return { rawText: "{}", channel: "mock" };
-      }
+      },
     });
     const res = await orch.executeNow({
       ancestorSummary: "",
       latestStory: "No plugins installed",
-      plugins: []
+      plugins: [],
     });
     expect(called).toBe(false);
     expect(res.ok).toBe(true);

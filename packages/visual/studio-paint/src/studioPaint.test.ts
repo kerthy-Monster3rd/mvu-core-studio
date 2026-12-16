@@ -149,7 +149,11 @@ function createMockDomEnv(): {
       canvases.push(el as HTMLCanvasElement);
     }
 
-    if (tag.toLowerCase() === "input" || tag.toLowerCase() === "textarea" || tag.toLowerCase() === "select") {
+    if (
+      tag.toLowerCase() === "input" ||
+      tag.toLowerCase() === "textarea" ||
+      tag.toLowerCase() === "select"
+    ) {
       Object.assign(el, { value: "", checked: false, disabled: false, options: [] });
     }
 

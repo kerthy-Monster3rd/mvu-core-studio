@@ -14,9 +14,17 @@ describe("@mvu/kernel buildIsolatedWorldDomain (host-agnostic)", () => {
         spec: "chara_card_v2",
         tags: ["rpg"],
         embeddedLoreEntries: [
-          { uid: "1", comment: "Harbor", keys: ["harbor"], content: "Foggy dock", order: 10, enabled: true, constant: false }
-        ]
-      }
+          {
+            uid: "1",
+            comment: "Harbor",
+            keys: ["harbor"],
+            content: "Foggy dock",
+            order: 10,
+            enabled: true,
+            constant: false,
+          },
+        ],
+      },
     });
     expect(Object.isFrozen(domain)).toBe(true);
     expect(domain.characterId).toBe("char_hero");

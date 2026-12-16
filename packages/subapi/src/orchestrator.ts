@@ -1,27 +1,21 @@
-import {
-  DEFAULT_SWIPE_DEBOUNCE_MS,
-  createLogicalAbortController
-} from "@mvu/protocol";
+import { DEFAULT_SWIPE_DEBOUNCE_MS, createLogicalAbortController } from "@mvu/protocol";
 import type {
   AbortControllerLike,
   AbortSignalLike,
   ConcurrencyToken,
   SchedulerLike,
   SubApiRequest,
-  SubApiResponse
+  SubApiResponse,
 } from "@mvu/protocol";
 import { cleanAndValidateSubApiReply } from "./cleaner.js";
 import { createSubApiDiagnosticsBuffer } from "./diagnostics.js";
-import {
-  buildSubApiPrompt,
-  filterExtractableSubApiPlugins
-} from "./promptBuilder.js";
+import { buildSubApiPrompt, filterExtractableSubApiPlugins } from "./promptBuilder.js";
 import type {
   SubApiDiagnosticEntry,
   SubApiExecutionInput,
   SubApiFailureKind,
   SubApiOrchestratorOptions,
-  SubApiOrchestratorResult
+  SubApiOrchestratorResult,
 } from "./types.js";
 
 export const SUBAPI_DEFAULT_TIMEOUT_MS = 35_000;
@@ -60,14 +54,16 @@ export function classifySubApiError(error: unknown): ClassifiedSubApiError {
   const lower = message.toLowerCase();
   const status = readNumericStatus(error);
 
-  if (
-    (error instanceof Error && error.name === "AbortError") ||
-    lower.includes("abort")
-  ) {
+  if ((error instanceof Error && error.name === "AbortError") || lower.includes("abort")) {
     return { kind: "aborted", retryable: false, message };
   }
 
-  if (status === 429 || lower.includes("429") || lower.includes("rate limit") || lower.includes("too many requests")) {
+  if (
+    status === 429 ||
+    lower.includes("429") ||
+    lower.includes("rate limit") ||
+    lower.includes("too many requests")
+  ) {
     return { kind: "rate_limited", retryable: true, message };
   }
 
@@ -92,12 +88,12 @@ export function classifySubApiError(error: unknown): ClassifiedSubApiError {
 function sleepWithAbort(
   scheduler: SchedulerLike,
   delayMs: number,
-  signal: AbortSignalLike
+  signal: AbortSignalLike,
 ): Promise<boolean> {
   if (signal.aborted) {
     return Promise.resolve(false);
   }
-  return new Promise<boolean>(resolve => {
+  return new Promise<boolean>((resolve) => {
     let settled = false;
     const onAbort = () => {
       if (settled) return;
@@ -125,15 +121,16 @@ export interface SubApiOrchestrator {
   dispose(): void;
 }
 
-export function createSubApiOrchestrator(
-  options: SubApiOrchestratorOptions
-): SubApiOrchestrator {
+export function createSubApiOrchestrator(options: SubApiOrchestratorOptions): SubApiOrchestrator {
   const { scheduler } = options;
   const createAbort = options.createAbortController ?? createLogicalAbortController;
   const timeoutMs = options.timeoutMs ?? SUBAPI_DEFAULT_TIMEOUT_MS;
   const debounceMs = options.debounceMs ?? DEFAULT_SWIPE_DEBOUNCE_MS;
   const maxRetries = Math.max(0, options.maxRetries ?? SUBAPI_DEFAULT_MAX_RETRIES);
-  const retryBaseDelayMs = Math.max(10, options.retryBaseDelayMs ?? SUBAPI_DEFAULT_RETRY_BASE_DELAY_MS);
+  const retryBaseDelayMs = Math.max(
+    10,
+    options.retryBaseDelayMs ?? SUBAPI_DEFAULT_RETRY_BASE_DELAY_MS,
+  );
   const defaultMaxRepairAttempts = Math.max(0, Math.min(2, options.maxRepairAttempts ?? 0));
   const diagnostics = options.diagnostics ?? createSubApiDiagnosticsBuffer();
   const validateToken = options.validateToken;
@@ -143,7 +140,13 @@ export function createSubApiOrchestrator(
   let pendingDebounceResolve: ((res: SubApiOrchestratorResult) => void) | null = null;
   let activeDebouncedController: AbortControllerLike | null = null;
 
-  function checkToken(token?: ConcurrencyToken): { readonly valid: true } | { readonly valid: false; readonly kind: "aborted" | "token_invalidated"; readonly reason: string } {
+  function checkToken(token?: ConcurrencyToken):
+    | { readonly valid: true }
+    | {
+        readonly valid: false;
+        readonly kind: "aborted" | "token_invalidated";
+        readonly reason: string;
+      } {
     if (disposed) {
       return { valid: false, kind: "aborted", reason: "Sub-API orchestrator disposed" };
     }
@@ -159,7 +162,7 @@ export function createSubApiOrchestrator(
         return {
           valid: false,
           kind: check.reason === "SIGNAL_ABORTED" ? "aborted" : "token_invalidated",
-          reason: `Token invalidated: ${check.reason}`
+          reason: `Token invalidated: ${check.reason}`,
         };
       }
     }
@@ -172,17 +175,19 @@ export function createSubApiOrchestrator(
     reason: string,
     rawReply: string,
     attempts: number,
-    elapsedMs: number
+    elapsedMs: number,
   ): SubApiDiagnosticEntry {
     return diagnostics.record({
       timestampMs: scheduler.now(),
-      ...(input.token ? { floorTurnUid: input.token.floorTurnUid, swipeUid: input.token.swipeUid } : {}),
+      ...(input.token
+        ? { floorTurnUid: input.token.floorTurnUid, swipeUid: input.token.swipeUid }
+        : {}),
       ...(input.provider ? { provider: input.provider } : {}),
       failureKind,
       reason,
       rawReplyPreview: rawReply,
       attempts,
-      elapsedMs
+      elapsedMs,
     });
   }
 
@@ -190,8 +195,10 @@ export function createSubApiOrchestrator(
     requestSubApi: (req: SubApiRequest) => Promise<SubApiResponse>,
     systemPrompt: string,
     userPrompt: string,
-    outerSignal: AbortSignalLike
-  ): Promise<{ readonly timedOut: false; readonly response: SubApiResponse } | { readonly timedOut: true }> {
+    outerSignal: AbortSignalLike,
+  ): Promise<
+    { readonly timedOut: false; readonly response: SubApiResponse } | { readonly timedOut: true }
+  > {
     const attemptController = createAbort();
     let timedOut = false;
 
@@ -206,7 +213,7 @@ export function createSubApiOrchestrator(
 
     let timeoutHandle: unknown = null;
     try {
-      const timeoutPromise = new Promise<{ readonly timedOut: true }>(resolve => {
+      const timeoutPromise = new Promise<{ readonly timedOut: true }>((resolve) => {
         timeoutHandle = scheduler.setTimeout(() => {
           timedOut = true;
           attemptController.abort("SUBAPI_TIMEOUT");
@@ -217,8 +224,8 @@ export function createSubApiOrchestrator(
       const requestPromise = requestSubApi({
         systemPrompt,
         userPrompt,
-        signal: attemptController.signal
-      }).then(response => ({ timedOut: false as const, response }));
+        signal: attemptController.signal,
+      }).then((response) => ({ timedOut: false as const, response }));
 
       const raceResult = await Promise.race([requestPromise, timeoutPromise]);
       if (raceResult.timedOut || timedOut) {
@@ -237,7 +244,7 @@ export function createSubApiOrchestrator(
 
   async function executeInternal(
     input: SubApiExecutionInput,
-    extraSignal?: AbortSignalLike
+    extraSignal?: AbortSignalLike,
   ): Promise<SubApiOrchestratorResult> {
     const startedAt = scheduler.now();
     const { extractable } = filterExtractableSubApiPlugins(input.plugins);
@@ -252,7 +259,7 @@ export function createSubApiOrchestrator(
         elapsedMs: 0,
         channel: "noop",
         skippedNoPlugins: true,
-        optionalPluginErrors: []
+        optionalPluginErrors: [],
       };
     }
 
@@ -269,7 +276,7 @@ export function createSubApiOrchestrator(
         attempts: 0,
         repairAttemptsUsed: 0,
         elapsedMs: scheduler.now() - startedAt,
-        diagnostic: diag
+        diagnostic: diag,
       };
     }
 
@@ -283,7 +290,7 @@ export function createSubApiOrchestrator(
         retryable: false,
         attempts: 0,
         repairAttemptsUsed: 0,
-        elapsedMs: scheduler.now() - startedAt
+        elapsedMs: scheduler.now() - startedAt,
       };
     }
 
@@ -296,7 +303,7 @@ export function createSubApiOrchestrator(
         retryable: false,
         attempts: 0,
         repairAttemptsUsed: 0,
-        elapsedMs: scheduler.now() - startedAt
+        elapsedMs: scheduler.now() - startedAt,
       };
     }
 
@@ -308,7 +315,7 @@ export function createSubApiOrchestrator(
 
     const maxRepairAttempts = Math.max(
       0,
-      Math.min(2, input.maxRepairAttempts ?? defaultMaxRepairAttempts)
+      Math.min(2, input.maxRepairAttempts ?? defaultMaxRepairAttempts),
     );
 
     const buildPromptForAttempt = (repairFeedback?: string) =>
@@ -332,7 +339,7 @@ export function createSubApiOrchestrator(
         ...(input.promptPacks ? { promptPacks: input.promptPacks } : {}),
         ...(input.promptOverrides ? { promptOverrides: input.promptOverrides } : {}),
         ...(input.customPrompts ? { customPrompts: input.customPrompts } : {}),
-        ...(repairFeedback !== undefined ? { repairFeedback } : {})
+        ...(repairFeedback !== undefined ? { repairFeedback } : {}),
       });
 
     let prompt = buildPromptForAttempt();
@@ -352,7 +359,7 @@ export function createSubApiOrchestrator(
             retryable: false,
             attempts,
             repairAttemptsUsed,
-            elapsedMs: scheduler.now() - startedAt
+            elapsedMs: scheduler.now() - startedAt,
           };
         }
         if (extraSignal?.aborted) {
@@ -364,7 +371,7 @@ export function createSubApiOrchestrator(
             retryable: false,
             attempts,
             repairAttemptsUsed,
-            elapsedMs: scheduler.now() - startedAt
+            elapsedMs: scheduler.now() - startedAt,
           };
         }
 
@@ -374,7 +381,7 @@ export function createSubApiOrchestrator(
             requestSubApi,
             prompt.systemPrompt,
             prompt.userPrompt,
-            combinedController.signal
+            combinedController.signal,
           );
 
           if (outcome.timedOut) {
@@ -390,7 +397,7 @@ export function createSubApiOrchestrator(
               attempts,
               repairAttemptsUsed,
               elapsedMs: elapsed,
-              diagnostic: diag
+              diagnostic: diag,
             };
           }
 
@@ -405,7 +412,7 @@ export function createSubApiOrchestrator(
               retryable: false,
               attempts,
               repairAttemptsUsed,
-              elapsedMs: scheduler.now() - startedAt
+              elapsedMs: scheduler.now() - startedAt,
             };
           }
           if (extraSignal?.aborted) {
@@ -417,12 +424,16 @@ export function createSubApiOrchestrator(
               retryable: false,
               attempts,
               repairAttemptsUsed,
-              elapsedMs: scheduler.now() - startedAt
+              elapsedMs: scheduler.now() - startedAt,
             };
           }
 
           // Stage 1-4 cleaning + critical/optional schema validation
-          const cleaned = cleanAndValidateSubApiReply(outcome.response.rawText, extractable, input.dslRoutes);
+          const cleaned = cleanAndValidateSubApiReply(
+            outcome.response.rawText,
+            extractable,
+            input.dslRoutes,
+          );
           const elapsed = scheduler.now() - startedAt;
           if (!cleaned.ok) {
             if (repairAttemptsUsed < maxRepairAttempts) {
@@ -436,7 +447,7 @@ export function createSubApiOrchestrator(
               cleaned.reason,
               outcome.response.rawText,
               attempts,
-              elapsed
+              elapsed,
             );
             return {
               ok: false,
@@ -447,7 +458,7 @@ export function createSubApiOrchestrator(
               attempts,
               repairAttemptsUsed,
               elapsedMs: elapsed,
-              diagnostic: diag
+              diagnostic: diag,
             };
           }
 
@@ -459,7 +470,7 @@ export function createSubApiOrchestrator(
             repairAttemptsUsed,
             elapsedMs: elapsed,
             channel: outcome.response.channel,
-            optionalPluginErrors: cleaned.optionalPluginErrors
+            optionalPluginErrors: cleaned.optionalPluginErrors,
           };
         } catch (err) {
           const postErrTokenCheck = checkToken(input.token);
@@ -472,7 +483,7 @@ export function createSubApiOrchestrator(
               retryable: false,
               attempts,
               repairAttemptsUsed,
-              elapsedMs: scheduler.now() - startedAt
+              elapsedMs: scheduler.now() - startedAt,
             };
           }
           if (extraSignal?.aborted) {
@@ -484,7 +495,7 @@ export function createSubApiOrchestrator(
               retryable: false,
               attempts,
               repairAttemptsUsed,
-              elapsedMs: scheduler.now() - startedAt
+              elapsedMs: scheduler.now() - startedAt,
             };
           }
 
@@ -498,7 +509,7 @@ export function createSubApiOrchestrator(
               retryable: false,
               attempts,
               repairAttemptsUsed,
-              elapsedMs: scheduler.now() - startedAt
+              elapsedMs: scheduler.now() - startedAt,
             };
           }
 
@@ -516,7 +527,7 @@ export function createSubApiOrchestrator(
                 retryable: false,
                 attempts,
                 repairAttemptsUsed,
-                elapsedMs: scheduler.now() - startedAt
+                elapsedMs: scheduler.now() - startedAt,
               };
             }
             continue;
@@ -529,7 +540,7 @@ export function createSubApiOrchestrator(
             classified.message,
             "",
             attempts,
-            elapsed
+            elapsed,
           );
           return {
             ok: false,
@@ -540,7 +551,7 @@ export function createSubApiOrchestrator(
             attempts,
             repairAttemptsUsed,
             elapsedMs: elapsed,
-            diagnostic: diag
+            diagnostic: diag,
           };
         }
       }
@@ -566,7 +577,7 @@ export function createSubApiOrchestrator(
         retryable: false,
         attempts: 0,
         repairAttemptsUsed: 0,
-        elapsedMs: 0
+        elapsedMs: 0,
       });
     }
     if (activeDebouncedController) {
@@ -592,11 +603,11 @@ export function createSubApiOrchestrator(
           retryable: false,
           attempts: 0,
           repairAttemptsUsed: 0,
-          elapsedMs: 0
+          elapsedMs: 0,
         });
       }
 
-      return new Promise<SubApiOrchestratorResult>(resolve => {
+      return new Promise<SubApiOrchestratorResult>((resolve) => {
         pendingDebounceResolve = resolve;
         debounceTimer = scheduler.setTimeout(() => {
           debounceTimer = null;
@@ -605,7 +616,7 @@ export function createSubApiOrchestrator(
           const runController = createAbort();
           activeDebouncedController = runController;
 
-          void executeInternal(input, runController.signal).then(result => {
+          void executeInternal(input, runController.signal).then((result) => {
             if (activeDebouncedController === runController) {
               activeDebouncedController = null;
             }
@@ -629,6 +640,6 @@ export function createSubApiOrchestrator(
       disposed = true;
       cancelPending("Sub-API orchestrator disposed");
       diagnostics.clear();
-    }
+    },
   };
 }

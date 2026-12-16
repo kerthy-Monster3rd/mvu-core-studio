@@ -6,7 +6,7 @@ import {
   createFullSnapshotCodec,
   createKernelEngine,
   deepClonePlain,
-  deepFreeze
+  deepFreeze,
 } from "@mvu/kernel";
 
 export interface PluginConformanceCheckItem {
@@ -39,7 +39,7 @@ export interface PluginConformanceOptions<TDelta = unknown> {
 const DEFAULT_TEST_WORLD: WorldDomainSnapshot = {
   worldId: "conformance_world",
   characterId: "conformance_char",
-  loreEntries: ["Conformance test lore entry."]
+  loreEntries: ["Conformance test lore entry."],
 };
 
 /**
@@ -58,7 +58,7 @@ const DEFAULT_TEST_WORLD: WorldDomainSnapshot = {
  */
 export function runModuleConformanceSuite<TState, TDelta>(
   plugin: MvuPluginV2<TState, TDelta>,
-  options: PluginConformanceOptions<TDelta> = {}
+  options: PluginConformanceOptions<TDelta> = {},
 ): PluginConformanceReport {
   const world = options.world ?? DEFAULT_TEST_WORLD;
   const checks: PluginConformanceCheckItem[] = [];
@@ -72,14 +72,14 @@ export function runModuleConformanceSuite<TState, TDelta>(
       id: "initial_state_serializable",
       label: "1. initialState() 纯 JSON 可序列化",
       passed: ser.ok,
-      detail: ser.ok ? "初始状态可通过纯 JSON 序列化" : `不可序列化: ${ser.reason}`
+      detail: ser.ok ? "初始状态可通过纯 JSON 序列化" : `不可序列化: ${ser.reason}`,
     });
   } catch (err) {
     checks.push({
       id: "initial_state_serializable",
       label: "1. initialState() 纯 JSON 可序列化",
       passed: false,
-      detail: err instanceof Error ? err.message : String(err)
+      detail: err instanceof Error ? err.message : String(err),
     });
   }
 
@@ -93,14 +93,14 @@ export function runModuleConformanceSuite<TState, TDelta>(
       id: "migrate_safe",
       label: "2. migrate() 空/旧版本安全迁移",
       passed: okZero && okNull,
-      detail: okZero && okNull ? "旧版与空状态均可安全迁移" : "迁移结果不可 JSON 序列化"
+      detail: okZero && okNull ? "旧版与空状态均可安全迁移" : "迁移结果不可 JSON 序列化",
     });
   } catch (err) {
     checks.push({
       id: "migrate_safe",
       label: "2. migrate() 空/旧版本安全迁移",
       passed: false,
-      detail: err instanceof Error ? err.message : String(err)
+      detail: err instanceof Error ? err.message : String(err),
     });
   }
 
@@ -108,7 +108,7 @@ export function runModuleConformanceSuite<TState, TDelta>(
   let validatedDelta: TDelta | undefined;
   try {
     const badInputs: readonly unknown[] = [null, "not-an-object", 12345, Number.NaN, []];
-    const rejectedAll = badInputs.every(bad => !plugin.extractionSpec.validate(bad).ok);
+    const rejectedAll = badInputs.every((bad) => !plugin.extractionSpec.validate(bad).ok);
     let sampleOk = true;
     let sampleDetail = "已拦截 null/字符串/数字/NaN/数组";
     if (options.sampleDelta !== undefined) {
@@ -125,14 +125,14 @@ export function runModuleConformanceSuite<TState, TDelta>(
       id: "validate_rejects_invalid",
       label: "3. validate() 拦截非法/NaN 幻觉",
       passed: rejectedAll && sampleOk,
-      detail: rejectedAll ? sampleDetail : "存在非法输入被误放行"
+      detail: rejectedAll ? sampleDetail : "存在非法输入被误放行",
     });
   } catch (err) {
     checks.push({
       id: "validate_rejects_invalid",
       label: "3. validate() 拦截非法/NaN 幻觉",
       passed: false,
-      detail: err instanceof Error ? err.message : String(err)
+      detail: err instanceof Error ? err.message : String(err),
     });
   }
 
@@ -145,7 +145,7 @@ export function runModuleConformanceSuite<TState, TDelta>(
       const frozenPrev = deepFreeze(plugin.initialState());
       const frozenWorld: WorldDomainSnapshot = deepFreeze({
         ...world,
-        loreEntries: [...world.loreEntries]
+        loreEntries: [...world.loreEntries],
       });
       reducedState = plugin.reduce(frozenPrev, validatedDelta, frozenWorld);
       const ser = assertJsonSerializable(reducedState);
@@ -169,7 +169,7 @@ export function runModuleConformanceSuite<TState, TDelta>(
         baseEnvelope: null,
         baseTurnUid: "conf_turn_act",
         baseSwipeUid: "conf_swipe_act",
-        nowMs: 1000
+        nowMs: 1000,
       });
       reducePassed = actRes.ok;
       detail = actRes.ok
@@ -182,14 +182,14 @@ export function runModuleConformanceSuite<TState, TDelta>(
       id: "reduce_pure_immutable",
       label: "4. reduce()/handleAction() 深冻结纯函数不篡改入参",
       passed: reducePassed,
-      detail
+      detail,
     });
   } catch (err) {
     checks.push({
       id: "reduce_pure_immutable",
       label: "4. reduce()/handleAction() 深冻结纯函数不篡改入参",
       passed: false,
-      detail: err instanceof Error ? err.message : String(err)
+      detail: err instanceof Error ? err.message : String(err),
     });
   }
 
@@ -204,7 +204,7 @@ export function runModuleConformanceSuite<TState, TDelta>(
       baseEnvelope: null,
       baseTurnUid: "conf_turn_rb",
       baseSwipeUid: "conf_swipe_rb",
-      nowMs: 1000
+      nowMs: 1000,
     });
     const draftAfter = engine.getStagedDraftManager().getDraft();
     const rolledBackCleanly = !res.ok && draftAfter === null;
@@ -214,7 +214,7 @@ export function runModuleConformanceSuite<TState, TDelta>(
       passed: rolledBackCleanly,
       detail: rolledBackCleanly
         ? `非法/拒绝动作已原子拦截 (${res.failureCode ?? "REJECTED"})，StagedDraft 保持干净`
-        : "失败动作未正确回滚或残留了 StagedDraft"
+        : "失败动作未正确回滚或残留了 StagedDraft",
     });
     engine.dispose();
   } catch (err) {
@@ -222,7 +222,7 @@ export function runModuleConformanceSuite<TState, TDelta>(
       id: "transaction_atomic_rollback",
       label: "5. 事务失败 0 副作用原子回滚",
       passed: false,
-      detail: err instanceof Error ? err.message : String(err)
+      detail: err instanceof Error ? err.message : String(err),
     });
   }
 
@@ -240,7 +240,7 @@ export function runModuleConformanceSuite<TState, TDelta>(
         content: "Deterministic replay verification turn.",
         updatedAtMs: 2000,
         ancestorState: null,
-        rawDeltas
+        rawDeltas,
       });
       const payload = commit.encodeResult?.payload ?? "";
       engine.dispose();
@@ -253,14 +253,14 @@ export function runModuleConformanceSuite<TState, TDelta>(
       id: "deterministic_replay",
       label: "6. 确定性重放（同 UID 字节一致）",
       passed,
-      detail: passed ? "两次重放快照字节 100% 一致" : "重放结果不一致或提交失败"
+      detail: passed ? "两次重放快照字节 100% 一致" : "重放结果不一致或提交失败",
     });
   } catch (err) {
     checks.push({
       id: "deterministic_replay",
       label: "6. 确定性重放（同 UID 字节一致）",
       passed: false,
-      detail: err instanceof Error ? err.message : String(err)
+      detail: err instanceof Error ? err.message : String(err),
     });
   }
 
@@ -277,14 +277,14 @@ export function runModuleConformanceSuite<TState, TDelta>(
         passed: !denyRes.ok,
         detail: !denyRes.ok
           ? "不可关闭核心模块已正确拦截关闭请求"
-          : "toggleable: false 模块被错误关闭"
+          : "toggleable: false 模块被错误关闭",
       });
     } else {
       const toggleRes = engine.setModuleEnabled(plugin.id, false);
       const assembled = engine.assembleContext({
         baseEnvelope: null,
         turnUid: "conf_toggle_turn",
-        swipeUid: "conf_toggle_swipe"
+        swipeUid: "conf_toggle_swipe",
       });
       const extractable = engine.getSubApiExtractablePluginIds();
       const zeroLayerA = !assembled.layerA.includedPluginIds.includes(plugin.id);
@@ -296,7 +296,7 @@ export function runModuleConformanceSuite<TState, TDelta>(
         passed,
         detail: passed
           ? "热关闭后 Layer A 贡献 0 字节且已从副 API 抽取列表排除"
-          : "热关闭后仍残留提示词或未从副 API 列表排除"
+          : "热关闭后仍残留提示词或未从副 API 列表排除",
       });
     }
     engine.dispose();
@@ -305,7 +305,7 @@ export function runModuleConformanceSuite<TState, TDelta>(
       id: "hot_toggle_zero_token",
       label: "7. 热关闭 0 Token 隔离验证",
       passed: false,
-      detail: err instanceof Error ? err.message : String(err)
+      detail: err instanceof Error ? err.message : String(err),
     });
   }
 
@@ -317,7 +317,7 @@ export function runModuleConformanceSuite<TState, TDelta>(
     engine.registerPlugin(plugin);
     const token = tokenManager.issueToken({
       floorTurnUid: "conformance_turn_1",
-      swipeUid: "conformance_swipe_1"
+      swipeUid: "conformance_swipe_1",
     });
     const rawDeltas: Record<string, unknown> =
       options.sampleDelta !== undefined ? { [plugin.id]: options.sampleDelta } : {};
@@ -328,13 +328,11 @@ export function runModuleConformanceSuite<TState, TDelta>(
       updatedAtMs: 1000,
       ancestorState: null,
       rawDeltas,
-      token
+      token,
     });
     const byteInfo = commit.envelope ? codec.encode(commit.envelope).byteLength : 0;
     const passed =
-      commit.status === "committed" &&
-      commit.envelope !== null &&
-      byteInfo <= SNAPSHOT_WARN_BYTES;
+      commit.status === "committed" && commit.envelope !== null && byteInfo <= SNAPSHOT_WARN_BYTES;
     checks.push({
       id: "kernel_commit_and_budget",
       label: "8. 热快照体积预算（≤ 8 KB 预警线）",
@@ -342,7 +340,7 @@ export function runModuleConformanceSuite<TState, TDelta>(
       detail:
         commit.status === "committed"
           ? `提交成功，单槽快照 ${byteInfo} 字节 (阈值 ${SNAPSHOT_WARN_BYTES} 字节)`
-          : `提交失败: ${commit.failureReason ?? "UNKNOWN"}`
+          : `提交失败: ${commit.failureReason ?? "UNKNOWN"}`,
     });
     engine.dispose();
     tokenManager.dispose();
@@ -351,7 +349,7 @@ export function runModuleConformanceSuite<TState, TDelta>(
       id: "kernel_commit_and_budget",
       label: "8. 热快照体积预算（≤ 8 KB 预警线）",
       passed: false,
-      detail: err instanceof Error ? err.message : String(err)
+      detail: err instanceof Error ? err.message : String(err),
     });
   }
 
@@ -362,20 +360,18 @@ export function runModuleConformanceSuite<TState, TDelta>(
 
     if (typeof plugin.postCommit === "function" && reducedState !== undefined) {
       const frozenNamespaces: Readonly<Record<string, unknown>> = deepFreeze({
-        [plugin.id]: deepClonePlain(reducedState)
+        [plugin.id]: deepClonePlain(reducedState),
       });
       const frozenWorld: WorldDomainSnapshot = deepFreeze({
         ...world,
-        loreEntries: [...world.loreEntries]
+        loreEntries: [...world.loreEntries],
       });
       const cues = plugin.postCommit(frozenNamespaces, frozenWorld);
       const validCues =
         Array.isArray(cues) &&
         cues.every(
-          c =>
-            typeof c.type === "string" &&
-            Array.isArray(c.actors) &&
-            typeof c.tone === "string"
+          (c) =>
+            typeof c.type === "string" && Array.isArray(c.actors) && typeof c.tone === "string",
         );
       if (!validCues) {
         passed = false;
@@ -399,17 +395,14 @@ export function runModuleConformanceSuite<TState, TDelta>(
       id: "post_commit_and_v2_hooks",
       label: "9. 只读 postCommit / 声明式面板与零 DOM 契约",
       passed,
-      detail:
-        notes.length > 0
-          ? `校验通过 (${notes.join(", ")})`
-          : "无额外只读钩子，基础契约通过"
+      detail: notes.length > 0 ? `校验通过 (${notes.join(", ")})` : "无额外只读钩子，基础契约通过",
     });
   } catch (err) {
     checks.push({
       id: "post_commit_and_v2_hooks",
       label: "9. 只读 postCommit / 声明式面板与零 DOM 契约",
       passed: false,
-      detail: err instanceof Error ? err.message : String(err)
+      detail: err instanceof Error ? err.message : String(err),
     });
   }
 
@@ -417,8 +410,8 @@ export function runModuleConformanceSuite<TState, TDelta>(
     pluginId: plugin.id,
     version: plugin.version,
     schemaVersion: plugin.schemaVersion,
-    allPassed: checks.every(c => c.passed),
-    checks
+    allPassed: checks.every((c) => c.passed),
+    checks,
   };
 }
 
@@ -427,7 +420,7 @@ export function runModuleConformanceSuite<TState, TDelta>(
  */
 export function runPluginConformanceSuite<TState, TDelta>(
   plugin: MvuPlugin<TState, TDelta>,
-  options: PluginConformanceOptions<TDelta> = {}
+  options: PluginConformanceOptions<TDelta> = {},
 ): PluginConformanceReport {
   return runModuleConformanceSuite(plugin, options);
 }

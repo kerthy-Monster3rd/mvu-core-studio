@@ -4,7 +4,7 @@ import { deepFreeze } from "./safety.js";
 export type { HistoryDenoiseRule };
 
 export const DEFAULT_HISTORY_DENOISE_RULES: readonly HistoryDenoiseRule[] = deepFreeze([
-  { tagName: "think", minDepth: 0, mode: "strip" }
+  { tagName: "think", minDepth: 0, mode: "strip" },
 ]);
 
 export interface DenoisableMessage {
@@ -14,7 +14,7 @@ export interface DenoisableMessage {
 
 export function mergeHistoryDenoiseRules(
   baseRules: readonly HistoryDenoiseRule[],
-  extraRules: readonly HistoryDenoiseRule[]
+  extraRules: readonly HistoryDenoiseRule[],
 ): readonly HistoryDenoiseRule[] {
   const byTag = new Map<string, HistoryDenoiseRule>();
   for (const rule of baseRules) {
@@ -50,7 +50,7 @@ function applySingleRule(content: string, rule: HistoryDenoiseRule): string {
 export function denoiseHistoryMessage(
   content: string,
   depthFromTail: number,
-  rules: readonly HistoryDenoiseRule[] = DEFAULT_HISTORY_DENOISE_RULES
+  rules: readonly HistoryDenoiseRule[] = DEFAULT_HISTORY_DENOISE_RULES,
 ): string {
   let result = content;
   for (const rule of rules) {
@@ -67,7 +67,7 @@ export function denoiseHistoryMessage(
  */
 export function denoiseHistoryMessages(
   messages: readonly DenoisableMessage[],
-  rules: readonly HistoryDenoiseRule[] = DEFAULT_HISTORY_DENOISE_RULES
+  rules: readonly HistoryDenoiseRule[] = DEFAULT_HISTORY_DENOISE_RULES,
 ): readonly DenoisableMessage[] {
   const total = messages.length;
   return deepFreeze(
@@ -75,8 +75,8 @@ export function denoiseHistoryMessages(
       const depthFromTail = total - 1 - idx;
       return {
         role: msg.role,
-        content: denoiseHistoryMessage(msg.content, depthFromTail, rules)
+        content: denoiseHistoryMessage(msg.content, depthFromTail, rules),
       };
-    })
+    }),
   );
 }

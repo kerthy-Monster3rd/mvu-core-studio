@@ -5,7 +5,7 @@ import { createStressPawnshopPlugin } from "./index.js";
 const WORLD: WorldDomainSnapshot = {
   worldId: "stress_world",
   characterId: "keeper",
-  loreEntries: ["Hub pawnshop test"]
+  loreEntries: ["Hub pawnshop test"],
 };
 
 function makeCtx(): PluginExecutionContext {
@@ -21,12 +21,12 @@ function makeCtx(): PluginExecutionContext {
       nextFloat: () => 0.5,
       nextInt: (min, max) => Math.floor((min + max) / 2),
       rollDice: (count, sides) => Array.from({ length: count }, () => Math.ceil(sides / 2)),
-      pick: items => {
+      pick: (items) => {
         const first = items[0];
         if (first === undefined) throw new Error("empty");
         return first;
-      }
-    }
+      },
+    },
   };
 }
 
@@ -40,7 +40,7 @@ describe("@mvu/plugin-stress-pawnshop", () => {
       initial,
       "pawn_intake",
       { itemName: "秘银匕首", qty: 1, unitValue: 100, tier: "稀有" },
-      ctx
+      ctx,
     );
     expect(intake && !intake.rejected).toBe(true);
     if (!intake || intake.rejected) return;
@@ -52,7 +52,7 @@ describe("@mvu/plugin-stress-pawnshop", () => {
       intake.nextState,
       "sell_stock",
       { itemName: "秘银匕首", qty: 1, markupPct: 120 },
-      ctx
+      ctx,
     );
     expect(sold && !sold.rejected).toBe(true);
     if (!sold || sold.rejected) return;
@@ -64,7 +64,12 @@ describe("@mvu/plugin-stress-pawnshop", () => {
   it("rejects invalid actions and validates delta strictly", () => {
     const plugin = createStressPawnshopPlugin();
     expect(plugin.extractionSpec.validate({ reputationDelta: Number.NaN }).ok).toBe(false);
-    const bad = plugin.handleAction?.(plugin.initialState(), "sell_stock", { itemName: "不存在" }, makeCtx());
+    const bad = plugin.handleAction?.(
+      plugin.initialState(),
+      "sell_stock",
+      { itemName: "不存在" },
+      makeCtx(),
+    );
     expect(bad?.rejected).toBe(true);
   });
 });

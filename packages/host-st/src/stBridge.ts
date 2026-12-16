@@ -11,18 +11,15 @@ import type {
   SubApiRequest,
   SubApiResponse,
   SwipeSlotRecord,
-  WorldDomainSnapshot
+  WorldDomainSnapshot,
 } from "@mvu/protocol";
 import type { SubApiCustomPromptEntry, SubApiCustomPromptSlot } from "@mvu/subapi";
-import {
-  EXTENSION_SETTINGS_KEY,
-  createLogicalAbortController
-} from "@mvu/protocol";
+import { EXTENSION_SETTINGS_KEY, createLogicalAbortController } from "@mvu/protocol";
 import {
   buildIsolatedWorldDomain,
   computeContentFingerprint,
   createDeterministicUid,
-  createSwipeExtraMirror
+  createSwipeExtraMirror,
 } from "@mvu/kernel";
 import { importCharacterCardJson, importWorldbookJson } from "@mvu/importer-st";
 import { resolveUiThemeId } from "@mvu/ui";
@@ -65,12 +62,16 @@ export interface StContext {
     position?: number,
     depth?: number,
     scan?: boolean,
-    role?: number
+    role?: number,
   ) => void;
   readonly saveChat?: () => Promise<void>;
   readonly saveChatConditional?: () => Promise<void>;
   readonly saveSettingsDebounced?: () => void;
-  readonly generate?: (type?: string, options?: Record<string, unknown>, dryRun?: boolean) => Promise<unknown>;
+  readonly generate?: (
+    type?: string,
+    options?: Record<string, unknown>,
+    dryRun?: boolean,
+  ) => Promise<unknown>;
   readonly swipe?: {
     readonly right?: () => void;
     readonly left?: () => void;
@@ -82,7 +83,7 @@ export interface StContext {
       prompt: unknown,
       maxTokens: number,
       custom?: Record<string, unknown>,
-      overridePayload?: Record<string, unknown>
+      overridePayload?: Record<string, unknown>,
     ) => Promise<unknown>;
   };
   readonly extensionPrompts?: Record<string, unknown>;
@@ -121,7 +122,7 @@ export const DEFAULT_HOST_ST_SETTINGS: MvuHostStSettings = {
   includePluginGmPrompts: false,
   subApiExtraNote: "",
   subApiPromptOverrides: {},
-  subApiCustomPrompts: []
+  subApiCustomPrompts: [],
 };
 
 const nativeSignalRegistry = new WeakMap<AbortSignalLike, AbortSignal>();
@@ -151,7 +152,7 @@ export function createNativeAbortControllerAdapter(): AbortControllerLike {
         native.signal.removeEventListener("abort", wrapped);
         listenerMap.delete(listener);
       }
-    }
+    },
   };
 
   nativeSignalRegistry.set(signal, native.signal);
@@ -160,7 +161,7 @@ export function createNativeAbortControllerAdapter(): AbortControllerLike {
     signal,
     abort(reason?: unknown): void {
       native.abort(reason);
-    }
+    },
   };
 }
 
@@ -177,7 +178,10 @@ function asMutableRecord(value: unknown): Record<string, unknown> | null {
     : null;
 }
 
-function readNonEmptyString(record: Record<string, unknown> | null, key: string): string | undefined {
+function readNonEmptyString(
+  record: Record<string, unknown> | null,
+  key: string,
+): string | undefined {
   if (!record) return undefined;
   const val = record[key];
   return typeof val === "string" && val.trim().length > 0 ? val.trim() : undefined;
@@ -214,7 +218,7 @@ export function readHostStSettings(ctx: StContext): MvuHostStSettings {
       if (!ov) continue;
       const entry: MvuPromptSectionOverride = {
         ...(typeof ov.enabled === "boolean" ? { enabled: ov.enabled } : {}),
-        ...(typeof ov.content === "string" ? { content: ov.content } : {})
+        ...(typeof ov.content === "string" ? { content: ov.content } : {}),
       };
       subApiPromptOverrides[k] = entry;
     }
@@ -224,7 +228,7 @@ export function readHostStSettings(ctx: StContext): MvuHostStSettings {
     "slot1_head",
     "slot2_after_dsl",
     "slot3_before_scene",
-    "slot4_tail"
+    "slot4_tail",
   ]);
   const subApiCustomPrompts: SubApiCustomPromptEntry[] = [];
   if (Array.isArray(raw.subApiCustomPrompts)) {
@@ -232,16 +236,17 @@ export function readHostStSettings(ctx: StContext): MvuHostStSettings {
       const rec = asMutableRecord(item);
       if (!rec) continue;
       const id = readNonEmptyString(rec, "id");
-      const slot = typeof rec.slot === "string" && validSlots.has(rec.slot as SubApiCustomPromptSlot)
-        ? (rec.slot as SubApiCustomPromptSlot)
-        : null;
+      const slot =
+        typeof rec.slot === "string" && validSlots.has(rec.slot as SubApiCustomPromptSlot)
+          ? (rec.slot as SubApiCustomPromptSlot)
+          : null;
       const content = typeof rec.content === "string" ? rec.content : "";
       if (id && slot) {
         subApiCustomPrompts.push({
           id,
           slot,
           enabled: rec.enabled !== false,
-          content
+          content,
         });
       }
     }
@@ -256,13 +261,13 @@ export function readHostStSettings(ctx: StContext): MvuHostStSettings {
     includePluginGmPrompts,
     subApiExtraNote,
     subApiPromptOverrides,
-    subApiCustomPrompts
+    subApiCustomPrompts,
   };
 }
 
 export function writeHostStSettings(
   ctx: StContext,
-  patch: Partial<MvuHostStSettings>
+  patch: Partial<MvuHostStSettings>,
 ): MvuHostStSettings {
   const current = readHostStSettings(ctx);
   const next: MvuHostStSettings = {
@@ -274,7 +279,7 @@ export function writeHostStSettings(
     includePluginGmPrompts: patch.includePluginGmPrompts ?? current.includePluginGmPrompts,
     subApiExtraNote: patch.subApiExtraNote ?? current.subApiExtraNote,
     subApiPromptOverrides: patch.subApiPromptOverrides ?? current.subApiPromptOverrides,
-    subApiCustomPrompts: patch.subApiCustomPrompts ?? current.subApiCustomPrompts
+    subApiCustomPrompts: patch.subApiCustomPrompts ?? current.subApiCustomPrompts,
   };
   const root = asMutableRecord(ctx.extensionSettings);
   if (root) {
@@ -287,7 +292,7 @@ export function writeHostStSettings(
       includePluginGmPrompts: next.includePluginGmPrompts,
       subApiExtraNote: next.subApiExtraNote,
       subApiPromptOverrides: { ...next.subApiPromptOverrides },
-      subApiCustomPrompts: [...next.subApiCustomPrompts]
+      subApiCustomPrompts: [...next.subApiCustomPrompts],
     };
   }
   if (typeof ctx.saveSettingsDebounced === "function") {
@@ -314,7 +319,7 @@ export function listStConnectionProfiles(ctx: StContext): readonly UiSubApiProfi
     const model = readNonEmptyString(rec, "model");
     options.push({
       id,
-      label: model ? `${name} (${model})` : name
+      label: model ? `${name} (${model})` : name,
     });
   }
   return options;
@@ -330,14 +335,12 @@ export function resolveActiveCharacterKey(ctx: StContext): string {
 export function extractWorldDomainFromStContext(
   ctx: StContext,
   overrideCard?: unknown,
-  overrideWorldbook?: unknown
+  overrideWorldbook?: unknown,
 ): WorldDomainSnapshot {
   let rawCard = overrideCard;
   if (rawCard === undefined && Array.isArray(ctx.characters) && ctx.characterId !== undefined) {
     const idx =
-      typeof ctx.characterId === "number"
-        ? ctx.characterId
-        : Number.parseInt(ctx.characterId, 10);
+      typeof ctx.characterId === "number" ? ctx.characterId : Number.parseInt(ctx.characterId, 10);
     if (Number.isInteger(idx) && idx >= 0 && idx < ctx.characters.length) {
       rawCard = ctx.characters[idx];
     }
@@ -346,13 +349,13 @@ export function extractWorldDomainFromStContext(
   const wbRes = overrideWorldbook !== undefined ? importWorldbookJson(overrideWorldbook) : null;
   return buildIsolatedWorldDomain({
     ...(cardRes && cardRes.ok ? { card: cardRes.data } : {}),
-    ...(wbRes && wbRes.ok ? { worldbook: wbRes.data } : {})
+    ...(wbRes && wbRes.ok ? { worldbook: wbRes.data } : {}),
   });
 }
 
 function decodeStoredEnvelope(
   extra: Record<string, unknown> | null,
-  codec: SnapshotStorageCodec
+  codec: SnapshotStorageCodec,
 ): SessionStateEnvelope | null {
   const payload = readNonEmptyString(extra, "mvu_state_payload");
   if (!payload) return null;
@@ -376,7 +379,7 @@ export interface HydratedStChat {
 export function hydrateFloorsFromStChat(
   chat: readonly StRawMessage[],
   codec: SnapshotStorageCodec,
-  chatId: string
+  chatId: string,
 ): HydratedStChat {
   const floors: FloorRecord[] = [];
   const hostSnapshots: HostMessageSnapshot[] = [];
@@ -388,11 +391,7 @@ export function hydrateFloorsFromStChat(
     const msg = chat[msgIdx];
     if (!msg) continue;
 
-    const role: FloorRecord["role"] = msg.is_system
-      ? "system"
-      : msg.is_user
-        ? "user"
-        : "assistant";
+    const role: FloorRecord["role"] = msg.is_system ? "system" : msg.is_user ? "user" : "assistant";
     const sendDate = typeof msg.send_date === "string" ? msg.send_date : "";
     const content = typeof msg.mes === "string" ? msg.mes : "";
     const topExtra = asMutableRecord(msg.extra);
@@ -419,7 +418,7 @@ export function hydrateFloorsFromStChat(
         status: "idle",
         content,
         state: null,
-        sendDate
+        sendDate,
       };
       floors.push(floor);
       floorIndexToMessageIndex.set(turnUid, msgIdx);
@@ -427,17 +426,14 @@ export function hydrateFloorsFromStChat(
         id: `${turnUid}-${msgIdx}`,
         role,
         text: content,
-        turnUid
+        turnUid,
       });
       continue;
     }
 
-    const rawSwipes =
-      Array.isArray(msg.swipes) && msg.swipes.length > 0 ? msg.swipes : [content];
+    const rawSwipes = Array.isArray(msg.swipes) && msg.swipes.length > 0 ? msg.swipes : [content];
     const activeSwipeIdx =
-      typeof msg.swipe_id === "number" &&
-      msg.swipe_id >= 0 &&
-      msg.swipe_id < rawSwipes.length
+      typeof msg.swipe_id === "number" && msg.swipe_id >= 0 && msg.swipe_id < rawSwipes.length
         ? msg.swipe_id
         : 0;
 
@@ -453,7 +449,8 @@ export function hydrateFloorsFromStChat(
     for (let sIdx = 0; sIdx < rawSwipes.length; sIdx++) {
       const swipeText = rawSwipes[sIdx] ?? "";
       const swipeInfo = Array.isArray(msg.swipe_info) ? msg.swipe_info[sIdx] : undefined;
-      const swipeExtra = asMutableRecord(swipeInfo?.extra) ?? (sIdx === activeSwipeIdx ? topExtra : null);
+      const swipeExtra =
+        asMutableRecord(swipeInfo?.extra) ?? (sIdx === activeSwipeIdx ? topExtra : null);
       const swipeSendDate =
         typeof swipeInfo?.send_date === "string" && swipeInfo.send_date.length > 0
           ? swipeInfo.send_date
@@ -469,7 +466,7 @@ export function hydrateFloorsFromStChat(
         }
         swipeUid = createDeterministicUid(
           "swipe",
-          `${turnUid}|${sIdx}|${swipeSendDate}|${computeContentFingerprint(swipeText)}`
+          `${turnUid}|${sIdx}|${swipeSendDate}|${computeContentFingerprint(swipeText)}`,
         );
       }
       seenSwipeUids.add(swipeUid);
@@ -495,14 +492,14 @@ export function hydrateFloorsFromStChat(
         content: swipeText,
         contentFingerprint: fingerprint,
         status: slotStatus,
-        state: envelope
+        state: envelope,
       });
 
       walSwipeSnapshots.push({
         swipeIndex: sIdx,
         sendDate: swipeSendDate,
         content: swipeText,
-        existingEnvelope: envelope
+        existingEnvelope: envelope,
       });
     }
 
@@ -520,7 +517,7 @@ export function hydrateFloorsFromStChat(
       state: activeState,
       activeSwipeUid,
       sendDate: activeSlot?.sendDate ?? sendDate,
-      swipes: swipeSlots
+      swipes: swipeSlots,
     };
 
     floors.push(floor);
@@ -532,14 +529,14 @@ export function hydrateFloorsFromStChat(
       content: activeContent,
       activeSwipeIndex: activeSwipeIdx,
       swipes: walSwipeSnapshots,
-      existingEnvelope: activeState
+      existingEnvelope: activeState,
     });
     shellMessages.push({
       id: `${turnUid}-${activeSwipeUid}`,
       role: "assistant",
       text: activeContent,
       turnUid,
-      status: activeStatus
+      status: activeStatus,
     });
   }
 
@@ -548,7 +545,7 @@ export function hydrateFloorsFromStChat(
     hostSnapshots,
     shellMessages,
     floorIndexToMessageIndex,
-    detectedShallowCopyIndices
+    detectedShallowCopyIndices,
   };
 }
 
@@ -559,7 +556,7 @@ export function hydrateFloorsFromStChat(
 export function persistFloorToStMessage(
   msg: StRawMessage,
   floor: FloorRecord,
-  codec: SnapshotStorageCodec
+  codec: SnapshotStorageCodec,
 ): { readonly ok: true; readonly bytes: number } | { readonly ok: false; readonly reason: string } {
   let encodedPayload: string | undefined;
   let bytes = 0;
@@ -590,8 +587,7 @@ export function persistFloorToStMessage(
   }
 
   const rawSwipesCount = Array.isArray(msg.swipes) ? msg.swipes.length : 0;
-  const activeIdx =
-    typeof msg.swipe_id === "number" && msg.swipe_id >= 0 ? msg.swipe_id : 0;
+  const activeIdx = typeof msg.swipe_id === "number" && msg.swipe_id >= 0 ? msg.swipe_id : 0;
 
   if (rawSwipesCount > 0 || Array.isArray(msg.swipe_info)) {
     const count = Math.max(rawSwipesCount, msg.swipe_info?.length ?? 0, activeIdx + 1);
@@ -663,20 +659,20 @@ export function createStSubApiTransport(options: {
         stream: false,
         extractData: true,
         includePreset: false,
-        ...(nativeSignal ? { signal: nativeSignal } : {})
+        ...(nativeSignal ? { signal: nativeSignal } : {}),
       };
       const raw = await freshCtx.ConnectionManagerRequestService.sendRequest(
         profileId,
         [
           { role: "system", content: req.systemPrompt },
-          { role: "user", content: req.userPrompt }
+          { role: "user", content: req.userPrompt },
         ],
         512,
-        custom
+        custom,
       );
       return {
         rawText: extractTextFromConnectionManagerResponse(raw),
-        channel: "connection_manager"
+        channel: "connection_manager",
       };
     }
 
@@ -686,16 +682,18 @@ export function createStSubApiTransport(options: {
         quietPromptFn({
           quietPrompt: `${req.systemPrompt}\n\n${req.userPrompt}`,
           quietToLoud: false,
-          skipWIAN: true
-        })
+          skipWIAN: true,
+        }),
       );
       return {
         rawText: typeof rawText === "string" ? rawText : "",
-        channel: "quiet_fallback"
+        channel: "quiet_fallback",
       };
     }
 
-    throw new Error("No SillyTavern sub-API transport available (ConnectionManagerRequestService / generateQuietPrompt missing)");
+    throw new Error(
+      "No SillyTavern sub-API transport available (ConnectionManagerRequestService / generateQuietPrompt missing)",
+    );
   };
 }
 
@@ -706,7 +704,7 @@ export function createStPainterFetcher(options: {
 }): {
   readonly callLlm: (
     cfg: { readonly maxTokens?: number },
-    messages: readonly { readonly role: string; readonly content: string }[]
+    messages: readonly { readonly role: string; readonly content: string }[],
   ) => Promise<string>;
 } {
   return {
@@ -726,27 +724,27 @@ export function createStPainterFetcher(options: {
       ) {
         const raw = await freshCtx.ConnectionManagerRequestService.sendRequest(
           profileId,
-          messages.map(m => ({ role: m.role, content: m.content })),
+          messages.map((m) => ({ role: m.role, content: m.content })),
           maxTokens,
-          { stream: false, extractData: true, includePreset: false }
+          { stream: false, extractData: true, includePreset: false },
         );
         return extractTextFromConnectionManagerResponse(raw);
       }
 
       const quietPromptFn = freshCtx.generateQuietPrompt;
       if (typeof quietPromptFn === "function") {
-        const combined = messages.map(m => `[${m.role}]\n${m.content}`).join("\n\n");
+        const combined = messages.map((m) => `[${m.role}]\n${m.content}`).join("\n\n");
         const rawText = await options.runWithQuietReentrancyGuard(() =>
           quietPromptFn({
             quietPrompt: combined,
             quietToLoud: false,
-            skipWIAN: true
-          })
+            skipWIAN: true,
+          }),
         );
         return typeof rawText === "string" ? rawText : "";
       }
 
       throw new Error("No SillyTavern Paint AI transport available");
-    }
+    },
   };
 }

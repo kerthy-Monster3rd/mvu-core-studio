@@ -65,7 +65,7 @@ function normalizeChar(key: string): string {
 function normalizeGridRows(
   rows: readonly string[] | undefined,
   width: number,
-  height: number
+  height: number,
 ): string[] {
   const result: string[] = [];
   for (let y = 0; y < height; y++) {
@@ -81,9 +81,7 @@ function normalizeGridRows(
   return result;
 }
 
-function clonePalette(
-  input: Readonly<Record<string, string>> | undefined
-): Record<string, string> {
+function clonePalette(input: Readonly<Record<string, string>> | undefined): Record<string, string> {
   const src = input && Object.keys(input).length > 0 ? input : DEFAULT_FREEDRAW_PALETTE;
   const out: Record<string, string> = {};
   for (const [k, v] of Object.entries(src)) {
@@ -126,13 +124,7 @@ function bresenhamLine(x0: number, y0: number, x1: number, y1: number): GridPoin
   return pts;
 }
 
-function rectPoints(
-  x0: number,
-  y0: number,
-  x1: number,
-  y1: number,
-  filled: boolean
-): GridPoint[] {
+function rectPoints(x0: number, y0: number, x1: number, y1: number, filled: boolean): GridPoint[] {
   const minX = Math.min(Math.floor(x0), Math.floor(x1));
   const maxX = Math.max(Math.floor(x0), Math.floor(x1));
   const minY = Math.min(Math.floor(y0), Math.floor(y1));
@@ -154,7 +146,7 @@ function setRowChar(row: string, x: number, ch: string): string {
 }
 
 export function createFreeDrawStudio(
-  options: FreeDrawStudioOptions = {}
+  options: FreeDrawStudioOptions = {},
 ): FreeDrawStudioController {
   const inferredH =
     options.initialGrid && options.initialGrid.length > 0
@@ -357,7 +349,13 @@ export function createFreeDrawStudio(
       const previewPts =
         tool === "line"
           ? bresenhamLine(shapeStartCell.x, shapeStartCell.y, shapeHoverCell.x, shapeHoverCell.y)
-          : rectPoints(shapeStartCell.x, shapeStartCell.y, shapeHoverCell.x, shapeHoverCell.y, false);
+          : rectPoints(
+              shapeStartCell.x,
+              shapeStartCell.y,
+              shapeHoverCell.x,
+              shapeHoverCell.y,
+              false,
+            );
       const previewHex = palette[activeKey] ?? "#f5d466";
       ctx.save();
       ctx.globalAlpha = 0.6;
@@ -407,13 +405,11 @@ export function createFreeDrawStudio(
 
   const setGrid = (
     nextGrid: readonly string[],
-    nextPalette?: Readonly<Record<string, string>>
+    nextPalette?: Readonly<Record<string, string>>,
   ): void => {
     const nextH = nextGrid.length > 0 ? clampDim(nextGrid.length, height) : height;
     const nextW =
-      nextGrid.length > 0
-        ? clampDim(Math.max(1, ...nextGrid.map((r) => r.length)), width)
-        : width;
+      nextGrid.length > 0 ? clampDim(Math.max(1, ...nextGrid.map((r) => r.length)), width) : width;
     width = nextW;
     height = nextH;
     grid = normalizeGridRows(nextGrid, width, height);
@@ -465,8 +461,7 @@ export function createFreeDrawStudio(
     const sy = Math.floor(y);
     if (sx < 0 || sx >= width || sy < 0 || sy >= height) return 0;
 
-    const fillChar =
-      targetKey !== undefined ? normalizeChar(targetKey) : getPaintKey();
+    const fillChar = targetKey !== undefined ? normalizeChar(targetKey) : getPaintKey();
     const originChar = grid[sy]?.[sx] ?? ".";
     if (originChar === fillChar) return 0;
 
@@ -560,13 +555,7 @@ export function createFreeDrawStudio(
     }
   };
 
-  const applyRect = (
-    x0: number,
-    y0: number,
-    x1: number,
-    y1: number,
-    filled = false
-  ): void => {
+  const applyRect = (x0: number, y0: number, x1: number, y1: number, filled = false): void => {
     const pts = rectPoints(x0, y0, x1, y1, filled);
     const paintKey = getPaintKey();
     if (!wouldPointsChange(pts, paintKey)) return;

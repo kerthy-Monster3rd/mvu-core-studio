@@ -52,14 +52,7 @@ function makeTestRig(outlineMode: OutlineMode = "cq02"): CqRig {
         blendMode: "normal",
         skipOutline: false,
         boneRole: "body",
-        grid: [
-          "..AAAA..",
-          ".AAAAAA.",
-          ".AAAAAA.",
-          ".AAAAAA.",
-          ".AAAAAA.",
-          "..AAAA..",
-        ],
+        grid: ["..AAAA..", ".AAAAAA.", ".AAAAAA.", ".AAAAAA.", ".AAAAAA.", "..AAAA.."],
       },
       {
         id: "aura",
@@ -80,11 +73,7 @@ function makeTestRig(outlineMode: OutlineMode = "cq02"): CqRig {
         blendMode: "add",
         skipOutline: true,
         boneRole: "accessory",
-        grid: [
-          ".GG.",
-          "GGGG",
-          ".GG.",
-        ],
+        grid: [".GG.", "GGGG", ".GG."],
       },
     ],
   });
@@ -116,7 +105,9 @@ describe("cqPixelEngine core", () => {
     };
     const report = validateRig(rawCyclic);
     expect(report.ok).toBe(false);
-    expect(report.errors.some((e) => e.toLowerCase().includes("cyclic") || e.includes("循环"))).toBe(true);
+    expect(
+      report.errors.some((e) => e.toLowerCase().includes("cyclic") || e.includes("循环")),
+    ).toBe(true);
 
     const normalized = normalizeRig(rawCyclic);
     const afterReport = validateRig(normalized);
@@ -187,7 +178,11 @@ describe("cqPixelEngine core", () => {
     expect(nonZeroCounts.selout!).toBeGreaterThan(nonZeroCounts.none!);
 
     // rotQuality: "smooth2x" renders cleanly
-    const res2x = renderToBuffer(makeTestRig("cq02"), { rotQuality: "smooth2x", pixelScale: 1, padPx: 0 });
+    const res2x = renderToBuffer(makeTestRig("cq02"), {
+      rotQuality: "smooth2x",
+      pixelScale: 1,
+      padPx: 0,
+    });
     expect(res2x.width).toBe(24);
     expect(res2x.height).toBe(24);
     expect(res2x.bbox.empty).toBe(false);

@@ -5,7 +5,7 @@ import { createStressAnomaliesPlugin } from "./index.js";
 const WORLD: WorldDomainSnapshot = {
   worldId: "stress_world",
   characterId: "investigator",
-  loreEntries: ["Anomaly realm test"]
+  loreEntries: ["Anomaly realm test"],
 };
 
 function makeCtx(rollValue: number): PluginExecutionContext {
@@ -15,13 +15,11 @@ function makeCtx(rollValue: number): PluginExecutionContext {
       realmId: "realm_mirror",
       name: "午夜镜廊",
       kind: "realm",
-      createdAtMs: 1_700_000_000_000
+      createdAtMs: 1_700_000_000_000,
     },
     logicalClock: { turn: 1, elapsedHours: 0, elapsedMinutes: 0 },
-    readNamespace: pluginId =>
-      pluginId === "d20-combat"
-        ? { pb: 2, attributes: { wis: 14 } }
-        : undefined,
+    readNamespace: (pluginId) =>
+      pluginId === "d20-combat" ? { pb: 2, attributes: { wis: 14 } } : undefined,
     turnUid: "turn_anom_1",
     swipeUid: "swipe_anom_1",
     actionSeq: 1,
@@ -29,12 +27,12 @@ function makeCtx(rollValue: number): PluginExecutionContext {
       nextFloat: () => 0.5,
       nextInt: (min, max) => Math.floor((min + max) / 2),
       rollDice: () => [rollValue],
-      pick: items => {
+      pick: (items) => {
         const first = items[0];
         if (first === undefined) throw new Error("empty");
         return first;
-      }
-    }
+      },
+    },
   };
 }
 
@@ -48,7 +46,7 @@ describe("@mvu/plugin-stress-anomalies", () => {
       initial,
       "trigger_taboo",
       { taboo: "直视镜中倒影", dc: 13 },
-      makeCtx(10)
+      makeCtx(10),
     );
     expect(passed && !passed.rejected).toBe(true);
     if (!passed || passed.rejected) return;
@@ -61,7 +59,7 @@ describe("@mvu/plugin-stress-anomalies", () => {
       passed.nextState,
       "trigger_taboo",
       { taboo: "回头应答低语", dc: 13 },
-      makeCtx(3)
+      makeCtx(3),
     );
     expect(failed && !failed.rejected).toBe(true);
     if (!failed || failed.rejected) return;
@@ -73,7 +71,7 @@ describe("@mvu/plugin-stress-anomalies", () => {
       failed.nextState,
       "clear_realm",
       { rewardGold: 300 },
-      makeCtx(15)
+      makeCtx(15),
     );
     expect(cleared && !cleared.rejected).toBe(true);
     if (!cleared || cleared.rejected) return;

@@ -11,7 +11,7 @@ import {
   extractNativeFloorCardSegments,
   listStConnectionProfiles,
   parseInitVarBlock,
-  syncEntriesToStBranchWorldbook
+  syncEntriesToStBranchWorldbook,
 } from "./index.js";
 import type { StContext, StRawMessage, StWorldbookEntry } from "./index.js";
 
@@ -27,8 +27,8 @@ function createMockStHarness(initialChat: StRawMessage[] = []) {
   const extensionSettings: Record<string, unknown> = {};
   let nextSubApiReply = JSON.stringify({
     deltas: {
-      "core-stats-ref": { hpDelta: -20, goldDelta: 15 }
-    }
+      "core-stats-ref": { hpDelta: -20, goldDelta: 15 },
+    },
   });
 
   const emit = (event: string, ...args: unknown[]) => {
@@ -43,8 +43,8 @@ function createMockStHarness(initialChat: StRawMessage[] = []) {
     characters: [
       {
         spec: "chara_card_v2",
-        data: { name: "Seraphina", scenario: "Sunspire Keep" }
-      }
+        data: { name: "Seraphina", scenario: "Sunspire Keep" },
+      },
     ],
     chat,
     extensionSettings,
@@ -54,7 +54,7 @@ function createMockStHarness(initialChat: StRawMessage[] = []) {
       MESSAGE_SWIPED: "message_swiped",
       MESSAGE_DELETED: "message_deleted",
       MESSAGE_EDITED: "message_edited",
-      CHAT_CHANGED: "chat_id_changed"
+      CHAT_CHANGED: "chat_id_changed",
     },
     eventSource: {
       on(event, listener) {
@@ -66,9 +66,9 @@ function createMockStHarness(initialChat: StRawMessage[] = []) {
         const list = handlers.get(event) ?? [];
         handlers.set(
           event,
-          list.filter(fn => fn !== listener)
+          list.filter((fn) => fn !== listener),
         );
-      }
+      },
     },
     setExtensionPrompt(key, value) {
       promptCalls.push({ key, value });
@@ -84,17 +84,17 @@ function createMockStHarness(initialChat: StRawMessage[] = []) {
         cmRequests.push({
           profileId,
           hasSignal: Boolean(custom && "signal" in custom),
-          promptText: JSON.stringify(prompt)
+          promptText: JSON.stringify(prompt),
         });
         return { content: nextSubApiReply };
-      }
+      },
     },
     async generateQuietPrompt() {
       quietCalls++;
       // Simulate ST firing GENERATION_STARTED with type="quiet" during generateQuietPrompt
       emit("generation_started", "quiet", { quiet_prompt: "extract" }, false);
       return nextSubApiReply;
-    }
+    },
   });
 
   return {
@@ -112,7 +112,7 @@ function createMockStHarness(initialChat: StRawMessage[] = []) {
       chatId = nextId;
       chat = nextChat;
       emit("chat_id_changed", nextId);
-    }
+    },
   };
 }
 
@@ -130,7 +130,7 @@ describe("@mvu/host-st", () => {
     harness.emit("generation_started", "normal", {}, false);
 
     const records = runtime.getRecordedGenerations();
-    expect(records.map(r => r.skippedByGuard)).toEqual([true, true, true, false]);
+    expect(records.map((r) => r.skippedByGuard)).toEqual([true, true, true, false]);
     // Zero-state floor must clear extension prompt to ""
     expect(harness.promptCalls.at(-1)).toEqual({ key: "mvu_core_studio", value: "" });
 
@@ -162,8 +162,8 @@ describe("@mvu/host-st", () => {
         swipe_id: 0,
         swipes: ["The goblin slashes your arm and drops 15 gold."],
         swipe_info: [{ send_date: "2026-12-13T10:00:05Z", extra: {} }],
-        extra: {}
-      }
+        extra: {},
+      },
     ];
     const harness = createMockStHarness(chat);
     const runtime = createHostStRuntime(harness.getContext, { debounceMs: 0 });
@@ -172,7 +172,9 @@ describe("@mvu/host-st", () => {
 
     const outcome = await runtime.syncAssistantFloor(1);
     expect(outcome?.status).toBe("committed");
-    expect(harness.cmRequests.map(r => ({ profileId: r.profileId, hasSignal: r.hasSignal }))).toEqual([{ profileId: "cm-profile-1", hasSignal: true }]);
+    expect(
+      harness.cmRequests.map((r) => ({ profileId: r.profileId, hasSignal: r.hasSignal })),
+    ).toEqual([{ profileId: "cm-profile-1", hasSignal: true }]);
     expect(harness.getSaveChatCalls()).toBe(1);
     expect(runtime.getActiveSummary()).toContain("HP 80/100");
     expect(runtime.getActiveSummary()).toContain("Gold 15");
@@ -192,14 +194,14 @@ describe("@mvu/host-st", () => {
     msg1?.swipes?.push("You parry cleanly and lose no HP.");
     msg1?.swipe_info?.push({
       send_date: "2026-12-13T10:00:20Z",
-      extra: { ...(msg1.extra ?? {}) }
+      extra: { ...(msg1.extra ?? {}) },
     });
     if (msg1) {
       msg1.swipe_id = 1;
       msg1.mes = "You parry cleanly and lose no HP.";
     }
     harness.setNextSubApiReply(
-      JSON.stringify({ deltas: { "core-stats-ref": { hpDelta: 0, goldDelta: 30 } } })
+      JSON.stringify({ deltas: { "core-stats-ref": { hpDelta: 0, goldDelta: 30 } } }),
     );
 
     const swipeOutcome = await runtime.syncAssistantFloor(1);
@@ -222,8 +224,8 @@ describe("@mvu/host-st", () => {
         is_user: false,
         mes: "You find a healing herb.",
         send_date: "2026-12-13T10:01:00Z",
-        extra: {}
-      }
+        extra: {},
+      },
     ];
     const harness = createMockStHarness(chat);
     const runtime = createHostStRuntime(harness.getContext, { debounceMs: 0 });
@@ -233,19 +235,19 @@ describe("@mvu/host-st", () => {
     expect(harness.getQuietCalls()).toBe(1);
     expect(harness.cmRequests).toHaveLength(0);
     // Quiet GENERATION_STARTED emitted during fallback was blocked by guard
-    expect(runtime.getRecordedGenerations().every(r => r.skippedByGuard)).toBe(true);
+    expect(runtime.getRecordedGenerations().every((r) => r.skippedByGuard)).toBe(true);
 
     runtime.dispose();
   });
 
   it("supports zero-plugin idle mode, dynamic multi-plugin registration, circuit isolation, and custom StageRenderer", async () => {
     const chat: StRawMessage[] = [
-      { is_user: false, mes: "Turn 1", send_date: "2026-12-13T10:02:00Z", extra: {} }
+      { is_user: false, mes: "Turn 1", send_date: "2026-12-13T10:02:00Z", extra: {} },
     ];
     const harness = createMockStHarness(chat);
     const runtime = createHostStRuntime(harness.getContext, {
       debounceMs: 0,
-      registerDefaultPlugin: false
+      registerDefaultPlugin: false,
     });
     expect(runtime.getRegisteredPluginIds()).toEqual([]);
 
@@ -262,7 +264,7 @@ describe("@mvu/host-st", () => {
       socketVersion: 1,
       onFrame(frame) {
         receivedCues.push(...frame.cues);
-      }
+      },
     };
     runtime.registerStageRenderer(customRenderer);
     expect(runtime.setActiveStageRenderer("test-custom-stage")).toBe(true);
@@ -276,16 +278,22 @@ describe("@mvu/host-st", () => {
       extractionSpec: {
         promptHint: "Return { add: number }",
         collectionCaps: {},
-        validate: raw => {
-          if (typeof raw === "object" && raw !== null && typeof (raw as { add?: unknown }).add === "number") {
+        validate: (raw) => {
+          if (
+            typeof raw === "object" &&
+            raw !== null &&
+            typeof (raw as { add?: unknown }).add === "number"
+          ) {
             return { ok: true, value: { add: (raw as { add: number }).add } };
           }
           return { ok: false, reason: "invalid" };
-        }
+        },
       },
       reduce: (prev, delta) => ({ score: prev.score + delta.add }),
-      formatSummary: s => `Score ${s.score}`,
-      postCommit: () => [{ type: "score_up", actors: ["hero"], deltas: { score: 10 }, tone: "positive" }]
+      formatSummary: (s) => `Score ${s.score}`,
+      postCommit: () => [
+        { type: "score_up", actors: ["hero"], deltas: { score: 10 }, tone: "positive" },
+      ],
     };
 
     const flakyPlugin: MvuPlugin<{ ok: boolean }, { trip: boolean }> = {
@@ -297,15 +305,17 @@ describe("@mvu/host-st", () => {
       extractionSpec: {
         promptHint: "Return { trip: boolean }",
         collectionCaps: {},
-        validate: raw =>
-          typeof raw === "object" && raw !== null && typeof (raw as { trip?: unknown }).trip === "boolean"
+        validate: (raw) =>
+          typeof raw === "object" &&
+          raw !== null &&
+          typeof (raw as { trip?: unknown }).trip === "boolean"
             ? { ok: true, value: { trip: (raw as { trip: boolean }).trip } }
-            : { ok: false, reason: "invalid" }
+            : { ok: false, reason: "invalid" },
       },
       reduce: () => {
         throw new Error("boom");
       },
-      formatSummary: () => "Flaky"
+      formatSummary: () => "Flaky",
     };
 
     runtime.registerPlugin(healthyPlugin);
@@ -314,9 +324,9 @@ describe("@mvu/host-st", () => {
       JSON.stringify({
         deltas: {
           "healthy-demo": { add: 10 },
-          "flaky-demo": { trip: true }
-        }
-      })
+          "flaky-demo": { trip: true },
+        },
+      }),
     );
 
     // Run 3 turns to trip flakyPlugin's circuit breaker while healthyPlugin keeps working
@@ -324,10 +334,10 @@ describe("@mvu/host-st", () => {
     await runtime.syncAssistantFloor(0);
     await runtime.syncAssistantFloor(0);
 
-    const flakyCircuit = runtime.getCircuitStates().find(c => c.pluginId === "flaky-demo");
+    const flakyCircuit = runtime.getCircuitStates().find((c) => c.pluginId === "flaky-demo");
     expect(flakyCircuit?.status).toBe("circuit_open");
     expect(runtime.getActiveSummary()).toContain("Score 10");
-    expect(receivedCues.some(c => c.type === "score_up")).toBe(true);
+    expect(receivedCues.some((c) => c.type === "score_up")).toBe(true);
 
     runtime.dispose();
   });
@@ -341,19 +351,13 @@ describe("@mvu/host-st", () => {
         contentFingerprint: computeContentFingerprint("Saved battle outcome"),
         status: "committed",
         updatedAtMs: 5000,
-        schemaVersions: { "core-stats-ref": 2 }
+        schemaVersions: { "core-stats-ref": 2 },
       },
-      namespaces: { "core-stats-ref": { hp: 72 } }
+      namespaces: { "core-stats-ref": { hp: 72 } },
     };
 
     await runtime.walStore.append(
-      createWalEntry(
-        "st-chat-1",
-        "2026-12-13T10:00:00Z",
-        "Saved battle outcome",
-        env,
-        5000
-      )
+      createWalEntry("st-chat-1", "2026-12-13T10:00:00Z", "Saved battle outcome", env, 5000),
     );
 
     const plan = await runtime.recoverChatWal("st-chat-1", [
@@ -363,8 +367,8 @@ describe("@mvu/host-st", () => {
         sendDate: "2026-12-13T10:00:00Z",
         content: "Saved battle outcome",
         activeSwipeIndex: 0,
-        existingEnvelope: null
-      }
+        existingEnvelope: null,
+      },
     ]);
     expect(plan.recoveries).toHaveLength(1);
     expect(plan.recoveries[0]?.messageIndex).toBe(1);
@@ -377,7 +381,19 @@ describe("@mvu/host-st", () => {
     // M4: Pure-data card/worldbook import and zero cross-chat world leakage
     const imported = runtime.loadWorldDomain(
       { spec: "chara_card_v2", data: { name: "Lyra", scenario: "Citadel" } },
-      { name: "Citadel Book", entries: [{ uid: "c1", keys: ["citadel"], comment: "Citadel", content: "High walls.", enabled: true, order: 1 }] }
+      {
+        name: "Citadel Book",
+        entries: [
+          {
+            uid: "c1",
+            keys: ["citadel"],
+            comment: "Citadel",
+            content: "High walls.",
+            enabled: true,
+            order: 1,
+          },
+        ],
+      },
     );
     expect(imported.loreEntries).toHaveLength(1);
     expect(runtime.getWorldDomain().worldId).toBe(imported.worldId);
@@ -391,25 +407,27 @@ describe("@mvu/host-st", () => {
         is_user: false,
         mes: "你在雾港码头遇见了老船长。",
         send_date: "2026-12-13T11:00:00Z",
-        extra: {}
-      }
+        extra: {},
+      },
     ];
     const harness = createMockStHarness(chat);
     harness.setNextSubApiReply(
       JSON.stringify({
         deltas: {
           "mvu-base": { env: { location: "雾港码头" } },
-          "atlas": { location: "雾港码头" },
+          atlas: { location: "雾港码头" },
           "memory-codex": {
-            entries: [{ title: "雾港初遇", summary: "遇见老船长", keywords: ["雾港码头"], importance: 2 }]
-          }
-        }
-      })
+            entries: [
+              { title: "雾港初遇", summary: "遇见老船长", keywords: ["雾港码头"], importance: 2 },
+            ],
+          },
+        },
+      }),
     );
 
     const runtime = createHostStRuntime(harness.getContext, {
       debounceMs: 0,
-      registerV2DefaultPack: true
+      registerV2DefaultPack: true,
     });
 
     const ids = runtime.getRegisteredPluginIds();
@@ -418,7 +436,7 @@ describe("@mvu/host-st", () => {
     expect(ids).toContain("items-economy");
     expect(ids).toContain("atlas");
     expect(ids).toContain("memory-codex");
-    expect(runtime.customViewRegistry.listAll().some(v => v.pluginId === "atlas")).toBe(true);
+    expect(runtime.customViewRegistry.listAll().some((v) => v.pluginId === "atlas")).toBe(true);
 
     const outcome = await runtime.syncAssistantFloor(0);
     expect(outcome?.status).toBe("committed");
@@ -427,7 +445,7 @@ describe("@mvu/host-st", () => {
     const actionRes = runtime.dispatchAction("items-economy", "buy_item", {
       itemName: "航海图",
       unitPrice: 15,
-      qty: 1
+      qty: 1,
     });
     expect(actionRes.ok).toBe(true);
     expect(runtime.getStagedDraft()?.pendingFacts).toHaveLength(1);
@@ -456,27 +474,32 @@ describe("@mvu/host-st", () => {
     if (ctx.extensionSettings) {
       ctx.extensionSettings.connectionManager = {
         profiles: [
-          { id: "prof-flash", name: "Gemini Flash", model: "gemini-2.5-flash", apiKey: "secret-should-not-leak" },
+          {
+            id: "prof-flash",
+            name: "Gemini Flash",
+            model: "gemini-2.5-flash",
+            apiKey: "secret-should-not-leak",
+          },
           { id: "prof-mini", name: "GPT Mini" },
-          { id: "prof-flash", name: "Duplicate Ignored" }
-        ]
+          { id: "prof-flash", name: "Duplicate Ignored" },
+        ],
       };
     }
 
     const profiles = listStConnectionProfiles(ctx);
     expect(profiles).toEqual([
       { id: "prof-flash", label: "Gemini Flash (gemini-2.5-flash)" },
-      { id: "prof-mini", label: "GPT Mini" }
+      { id: "prof-mini", label: "GPT Mini" },
     ]);
 
     const runtime = createHostStRuntime(harness.getContext, {
       debounceMs: 0,
-      registerV2DefaultPack: true
+      registerV2DefaultPack: true,
     });
 
     const updated = runtime.updateSettings({
       subApiProfileId: "prof-flash",
-      theme: "hd2d"
+      theme: "hd2d",
     });
     expect(updated.subApiProfileId).toBe("prof-flash");
     expect(updated.theme).toBe("hd2d");
@@ -484,20 +507,22 @@ describe("@mvu/host-st", () => {
 
     const [stageIdA, stageIdB] = await Promise.all([
       runtime.loadHd2dStage(),
-      runtime.loadHd2dStage()
+      runtime.loadHd2dStage(),
     ]);
     expect(stageIdA).toBe("hd2d-pixel-theater");
     expect(stageIdB).toBe("hd2d-pixel-theater");
     expect(runtime.stageRendererRegistry.getActive().id).toBe("hd2d-pixel-theater");
-    expect(runtime.customViewRegistry.listAll().some(v => v.id === "view-hd2d-stage")).toBe(true);
+    expect(runtime.customViewRegistry.listAll().some((v) => v.id === "view-hd2d-stage")).toBe(true);
 
     const [studioIdA, studioIdB] = await Promise.all([
       runtime.loadStudioPaint(),
-      runtime.loadStudioPaint()
+      runtime.loadStudioPaint(),
     ]);
     expect(studioIdA).toBe("view-studio-paint");
     expect(studioIdB).toBe("view-studio-paint");
-    expect(runtime.customViewRegistry.listAll().some(v => v.id === "view-studio-paint")).toBe(true);
+    expect(runtime.customViewRegistry.listAll().some((v) => v.id === "view-studio-paint")).toBe(
+      true,
+    );
 
     runtime.dispose();
   });
@@ -509,7 +534,7 @@ describe("@mvu/host-st", () => {
       "类型: 战斗",
       "回合: 1",
       "行动: 主角 -> 暗影海盗 | 斩击 | 火 | 命中 18 vs AC14 | 伤害 12",
-      "</fight>"
+      "</fight>",
     ].join("\n");
 
     const chat: StRawMessage[] = [
@@ -517,13 +542,13 @@ describe("@mvu/host-st", () => {
         is_user: false,
         mes: fightStory,
         send_date: "2026-12-15T10:00:00Z",
-        extra: {}
-      }
+        extra: {},
+      },
     ];
     const harness = createMockStHarness(chat);
     const runtime = createHostStRuntime(harness.getContext, {
       debounceMs: 0,
-      registerV2DefaultPack: true
+      registerV2DefaultPack: true,
     });
 
     await runtime.loadHd2dStage();
@@ -532,7 +557,7 @@ describe("@mvu/host-st", () => {
     // Verify that the HD-2D renderer queue ingested the fight block from raw assistant floor text
     if ("getQueue" in activeRenderer && typeof activeRenderer.getQueue === "function") {
       const queue = activeRenderer.getQueue() as readonly { readonly kind: string }[];
-      expect(queue.some(scene => scene.kind === "fight")).toBe(true);
+      expect(queue.some((scene) => scene.kind === "fight")).toBe(true);
     }
 
     runtime.dispose();
@@ -541,7 +566,13 @@ describe("@mvu/host-st", () => {
   it("syncs Atlas locations/characters into per-branch ST worldbook with green-light keys and forks on branch switch", async () => {
     const books = new Map<string, StWorldbookEntry[]>();
     books.set("ParentBook", [
-      { name: "用户手写设定", content: "不可覆盖的用户手写设定", constant: true, enabled: true, order: 10 }
+      {
+        name: "用户手写设定",
+        content: "不可覆盖的用户手写设定",
+        constant: true,
+        enabled: true,
+        order: 10,
+      },
     ]);
     let boundBook = "ParentBook";
 
@@ -554,10 +585,13 @@ describe("@mvu/host-st", () => {
       createWorldbook: (name: string, entries: readonly StWorldbookEntry[] = []) => {
         books.set(name, [...entries]);
       },
-      updateWorldbookWith: (name: string, updater: (entries: StWorldbookEntry[]) => StWorldbookEntry[]) => {
+      updateWorldbookWith: (
+        name: string,
+        updater: (entries: StWorldbookEntry[]) => StWorldbookEntry[],
+      ) => {
         const next = updater([...(books.get(name) ?? [])]);
         books.set(name, next);
-      }
+      },
     };
 
     const masicPreset = createMasicRulepackPreset();
@@ -565,19 +599,19 @@ describe("@mvu/host-st", () => {
       masicPreset.buildWorldbookSyncEntries?.({
         atlas: {
           nodes: {
-            n1: { name: "雾港码头", summary: "终年大雾的古老港口", danger: "danger" }
+            n1: { name: "雾港码头", summary: "终年大雾的古老港口", danger: "danger" },
           },
           roster: {
-            c1: { name: "老船长", dossier: "熟知迷雾航道", keywords: ["船长", "领航员"] }
-          }
-        }
+            c1: { name: "老船长", dossier: "熟知迷雾航道", keywords: ["船长", "领航员"] },
+          },
+        },
       }) ?? [];
 
     const res = await syncEntriesToStBranchWorldbook({
       api,
       characterName: "Seraphina",
       chatId: "branch-chat-alpha",
-      entries: projectedEntries
+      entries: projectedEntries,
     });
 
     expect(res.ok).toBe(true);
@@ -586,27 +620,29 @@ describe("@mvu/host-st", () => {
     expect(boundBook).toBe(res.bookName);
 
     const written = books.get(res.bookName) ?? [];
-    expect(written.some(e => e.name === "用户手写设定")).toBe(true);
-    const charEntry = written.find(e => e.name === "[CHAR_DOSSIER // 老船长]");
+    expect(written.some((e) => e.name === "用户手写设定")).toBe(true);
+    const charEntry = written.find((e) => e.name === "[CHAR_DOSSIER // 老船长]");
     expect(charEntry?.constant).toBe(false);
     expect(charEntry?.keys).toContain("老船长");
     expect(charEntry?.keys).toContain("领航员");
 
-    const parsedInit = parseInitVarBlock("开局提示\n[InitVar]\n{\"主角\":{\"金钱\":120,\"等级\":2}}\n[/InitVar]");
+    const parsedInit = parseInitVarBlock(
+      '开局提示\n[InitVar]\n{"主角":{"金钱":120,"等级":2}}\n[/InitVar]',
+    );
     expect(parsedInit).toEqual({ 主角: { 金钱: 120, 等级: 2 } });
   });
 
   it("defaults includePluginGmPrompts to false (zero main-AI pollution) and allows opt-in", async () => {
     const chat: StRawMessage[] = [
-      { is_user: false, mes: "你在雾港码头醒来。", send_date: "2026-12-15T11:00:00Z", extra: {} }
+      { is_user: false, mes: "你在雾港码头醒来。", send_date: "2026-12-15T11:00:00Z", extra: {} },
     ];
     const harness = createMockStHarness(chat);
     harness.setNextSubApiReply(
-      JSON.stringify({ deltas: { "mvu-base": { env: { location: "雾港码头" } } } })
+      JSON.stringify({ deltas: { "mvu-base": { env: { location: "雾港码头" } } } }),
     );
     const runtime = createHostStRuntime(harness.getContext, {
       debounceMs: 0,
-      registerV2DefaultPack: true
+      registerV2DefaultPack: true,
     });
 
     expect(runtime.getSettings().includePluginGmPrompts).toBe(false);
@@ -633,18 +669,18 @@ describe("@mvu/host-st", () => {
       JSON.stringify({
         环境: { 时间: "Day 1 清晨", 地点: "雾港酒馆", 当前目标: "寻找老船长" },
         主角: { 金钱: 250, 精力或法力: 80, 当前武器: "短剑" },
-        道具: { "火把(照明)": 2 }
+        道具: { "火把(照明)": 2 },
       }),
-      "[/InitVar]"
+      "[/InitVar]",
     ].join("\n");
 
     const chat: StRawMessage[] = [
-      { is_user: false, mes: initGreeting, send_date: "2026-12-15T12:00:00Z", extra: {} }
+      { is_user: false, mes: initGreeting, send_date: "2026-12-15T12:00:00Z", extra: {} },
     ];
     const harness = createMockStHarness(chat);
     const runtime = createHostStRuntime(harness.getContext, {
       debounceMs: 0,
-      registerV2DefaultPack: true
+      registerV2DefaultPack: true,
     });
 
     expect(runtime.getActiveSummary()).toContain("雾港酒馆");
@@ -655,10 +691,15 @@ describe("@mvu/host-st", () => {
     // Subsequent assistant floor accumulates <UpdateVariable> DSL deltas on top of seeded floor 0
     chat.push(
       { is_user: true, mes: "我买了一瓶药水并遭遇伏击。", send_date: "2026-12-15T12:01:00Z" },
-      { is_user: false, mes: "你花掉50金币买下药水，并受到10点伤害。", send_date: "2026-12-15T12:01:05Z", extra: {} }
+      {
+        is_user: false,
+        mes: "你花掉50金币买下药水，并受到10点伤害。",
+        send_date: "2026-12-15T12:01:05Z",
+        extra: {},
+      },
     );
     harness.setNextSubApiReply(
-      "<UpdateVariable>\n_.add('主角.金钱', -50);\n_.add('道具.药水(回血)', 1);\n_.dmg(10, false);\n</UpdateVariable>"
+      "<UpdateVariable>\n_.add('主角.金钱', -50);\n_.add('道具.药水(回血)', 1);\n_.dmg(10, false);\n</UpdateVariable>",
     );
     const outcome = await runtime.syncAssistantFloor(2);
     expect(outcome?.status).toBe("committed");
@@ -675,22 +716,27 @@ describe("@mvu/host-st", () => {
 
   it("supports recompileCurrentFloor with <override_hint>, Masic prompt packs, 4-slot custom prompts, and independent Paint AI profile", async () => {
     const chat: StRawMessage[] = [
-      { is_user: false, mes: "你在灯塔下拾获一枚银币。", send_date: "2026-12-15T13:00:00Z", extra: {} }
+      {
+        is_user: false,
+        mes: "你在灯塔下拾获一枚银币。",
+        send_date: "2026-12-15T13:00:00Z",
+        extra: {},
+      },
     ];
     const harness = createMockStHarness(chat);
     harness.setNextSubApiReply("<UpdateVariable>\n_.add('主角.金钱', 15);\n</UpdateVariable>");
 
     const runtime = createHostStRuntime(harness.getContext, {
       debounceMs: 0,
-      registerV2DefaultPack: true
+      registerV2DefaultPack: true,
     });
     runtime.updateSettings({
       subApiProfileId: "prof-subapi",
       paintApiProfileId: "prof-paint-dedicated",
       subApiExtraNote: "严禁捏造未提及道具",
       subApiCustomPrompts: [
-        { id: "c-slot2", slot: "slot2_after_dsl", enabled: true, content: "[CUSTOM_SLOT2_MARKER]" }
-      ]
+        { id: "c-slot2", slot: "slot2_after_dsl", enabled: true, content: "[CUSTOM_SLOT2_MARKER]" },
+      ],
     });
 
     const outcome = await runtime.recompileCurrentFloor("手动纠偏：银币折算为 15 金币");
@@ -707,7 +753,7 @@ describe("@mvu/host-st", () => {
     const painter = createStPainterFetcher({
       getFreshContext: harness.getContext,
       getSettings: runtime.getSettings,
-      runWithQuietReentrancyGuard: runtime.runWithQuietReentrancyGuard
+      runWithQuietReentrancyGuard: runtime.runWithQuietReentrancyGuard,
     });
     await painter.callLlm({ maxTokens: 512 }, [{ role: "user", content: "画一把蓝宝石短剑" }]);
     expect(harness.cmRequests.at(-1)?.profileId).toBe("prof-paint-dedicated");
@@ -720,16 +766,17 @@ describe("@mvu/host-st", () => {
       "<director_notes>镜头推进，保持悬疑节奏</director_notes>",
       "<time>第1日 黄昏 | 灰港码头</time>",
       "<fight>类型：结算 | 项目：拾荒\n变动：金币 +5</fight>",
-      "<character>目标：老船长【友方】\n职业：领航员</character>"
+      "<character>目标：老船长【友方】\n职业：领航员</character>",
     ].join("\n");
     const segs = extractNativeFloorCardSegments(sample);
-    expect(segs.map(s => s.kind)).toEqual(["time", "fight", "character"]);
+    expect(segs.map((s) => s.kind)).toEqual(["time", "fight", "character"]);
 
-    const onlyNotes = extractNativeFloorCardSegments("<director_notes>纯预设导演笔记</director_notes>\n普通剧情文本");
+    const onlyNotes = extractNativeFloorCardSegments(
+      "<director_notes>纯预设导演笔记</director_notes>\n普通剧情文本",
+    );
     expect(onlyNotes).toEqual([]);
   });
 });
-
 
 describe("Phase 6 · Custom Tag Registry on Native ST Floors & Preset Swapping", () => {
   it("extracts plugin-registered custom tags on native floors while still excluding <director_notes>", () => {
@@ -738,7 +785,7 @@ describe("Phase 6 · Custom Tag Registry on Native ST Floors & Preset Swapping",
       id: "coc:sanity_check",
       tagName: "sanity_check",
       title: "Sanity Check",
-      render: raw => raw
+      render: (raw) => raw,
     });
 
     const msg =
@@ -757,7 +804,7 @@ describe("Phase 6 · Custom Tag Registry on Native ST Floors & Preset Swapping",
     const cocPreset = createCocRefRulepackPreset();
     expect(cocPreset.id).toBe("coc-d100-ref");
     const registeredIds: string[] = [];
-    cocPreset.registerPackPlugins(plugin => {
+    cocPreset.registerPackPlugins((plugin) => {
       registeredIds.push(plugin.id);
     });
     expect(registeredIds).toEqual(["coc-sanity"]);
@@ -769,10 +816,10 @@ describe("Phase 6 · Custom Tag Registry on Native ST Floors & Preset Swapping",
   it("delegates [InitVar] seeding to the active non-D20 preset (CoC d100) without Masic coupling", () => {
     const cocPreset = createCocRefRulepackPreset();
     const translated = cocPreset.translateInitSeed?.({
-      理智: { 理智变化: -5, 克苏鲁神话: 3, 原因: "翻阅拉丁文残卷" }
+      理智: { 理智变化: -5, 克苏鲁神话: 3, 原因: "翻阅拉丁文残卷" },
     });
     expect(translated).toEqual({
-      "coc-sanity": { sanityDelta: -5, mythosDelta: 3, reason: "翻阅拉丁文残卷" }
+      "coc-sanity": { sanityDelta: -5, mythosDelta: 3, reason: "翻阅拉丁文残卷" },
     });
 
     // Global-scoped custom non-D20 preset verifies floor-0 [InitVar] delegation end-to-end
@@ -780,11 +827,11 @@ describe("Phase 6 · Custom Tag Registry on Native ST Floors & Preset Swapping",
       "阿卡姆雨夜开场。",
       "[InitVar]",
       JSON.stringify({ sanity: 58, mythos: 7 }),
-      "[/InitVar]"
+      "[/InitVar]",
     ].join("\n");
 
     const chat: StRawMessage[] = [
-      { is_user: false, mes: initGreeting, send_date: "2026-12-15T14:00:00Z", extra: {} }
+      { is_user: false, mes: initGreeting, send_date: "2026-12-15T14:00:00Z", extra: {} },
     ];
     const harness = createMockStHarness(chat);
     const customNonD20Preset = {
@@ -796,42 +843,42 @@ describe("Phase 6 · Custom Tag Registry on Native ST Floors & Preset Swapping",
           version: "1.0.0",
           schemaVersion: 1,
           initialState: () => ({ san: 65, mythos: 0 }),
-          migrate: state => state,
+          migrate: (state) => state,
           extractionSpec: {
             promptHint: "Return { san?: number, mythos?: number }",
             collectionCaps: {},
             validate: (raw: unknown) =>
               typeof raw === "object" && raw !== null
                 ? { ok: true, value: raw }
-                : { ok: false, reason: "invalid" }
+                : { ok: false, reason: "invalid" },
           },
           reduce: (prev, delta) => {
             const p = prev as { san: number; mythos: number };
             const d = delta as { san?: number; mythos?: number };
             return {
               san: typeof d.san === "number" ? d.san : p.san,
-              mythos: typeof d.mythos === "number" ? d.mythos : p.mythos
+              mythos: typeof d.mythos === "number" ? d.mythos : p.mythos,
             };
           },
-          formatSummary: state => {
+          formatSummary: (state) => {
             const s = state as { san: number; mythos: number };
             return `SAN:${s.san} Mythos:${s.mythos}`;
-          }
+          },
         });
       },
       translateInitSeed: (raw: Readonly<Record<string, unknown>>) => ({
         "custom-sanity": {
           ...(typeof raw.sanity === "number" ? { san: raw.sanity } : {}),
-          ...(typeof raw.mythos === "number" ? { mythos: raw.mythos } : {})
-        }
-      })
+          ...(typeof raw.mythos === "number" ? { mythos: raw.mythos } : {}),
+        },
+      }),
     };
 
     const runtime = createHostStRuntime(harness.getContext, {
       debounceMs: 0,
       registerDefaultPlugin: false,
       registerV2DefaultPack: true,
-      rulepackPreset: customNonD20Preset
+      rulepackPreset: customNonD20Preset,
     });
 
     expect(runtime.getRegisteredPluginIds()).toEqual(["custom-sanity"]);

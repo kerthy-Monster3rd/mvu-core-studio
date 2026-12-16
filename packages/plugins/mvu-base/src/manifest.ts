@@ -17,6 +17,6 @@ export const MODULE_MANIFEST: MvuModuleManifest = {
   denoiseRules: [
     { tagName: "director_notes", minDepth: 2, mode: "strip" },
     { tagName: "character", minDepth: 4, mode: "collapse", placeholder: "[角色卡已折叠]" },
-    { tagName: "time", minDepth: 4, mode: "strip" }
-  ]
+    { tagName: "time", minDepth: 4, mode: "strip" },
+  ],
 };

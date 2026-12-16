@@ -3,7 +3,7 @@ import type {
   DeterministicRng,
   PluginExecutionContext,
   PluginReadContext,
-  WorldDomainSnapshot
+  WorldDomainSnapshot,
 } from "@mvu/protocol";
 import {
   cleanCharKeywords,
@@ -13,13 +13,13 @@ import {
   inferBiome,
   MAX_CHRONICLE_PER_CHAR,
   parseCharacterCardText,
-  validateAtlasDelta
+  validateAtlasDelta,
 } from "./index.js";
 
 const TEST_WORLD: WorldDomainSnapshot = {
   worldId: "w-test",
   characterId: "char-test",
-  loreEntries: []
+  loreEntries: [],
 };
 
 function makeReadCtx(): PluginReadContext {
@@ -27,7 +27,7 @@ function makeReadCtx(): PluginReadContext {
     world: TEST_WORLD,
     activeRealm: null,
     logicalClock: { turn: 1, elapsedHours: 0, elapsedMinutes: 0 },
-    readNamespace: () => undefined
+    readNamespace: () => undefined,
   };
 }
 
@@ -36,7 +36,7 @@ function makeExecCtx(turn = 1): PluginExecutionContext {
     nextFloat: () => 0.5,
     nextInt: (min: number) => min,
     rollDice: (count: number) => Array.from({ length: count }, () => 1),
-    pick: <T,>(items: readonly T[]): T => items[0] as T
+    pick: <T>(items: readonly T[]): T => items[0] as T,
   };
   return {
     ...makeReadCtx(),
@@ -44,7 +44,7 @@ function makeExecCtx(turn = 1): PluginExecutionContext {
     turnUid: `turn_${turn}`,
     swipeUid: `swipe_${turn}`,
     actionSeq: turn,
-    rng
+    rng,
   };
 }
 
@@ -69,9 +69,9 @@ describe("@mvu/plugin-atlas", () => {
           location: `苍穹域·哨所${i}`,
           time: `Day 1 ${String(i).padStart(2, "0")}:00`,
           locationSummary: `第 ${i} 号探索点`,
-          inCombat: i === 5
+          inCombat: i === 5,
         },
-        TEST_WORLD
+        TEST_WORLD,
       );
     }
 
@@ -89,7 +89,7 @@ describe("@mvu/plugin-atlas", () => {
 
     // findFreeCoord directly respects occupied origin
     const free = findFreeCoord({ x: 0, y: 0 }, "测试点", {
-      a: { x: 0, y: 0 }
+      a: { x: 0, y: 0 },
     });
     expect(`${free.x},${free.y}`).not.toBe("0,0");
   });
@@ -97,14 +97,11 @@ describe("@mvu/plugin-atlas", () => {
   it("filters generic location and character keywords and skips generic-only codex entries", () => {
     expect(extractLocationKeywords("大厅")).toEqual([]);
     expect(extractLocationKeywords("森林")).toEqual([]);
-    expect(extractLocationKeywords("灰烬港·锈锚酒馆")).toEqual([
-      "灰烬港·锈锚酒馆",
-      "锈锚酒馆"
-    ]);
+    expect(extractLocationKeywords("灰烬港·锈锚酒馆")).toEqual(["灰烬港·锈锚酒馆", "锈锚酒馆"]);
 
-    expect(
-      cleanCharKeywords(["守卫", "神秘人", "银月剑圣", "艾琳"], "【精英】艾琳(游侠)")
-    ).toEqual(["艾琳", "银月剑圣"]);
+    expect(cleanCharKeywords(["守卫", "神秘人", "银月剑圣", "艾琳"], "【精英】艾琳(游侠)")).toEqual(
+      ["艾琳", "银月剑圣"],
+    );
 
     const plugin = createAtlasPlugin();
     let state = plugin.initialState();
@@ -114,14 +111,14 @@ describe("@mvu/plugin-atlas", () => {
       {
         location: "灰烬港·锈锚酒馆",
         locationSummary: "海盗与情报贩聚集的昏暗酒馆",
-        inCombat: true
+        inCombat: true,
       },
-      TEST_WORLD
+      TEST_WORLD,
     );
 
     const codex = plugin.buildCodexEntries?.(state, makeReadCtx()) ?? [];
-    expect(codex.some(e => e.id === "atlas:loc:大厅")).toBe(false);
-    const tavernEntry = codex.find(e => e.id === "atlas:loc:灰烬港·锈锚酒馆");
+    expect(codex.some((e) => e.id === "atlas:loc:大厅")).toBe(false);
+    const tavernEntry = codex.find((e) => e.id === "atlas:loc:灰烬港·锈锚酒馆");
     expect(tavernEntry).toBeDefined();
     expect(tavernEntry?.content).toContain("[LOC_DOSSIER // 灰烬港·锈锚酒馆]");
     expect(tavernEntry?.content).toContain("[曾发生交锋]");
@@ -133,7 +130,7 @@ describe("@mvu/plugin-atlas", () => {
       "- **目标**：【友方】林雪薇（炼金师）",
       "- **触发词**：雪薇, 守卫, 苍蓝药师",
       "- 阵营：灰烬港商会",
-      "- 特征：银发、左眼戴单边棱镜"
+      "- 特征：银发、左眼戴单边棱镜",
     ].join("\n");
     const parsed = parseCharacterCardText(rawCard);
     expect(parsed.name).toBe("林雪薇");
@@ -146,11 +143,9 @@ describe("@mvu/plugin-atlas", () => {
     state = plugin.reduce(
       state,
       {
-        loreEvents: [
-          { name: "雪薇", text: "在码头暗中递出解毒剂", time: "Day 1 20:00" }
-        ]
+        loreEvents: [{ name: "雪薇", text: "在码头暗中递出解毒剂", time: "Day 1 20:00" }],
       },
-      TEST_WORLD
+      TEST_WORLD,
     );
     expect(state.pendingLore["雪薇"]).toHaveLength(1);
     expect(Object.keys(state.roster)).toHaveLength(0);
@@ -159,9 +154,9 @@ describe("@mvu/plugin-atlas", () => {
     state = plugin.reduce(
       state,
       {
-        characters: [{ rawCard }]
+        characters: [{ rawCard }],
       },
-      TEST_WORLD
+      TEST_WORLD,
     );
     expect(state.pendingLore["雪薇"]).toBeUndefined();
     const char = state.roster["林雪薇"];
@@ -173,17 +168,15 @@ describe("@mvu/plugin-atlas", () => {
     const extraLore = Array.from({ length: 8 }, (_, idx) => ({
       name: "林雪薇",
       text: `后续事件 ${idx + 1}`,
-      time: `Day 2 0${idx}:00`
+      time: `Day 2 0${idx}:00`,
     }));
     state = plugin.reduce(state, { loreEvents: extraLore }, TEST_WORLD);
     expect(state.roster["林雪薇"]?.chronicle).toHaveLength(MAX_CHRONICLE_PER_CHAR);
-    expect(state.roster["林雪薇"]?.chronicle[MAX_CHRONICLE_PER_CHAR - 1]?.text).toBe(
-      "后续事件 8"
-    );
+    expect(state.roster["林雪薇"]?.chronicle[MAX_CHRONICLE_PER_CHAR - 1]?.text).toBe("后续事件 8");
 
     // Codex entry includes dossier and recent chronicle
     const codex = plugin.buildCodexEntries?.(state, makeReadCtx()) ?? [];
-    const charEntry = codex.find(e => e.id === "atlas:char:林雪薇");
+    const charEntry = codex.find((e) => e.id === "atlas:char:林雪薇");
     expect(charEntry).toBeDefined();
     expect(charEntry?.content).toContain("[CHAR_DOSSIER // 林雪薇]");
     expect(charEntry?.content).toContain("【近期经历】");
@@ -199,7 +192,7 @@ describe("@mvu/plugin-atlas", () => {
       s0,
       "travel_to",
       { location: "白银城·南门", summary: "守备森严的石门", time: "Day 1 08:00" },
-      ctx
+      ctx,
     );
     expect(r1 && !r1.rejected).toBe(true);
     if (!r1 || r1.rejected) return;
@@ -213,9 +206,9 @@ describe("@mvu/plugin-atlas", () => {
         sourcePluginId: "d20-combat",
         hop: 0,
         type: "combat.closed",
-        payload: {}
+        payload: {},
       },
-      ctx
+      ctx,
     );
     expect(rCombat && !rCombat.rejected).toBe(true);
     if (!rCombat || rCombat.rejected) return;
@@ -229,7 +222,7 @@ describe("@mvu/plugin-atlas", () => {
       s2,
       "toggle_location_lock",
       { location: "白银城·南门" },
-      ctx
+      ctx,
     );
     expect(rLock && !rLock.rejected).toBe(true);
     if (!rLock || rLock.rejected) return;
@@ -237,7 +230,7 @@ describe("@mvu/plugin-atlas", () => {
       rLock.nextState,
       "remove_location",
       { location: "白银城·南门" },
-      ctx
+      ctx,
     );
     expect(rDelLocked?.rejected).toBe(true);
 
@@ -255,8 +248,8 @@ describe("@mvu/plugin-atlas", () => {
       validateAtlasDelta({
         location: "星港·维修坞",
         inCombat: false,
-        loreEvents: [{ name: "凯恩", text: "修复了引擎核心" }]
-      }).ok
+        loreEvents: [{ name: "凯恩", text: "修复了引擎核心" }],
+      }).ok,
     ).toBe(true);
   });
 });

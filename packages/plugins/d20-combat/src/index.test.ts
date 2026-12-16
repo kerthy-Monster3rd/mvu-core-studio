@@ -5,18 +5,18 @@ import {
   computeArmorAC,
   createD20CombatPlugin,
   DEFAULT_EXP_CURVE,
-  simulateShieldVehicleAbsorption
+  simulateShieldVehicleAbsorption,
 } from "./index.js";
 
 const TEST_WORLD: WorldDomainSnapshot = {
   worldId: "test_world",
   characterId: "test_char",
-  loreEntries: []
+  loreEntries: [],
 };
 
 function makeCtx(
   mvuBaseNamespace?: Readonly<Record<string, unknown>>,
-  diceVal = 4
+  diceVal = 4,
 ): PluginExecutionContext {
   return {
     world: TEST_WORLD,
@@ -30,21 +30,18 @@ function makeCtx(
       nextFloat: () => 0.5,
       nextInt: (min: number) => min,
       rollDice: (count: number) => Array.from({ length: count }, () => diceVal),
-      pick: <T>(items: readonly T[]) => items[0] as T
-    }
+      pick: <T>(items: readonly T[]) => items[0] as T,
+    },
   };
 }
 
-function makeEvent(
-  type: string,
-  payload: Readonly<Record<string, unknown>>
-): DomainEvent {
+function makeEvent(type: string, payload: Readonly<Record<string, unknown>>): DomainEvent {
   return {
     eventId: "ev_1",
     sourcePluginId: "test",
     hop: 1,
     type,
-    payload
+    payload,
   };
 }
 
@@ -61,7 +58,7 @@ describe("@mvu/plugin-d20-combat", () => {
       哥布林破甲: "AC-3(战时)",
       哥布林护符: "AC+2(永久)",
       敌方护甲削弱: "AC-4(战时)",
-      自身铁壁: "AC+1(战时)"
+      自身铁壁: "AC+1(战时)",
     };
     expect(computeArmorAC("无(基础AC10+敏调)", attrs, buffs, ["哥布林"])).toBe(16); // 13 + 2 + 1
   });
@@ -89,7 +86,7 @@ describe("@mvu/plugin-d20-combat", () => {
       expect(lvOut.nextState.maxHp).toBe(21);
       expect(lvOut.nextState.hp).toBe(21);
       expect(lvOut.nextState.maxMp).toBe(14);
-      const lvEv = lvOut.events?.find(e => e.type === "combat.level_up");
+      const lvEv = lvOut.events?.find((e) => e.type === "combat.level_up");
       expect(lvEv?.payload.evenLevels).toBe(1);
     }
 
@@ -98,20 +95,20 @@ describe("@mvu/plugin-d20-combat", () => {
     if (!("rejected" in downedLvOut && downedLvOut.rejected) && "nextState" in downedLvOut) {
       expect(downedLvOut.nextState.level).toBe(2);
       expect(downedLvOut.nextState.hp).toBe(0);
-      expect(downedLvOut.events?.some(e => e.type === "combat.downed")).toBe(true);
+      expect(downedLvOut.events?.some((e) => e.type === "combat.downed")).toBe(true);
     }
   });
 
   it("routes damage through Shield -> Vehicle -> HP, honors bypassShield true damage, and clamps heal", () => {
     const buffs = {
       圣光护盾: "剩余6点(护盾)",
-      蒸汽机甲: "剩余8点(载具)"
+      蒸汽机甲: "剩余8点(载具)",
     };
     const preview = simulateShieldVehicleAbsorption(16, buffs);
     expect(preview).toEqual({
       absorbedByShield: 6,
       absorbedByVehicle: 8,
-      overflowToHp: 2
+      overflowToHp: 2,
     });
 
     const plugin = createD20CombatPlugin();
@@ -122,14 +119,14 @@ describe("@mvu/plugin-d20-combat", () => {
     const outNormal = plugin.reduceV2!(s0, { damage: 16 }, ctxWithBuffs);
     if (!("rejected" in outNormal && outNormal.rejected) && "nextState" in outNormal) {
       expect(outNormal.nextState.hp).toBe(10);
-      expect(outNormal.events?.some(e => e.type === "mvu.buffs.absorb_damage")).toBe(true);
+      expect(outNormal.events?.some((e) => e.type === "mvu.buffs.absorb_damage")).toBe(true);
     }
 
     // True damage bypasses shield & vehicle completely: 5 hits HP directly (12 -> 7)
     const outTrue = plugin.reduceV2!(s0, { damage: 5, bypassShield: true }, ctxWithBuffs);
     if (!("rejected" in outTrue && outTrue.rejected) && "nextState" in outTrue) {
       expect(outTrue.nextState.hp).toBe(7);
-      expect(outTrue.events?.some(e => e.type === "mvu.buffs.absorb_damage")).toBeFalsy();
+      expect(outTrue.events?.some((e) => e.type === "mvu.buffs.absorb_damage")).toBeFalsy();
 
       // Heal clamps at maxHp
       const healed = plugin.reduce(outTrue.nextState, { heal: 999 }, TEST_WORLD);
@@ -149,15 +146,15 @@ describe("@mvu/plugin-d20-combat", () => {
           round: 1,
           initiativeOwner: "player",
           enemiesSet: {
-            敌集群: { hp: 30, maxHp: 30, ac: 12, dc: 10, status: "围攻", count: 4, maxCount: 4 }
+            敌集群: { hp: 30, maxHp: 30, ac: 12, dc: 10, status: "围攻", count: 4, maxCount: 4 },
           },
           alliesSet: {
             艾琳娜: { hp: 20, maxHp: 20, ac: 14, dc: 11, status: "在场" },
-            蒸汽骑士: { hp: 10, maxHp: 10, ac: 15, dc: 11, status: "造物", isConstruct: true }
-          }
-        }
+            蒸汽骑士: { hp: 10, maxHp: 10, ac: 15, dc: 11, status: "造物", isConstruct: true },
+          },
+        },
       },
-      TEST_WORLD
+      TEST_WORLD,
     );
 
     // Drop enemy swarm to 50% -> flips 围攻 -> 崩溃; drop construct & ally to 0HP
@@ -166,10 +163,10 @@ describe("@mvu/plugin-d20-combat", () => {
       {
         encounter: {
           enemiesSet: { 敌集群: { hp: 15 } },
-          alliesSet: { 艾琳娜: { hp: 0 }, 蒸汽骑士: { hp: 0 } }
-        }
+          alliesSet: { 艾琳娜: { hp: 0 }, 蒸汽骑士: { hp: 0 } },
+        },
       },
-      ctx
+      ctx,
     );
     if (!("rejected" in outMid && outMid.rejected) && "nextState" in outMid) {
       expect(outMid.nextState.encounter.enemies["敌集群"]?.status).toBe("崩溃");
@@ -180,12 +177,12 @@ describe("@mvu/plugin-d20-combat", () => {
       const outWipe = plugin.reduceV2!(
         outMid.nextState,
         { encounter: { enemiesSet: { 敌集群: { hp: 0 } } } },
-        ctx
+        ctx,
       );
       if (!("rejected" in outWipe && outWipe.rejected) && "nextState" in outWipe) {
         expect(outWipe.nextState.encounter.active).toBe(false);
         expect(Object.keys(outWipe.nextState.encounter.enemies).length).toBe(0);
-        expect(outWipe.events?.some(e => e.type === "combat.closed")).toBe(true);
+        expect(outWipe.events?.some((e) => e.type === "combat.closed")).toBe(true);
       }
     }
   });
@@ -200,9 +197,9 @@ describe("@mvu/plugin-d20-combat", () => {
         weapon: "【精良】短剑(1d6|穿刺)",
         armor: "【精良】皮甲(AC12+敏调)",
         damage: 8,
-        mpDelta: -6
+        mpDelta: -6,
       },
-      TEST_WORLD
+      TEST_WORLD,
     );
 
     // Short rest with d6=5 + conMod(+1) = +6 HP, +5 MP (50% of 10)
@@ -219,14 +216,14 @@ describe("@mvu/plugin-d20-combat", () => {
     if (!longRes.rejected) {
       expect(longRes.nextState.hp).toBe(13);
       expect(longRes.nextState.mp).toBe(10);
-      expect(longRes.events?.some(e => e.type === "combat.rest.long")).toBe(true);
+      expect(longRes.events?.some((e) => e.type === "combat.rest.long")).toBe(true);
     }
 
     // items.carrier.depleted resets depleted equipped weapon to default
     const depOut = plugin.handleEvent!(
       s0,
       makeEvent("items.carrier.depleted", { coreName: "短剑" }),
-      ctx
+      ctx,
     );
     expect(depOut.rejected).toBeFalsy();
     if (!depOut.rejected) {

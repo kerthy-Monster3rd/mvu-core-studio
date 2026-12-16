@@ -5,7 +5,7 @@ import type {
   CustomViewRenderer,
   DeclarativePanelSpec,
   RealmStateSlot,
-  StagedDraftState
+  StagedDraftState,
 } from "@mvu/protocol";
 import {
   MVU_UI_THEMES,
@@ -31,12 +31,12 @@ import {
   createCustomViewBridge,
   CustomViewHost,
   StagedDraftBar,
-  StatusDrawer
+  StatusDrawer,
 } from "./index.js";
 
 describe("@mvu/ui STEP-04 themes", () => {
   it("exposes default + 3 migrated legacy themes (hd2d, cyber, parchment)", () => {
-    expect(MVU_UI_THEME_LIST.map(t => t.id)).toEqual(["default", "hd2d", "cyber", "parchment"]);
+    expect(MVU_UI_THEME_LIST.map((t) => t.id)).toEqual(["default", "hd2d", "cyber", "parchment"]);
     expect(MVU_UI_THEMES.hd2d.name).toContain("HD-2D");
     expect(MVU_UI_THEMES.cyber.palette.accent).toBe("#38f2ff");
     expect(MVU_UI_THEMES.parchment.palette.gold).toBe("#eab308");
@@ -49,13 +49,13 @@ describe("@mvu/ui STEP-04 themes", () => {
 describe("@mvu/ui STEP-04 structured tag parsers", () => {
   it("splits pipe segments while respecting nested brackets/parentheses", () => {
     const segs = parsePipeSegments(
-      "我方动作：炽焰斩 (火|斩) | 检定：d20(18)+5=23 vs AC 16 | 结果：**命中** | 伤害：14"
+      "我方动作：炽焰斩 (火|斩) | 检定：d20(18)+5=23 vs AC 16 | 结果：**命中** | 伤害：14",
     );
     expect(segs).toEqual([
       "我方动作：炽焰斩 (火|斩)",
       "检定：d20(18)+5=23 vs AC 16",
       "结果：**命中**",
-      "伤害：14"
+      "伤害：14",
     ]);
   });
 
@@ -66,7 +66,7 @@ describe("@mvu/ui STEP-04 structured tag parsers", () => {
       "敌方反击：暗影爪击 | 检定：d20(4)+3=7 | 结果：未命中",
       "我方状态：主角 HP 42/60 [专注] | 能量护盾 12/15 | MP 20/30 | 友方骑士 HP 50/50 [援护]",
       "敌方状态：影狼首领 HP 18/80 [流血]",
-      "结算：影狼首领陷入流血"
+      "结算：影狼首领陷入流血",
     ].join("\n");
 
     const parsed = parseFightTag(raw);
@@ -79,7 +79,7 @@ describe("@mvu/ui STEP-04 structured tag parsers", () => {
     expect(parsed.actions[1]?.outcome).toBe("miss");
 
     // R-5: shield & MP stay attached to 主角 rather than becoming phantom units
-    const allyStatuses = parsed.statuses.filter(s => s.side === "ally");
+    const allyStatuses = parsed.statuses.filter((s) => s.side === "ally");
     expect(allyStatuses).toHaveLength(2);
     expect(allyStatuses[0]?.actorName).toBe("主角");
     expect(allyStatuses[0]?.hp).toBe(42);
@@ -95,7 +95,7 @@ describe("@mvu/ui STEP-04 structured tag parsers", () => {
       "效果：踩碎枯枝惊动守卫",
       "项目：紧急察觉",
       "公式：d20(19)+3=22 vs DC 15 | 结果：成功",
-      "效果：提前看清暗门位置"
+      "效果：提前看清暗门位置",
     ].join("\n");
 
     const parsed = parseFightTag(raw);
@@ -108,9 +108,12 @@ describe("@mvu/ui STEP-04 structured tag parsers", () => {
 
   it("parses <fight> settlement mode and falls back gracefully on malformed content", () => {
     const settlement = parseFightTag(
-      ["类型：结算 | 项目：营地交易", "变动：金币 +120", "规则：交易守恒校验通过", "结算：获得精铁长剑"].join(
-        "\n"
-      )
+      [
+        "类型：结算 | 项目：营地交易",
+        "变动：金币 +120",
+        "规则：交易守恒校验通过",
+        "结算：获得精铁长剑",
+      ].join("\n"),
     );
     expect(settlement.mode).toBe("settlement");
     expect(settlement.changes).toEqual(["金币 +120"]);
@@ -127,7 +130,7 @@ describe("@mvu/ui STEP-04 structured tag parsers", () => {
       "面板：HP 120/120 | AC 16",
       "触发词：卡伦、赤潮猎手, 猎手",
       "外貌：披着焦黑雨衣的独眼猎人",
-      "弱点：畏惧圣光与高频音爆"
+      "弱点：畏惧圣光与高频音爆",
     ].join("\n");
 
     const parsed = parseCharacterTag(raw);
@@ -166,16 +169,16 @@ describe("@mvu/ui STEP-04 structured tag parsers", () => {
       "类型：检定 | 项目：聆听雾笛",
       "公式：d20(15)+2=17 vs DC 12 | 结果：成功",
       "",
-      "紧接着，一道黑影从船舷跃下。"
+      "紧接着，一道黑影从船舷跃下。",
     ].join("\n");
 
     const segs = segmentStructuredMessage(msg);
-    expect(segs.map(s => s.kind)).toEqual([
+    expect(segs.map((s) => s.kind)).toEqual([
       "time",
       "director_notes",
       "markdown",
       "fight",
-      "markdown"
+      "markdown",
     ]);
     const fightSeg = segs[3];
     expect(fightSeg?.kind).toBe("fight");
@@ -216,8 +219,13 @@ describe("@mvu/ui STEP-04 DeclarativePanelRenderer, CustomViewRegistry & pure-Re
               kind: "action_row",
               actions: [
                 { label: "长休恢复", actionType: "combat.rest", tone: "primary" },
-                { label: "销毁道具", actionType: "items.destroy", tone: "danger", confirmText: "确认销毁" }
-              ]
+                {
+                  label: "销毁道具",
+                  actionType: "items.destroy",
+                  tone: "danger",
+                  confirmText: "确认销毁",
+                },
+              ],
             },
             {
               kind: "item_list",
@@ -227,13 +235,17 @@ describe("@mvu/ui STEP-04 DeclarativePanelRenderer, CustomViewRegistry & pure-Re
                   id: "sword-1",
                   label: "精铁长剑",
                   detail: "1d8 挥砍",
-                  action: { label: "装备", actionType: "items.equip", params: { itemId: "sword-1" } }
-                }
-              ]
-            }
-          ]
-        }
-      ]
+                  action: {
+                    label: "装备",
+                    actionType: "items.equip",
+                    params: { itemId: "sword-1" },
+                  },
+                },
+              ],
+            },
+          ],
+        },
+      ],
     };
 
     const panelA: DeclarativePanelSpec = {
@@ -241,19 +253,17 @@ describe("@mvu/ui STEP-04 DeclarativePanelRenderer, CustomViewRegistry & pure-Re
       pluginId: "demo-plugin-a",
       title: "基础面板",
       order: 10,
-      sections: []
+      sections: [],
     };
 
     const sorted = sortDeclarativePanels([panelB, panelA]);
-    expect(sorted.map(p => p.panelId)).toEqual(["panel-a", "panel-b"]);
+    expect(sorted.map((p) => p.panelId)).toEqual(["panel-a", "panel-b"]);
 
-    const html = renderToStaticMarkup(
-      <DeclarativePanelList panels={[panelB, panelA]} />
-    );
+    const html = renderToStaticMarkup(<DeclarativePanelList panels={[panelB, panelA]} />);
     expect(html).toContain("战备操作台");
     expect(html).toContain("45/60 HP");
     expect(html).toContain("精铁长剑");
-    expect(html).toContain("data-mvu-panel-action=\"demo-plugin-b:combat.rest\"");
+    expect(html).toContain('data-mvu-panel-action="demo-plugin-b:combat.rest"');
 
     const singleHtml = renderToStaticMarkup(<DeclarativePanelRenderer spec={panelB} />);
     expect(singleHtml).toContain("mvu-touch-btn");
@@ -268,7 +278,7 @@ describe("@mvu/ui STEP-04 DeclarativePanelRenderer, CustomViewRegistry & pure-Re
       socketVersion: CUSTOM_VIEW_SOCKET_VERSION,
       mount() {
         return () => {};
-      }
+      },
     };
     const drawerView: CustomViewRenderer = {
       id: "view-drawer-1",
@@ -278,7 +288,7 @@ describe("@mvu/ui STEP-04 DeclarativePanelRenderer, CustomViewRegistry & pure-Re
       socketVersion: CUSTOM_VIEW_SOCKET_VERSION,
       mount() {
         return () => {};
-      }
+      },
     };
 
     const registry = createCustomViewRegistry([stageView]);
@@ -295,7 +305,7 @@ describe("@mvu/ui STEP-04 DeclarativePanelRenderer, CustomViewRegistry & pure-Re
       dispatchAction(pluginId, actionType) {
         dispatched.push({ pluginId, actionType });
         return { ok: true };
-      }
+      },
     });
 
     expect(bridge.getPluginState()).toEqual({ nodes: 3 });
@@ -303,8 +313,8 @@ describe("@mvu/ui STEP-04 DeclarativePanelRenderer, CustomViewRegistry & pure-Re
     expect(dispatched).toEqual([{ pluginId: "atlas-demo", actionType: "atlas.focus" }]);
 
     const hostHtml = renderToStaticMarkup(<CustomViewHost renderer={drawerView} bridge={bridge} />);
-    expect(hostHtml).toContain("data-mvu-custom-view=\"view-drawer-1\"");
-    expect(hostHtml).toContain("data-mvu-custom-view-slot=\"drawer_tab\"");
+    expect(hostHtml).toContain('data-mvu-custom-view="view-drawer-1"');
+    expect(hostHtml).toContain('data-mvu-custom-view-slot="drawer_tab"');
 
     unreg();
     expect(registry.listBySlot("drawer_tab")).toHaveLength(0);
@@ -323,13 +333,13 @@ describe("@mvu/ui STEP-04 DeclarativePanelRenderer, CustomViewRegistry & pure-Re
         <TimeTagCard data={timeData} />
         <DirectorNotesCard data={notesData} />
         <RichMessageContent text="<time>第1日 10:00 | 酒馆</time>\n**欢迎来到灰港**" />
-      </div>
+      </div>,
     );
-    expect(cardsHtml).toContain("data-mvu-card=\"fight\"");
-    expect(cardsHtml).toContain("data-mvu-fight-mode=\"settlement\"");
-    expect(cardsHtml).toContain("data-mvu-card=\"character\"");
-    expect(cardsHtml).toContain("data-mvu-card=\"time\"");
-    expect(cardsHtml).toContain("data-mvu-card=\"director_notes\"");
+    expect(cardsHtml).toContain('data-mvu-card="fight"');
+    expect(cardsHtml).toContain('data-mvu-fight-mode="settlement"');
+    expect(cardsHtml).toContain('data-mvu-card="character"');
+    expect(cardsHtml).toContain('data-mvu-card="time"');
+    expect(cardsHtml).toContain('data-mvu-card="director_notes"');
     expect(cardsHtml).toContain("<strong>欢迎来到灰港</strong>");
 
     const staged: StagedDraftState = {
@@ -347,13 +357,13 @@ describe("@mvu/ui STEP-04 DeclarativePanelRenderer, CustomViewRegistry & pure-Re
           pluginId: "items-economy",
           actionType: "items.equip",
           summary: "装备了精铁长剑",
-          createdAtMs: 123456
-        }
-      ]
+          createdAtMs: 123456,
+        },
+      ],
     };
 
     const draftHtml = renderToStaticMarkup(
-      <StagedDraftBar stagedDraft={staged} onDiscard={() => {}} />
+      <StagedDraftBar stagedDraft={staged} onDiscard={() => {}} />,
     );
     expect(draftHtml).toContain("暂存 1");
     expect(draftHtml).toContain("装备了精铁长剑");
@@ -361,7 +371,7 @@ describe("@mvu/ui STEP-04 DeclarativePanelRenderer, CustomViewRegistry & pure-Re
 
     const realms: RealmStateSlot[] = [
       { realmId: "hub", name: "主世界·灰港", kind: "hub", createdAtMs: 1 },
-      { realmId: "realm-1", name: "怪谈副本·午夜站台", kind: "realm", createdAtMs: 2 }
+      { realmId: "realm-1", name: "怪谈副本·午夜站台", kind: "realm", createdAtMs: 2 },
     ];
 
     const drawerHtml = renderToStaticMarkup(
@@ -379,7 +389,7 @@ describe("@mvu/ui STEP-04 DeclarativePanelRenderer, CustomViewRegistry & pure-Re
             toggleable: false,
             scope: "global",
             criticality: "critical",
-            extractionMode: "subapi"
+            extractionMode: "subapi",
           },
           {
             pluginId: "d20-combat",
@@ -388,8 +398,8 @@ describe("@mvu/ui STEP-04 DeclarativePanelRenderer, CustomViewRegistry & pure-Re
             toggleable: true,
             scope: "realm",
             criticality: "optional",
-            extractionMode: "hybrid"
-          }
+            extractionMode: "hybrid",
+          },
         ]}
         onToggleModule={() => {}}
         realms={realms}
@@ -398,7 +408,7 @@ describe("@mvu/ui STEP-04 DeclarativePanelRenderer, CustomViewRegistry & pure-Re
         onCreateRealm={() => {}}
         theme="hd2d"
         onThemeChange={() => {}}
-      />
+      />,
     );
     expect(drawerHtml).toContain("基础规则内核");
     expect(drawerHtml).toContain("D20 战斗模块");
@@ -417,7 +427,7 @@ describe("@mvu/ui STEP-04 DeclarativePanelRenderer, CustomViewRegistry & pure-Re
         onToggleExternalKeyboardEnterSend={() => {}}
         subApiProfiles={[
           { id: "prof-sub", label: "Gemini Flash (Sub)" },
-          { id: "prof-paint", label: "Gemini Pro (Paint)" }
+          { id: "prof-paint", label: "Gemini Pro (Paint)" },
         ]}
         subApiProfileId="prof-sub"
         onSelectSubApiProfile={() => {}}
@@ -437,22 +447,22 @@ describe("@mvu/ui STEP-04 DeclarativePanelRenderer, CustomViewRegistry & pure-Re
                 title: "原生核心宪章",
                 defaultEnabled: true,
                 order: 10,
-                content: "CHARTER_VERBATIM"
-              }
-            ]
-          }
+                content: "CHARTER_VERBATIM",
+              },
+            ],
+          },
         ]}
         subApiPromptOverrides={{}}
         onUpdatePromptOverride={() => {}}
         onResetPromptOverride={() => {}}
         subApiCustomPrompts={[
-          { id: "slot-1", slot: "slot2_after_dsl", enabled: true, content: "保持整数变化" }
+          { id: "slot-1", slot: "slot2_after_dsl", enabled: true, content: "保持整数变化" },
         ]}
         onChangeSubApiCustomPrompts={() => {}}
         subApiExtraNote="优先结算状态异常"
         onChangeSubApiExtraNote={() => {}}
         onRecompileCurrentFloor={() => {}}
-      />
+      />,
     );
 
     expect(subApiHtml).toContain("状态面板");
@@ -460,9 +470,9 @@ describe("@mvu/ui STEP-04 DeclarativePanelRenderer, CustomViewRegistry & pure-Re
     expect(subApiHtml).toContain("副 API 控制台");
     expect(subApiHtml).toContain("剧场与工坊");
     expect(subApiHtml).toContain("模块与系统");
-    expect(subApiHtml).toContain("data-mvu-subapi-profile-select=\"true\"");
-    expect(subApiHtml).toContain("data-mvu-paint-profile-select=\"true\"");
-    expect(subApiHtml).toContain("data-mvu-override-hint-input=\"true\"");
+    expect(subApiHtml).toContain('data-mvu-subapi-profile-select="true"');
+    expect(subApiHtml).toContain('data-mvu-paint-profile-select="true"');
+    expect(subApiHtml).toContain('data-mvu-override-hint-input="true"');
     expect(subApiHtml).toContain("原生核心宪章");
     expect(subApiHtml).toContain("保持整数变化");
     expect(subApiHtml).toContain("优先结算状态异常");
@@ -477,9 +487,9 @@ describe("@mvu/ui STEP-04 DeclarativePanelRenderer, CustomViewRegistry & pure-Re
         onToggleExternalKeyboardEnterSend={() => {}}
         includePluginGmPrompts={false}
         onToggleIncludePluginGmPrompts={() => {}}
-      />
+      />,
     );
-    expect(modulesHtml).toContain("data-mvu-include-gm-prompts=\"true\"");
+    expect(modulesHtml).toContain('data-mvu-include-gm-prompts="true"');
     expect(modulesHtml).toContain("零污染护栏");
   });
 });

@@ -1,16 +1,12 @@
 import { describe, it, expect } from "vitest";
-import type {
-  HostMessageSnapshot,
-  SessionStateEnvelope,
-  WalEntry
-} from "@mvu/protocol";
+import type { HostMessageSnapshot, SessionStateEnvelope, WalEntry } from "@mvu/protocol";
 import {
   appendWalEntry,
   appendWalEntryWithGlobalLruCap,
   computeContentFingerprint,
   createWalEntry,
   matchWalEntryForRecovery,
-  planWalRecovery
+  planWalRecovery,
 } from "./index.js";
 
 function makeCommittedEnvelope(
@@ -18,7 +14,7 @@ function makeCommittedEnvelope(
   swipeUid: string,
   content: string,
   hp: number,
-  updatedAtMs: number
+  updatedAtMs: number,
 ): SessionStateEnvelope {
   return {
     meta: {
@@ -27,11 +23,11 @@ function makeCommittedEnvelope(
       contentFingerprint: computeContentFingerprint(content),
       status: "committed",
       updatedAtMs,
-      schemaVersions: { "core-stats-ref": 1 }
+      schemaVersions: { "core-stats-ref": 1 },
     },
     namespaces: {
-      "core-stats-ref": { hp }
-    }
+      "core-stats-ref": { hp },
+    },
   };
 }
 
@@ -43,10 +39,13 @@ describe("@mvu/kernel lightweight WAL queue and native-anchor recovery matcher",
     for (let i = 1; i <= 5; i++) {
       const content = `Turn ${i}`;
       const env = makeCommittedEnvelope(`t${i}`, `s${i}`, content, 100 - i, i * 1000);
-      entries = appendWalEntry(entries, createWalEntry(chatId, `2026-12-12T05:00:0${i}.000Z`, content, env, i * 1000));
+      entries = appendWalEntry(
+        entries,
+        createWalEntry(chatId, `2026-12-12T05:00:0${i}.000Z`, content, env, i * 1000),
+      );
     }
     expect(entries).toHaveLength(3);
-    expect(entries.map(e => e.savedAtMs)).toEqual([3000, 4000, 5000]);
+    expect(entries.map((e) => e.savedAtMs)).toEqual([3000, 4000, 5000]);
 
     let globalEntries: readonly WalEntry[] = [];
     for (let c = 1; c <= 4; c++) {
@@ -56,7 +55,7 @@ describe("@mvu/kernel lightweight WAL queue and native-anchor recovery matcher",
         const env = makeCommittedEnvelope(`c${c}-t${k}`, `s0`, content, 80, ts);
         globalEntries = appendWalEntryWithGlobalLruCap(
           globalEntries,
-          createWalEntry(`chat-${c}`, `2026-12-12T05:0${c}:0${k}.000Z`, content, env, ts)
+          createWalEntry(`chat-${c}`, `2026-12-12T05:0${c}:0${k}.000Z`, content, env, ts),
         );
       }
     }
@@ -74,7 +73,7 @@ describe("@mvu/kernel lightweight WAL queue and native-anchor recovery matcher",
       sendDateActive,
       contentActive,
       makeCommittedEnvelope("ephemeral-turn-uid", "ephemeral-swipe-uid", contentActive, 72, 5000),
-      5000
+      5000,
     );
 
     const contentInactive = "Seraphina draws her lantern as mist rolls over the cobbles.";
@@ -84,7 +83,7 @@ describe("@mvu/kernel lightweight WAL queue and native-anchor recovery matcher",
       sendDateInactive,
       contentInactive,
       makeCommittedEnvelope("ephemeral-turn-0", "ephemeral-swipe-0", contentInactive, 90, 4000),
-      4000
+      4000,
     );
 
     const hostMessages: HostMessageSnapshot[] = [
@@ -94,7 +93,7 @@ describe("@mvu/kernel lightweight WAL queue and native-anchor recovery matcher",
         sendDate: sendDateActive,
         content: contentActive,
         activeSwipeIndex: 0,
-        existingEnvelope: null
+        existingEnvelope: null,
       },
       {
         messageIndex: 2,
@@ -107,15 +106,15 @@ describe("@mvu/kernel lightweight WAL queue and native-anchor recovery matcher",
           {
             content: contentInactive,
             sendDate: sendDateInactive,
-            existingEnvelope: null
+            existingEnvelope: null,
           },
           {
             content: "Seraphina raises her staff, igniting a pale blue ward.",
             sendDate: sendDateActive,
-            existingEnvelope: null
-          }
-        ]
-      }
+            existingEnvelope: null,
+          },
+        ],
+      },
     ];
 
     const resActive = matchWalEntryForRecovery(walActive, chatId, hostMessages);
@@ -143,7 +142,7 @@ describe("@mvu/kernel lightweight WAL queue and native-anchor recovery matcher",
       deletedDate,
       deletedContent,
       makeCommittedEnvelope("t-del", "s-del", deletedContent, 66, 6000),
-      6000
+      6000,
     );
 
     // Only a user floor with identical text/date remains — assistant floor was deleted!
@@ -154,8 +153,8 @@ describe("@mvu/kernel lightweight WAL queue and native-anchor recovery matcher",
         sendDate: deletedDate,
         content: deletedContent,
         activeSwipeIndex: 0,
-        existingEnvelope: null
-      }
+        existingEnvelope: null,
+      },
     ];
 
     const deletedDecision = matchWalEntryForRecovery(walForDeleted, chatId, afterDeleteMessages);
@@ -165,7 +164,11 @@ describe("@mvu/kernel lightweight WAL queue and native-anchor recovery matcher",
     }
 
     // Wrong chatId -> discard.
-    const wrongChatDecision = matchWalEntryForRecovery(walForDeleted, "OtherChar - 2026", afterDeleteMessages);
+    const wrongChatDecision = matchWalEntryForRecovery(
+      walForDeleted,
+      "OtherChar - 2026",
+      afterDeleteMessages,
+    );
     expect(wrongChatDecision.action).toBe("discard");
     if (wrongChatDecision.action === "discard") {
       expect(wrongChatDecision.reason).toBe("CHAT_ID_MISMATCH");
@@ -182,8 +185,8 @@ describe("@mvu/kernel lightweight WAL queue and native-anchor recovery matcher",
         sendDate: deletedDate,
         content: deletedContent,
         activeSwipeIndex: 0,
-        existingEnvelope: existingSame
-      }
+        existingEnvelope: existingSame,
+      },
     ];
     const sameDecision = matchWalEntryForRecovery(walForDeleted, chatId, sameTimestampMsgs);
     expect(sameDecision.action).toBe("discard");
@@ -198,16 +201,28 @@ describe("@mvu/kernel lightweight WAL queue and native-anchor recovery matcher",
         sendDate: deletedDate,
         content: deletedContent,
         activeSwipeIndex: 0,
-        existingEnvelope: existingOlder
-      }
+        existingEnvelope: existingOlder,
+      },
     ];
     const batchPlan = planWalRecovery(
       [
-        createWalEntry(chatId, deletedDate, deletedContent, makeCommittedEnvelope("t", "s", deletedContent, 65, 6000), 6000),
-        createWalEntry(chatId, deletedDate, deletedContent, makeCommittedEnvelope("t", "s", deletedContent, 64, 6500), 6500)
+        createWalEntry(
+          chatId,
+          deletedDate,
+          deletedContent,
+          makeCommittedEnvelope("t", "s", deletedContent, 65, 6000),
+          6000,
+        ),
+        createWalEntry(
+          chatId,
+          deletedDate,
+          deletedContent,
+          makeCommittedEnvelope("t", "s", deletedContent, 64, 6500),
+          6500,
+        ),
       ],
       chatId,
-      olderTimestampMsgs
+      olderTimestampMsgs,
     );
     expect(batchPlan.recoveries).toHaveLength(1);
     expect(batchPlan.recoveries[0]?.entry.envelope.meta.updatedAtMs).toBe(6500);

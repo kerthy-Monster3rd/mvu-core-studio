@@ -9,7 +9,7 @@ import type {
   SchedulerLike,
   SubApiRequest,
   SubApiResponse,
-  TokenValidationResult
+  TokenValidationResult,
 } from "@mvu/protocol";
 
 /**
@@ -25,10 +25,7 @@ export type SubApiProvider = "openai" | "claude" | "makersuite" | "custom";
  * - slot4_tail: User depth-0 tail anchor after story & overrideHint (before optional syntax repair feedback)
  */
 export type SubApiCustomPromptSlot =
-  | "slot1_head"
-  | "slot2_after_dsl"
-  | "slot3_before_scene"
-  | "slot4_tail";
+  "slot1_head" | "slot2_after_dsl" | "slot3_before_scene" | "slot4_tail";
 
 export interface SubApiCustomPromptEntry {
   readonly id: string;
@@ -92,10 +89,7 @@ export interface BuiltSubApiPrompt {
 export type CleaningStage = "fence" | "balanced_brace" | "update_variable_dsl";
 
 export type SubApiParseFailureCode =
-  | "EMPTY_RESPONSE"
-  | "NO_JSON_CANDIDATE"
-  | "ENVELOPE_INVALID"
-  | "PLUGIN_SCHEMA_INVALID";
+  "EMPTY_RESPONSE" | "NO_JSON_CANDIDATE" | "ENVELOPE_INVALID" | "PLUGIN_SCHEMA_INVALID";
 
 export interface SubApiOptionalPluginError {
   readonly pluginId: string;

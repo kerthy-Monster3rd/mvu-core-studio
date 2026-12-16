@@ -1,6 +1,5 @@
 type ValidationResult<T> =
-  | { readonly ok: true; readonly value: T }
-  | { readonly ok: false; readonly reason: string };
+  { readonly ok: true; readonly value: T } | { readonly ok: false; readonly reason: string };
 
 export const MAX_COMBAT_ALLIES = 2;
 export const MAX_COMBAT_ENEMIES = 12;
@@ -8,11 +7,7 @@ export const MAX_COMBAT_ENEMIES = 12;
 export const DEFAULT_WEAPON = "无(徒手1d4钝击|力或敏)" as const;
 export const DEFAULT_ARMOR = "无(基础AC10+敏调)" as const;
 
-const FORBIDDEN_KEYS: ReadonlySet<string> = new Set([
-  "__proto__",
-  "prototype",
-  "constructor"
-]);
+const FORBIDDEN_KEYS: ReadonlySet<string> = new Set(["__proto__", "prototype", "constructor"]);
 
 export interface D20Attributes {
   readonly str: number;
@@ -136,7 +131,7 @@ function readInt(
   value: unknown,
   min: number,
   max: number,
-  field: string
+  field: string,
 ): ValidationResult<number> {
   if (typeof value !== "number" || !Number.isFinite(value)) {
     return { ok: false, reason: `${field} must be a finite number` };
@@ -148,11 +143,7 @@ function readInt(
   return { ok: true, value: n };
 }
 
-function readString(
-  value: unknown,
-  maxLen: number,
-  field: string
-): ValidationResult<string> {
+function readString(value: unknown, maxLen: number, field: string): ValidationResult<string> {
   if (typeof value !== "string") {
     return { ok: false, reason: `${field} must be a string` };
   }
@@ -165,7 +156,7 @@ function readString(
 function validateUnitMap(
   raw: unknown,
   cap: number,
-  field: string
+  field: string,
 ): ValidationResult<Readonly<Record<string, CombatUnitDelta | null>>> {
   if (!isPlainRecord(raw)) {
     return { ok: false, reason: `${field} must be a plain object` };
@@ -377,7 +368,7 @@ export function validateD20CombatDelta(raw: unknown): ValidationResult<D20Combat
     }
     rest = {
       mode: raw.rest.mode,
-      ...(explicitRoll !== undefined ? { explicitRoll } : {})
+      ...(explicitRoll !== undefined ? { explicitRoll } : {}),
     };
   }
 
@@ -421,7 +412,7 @@ export function validateD20CombatDelta(raw: unknown): ValidationResult<D20Combat
       const r = validateUnitMap(
         raw.encounter.enemiesSet,
         MAX_COMBAT_ENEMIES,
-        "encounter.enemiesSet"
+        "encounter.enemiesSet",
       );
       if (!r.ok) return r;
       nextEnc.enemiesSet = r.value;
@@ -451,7 +442,7 @@ export function validateD20CombatDelta(raw: unknown): ValidationResult<D20Combat
       ...(armor !== undefined ? { armor } : {}),
       ...(attributes !== undefined ? { attributes } : {}),
       ...(rest !== undefined ? { rest } : {}),
-      ...(encounter !== undefined ? { encounter } : {})
-    }
+      ...(encounter !== undefined ? { encounter } : {}),
+    },
   };
 }

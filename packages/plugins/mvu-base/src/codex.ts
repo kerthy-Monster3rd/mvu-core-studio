@@ -4,7 +4,7 @@ import type { MvuBaseState } from "./schema.js";
 
 export function buildMvuBaseCodexEntries(
   state: MvuBaseState,
-  _ctx: PluginReadContext
+  _ctx: PluginReadContext,
 ): readonly DynamicCodexEntry[] {
   const entries: DynamicCodexEntry[] = [];
 
@@ -14,13 +14,13 @@ export function buildMvuBaseCodexEntries(
         ? ` | HP:${role.hpCurrent}/${role.hpMax}`
         : "";
     const recentLore = state.loreLog
-      .filter(item => item.name === name)
+      .filter((item) => item.name === name)
       .slice(-3)
-      .map(item => `[${item.time}] ${item.text}`)
+      .map((item) => `[${item.time}] ${item.text}`)
       .join("；");
     const content = [
       `角色 ${name}：${role.camp} | ${role.panel}${hpPart} | 好感:${role.affinity} | 状态:${role.status}`,
-      ...(recentLore ? [`近期履历：${recentLore}`] : [])
+      ...(recentLore ? [`近期履历：${recentLore}`] : []),
     ].join("\n");
 
     entries.push({
@@ -30,7 +30,7 @@ export function buildMvuBaseCodexEntries(
       keys: [name],
       priority: 40,
       content,
-      tags: ["role", role.camp]
+      tags: ["role", role.camp],
     });
   }
 

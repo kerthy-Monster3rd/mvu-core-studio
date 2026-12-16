@@ -1,14 +1,9 @@
 import { importCharacterCardJson, importWorldbookJson } from "@mvu/importer-st";
 import { describe, it, expect } from "vitest";
 import type { MvuPlugin, SchedulerLike } from "@mvu/protocol";
-import {
-  buildIsolatedWorldDomain,
-} from "@mvu/kernel";
+import { buildIsolatedWorldDomain } from "@mvu/kernel";
 import { createCoreStatsRefPlugin } from "@mvu/plugin-core-stats-ref";
-import {
-  createNeutralCardStageRenderer,
-  createStageRendererRegistry
-} from "@mvu/ui";
+import { createNeutralCardStageRenderer, createStageRendererRegistry } from "@mvu/ui";
 import {
   BUILTIN_SAMPLE_CARD_JSON,
   BUILTIN_SAMPLE_WORLDBOOK_JSON,
@@ -18,7 +13,7 @@ import {
   createMockHostAdapter,
   createMockScenarioController,
   createQuestLogDemoPlugin,
-  runPluginConformanceSuite
+  runPluginConformanceSuite,
 } from "./index.js";
 
 function createControllableScheduler() {
@@ -37,7 +32,7 @@ function createControllableScheduler() {
       if (typeof handle === "number") {
         timers.delete(handle);
       }
-    }
+    },
   };
 
   async function advanceBy(ms: number): Promise<void> {
@@ -88,7 +83,7 @@ describe("@mvu/host-mock", () => {
     const plugin = createCoreStatsRefPlugin();
     const scenario = createMockScenarioController({
       host,
-      debounceMs: 600
+      debounceMs: 600,
     });
     scenario.registerPlugin(plugin);
 
@@ -96,7 +91,7 @@ describe("@mvu/host-mock", () => {
     const t1 = await scenario.submitAssistantTurn("Player lifts a heavy iron crate");
     expect(t1.status).toBe("committed");
     expect(t1.summary).toContain("[ENCUMBERED]");
-    expect(t1.cues.some(c => c.tags?.includes("ENCUMBERED"))).toBe(true);
+    expect(t1.cues.some((c) => c.tags?.includes("ENCUMBERED"))).toBe(true);
 
     // 2. Dirty reply with <think> noise + unclosed <think> + brace-in-string
     const t2 = await scenario.submitAssistantTurn("Combat [think_noise]");
@@ -121,7 +116,7 @@ describe("@mvu/host-mock", () => {
 
     // 4. Swipe rollback & delete floor rollback
     const swipe1 = await scenario.swipeAssistantFloor(t4.turnUid, "Alternative turn", {
-      debounced: false
+      debounced: false,
     });
     expect(swipe1.status).toBe("committed");
     expect(swipe1.summary).toContain("HP 70/100");
@@ -153,21 +148,21 @@ describe("@mvu/host-mock", () => {
     let requestCount = 0;
     const host = createMockHostAdapter({
       scheduler,
-      responder: async req => {
+      responder: async (req) => {
         requestCount++;
         return {
           rawText: JSON.stringify({
-            deltas: { "core-stats-ref": { hpDelta: req.userPrompt.includes("final") ? -12 : -1 } }
+            deltas: { "core-stats-ref": { hpDelta: req.userPrompt.includes("final") ? -12 : -1 } },
           }),
-          channel: "mock"
+          channel: "mock",
         };
-      }
+      },
     });
 
     const plugin = createCoreStatsRefPlugin();
     const scenario = createMockScenarioController({
       host,
-      debounceMs: 600
+      debounceMs: 600,
     });
     scenario.registerPlugin(plugin);
 
@@ -202,11 +197,20 @@ describe("@mvu/host-mock", () => {
   it("runs M4 full loop: pure-data card/worldbook import -> isolated WorldDomain -> postCommit StageCue -> StageRenderer V1", async () => {
     const cardRes = importCharacterCardJson({
       spec: "chara_card_v3",
-      data: { name: "Kael", scenario: "Sunken Keep" }
+      data: { name: "Kael", scenario: "Sunken Keep" },
     });
     const wbRes = importWorldbookJson({
       name: "Keep Lore",
-      entries: [{ uid: "k1", keys: ["keep"], comment: "Keep", content: "Flooded halls.", enabled: true, order: 1 }]
+      entries: [
+        {
+          uid: "k1",
+          keys: ["keep"],
+          comment: "Keep",
+          content: "Flooded halls.",
+          enabled: true,
+          order: 1,
+        },
+      ],
     });
     expect(cardRes.ok && wbRes.ok).toBe(true);
     if (!cardRes.ok || !wbRes.ok) return;
@@ -219,7 +223,7 @@ describe("@mvu/host-mock", () => {
     const scenario = createMockScenarioController({
       host,
       world,
-      stageRendererRegistry: registry
+      stageRendererRegistry: registry,
     });
     scenario.registerPlugin(createCoreStatsRefPlugin());
 
@@ -227,20 +231,22 @@ describe("@mvu/host-mock", () => {
     expect(turn.status).toBe("committed");
     expect(scenario.getWorldDomain().worldId).toBe(world.worldId);
     expect(neutralRenderer.getLatestFrame()?.world.worldId).toBe(world.worldId);
-    expect(neutralRenderer.getCueLog().some(entry => entry.headline.includes("[ENCUMBERED]"))).toBe(true);
+    expect(
+      neutralRenderer.getCueLog().some((entry) => entry.headline.includes("[ENCUMBERED]")),
+    ).toBe(true);
 
     scenario.dispose();
   });
 
   it("verifies both core-stats-ref and quest-log-demo pass the generic plugin conformance suite and catches mutating plugins", () => {
     const statsReport = runPluginConformanceSuite(createCoreStatsRefPlugin(), {
-      sampleDelta: { hpDelta: -15, goldDelta: 20 }
+      sampleDelta: { hpDelta: -15, goldDelta: 20 },
     });
     expect(statsReport.allPassed).toBe(true);
     expect(statsReport.checks.length).toBeGreaterThanOrEqual(6);
 
     const questReport = runPluginConformanceSuite(createQuestLogDemoPlugin(), {
-      sampleDelta: { progressDelta: 30, eventNote: "Entered ruins" }
+      sampleDelta: { progressDelta: 30, eventNote: "Entered ruins" },
     });
     expect(questReport.allPassed).toBe(true);
 
@@ -254,21 +260,21 @@ describe("@mvu/host-mock", () => {
       extractionSpec: {
         promptHint: "bad",
         collectionCaps: {},
-        validate: raw =>
+        validate: (raw) =>
           typeof raw === "object" && raw !== null && "add" in raw
             ? { ok: true, value: { add: 1 } }
-            : { ok: false, reason: "invalid" }
+            : { ok: false, reason: "invalid" },
       },
-      reduce: prev => {
+      reduce: (prev) => {
         prev.count += 1;
         return prev;
       },
-      formatSummary: s => String(s.count)
+      formatSummary: (s) => String(s.count),
     };
 
     const badReport = runPluginConformanceSuite(badPlugin, { sampleDelta: { add: 1 } });
     expect(badReport.allPassed).toBe(false);
-    expect(badReport.checks.find(c => c.id === "reduce_pure_immutable")?.passed).toBe(false);
+    expect(badReport.checks.find((c) => c.id === "reduce_pure_immutable")?.passed).toBe(false);
   });
 
   it("coexists multiple plugins with StageRenderer V1 switching and built-in sample card/worldbook fixtures", async () => {
@@ -290,17 +296,17 @@ describe("@mvu/host-mock", () => {
         rawText: JSON.stringify({
           deltas: {
             "core-stats-ref": { hpDelta: -10, goldDelta: 50 },
-            [QUEST_LOG_DEMO_PLUGIN_ID]: { progressDelta: 40, eventNote: "Found rune key" }
-          }
+            [QUEST_LOG_DEMO_PLUGIN_ID]: { progressDelta: 40, eventNote: "Found rune key" },
+          },
         }),
-        channel: "mock"
-      })
+        channel: "mock",
+      }),
     });
 
     const scenario = createMockScenarioController({
       host,
       world,
-      stageRendererRegistry: registry
+      stageRendererRegistry: registry,
     });
     scenario.registerPlugin(createCoreStatsRefPlugin());
     scenario.registerPlugin(createQuestLogDemoPlugin());
@@ -310,7 +316,7 @@ describe("@mvu/host-mock", () => {
     expect(turn.summary).toContain("HP 90/100");
     expect(turn.summary).toContain("40%");
     expect(timelineStage.getEntries().length).toBeGreaterThanOrEqual(1);
-    expect(timelineStage.getEntries()[0]?.cues.some(c => c.type === "quest_progress")).toBe(true);
+    expect(timelineStage.getEntries()[0]?.cues.some((c) => c.type === "quest_progress")).toBe(true);
 
     scenario.dispose();
   });

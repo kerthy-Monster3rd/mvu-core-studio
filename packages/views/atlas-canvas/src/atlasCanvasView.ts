@@ -3,7 +3,7 @@ import type {
   CustomViewBridge,
   CustomViewMountTarget,
   CustomViewRenderer,
-  CustomViewSlot
+  CustomViewSlot,
 } from "@mvu/protocol";
 import type { AtlasCameraState, AtlasViewSnapshot } from "./viewData.js";
 import {
@@ -14,7 +14,7 @@ import {
   clampAtlasZoom,
   hitTestAtlasNode,
   parseAtlasViewData,
-  projectAtlasPoint
+  projectAtlasPoint,
 } from "./viewData.js";
 
 export const ATLAS_VIEW_ID = "view-atlas-canvas" as const;
@@ -45,19 +45,18 @@ function readThemeColors(hostEl: HTMLElement): AtlasThemeColors {
       goldHi: "#ffe97d",
       cyan: "#38f2ff",
       crimson: "#ff2e55",
-      txt: "#f4fce8"
+      txt: "#f4fce8",
     };
   }
   const cs = win.getComputedStyle(hostEl);
-  const pick = (key: string, fb: string): string =>
-    (cs.getPropertyValue(key) || "").trim() || fb;
+  const pick = (key: string, fb: string): string => (cs.getPropertyValue(key) || "").trim() || fb;
   return {
     bg: pick("--mvu-bg", "#050d08"),
     gold: pick("--mvu-gold", "#ffcc00"),
     goldHi: pick("--mvu-gold-hi", "#ffe97d"),
     cyan: pick("--mvu-cyan", "#38f2ff"),
     crimson: pick("--mvu-crimson", "#ff2e55"),
-    txt: pick("--mvu-txt", "#f4fce8")
+    txt: pick("--mvu-txt", "#f4fce8"),
   };
 }
 
@@ -80,7 +79,7 @@ function drawAtlasCanvas(
   canvas: HTMLCanvasElement,
   hostEl: HTMLElement,
   snapshot: AtlasViewSnapshot,
-  camera: AtlasCameraState
+  camera: AtlasCameraState,
 ): void {
   if (!canvas.isConnected) return;
   const ctx = canvas.getContext("2d", { alpha: false });
@@ -143,16 +142,8 @@ function drawAtlasCanvas(
       ctx.stroke();
     }
 
-    ctx.fillStyle = isCur
-      ? tc.gold
-      : node.danger === "danger"
-        ? "#2c0b12"
-        : bm.fill;
-    ctx.strokeStyle = isCur
-      ? tc.goldHi
-      : node.danger === "danger"
-        ? tc.crimson
-        : bm.stroke;
+    ctx.fillStyle = isCur ? tc.gold : node.danger === "danger" ? "#2c0b12" : bm.fill;
+    ctx.strokeStyle = isCur ? tc.goldHi : node.danger === "danger" ? tc.crimson : bm.stroke;
     ctx.lineWidth = isCur ? 2.2 : 1.6;
     ctx.beginPath();
     ctx.arc(sx, sy, 9, 0, Math.PI * 2);
@@ -160,11 +151,7 @@ function drawAtlasCanvas(
     ctx.stroke();
 
     ctx.font = "800 9px monospace";
-    ctx.fillStyle = isCur
-      ? tc.bg
-      : node.danger === "danger"
-        ? "#ff859d"
-        : bm.stroke;
+    ctx.fillStyle = isCur ? tc.bg : node.danger === "danger" ? "#ff859d" : bm.stroke;
     ctx.fillText(bm.sym, sx, sy + 3);
 
     ctx.font = "700 11px monospace";
@@ -174,7 +161,7 @@ function drawAtlasCanvas(
 }
 
 export function createAtlasCanvasViewRenderer(
-  options: AtlasCanvasViewOptions = {}
+  options: AtlasCanvasViewOptions = {},
 ): CustomViewRenderer {
   const id = options.id ?? ATLAS_VIEW_ID;
   const pluginId = options.pluginId ?? ATLAS_PLUGIN_ID;
@@ -207,7 +194,7 @@ export function createAtlasCanvasViewRenderer(
         camY: 0,
         zoom: 1.0,
         selectedLoc: "",
-        hasUserPanned: false
+        hasUserPanned: false,
       };
 
       let mode: "map" | "roster" = "map";
@@ -235,8 +222,7 @@ export function createAtlasCanvasViewRenderer(
         rafId = null;
       };
 
-      const readSnapshot = (): AtlasViewSnapshot =>
-        parseAtlasViewData(bridge.getPluginState());
+      const readSnapshot = (): AtlasViewSnapshot => parseAtlasViewData(bridge.getPluginState());
 
       const centerOnCurrent = (snap: AtlasViewSnapshot): void => {
         const cur = snap.currentLocation ? snap.nodes[snap.currentLocation] : undefined;
@@ -337,21 +323,15 @@ export function createAtlasCanvasViewRenderer(
         body.replaceChildren();
 
         if (mode === "map") {
-          if (
-            !camera.hasUserPanned &&
-            snap.currentLocation &&
-            snap.nodes[snap.currentLocation]
-          ) {
+          if (!camera.hasUserPanned && snap.currentLocation && snap.nodes[snap.currentLocation]) {
             centerOnCurrent(snap);
           }
           if (!camera.selectedLoc || !snap.nodes[camera.selectedLoc]) {
-            camera.selectedLoc =
-              snap.currentLocation || Object.keys(snap.nodes)[0] || "";
+            camera.selectedLoc = snap.currentLocation || Object.keys(snap.nodes)[0] || "";
           }
 
           const ctrl = doc.createElement("div");
-          ctrl.style.cssText =
-            "display:flex;gap:6px;flex-wrap:wrap;align-items:center;";
+          ctrl.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;align-items:center;";
           const zoomBadge = doc.createElement("span");
           zoomBadge.setAttribute("data-atlas-zoom", "true");
           zoomBadge.style.cssText =
@@ -392,8 +372,7 @@ export function createAtlasCanvasViewRenderer(
           activeCanvas = canvas;
 
           const legend = doc.createElement("div");
-          legend.style.cssText =
-            "font-size:10.5px;color:var(--mvu-mid,#9ec4ac);line-height:1.4;";
+          legend.style.cssText = "font-size:10.5px;color:var(--mvu-mid,#9ec4ac);line-height:1.4;";
           legend.textContent =
             "图例：● 金点=当前位置  ● 红框=曾交锋  ○ 蓝圈=已选中  ·  单指拖动 / 双指缩放";
 
@@ -416,31 +395,26 @@ export function createAtlasCanvasViewRenderer(
             const nd = camera.selectedLoc ? curSnap.nodes[camera.selectedLoc] : undefined;
             if (!nd) {
               armedDeleteLoc = "";
-              detailText.textContent =
-                "点选地图节点查看地标详情（单指拖动 / 双指缩放）";
+              detailText.textContent = "点选地图节点查看地标详情（单指拖动 / 双指缩放）";
               detailActions.style.display = "none";
               return;
             }
             if (armedDeleteLoc && armedDeleteLoc !== nd.name) {
               armedDeleteLoc = "";
             }
-            const bm =
-              ATLAS_BIOME_VISUALS[nd.biome] ?? ATLAS_BIOME_VISUALS.landmark;
+            const bm = ATLAS_BIOME_VISUALS[nd.biome] ?? ATLAS_BIOME_VISUALS.landmark;
             const tags = [
               nd.name === curSnap.currentLocation ? "当前所在" : "",
               bm?.label ?? "地标",
               nd.danger === "danger" ? "⚠曾发生交锋" : "",
-              nd.locked ? "📌已锁定" : ""
+              nd.locked ? "📌已锁定" : "",
             ]
               .filter(Boolean)
               .join(" · ");
-            const desc = nd.summary
-              ? `\n地点笔记：${nd.summary}`
-              : "\n地点笔记：（暂无记录）";
+            const desc = nd.summary ? `\n地点笔记：${nd.summary}` : "\n地点笔记：（暂无记录）";
             detailText.textContent = `◈ ${nd.name} [${tags}]\n记录时间：${nd.lastTime || nd.firstTime || "未知"}${desc}`;
             lockLocBtn.textContent = nd.locked ? "🔓 解锁地标" : "📌 锁定地标";
-            delLocBtn.textContent =
-              armedDeleteLoc === nd.name ? "⚠ 再点确认移除" : "✕ 移除此地标";
+            delLocBtn.textContent = armedDeleteLoc === nd.name ? "⚠ 再点确认移除" : "✕ 移除此地标";
             delLocBtn.disabled = nd.locked;
             detailActions.style.display = "flex";
           };
@@ -448,7 +422,7 @@ export function createAtlasCanvasViewRenderer(
           lockLocBtn.addEventListener("click", () => {
             if (!camera.selectedLoc) return;
             bridge.dispatchAction("toggle_location_lock", {
-              location: camera.selectedLoc
+              location: camera.selectedLoc,
             });
             renderDetail();
           });
@@ -494,7 +468,7 @@ export function createAtlasCanvasViewRenderer(
             return Math.hypot(p0.x - p1.x, p0.y - p1.y);
           };
 
-          canvas.addEventListener("pointerdown", e => {
+          canvas.addEventListener("pointerdown", (e) => {
             activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
             if (typeof canvas.setPointerCapture === "function") {
               try {
@@ -520,25 +494,20 @@ export function createAtlasCanvasViewRenderer(
             }
           });
 
-          canvas.addEventListener("pointermove", e => {
+          canvas.addEventListener("pointermove", (e) => {
             if (!activePointers.has(e.pointerId)) return;
             activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
             if (activePointers.size >= 2) {
               const dist = getPinchDist();
               if (pinchStartDist > 0 && dist > 0) {
-                camera.zoom = clampAtlasZoom(
-                  pinchStartZoom * (dist / pinchStartDist)
-                );
+                camera.zoom = clampAtlasZoom(pinchStartZoom * (dist / pinchStartDist));
                 syncZoomBadge();
                 requestDraw();
               }
               return;
             }
             if (!dragging || e.pointerId !== activePtrId) return;
-            if (
-              !moved &&
-              (Math.abs(e.clientX - sx0) > 6 || Math.abs(e.clientY - sy0) > 6)
-            ) {
+            if (!moved && (Math.abs(e.clientX - sx0) > 6 || Math.abs(e.clientY - sy0) > 6)) {
               moved = true;
             }
             if (!moved) return;
@@ -590,7 +559,7 @@ export function createAtlasCanvasViewRenderer(
                 Object.values(readSnapshot().nodes),
                 camera,
                 rect.width || 300,
-                rect.height || 240
+                rect.height || 240,
               );
               if (hit) {
                 camera.selectedLoc = hit.name;
@@ -604,15 +573,13 @@ export function createAtlasCanvasViewRenderer(
           canvas.addEventListener("pointercancel", endDrag);
           canvas.addEventListener(
             "wheel",
-            e => {
+            (e) => {
               e.preventDefault();
-              camera.zoom = clampAtlasZoom(
-                camera.zoom * (e.deltaY < 0 ? 1.1 : 0.9)
-              );
+              camera.zoom = clampAtlasZoom(camera.zoom * (e.deltaY < 0 ? 1.1 : 0.9));
               syncZoomBadge();
               requestDraw();
             },
-            { passive: false }
+            { passive: false },
           );
 
           if (win && typeof win.ResizeObserver === "function") {
@@ -629,10 +596,8 @@ export function createAtlasCanvasViewRenderer(
           const chars = Object.values(snap.roster);
           if (chars.length === 0) {
             const empty = doc.createElement("div");
-            empty.style.cssText =
-              "color:var(--mvu-mid,#9ec4ac);padding:8px;font-size:11.5px;";
-            empty.textContent =
-              "暂无已收录角色（重要人物登场并建档后将显示在此）。";
+            empty.style.cssText = "color:var(--mvu-mid,#9ec4ac);padding:8px;font-size:11.5px;";
+            empty.textContent = "暂无已收录角色（重要人物登场并建档后将显示在此）。";
             body.appendChild(empty);
           } else {
             for (const ch of chars) {
@@ -650,13 +615,10 @@ export function createAtlasCanvasViewRenderer(
               const btnWrap = doc.createElement("div");
               btnWrap.style.cssText = "display:flex;gap:5px;";
 
-              const lockBtn = mkBtn(
-                ch.locked ? "🔓 取消保留" : "📌 永久保留",
-                "cyan"
-              );
+              const lockBtn = mkBtn(ch.locked ? "🔓 取消保留" : "📌 永久保留", "cyan");
               lockBtn.addEventListener("click", () => {
                 bridge.dispatchAction("toggle_character_lock", {
-                  name: ch.name
+                  name: ch.name,
                 });
                 renderCurrentMode();
               });
@@ -684,8 +646,7 @@ export function createAtlasCanvasViewRenderer(
               head.append(titleEl, btnWrap);
 
               const dossierEl = doc.createElement("div");
-              dossierEl.style.cssText =
-                "white-space:pre-wrap;font-size:11.5px;line-height:1.45;";
+              dossierEl.style.cssText = "white-space:pre-wrap;font-size:11.5px;line-height:1.45;";
               dossierEl.textContent = ch.dossier || "（暂无微雕档案）";
               card.append(head, dossierEl);
 
@@ -693,7 +654,7 @@ export function createAtlasCanvasViewRenderer(
                 const chrEl = doc.createElement("div");
                 chrEl.style.cssText =
                   "border-top:1px dashed rgba(255,204,0,0.28);padding-top:5px;color:var(--mvu-cyan,#38f2ff);font-size:11px;white-space:pre-wrap;";
-                chrEl.textContent = `【近期经历】\n${ch.chronicle.map(ev => `- [${ev.time || "近期"}] ${ev.text}`).join("\n")}`;
+                chrEl.textContent = `【近期经历】\n${ch.chronicle.map((ev) => `- [${ev.time || "近期"}] ${ev.text}`).join("\n")}`;
                 card.appendChild(chrEl);
               }
               body.appendChild(card);
@@ -765,6 +726,6 @@ export function createAtlasCanvasViewRenderer(
         activeCleanup();
         activeCleanup = null;
       }
-    }
+    },
   };
 }

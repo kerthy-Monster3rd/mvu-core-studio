@@ -1,9 +1,5 @@
 import { describe, it, expect } from "vitest";
-import type {
-  MvuPlugin,
-  MvuPluginV2,
-  WorldDomainSnapshot
-} from "@mvu/protocol";
+import type { MvuPlugin, MvuPluginV2, WorldDomainSnapshot } from "@mvu/protocol";
 import { CLOCK_TICK_EVENT_TYPE, MAX_DOMAIN_EVENT_HOPS } from "@mvu/protocol";
 import {
   assembleContext,
@@ -13,13 +9,13 @@ import {
   denoiseHistoryMessages,
   generatePreRolledDicePool,
   formatPreRolledDicePool,
-  createDeterministicRng
+  createDeterministicRng,
 } from "./index.js";
 
 const TEST_WORLD: WorldDomainSnapshot = {
   worldId: "world-v2-test",
   characterId: "char-v2-test",
-  loreEntries: ["Arcane frontier world"]
+  loreEntries: ["Arcane frontier world"],
 };
 
 function makeEmptyValidator(): MvuPlugin<unknown, Record<string, unknown>>["extractionSpec"] {
@@ -31,7 +27,7 @@ function makeEmptyValidator(): MvuPlugin<unknown, Record<string, unknown>>["extr
         return { ok: true, value: raw as Record<string, unknown> };
       }
       return { ok: false, reason: "Delta must be an object" };
-    }
+    },
   };
 }
 
@@ -54,8 +50,8 @@ describe("@mvu/kernel V2 (STEP-01)", () => {
       initialState: () => ({ items: [] }),
       migrate: () => ({ items: [] }),
       extractionSpec: makeEmptyValidator(),
-      reduce: prev => prev,
-      formatSummary: s => `Bag(${s.items.length})`,
+      reduce: (prev) => prev,
+      formatSummary: (s) => `Bag(${s.items.length})`,
       handleAction(prev, actionType, params) {
         if (actionType === "buy_item") {
           const item = typeof params.item === "string" ? params.item : "potion";
@@ -66,14 +62,14 @@ describe("@mvu/kernel V2 (STEP-01)", () => {
               {
                 type: "wallet.deduct",
                 targetPluginId: "wallet",
-                payload: { amount: cost }
-              }
+                payload: { amount: cost },
+              },
             ],
-            actionFacts: [{ summary: `Bought ${item} for ${cost}g` }]
+            actionFacts: [{ summary: `Bought ${item} for ${cost}g` }],
           };
         }
         return { rejected: true, reason: `Unknown action: ${actionType}` };
-      }
+      },
     };
 
     const walletPlugin: MvuPluginV2<WalletState, Record<string, unknown>> = {
@@ -84,8 +80,8 @@ describe("@mvu/kernel V2 (STEP-01)", () => {
       initialState: () => ({ gold: 30 }),
       migrate: () => ({ gold: 30 }),
       extractionSpec: makeEmptyValidator(),
-      reduce: prev => prev,
-      formatSummary: s => `Gold ${s.gold}`,
+      reduce: (prev) => prev,
+      formatSummary: (s) => `Gold ${s.gold}`,
       handleEvent(prev, event) {
         if (event.type === "wallet.deduct") {
           const amount = typeof event.payload.amount === "number" ? event.payload.amount : 0;
@@ -97,11 +93,11 @@ describe("@mvu/kernel V2 (STEP-01)", () => {
           }
           return {
             nextState: { gold: prev.gold - amount },
-            actionFacts: [{ summary: `Spent ${amount}g` }]
+            actionFacts: [{ summary: `Spent ${amount}g` }],
           };
         }
         return { nextState: prev };
-      }
+      },
     };
 
     engine.registerPlugin(shopPlugin);
@@ -115,7 +111,7 @@ describe("@mvu/kernel V2 (STEP-01)", () => {
       baseEnvelope: null,
       baseTurnUid: "turn-1",
       baseSwipeUid: "swipe-1",
-      nowMs: 1000
+      nowMs: 1000,
     });
     expect(rejected.ok).toBe(false);
     expect(rejected.failureCode).toBe("TRANSACTION_REJECTED");
@@ -133,7 +129,7 @@ describe("@mvu/kernel V2 (STEP-01)", () => {
       baseEnvelope: null,
       baseTurnUid: "turn-1",
       baseSwipeUid: "swipe-1",
-      nowMs: 1001
+      nowMs: 1001,
     });
     expect(exploded.ok).toBe(false);
     expect(exploded.failureCode).toBe("PLUGIN_EXCEPTION");
@@ -147,12 +143,12 @@ describe("@mvu/kernel V2 (STEP-01)", () => {
       baseEnvelope: null,
       baseTurnUid: "turn-1",
       baseSwipeUid: "swipe-1",
-      nowMs: 1002
+      nowMs: 1002,
     });
     expect(ok.ok).toBe(true);
     expect(ok.draftNamespaces.shop).toEqual({ items: ["herb"] });
     expect(ok.draftNamespaces.wallet).toEqual({ gold: 10 });
-    expect(ok.emittedFacts.map(f => f.summary)).toEqual(["Bought herb for 20g", "Spent 20g"]);
+    expect(ok.emittedFacts.map((f) => f.summary)).toEqual(["Bought herb for 20g", "Spent 20g"]);
     expect(engine.getStagedDraftManager().getDraft()?.pendingFacts.length).toBe(2);
   });
 
@@ -160,26 +156,29 @@ describe("@mvu/kernel V2 (STEP-01)", () => {
     const engine = createKernelEngine({ world: TEST_WORLD });
     const trace: string[] = [];
 
-    const makePingPong = (id: string, nextTarget: string): MvuPluginV2<{ count: number }, Record<string, unknown>> => ({
+    const makePingPong = (
+      id: string,
+      nextTarget: string,
+    ): MvuPluginV2<{ count: number }, Record<string, unknown>> => ({
       id,
       version: "1.0.0",
       schemaVersion: 1,
       initialState: () => ({ count: 0 }),
       migrate: () => ({ count: 0 }),
       extractionSpec: makeEmptyValidator(),
-      reduce: prev => prev,
-      formatSummary: s => `${id}:${s.count}`,
+      reduce: (prev) => prev,
+      formatSummary: (s) => `${id}:${s.count}`,
       handleAction(prev, actionType) {
         if (actionType === "loop") {
           return {
             nextState: { count: prev.count + 1 },
-            events: [{ type: "ping", targetPluginId: nextTarget, payload: {} }]
+            events: [{ type: "ping", targetPluginId: nextTarget, payload: {} }],
           };
         }
         if (actionType === "broadcast") {
           return {
             nextState: { count: prev.count + 1 },
-            events: [{ type: "chain.step", payload: { tag: "start" } }]
+            events: [{ type: "chain.step", payload: { tag: "start" } }],
           };
         }
         return { nextState: prev };
@@ -188,7 +187,7 @@ describe("@mvu/kernel V2 (STEP-01)", () => {
         if (event.type === "ping") {
           return {
             nextState: { count: prev.count + 1 },
-            events: [{ type: "ping", targetPluginId: nextTarget, payload: {} }]
+            events: [{ type: "ping", targetPluginId: nextTarget, payload: {} }],
           };
         }
         if (event.type === "chain.step") {
@@ -196,7 +195,7 @@ describe("@mvu/kernel V2 (STEP-01)", () => {
           return { nextState: { count: prev.count + 10 } };
         }
         return { nextState: prev };
-      }
+      },
     });
 
     // Register out of alphabetical order to verify lexicographical dispatch
@@ -212,7 +211,7 @@ describe("@mvu/kernel V2 (STEP-01)", () => {
       baseEnvelope: null,
       baseTurnUid: "t-loop",
       baseSwipeUid: "s-loop",
-      nowMs: 2000
+      nowMs: 2000,
     });
     expect(loopRes.ok).toBe(false);
     expect(loopRes.failureCode).toBe("MAX_EVENT_HOPS_EXCEEDED");
@@ -227,7 +226,7 @@ describe("@mvu/kernel V2 (STEP-01)", () => {
       baseEnvelope: null,
       baseTurnUid: "t-bcast",
       baseSwipeUid: "s-bcast",
-      nowMs: 2001
+      nowMs: 2001,
     });
     expect(bcastRes.ok).toBe(true);
     expect(trace).toEqual(["b-node@hop1", "z-node@hop1"]);
@@ -247,18 +246,18 @@ describe("@mvu/kernel V2 (STEP-01)", () => {
       initialState: () => ({ remainingHours: 5 }),
       migrate: () => ({ remainingHours: 5 }),
       extractionSpec: makeEmptyValidator(),
-      reduce: prev => prev,
-      formatSummary: s => `Buff ${s.remainingHours}h`,
+      reduce: (prev) => prev,
+      formatSummary: (s) => `Buff ${s.remainingHours}h`,
       handleEvent(prev, event) {
         if (event.type === CLOCK_TICK_EVENT_TYPE) {
           const hrs = typeof event.payload.hoursDelta === "number" ? event.payload.hoursDelta : 0;
           return {
             nextState: { remainingHours: Math.max(0, prev.remainingHours - hrs) },
-            actionFacts: [{ summary: `Buff decayed by ${hrs}h` }]
+            actionFacts: [{ summary: `Buff decayed by ${hrs}h` }],
           };
         }
         return { nextState: prev };
-      }
+      },
     };
 
     engine.registerPlugin(buffPlugin);
@@ -268,7 +267,7 @@ describe("@mvu/kernel V2 (STEP-01)", () => {
       baseEnvelope: null,
       baseTurnUid: "",
       baseSwipeUid: "",
-      nowMs: 3000
+      nowMs: 3000,
     });
     expect(tickRes.ok).toBe(true);
     expect(tickRes.logicalClock).toEqual({ turn: 1, elapsedHours: 3, elapsedMinutes: 15 });
@@ -279,13 +278,13 @@ describe("@mvu/kernel V2 (STEP-01)", () => {
       swipeUid: "swipe-clock-1",
       content: "Arrived at the village.",
       updatedAtMs: 3100,
-      ancestorState: null
+      ancestorState: null,
     });
     expect(committed.status).toBe("committed");
     expect(committed.envelope?.meta.logicalClock).toEqual({
       turn: 1,
       elapsedHours: 3,
-      elapsedMinutes: 15
+      elapsedMinutes: 15,
     });
     expect(committed.envelope?.namespaces.buffs).toEqual({ remainingHours: 3 });
 
@@ -319,24 +318,24 @@ describe("@mvu/kernel V2 (STEP-01)", () => {
           }
           return {
             ok: true,
-            value: typeof rec.woodDelta === "number" ? { woodDelta: rec.woodDelta } : {}
+            value: typeof rec.woodDelta === "number" ? { woodDelta: rec.woodDelta } : {},
           };
-        }
+        },
       },
       reduce(prev, delta) {
         return { ...prev, wood: prev.wood + (delta.woodDelta ?? 0) };
       },
-      formatSummary: s => `Wood:${s.wood} Spears:${s.spears}`,
+      formatSummary: (s) => `Wood:${s.wood} Spears:${s.spears}`,
       handleAction(prev, actionType) {
         if (actionType === "craft_spear") {
           if (prev.wood < 3) return { rejected: true, reason: "not_enough_wood" };
           return {
             nextState: { wood: prev.wood - 3, spears: prev.spears + 1 },
-            actionFacts: [{ summary: "Crafted 1 wooden spear (-3 wood)" }]
+            actionFacts: [{ summary: "Crafted 1 wooden spear (-3 wood)" }],
           };
         }
         return { rejected: true, reason: "unknown" };
-      }
+      },
     };
 
     engine.registerPlugin(craftPlugin);
@@ -347,7 +346,7 @@ describe("@mvu/kernel V2 (STEP-01)", () => {
       swipeUid: "swipe-1a",
       content: "Gathered supplies.",
       updatedAtMs: 4000,
-      ancestorState: null
+      ancestorState: null,
     });
     expect(floor1.status).toBe("committed");
     const floor1Env = floor1.envelope!;
@@ -360,7 +359,7 @@ describe("@mvu/kernel V2 (STEP-01)", () => {
       baseEnvelope: floor1Env,
       baseTurnUid: floor1Env.meta.turnUid,
       baseSwipeUid: floor1Env.meta.swipeUid,
-      nowMs: 4010
+      nowMs: 4010,
     });
     const act2 = engine.dispatchAction({
       pluginId: "craft",
@@ -368,7 +367,7 @@ describe("@mvu/kernel V2 (STEP-01)", () => {
       baseEnvelope: floor1Env,
       baseTurnUid: floor1Env.meta.turnUid,
       baseSwipeUid: floor1Env.meta.swipeUid,
-      nowMs: 4020
+      nowMs: 4020,
     });
     expect(act1.ok).toBe(true);
     expect(act2.ok).toBe(true);
@@ -377,7 +376,7 @@ describe("@mvu/kernel V2 (STEP-01)", () => {
     expect(floor1Env.namespaces.craft).toEqual({ wood: 10, spears: 0 });
     expect(engine.getStagedDraftManager().getDraft()?.draftNamespaces.craft).toEqual({
       wood: 4,
-      spears: 2
+      spears: 2,
     });
     expect(engine.getStagedDraftManager().getDraft()?.pendingFacts.length).toBe(2);
 
@@ -396,7 +395,7 @@ describe("@mvu/kernel V2 (STEP-01)", () => {
       content: "Found 5 logs along the trail.",
       updatedAtMs: 4100,
       ancestorState: floor1Env,
-      rawDeltas: { craft: { woodDelta: 5 } }
+      rawDeltas: { craft: { woodDelta: 5 } },
     });
     expect(floor2.status).toBe("committed");
     expect(floor2.envelope?.namespaces.craft).toEqual({ wood: 9, spears: 2 });
@@ -410,11 +409,11 @@ describe("@mvu/kernel V2 (STEP-01)", () => {
       baseEnvelope: floor1Env,
       baseTurnUid: "turn-1",
       baseSwipeUid: "swipe-1a",
-      nowMs: 4200
+      nowMs: 4200,
     });
     const swipedFloor1 = {
       ...floor1Env,
-      meta: { ...floor1Env.meta, swipeUid: "swipe-1b" }
+      meta: { ...floor1Env.meta, swipeUid: "swipe-1b" },
     };
     const floor2FromSwipeB = engine.commitTurn({
       turnUid: "turn-2b",
@@ -422,7 +421,7 @@ describe("@mvu/kernel V2 (STEP-01)", () => {
       content: "Alternate branch.",
       updatedAtMs: 4250,
       ancestorState: swipedFloor1,
-      rawDeltas: { craft: {} }
+      rawDeltas: { craft: {} },
     });
     expect(floor2FromSwipeB.envelope?.namespaces.craft).toEqual({ wood: 10, spears: 0 });
   });
@@ -439,8 +438,8 @@ describe("@mvu/kernel V2 (STEP-01)", () => {
       initialState: () => ({ v: 1 }),
       migrate: () => ({ v: 1 }),
       extractionSpec: makeEmptyValidator(),
-      reduce: prev => prev,
-      formatSummary: s => `Core=${s.v}`
+      reduce: (prev) => prev,
+      formatSummary: (s) => `Core=${s.v}`,
     };
 
     const hubShopPlugin: MvuPluginV2<{ cash: number }, Record<string, unknown>> = {
@@ -452,8 +451,8 @@ describe("@mvu/kernel V2 (STEP-01)", () => {
       initialState: () => ({ cash: 500 }),
       migrate: () => ({ cash: 500 }),
       extractionSpec: makeEmptyValidator(),
-      reduce: prev => prev,
-      formatSummary: s => `Cash=${s.cash}`,
+      reduce: (prev) => prev,
+      formatSummary: (s) => `Cash=${s.cash}`,
       buildCodexEntries: () => [
         {
           id: "hub-codex-1",
@@ -462,9 +461,9 @@ describe("@mvu/kernel V2 (STEP-01)", () => {
           keys: ["pawnshop"],
           alwaysOn: true,
           priority: 50,
-          content: "Hub ledger lore"
-        }
-      ]
+          content: "Hub ledger lore",
+        },
+      ],
     };
 
     const realmHorrorPlugin: MvuPluginV2<{ sanity: number }, Record<string, unknown>> = {
@@ -476,8 +475,8 @@ describe("@mvu/kernel V2 (STEP-01)", () => {
       initialState: () => ({ sanity: 100 }),
       migrate: () => ({ sanity: 100 }),
       extractionSpec: makeEmptyValidator(),
-      reduce: prev => prev,
-      formatSummary: s => `Sanity=${s.sanity}`
+      reduce: (prev) => prev,
+      formatSummary: (s) => `Sanity=${s.sanity}`,
     };
 
     engine.registerPlugin(realmHorrorPlugin);
@@ -494,7 +493,7 @@ describe("@mvu/kernel V2 (STEP-01)", () => {
     const hubCtx = engine.assembleContext({
       baseEnvelope: null,
       turnUid: "t-hub",
-      swipeUid: "s-hub"
+      swipeUid: "s-hub",
     });
     expect(hubCtx.layerA.includedPluginIds).toEqual(["core-base", "hub-pawnshop"]);
     expect(hubCtx.layerA.text).toContain("HUB_PAWNSHOP_PROMPT");
@@ -505,7 +504,7 @@ describe("@mvu/kernel V2 (STEP-01)", () => {
     const disabledCtx = engine.assembleContext({
       baseEnvelope: null,
       turnUid: "t-hub",
-      swipeUid: "s-hub"
+      swipeUid: "s-hub",
     });
     expect(disabledCtx.layerA.text).not.toContain("HUB_PAWNSHOP_PROMPT");
     expect(disabledCtx.layerB.recalledCodexIds).toEqual([]);
@@ -518,7 +517,7 @@ describe("@mvu/kernel V2 (STEP-01)", () => {
       name: "Midnight Hospital",
       kind: "realm",
       createdAtMs: 5000,
-      rulesPrompt: "Rule #1: Never look behind."
+      rulesPrompt: "Rule #1: Never look behind.",
     });
 
     expect(engine.getActivePluginIds()).toEqual(["core-base", "realm-rules"]);
@@ -527,7 +526,7 @@ describe("@mvu/kernel V2 (STEP-01)", () => {
     const realmCtx = engine.assembleContext({
       baseEnvelope: null,
       turnUid: "t-realm",
-      swipeUid: "s-realm"
+      swipeUid: "s-realm",
     });
     expect(realmCtx.layerA.text).toContain("REALM_HORROR_PROMPT");
     expect(realmCtx.layerA.text).toContain("Rule #1: Never look behind.");
@@ -551,8 +550,8 @@ describe("@mvu/kernel V2 (STEP-01)", () => {
       initialState: () => ({ loc: "harbor" }),
       migrate: () => ({ loc: "harbor" }),
       extractionSpec: makeEmptyValidator(),
-      reduce: prev => prev,
-      formatSummary: s => `Location=${s.loc}`,
+      reduce: (prev) => prev,
+      formatSummary: (s) => `Location=${s.loc}`,
       buildCodexEntries: () => [
         {
           id: "loc-harbor",
@@ -560,7 +559,7 @@ describe("@mvu/kernel V2 (STEP-01)", () => {
           scope: "global",
           keys: ["harbor", "dock"],
           priority: 100,
-          content: "Foggy Harbor: controlled by the Tide Guild."
+          content: "Foggy Harbor: controlled by the Tide Guild.",
         },
         {
           id: "loc-volcano",
@@ -568,20 +567,20 @@ describe("@mvu/kernel V2 (STEP-01)", () => {
           scope: "global",
           keys: ["volcano", "lava"],
           priority: 90,
-          content: "Volcano Peak: unmentioned so must contribute 0 bytes."
-        }
+          content: "Volcano Peak: unmentioned so must contribute 0 bytes.",
+        },
       ],
-      buildDeclarativePanel: state => ({
+      buildDeclarativePanel: (state) => ({
         panelId: "atlas-panel",
         pluginId: "atlas-mini",
         title: "Atlas",
         sections: [
           {
             id: "main",
-            widgets: [{ kind: "key_value", label: "Current", value: state.loc }]
-          }
-        ]
-      })
+            widgets: [{ kind: "key_value", label: "Current", value: state.loc }],
+          },
+        ],
+      }),
     };
 
     engine.registerPlugin(lorePlugin);
@@ -592,13 +591,16 @@ describe("@mvu/kernel V2 (STEP-01)", () => {
       { role: "user" as const, content: "Next" },
       { role: "assistant" as const, content: "<director_notes>Hidden</director_notes> Mid story" },
       { role: "user" as const, content: "Walk to the harbor" },
-      { role: "assistant" as const, content: "<think>Chain</think><fight>Fresh clash</fight> Harbor mist." }
+      {
+        role: "assistant" as const,
+        content: "<think>Chain</think><fight>Fresh clash</fight> Harbor mist.",
+      },
     ];
 
     const denoised = denoiseHistoryMessages(messages, [
       { tagName: "think", minDepth: 0, mode: "strip" },
       { tagName: "director_notes", minDepth: 2, mode: "strip" },
-      { tagName: "fight", minDepth: 4, mode: "collapse", placeholder: "[战斗演出已折叠]" }
+      { tagName: "fight", minDepth: 4, mode: "collapse", placeholder: "[战斗演出已折叠]" },
     ]);
     expect(denoised[0]?.content).toBe("[战斗演出已折叠] Old story");
     expect(denoised[2]?.content).toBe("Mid story");
@@ -610,14 +612,14 @@ describe("@mvu/kernel V2 (STEP-01)", () => {
       turnUid: "turn-dice-1",
       swipeUid: "swipe-dice-1",
       recentMessages: messages,
-      includeDicePool: true
+      includeDicePool: true,
     });
     const ctx2 = engine.assembleContext({
       baseEnvelope: null,
       turnUid: "turn-dice-1",
       swipeUid: "swipe-dice-1",
       recentMessages: messages,
-      includeDicePool: true
+      includeDicePool: true,
     });
 
     // Deterministic byte-identical assembly
@@ -682,11 +684,14 @@ describe("@mvu/kernel V2 (STEP-01)", () => {
           if (rec.hpDelta !== undefined && typeof rec.hpDelta !== "number") {
             return { ok: false, reason: "hpDelta must be number" };
           }
-          return { ok: true, value: typeof rec.hpDelta === "number" ? { hpDelta: rec.hpDelta } : {} };
-        }
+          return {
+            ok: true,
+            value: typeof rec.hpDelta === "number" ? { hpDelta: rec.hpDelta } : {},
+          };
+        },
       },
       reduce: (prev, delta) => ({ hp: prev.hp + (delta.hpDelta ?? 0) }),
-      formatSummary: s => `HP ${s.hp}`
+      formatSummary: (s) => `HP ${s.hp}`,
     };
 
     const optionalFlakyPlugin: MvuPluginV2<{ notes: number }, { add?: number }> = {
@@ -707,10 +712,10 @@ describe("@mvu/kernel V2 (STEP-01)", () => {
             }
           }
           return { ok: false, reason: "bad optional payload" };
-        }
+        },
       },
       reduce: (prev, delta) => ({ notes: prev.notes + (delta.add ?? 0) }),
-      formatSummary: s => `Notes ${s.notes}`
+      formatSummary: (s) => `Notes ${s.notes}`,
     };
 
     engine.registerPlugin(v1CriticalPlugin);
@@ -725,8 +730,8 @@ describe("@mvu/kernel V2 (STEP-01)", () => {
       ancestorState: null,
       rawDeltas: {
         "v1-critical": { hpDelta: -15 },
-        "optional-flavor": { add: "not-a-number" }
-      }
+        "optional-flavor": { add: "not-a-number" },
+      },
     });
 
     expect(res.status).toBe("committed");
@@ -749,7 +754,7 @@ describe("@mvu/kernel V2 (STEP-01)", () => {
           defaultEnabled: true,
           order: 80,
           linkedPluginId: "mvu-base",
-          content: "<mvu_gm_core>FULL_VERBATIM_CORE_RULES</mvu_gm_core>"
+          content: "<mvu_gm_core>FULL_VERBATIM_CORE_RULES</mvu_gm_core>",
         },
         {
           id: "gm:combat",
@@ -758,20 +763,20 @@ describe("@mvu/kernel V2 (STEP-01)", () => {
           defaultEnabled: true,
           order: 90,
           linkedPluginId: "d20-combat",
-          content: "<mvu_gm_ext_combat>FULL_VERBATIM_COMBAT_RULES</mvu_gm_ext_combat>"
-        }
-      ]
+          content: "<mvu_gm_ext_combat>FULL_VERBATIM_COMBAT_RULES</mvu_gm_ext_combat>",
+        },
+      ],
     };
 
     const withPack = assembleContext({
       activeModulePrompts: [
         { pluginId: "mvu-base", order: 10, gmPrompt: "SHORT_BUILTIN_CORE" },
-        { pluginId: "d20-combat", order: 20, gmPrompt: "SHORT_BUILTIN_COMBAT" }
+        { pluginId: "d20-combat", order: 20, gmPrompt: "SHORT_BUILTIN_COMBAT" },
       ],
       promptPacks: [pack],
       promptOverrides: {
-        "gm:combat": { enabled: false }
-      }
+        "gm:combat": { enabled: false },
+      },
     });
 
     expect(withPack.layerA.text).toContain("FULL_VERBATIM_CORE_RULES");
@@ -780,11 +785,9 @@ describe("@mvu/kernel V2 (STEP-01)", () => {
     expect(withPack.layerA.text).not.toContain("SHORT_BUILTIN_COMBAT");
 
     const externalMode = assembleContext({
-      activeModulePrompts: [
-        { pluginId: "mvu-base", order: 10, gmPrompt: "SHORT_BUILTIN_CORE" }
-      ],
+      activeModulePrompts: [{ pluginId: "mvu-base", order: 10, gmPrompt: "SHORT_BUILTIN_CORE" }],
       promptPacks: [pack],
-      includePluginGmPrompts: false
+      includePluginGmPrompts: false,
     });
     expect(externalMode.layerA.byteLength).toBe(0);
     expect(externalMode.layerA.text).toBe("");

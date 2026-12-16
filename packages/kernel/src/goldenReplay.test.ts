@@ -1,9 +1,6 @@
 import { describe, it, expect } from "vitest";
 import type { FloorRecord, HostMessageSnapshot, SessionStateEnvelope } from "@mvu/protocol";
-import {
-  DEFAULT_SWIPE_DEBOUNCE_MS,
-  EXTENSION_SETTINGS_KEY
-} from "@mvu/protocol";
+import { DEFAULT_SWIPE_DEBOUNCE_MS, EXTENSION_SETTINGS_KEY } from "@mvu/protocol";
 import {
   M0_GOLDEN_REPLAY_SUITE,
   applySwipeStateUpdate,
@@ -18,7 +15,7 @@ import {
   matchWalEntryForRecovery,
   registerNewSwipe,
   shouldSkipBeforeGenerate,
-  switchActiveSwipe
+  switchActiveSwipe,
 } from "./index.js";
 
 function makeFixtureEnvelope(
@@ -26,7 +23,7 @@ function makeFixtureEnvelope(
   swipeUid: string,
   content: string,
   hp: number,
-  updatedAtMs: number
+  updatedAtMs: number,
 ): SessionStateEnvelope {
   return {
     meta: {
@@ -35,9 +32,9 @@ function makeFixtureEnvelope(
       contentFingerprint: computeContentFingerprint(content),
       status: "committed",
       updatedAtMs,
-      schemaVersions: { "core-stats-ref": 1 }
+      schemaVersions: { "core-stats-ref": 1 },
     },
-    namespaces: { "core-stats-ref": { hp } }
+    namespaces: { "core-stats-ref": { hp } },
   };
 }
 
@@ -51,21 +48,21 @@ describe("M0 Golden Replay Fixtures (CONTRACTS.md §6)", () => {
 
     // Quiet fallback emits GENERATION_STARTED(rawType: "quiet") -> must be skipped by guard.
     expect(shouldSkipBeforeGenerate(probeA.quietFallbackChannel.emittedEvent)).toBe(
-      probeA.quietFallbackChannel.expectedSkippedByGuard
+      probeA.quietFallbackChannel.expectedSkippedByGuard,
     );
 
     // Non-blocking overlap: main generate starts and finishes strictly within sub-API window.
     expect(probeA.concurrencyOverlap.overlappedClientSide).toBe(true);
     expect(probeA.concurrencyOverlap.mainGenerateStartMs).toBeGreaterThan(
-      probeA.concurrencyOverlap.subChannelStartMs
+      probeA.concurrencyOverlap.subChannelStartMs,
     );
     expect(probeA.concurrencyOverlap.mainGenerateEndMs).toBeLessThan(
-      probeA.concurrencyOverlap.subChannelEndMs
+      probeA.concurrencyOverlap.subChannelEndMs,
     );
 
     // Client aborts logically within ~1ms of trigger while server lacks instant TCP FIN -> 600ms debounce locked.
     expect(
-      probeA.abortBehavior.clientObservedAbortMs - probeA.abortBehavior.clientAbortTriggerMs
+      probeA.abortBehavior.clientObservedAbortMs - probeA.abortBehavior.clientAbortTriggerMs,
     ).toBeLessThanOrEqual(5);
     expect(probeA.abortBehavior.serverAbortedBeforeEnd).toBe(false);
     expect(probeA.abortBehavior.lockedSwipeDebounceMs).toBe(DEFAULT_SWIPE_DEBOUNCE_MS);
@@ -84,7 +81,7 @@ describe("M0 Golden Replay Fixtures (CONTRACTS.md §6)", () => {
         role: "assistant",
         status: "committed",
         content: "first reply",
-        state: makeFixtureEnvelope("a1", "s0", "first reply", 90, 1000)
+        state: makeFixtureEnvelope("a1", "s0", "first reply", 90, 1000),
       },
       { turnUid: "u2", role: "user", status: "committed", content: "next", state: null },
       {
@@ -92,8 +89,8 @@ describe("M0 Golden Replay Fixtures (CONTRACTS.md §6)", () => {
         role: "assistant",
         status: "committed",
         content: "second reply",
-        state: makeFixtureEnvelope("a2", "s0", "second reply", 80, 2000)
-      }
+        state: makeFixtureEnvelope("a2", "s0", "second reply", 80, 2000),
+      },
     ];
 
     expect(probeB.matrix).toHaveLength(7);
@@ -102,7 +99,7 @@ describe("M0 Golden Replay Fixtures (CONTRACTS.md §6)", () => {
         mode: row.mode,
         dryRun: row.dryRun,
         rawType: row.rawType,
-        quietReentrancyDepth: row.quietReentrancyDepth
+        quietReentrancyDepth: row.quietReentrancyDepth,
       });
       expect(skipped, row.label).toBe(row.expectedSkippedByGuard);
 
@@ -127,7 +124,7 @@ describe("M0 Golden Replay Fixtures (CONTRACTS.md §6)", () => {
       probeC.initialSwipe0.swipeUid,
       probeC.initialSwipe0.content,
       95,
-      1000
+      1000,
     );
     let floor = createAssistantFloorRecord({
       turnUid: probeC.turnUid,
@@ -135,14 +132,14 @@ describe("M0 Golden Replay Fixtures (CONTRACTS.md §6)", () => {
       content: probeC.initialSwipe0.content,
       sendDate: probeC.initialSwipe0.sendDate,
       status: "committed",
-      state: env0
+      state: env0,
     });
 
     // 2. Create Swipe 1 with ST's shallow-copied extra ("swipe-uid-0") -> kernel rejects leak and issues new UID.
     const reg1 = registerNewSwipe(floor, {
       content: probeC.newlyGeneratedSwipe1.content,
       sendDate: probeC.newlyGeneratedSwipe1.sendDate,
-      inheritedSwipeUid: probeC.newlyGeneratedSwipe1.shallowCopiedSwipeUid
+      inheritedSwipeUid: probeC.newlyGeneratedSwipe1.shallowCopiedSwipeUid,
     });
     expect(reg1.detectedShallowCopyLeak).toBe(true);
     expect(reg1.createdSwipe.swipeUid).not.toBe(probeC.initialSwipe0.swipeUid);
@@ -154,7 +151,7 @@ describe("M0 Golden Replay Fixtures (CONTRACTS.md §6)", () => {
       reg1.floor,
       swipe1Uid,
       "committed",
-      makeFixtureEnvelope(probeC.turnUid, swipe1Uid, probeC.newlyGeneratedSwipe1.content, 82, 2000)
+      makeFixtureEnvelope(probeC.turnUid, swipe1Uid, probeC.newlyGeneratedSwipe1.content, 82, 2000),
     );
 
     // 3. Replay 1 -> 0 -> 1 -> 0 round-trip switches.
@@ -163,23 +160,28 @@ describe("M0 Golden Replay Fixtures (CONTRACTS.md §6)", () => {
       const targetUid = uidBySlot[targetIdx];
       floor = switchActiveSwipe(floor, targetUid);
       expect(floor.activeSwipeUid).toBe(targetUid);
-      expect(floor.swipes?.every(s => s.mirroredTurnUid === probeC.turnUid)).toBe(true);
+      expect(floor.swipes?.every((s) => s.mirroredTurnUid === probeC.turnUid)).toBe(true);
     }
 
     // 4. Create Swipe 2 and commit.
     const reg2 = registerNewSwipe(floor, {
       content: probeC.newlyGeneratedSwipe2.content,
       sendDate: probeC.newlyGeneratedSwipe2.sendDate,
-      nextSwipeUid: probeC.newlyGeneratedSwipe2.swipeUid
+      nextSwipeUid: probeC.newlyGeneratedSwipe2.swipeUid,
     });
     const env2 = makeFixtureEnvelope(
       probeC.turnUid,
       probeC.newlyGeneratedSwipe2.swipeUid,
       probeC.newlyGeneratedSwipe2.content,
       70,
-      3000
+      3000,
     );
-    floor = applySwipeStateUpdate(reg2.floor, probeC.newlyGeneratedSwipe2.swipeUid, "committed", env2);
+    floor = applySwipeStateUpdate(
+      reg2.floor,
+      probeC.newlyGeneratedSwipe2.swipeUid,
+      "committed",
+      env2,
+    );
 
     // 5. Delete middle Swipe 1 (swipe_id collapses 2 -> 1).
     const deleted = deleteSwipeByUid(floor, swipe1Uid);
@@ -191,7 +193,7 @@ describe("M0 Golden Replay Fixtures (CONTRACTS.md §6)", () => {
     const prngAfterReload = createTurnPrng(probeC.turnUid, deleted.floor.activeSwipeUid ?? "");
     expect([prngBeforeReload(), prngBeforeReload()]).toEqual([
       prngAfterReload(),
-      prngAfterReload()
+      prngAfterReload(),
     ]);
 
     // 6. Replay page.reload() WAL recovery using native persisted chatId + send_date + swipes[].
@@ -200,7 +202,7 @@ describe("M0 Golden Replay Fixtures (CONTRACTS.md §6)", () => {
       probeC.postReloadPersisted.sendDate,
       probeC.newlyGeneratedSwipe2.content,
       env2,
-      3000
+      3000,
     );
     const reloadedHostMessages: HostMessageSnapshot[] = [
       {
@@ -214,15 +216,15 @@ describe("M0 Golden Replay Fixtures (CONTRACTS.md §6)", () => {
           {
             content: probeC.initialSwipe0.content,
             sendDate: probeC.initialSwipe0.sendDate,
-            existingEnvelope: env0
+            existingEnvelope: env0,
           },
           {
             content: probeC.newlyGeneratedSwipe2.content,
             sendDate: probeC.newlyGeneratedSwipe2.sendDate,
-            existingEnvelope: null
-          }
-        ]
-      }
+            existingEnvelope: null,
+          },
+        ],
+      },
     ];
 
     const walDecision = matchWalEntryForRecovery(walEntry, probeC.chatId, reloadedHostMessages);

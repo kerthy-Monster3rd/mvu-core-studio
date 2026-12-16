@@ -4,7 +4,7 @@ import type {
   CustomViewBridge,
   CustomViewDispatchResult,
   CustomViewRenderer,
-  CustomViewSlot
+  CustomViewSlot,
 } from "@mvu/protocol";
 
 export interface CustomViewRegistry {
@@ -17,7 +17,7 @@ export interface CustomViewRegistry {
 }
 
 export function createCustomViewRegistry(
-  initialRenderers: readonly CustomViewRenderer[] = []
+  initialRenderers: readonly CustomViewRenderer[] = [],
 ): CustomViewRegistry {
   const map = new Map<string, CustomViewRenderer>();
   for (const r of initialRenderers) {
@@ -40,14 +40,14 @@ export function createCustomViewRegistry(
       return map.get(rendererId);
     },
     listBySlot(slot: CustomViewSlot): readonly CustomViewRenderer[] {
-      return [...map.values()].filter(r => r.slot === slot);
+      return [...map.values()].filter((r) => r.slot === slot);
     },
     listAll(): readonly CustomViewRenderer[] {
       return [...map.values()];
     },
     clear(): void {
       map.clear();
-    }
+    },
   };
 }
 
@@ -58,13 +58,13 @@ export interface CreateStaticCustomViewBridgeOptions {
   readonly dispatchAction?: (
     pluginId: string,
     actionType: string,
-    params?: Readonly<Record<string, unknown>>
+    params?: Readonly<Record<string, unknown>>,
   ) => CustomViewDispatchResult;
   readonly subscribe?: (listener: () => void) => () => void;
 }
 
 export function createCustomViewBridge(
-  options: CreateStaticCustomViewBridgeOptions
+  options: CreateStaticCustomViewBridgeOptions,
 ): CustomViewBridge {
   return {
     pluginId: options.pluginId,
@@ -73,7 +73,7 @@ export function createCustomViewBridge(
     getPluginState: () => options.getSnapshot()[options.pluginId],
     dispatchAction(
       actionType: string,
-      params?: Readonly<Record<string, unknown>>
+      params?: Readonly<Record<string, unknown>>,
     ): CustomViewDispatchResult {
       if (!options.dispatchAction) {
         return { ok: false, reason: "CustomViewHost has no dispatchAction handler wired." };
@@ -85,7 +85,7 @@ export function createCustomViewBridge(
         return () => {};
       }
       return options.subscribe(listener);
-    }
+    },
   };
 }
 

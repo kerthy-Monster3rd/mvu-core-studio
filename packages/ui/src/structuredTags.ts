@@ -81,11 +81,36 @@ export interface ParsedDirectorNotesData {
 
 export type StructuredMessageSegment =
   | { readonly kind: "markdown"; readonly text: string }
-  | { readonly kind: "fight"; readonly raw: string; readonly parsed: ParsedFightData; readonly unclosed: boolean }
-  | { readonly kind: "character"; readonly raw: string; readonly parsed: ParsedCharacterData; readonly unclosed: boolean }
-  | { readonly kind: "time"; readonly raw: string; readonly parsed: ParsedTimeData; readonly unclosed: boolean }
-  | { readonly kind: "director_notes"; readonly raw: string; readonly parsed: ParsedDirectorNotesData; readonly unclosed: boolean }
-  | { readonly kind: "custom"; readonly tagName: string; readonly raw: string; readonly unclosed: boolean };
+  | {
+      readonly kind: "fight";
+      readonly raw: string;
+      readonly parsed: ParsedFightData;
+      readonly unclosed: boolean;
+    }
+  | {
+      readonly kind: "character";
+      readonly raw: string;
+      readonly parsed: ParsedCharacterData;
+      readonly unclosed: boolean;
+    }
+  | {
+      readonly kind: "time";
+      readonly raw: string;
+      readonly parsed: ParsedTimeData;
+      readonly unclosed: boolean;
+    }
+  | {
+      readonly kind: "director_notes";
+      readonly raw: string;
+      readonly parsed: ParsedDirectorNotesData;
+      readonly unclosed: boolean;
+    }
+  | {
+      readonly kind: "custom";
+      readonly tagName: string;
+      readonly raw: string;
+      readonly unclosed: boolean;
+    };
 
 const RE_ACTION_LINE =
   /^(?:我方动作|我方行动|己方动作|己方行动|友方动作|友方行动|队友动作|队友行动|主角动作|主角行动|敌方反击|敌方动作|敌方行动)[:：]/;
@@ -107,7 +132,10 @@ export function stripMdKeyPrefix(input: string): string {
 }
 
 export function stripWrapBold(input: string): string {
-  return input.trim().replace(/^(\*\*|__|`)([\s\S]+?)\1$/, "$2").trim();
+  return input
+    .trim()
+    .replace(/^(\*\*|__|`)([\s\S]+?)\1$/, "$2")
+    .trim();
 }
 
 export function stripBrackets(input: string): string {
@@ -180,7 +208,7 @@ export function parseFightTag(raw: string): ParsedFightData {
   const lines = raw
     .replace(/\r\n?/g, "\n")
     .split("\n")
-    .map(s => stripMdKeyPrefix(s.trim()))
+    .map((s) => stripMdKeyPrefix(s.trim()))
     .filter(Boolean);
 
   let isCheck = false;
@@ -240,7 +268,7 @@ export function parseFightTag(raw: string): ParsedFightData {
       if (lineIsCheck || (lineTopic && !lineIsSettlement && !isSettlement)) {
         const prevCk = getCurrentCheck();
         const ck = ensureCheck(
-          Boolean(prevCk && (prevCk.formula || prevCk.result || prevCk.effect || prevCk.topic))
+          Boolean(prevCk && (prevCk.formula || prevCk.result || prevCk.effect || prevCk.topic)),
         );
         if (lineTopic) ck.topic = lineTopic;
       }
@@ -251,7 +279,7 @@ export function parseFightTag(raw: string): ParsedFightData {
         isCheck = true;
         const prevCk = getCurrentCheck();
         const ck = ensureCheck(
-          Boolean(prevCk && (prevCk.formula || prevCk.result || prevCk.effect || prevCk.topic))
+          Boolean(prevCk && (prevCk.formula || prevCk.result || prevCk.effect || prevCk.topic)),
         );
         ck.topic = t;
       }
@@ -279,7 +307,7 @@ export function parseFightTag(raw: string): ParsedFightData {
         let m: RegExpMatchArray | null;
         if (
           (m = sg.match(
-            /^(?:我方动作|我方行动|己方动作|己方行动|友方动作|友方行动|队友动作|队友行动|主角动作|主角行动|敌方反击|敌方动作|敌方行动)[:：]\s*(.+)$/
+            /^(?:我方动作|我方行动|己方动作|己方行动|友方动作|友方行动|队友动作|队友行动|主角动作|主角行动|敌方反击|敌方动作|敌方行动)[:：]\s*(.+)$/,
           ))
         ) {
           move = stripWrapBold(m[1] ?? "");
@@ -299,7 +327,7 @@ export function parseFightTag(raw: string): ParsedFightData {
           roll,
           result: actResult,
           dmg,
-          outcome: classifyRollOutcome(actResult, roll)
+          outcome: classifyRollOutcome(actResult, roll),
         });
       }
     } else if (RE_STATUS_LINE.test(line)) {
@@ -331,10 +359,11 @@ export function parseFightTag(raw: string): ParsedFightData {
           .replace(/HP[:：]?\s*-?\d+\s*\/\s*\d+/i, "")
           .replace(/\[[^\]]+\]/g, "")
           .split(/[|｜]+/)
-          .map(s => s.replace(/\s+/g, " ").trim())
+          .map((s) => s.replace(/\s+/g, " ").trim())
           .filter(Boolean);
         const name = nameParts.join(" · ") || (side === "foe" ? "敌方" : "主角");
-        const rawActorName = nameParts.find(pt => !RE_RESOURCE_SEG.test(pt)) ?? nameParts[0] ?? "";
+        const rawActorName =
+          nameParts.find((pt) => !RE_RESOURCE_SEG.test(pt)) ?? nameParts[0] ?? "";
         const actorName =
           rawActorName.replace(RE_INLINE_RESOURCE, "").replace(/\s+/g, " ").trim() ||
           (side === "foe" ? "敌方" : "主角");
@@ -344,7 +373,7 @@ export function parseFightTag(raw: string): ParsedFightData {
           actorName,
           hp: hpM ? Number(hpM[1]) : null,
           maxHp: hpM ? Number(hpM[2]) : null,
-          tag: tagM?.[1] ? tagM[1].trim() : ""
+          tag: tagM?.[1] ? tagM[1].trim() : "",
         });
       }
     } else if (/^公式[:：]/.test(line)) {
@@ -375,13 +404,13 @@ export function parseFightTag(raw: string): ParsedFightData {
   }
 
   const checks: FightCheckEntry[] = rawChecks
-    .filter(c => c.formula || c.result || c.effect)
-    .map(c => ({
+    .filter((c) => c.formula || c.result || c.effect)
+    .map((c) => ({
       topic: c.topic,
       formula: c.formula,
       result: c.result,
       effect: c.effect,
-      outcome: classifyRollOutcome(c.result, c.formula)
+      outcome: classifyRollOutcome(c.result, c.formula),
     }));
 
   const mode: FightCardMode =
@@ -408,7 +437,7 @@ export function parseFightTag(raw: string): ParsedFightData {
     formula,
     result,
     effect,
-    rawLines: lines
+    rawLines: lines,
   };
 }
 
@@ -420,7 +449,7 @@ export function parseCharacterTag(raw: string): ParsedCharacterData {
   const lines = raw
     .replace(/\r\n?/g, "\n")
     .split("\n")
-    .map(s => stripMdKeyPrefix(s.trim()))
+    .map((s) => stripMdKeyPrefix(s.trim()))
     .filter(Boolean);
 
   let target = "未知角色";
@@ -436,21 +465,18 @@ export function parseCharacterTag(raw: string): ParsedCharacterData {
     if ((m = line.match(/^目标[:：]\s*(.+)$/))) {
       target = (m[1] ?? "").replace(/\*\*|__|`/g, "").trim() || "未知角色";
       const brackets = [...target.matchAll(/[\[【（(]([^\]】）)]+)[\]】）)]/g)]
-        .map(x => (x[1] ?? "").trim())
+        .map((x) => (x[1] ?? "").trim())
         .filter(Boolean);
       const stripped = stripBrackets(target);
       if (stripped) {
         coreName = stripped;
       } else {
-        const nonCamp = brackets.filter(
-          t => !/^(?:友方|敌方|敌对|中立|阵营|NPC|平民)$/i.test(t)
-        );
-        coreName =
-          nonCamp[0] ?? (target.replace(/[\[【（(\]】）)]/g, "").trim() || target);
+        const nonCamp = brackets.filter((t) => !/^(?:友方|敌方|敌对|中立|阵营|NPC|平民)$/i.test(t));
+        coreName = nonCamp[0] ?? (target.replace(/[\[【（(\]】）)]/g, "").trim() || target);
       }
       const campTag =
-        brackets.find(t => /友方|敌方|敌对|中立|首领|反派|BOSS/i.test(t)) ??
-        (brackets.length > 0 ? brackets[brackets.length - 1] ?? "" : "");
+        brackets.find((t) => /友方|敌方|敌对|中立|首领|反派|BOSS/i.test(t)) ??
+        (brackets.length > 0 ? (brackets[brackets.length - 1] ?? "") : "");
       if (campTag) camp = campTag;
     } else if ((m = line.match(/^职业[:：]\s*(.+)$/))) {
       role = stripWrapBold(m[1] ?? "");
@@ -460,12 +486,12 @@ export function parseCharacterTag(raw: string): ParsedCharacterData {
       keywords = (m[1] ?? "")
         .replace(/\*\*|__|`/g, "")
         .split(/[,，、/|;；]+/)
-        .map(s => s.trim())
+        .map((s) => s.trim())
         .filter(Boolean);
     } else if ((m = line.match(/^([^:：]{2,8})[:：]\s*(.+)$/))) {
       details.push({
         key: (m[1] ?? "").trim(),
-        value: stripWrapBold(m[2] ?? "")
+        value: stripWrapBold(m[2] ?? ""),
       });
     } else {
       details.push({ key: "档案", value: line });
@@ -480,7 +506,7 @@ export function parseCharacterTag(raw: string): ParsedCharacterData {
     role,
     panel,
     keywords,
-    details
+    details,
   };
 }
 
@@ -488,7 +514,10 @@ export function parseCharacterTag(raw: string): ParsedCharacterData {
  * Parses `<time>` single-line slate into time, location, extra segments, and atmosphere.
  */
 export function parseTimeTag(raw: string): ParsedTimeData {
-  const cleaned = raw.replace(/\r?\n/g, " ").replace(/^\s*⏱\s*/, "").trim();
+  const cleaned = raw
+    .replace(/\r?\n/g, " ")
+    .replace(/^\s*⏱\s*/, "")
+    .trim();
   const segs = parsePipeSegments(cleaned);
   const time = segs[0] ?? cleaned;
   const location = segs[1] ?? "";
@@ -498,7 +527,7 @@ export function parseTimeTag(raw: string): ParsedTimeData {
     time,
     location,
     extras,
-    atmosphere: detectAtmosphereFromTime(time || cleaned)
+    atmosphere: detectAtmosphereFromTime(time || cleaned),
   };
 }
 
@@ -509,14 +538,14 @@ export function parseDirectorNotesTag(raw: string): ParsedDirectorNotesData {
   const lines = raw
     .replace(/\r\n?/g, "\n")
     .split("\n")
-    .map(l => l.trim())
+    .map((l) => l.trim())
     .filter(Boolean);
   const first = lines[0] ?? "";
   const summary = first.length > 42 ? `${first.slice(0, 42)}…` : first;
   return {
     raw: raw.trim(),
     lines,
-    summary
+    summary,
   };
 }
 
@@ -604,7 +633,7 @@ function normalizeAllSafeTagNames(extraTagNames?: readonly string[]): readonly s
 export function segmentStructuredMessage(
   source: string,
   extraTagNames?: readonly string[],
-  options?: SegmentStructuredMessageOptions
+  options?: SegmentStructuredMessageOptions,
 ): readonly StructuredMessageSegment[] {
   const normalized = source.replace(/\r\n?/g, "\n");
   if (!normalized) return [];
@@ -622,7 +651,10 @@ export function segmentStructuredMessage(
   const openRe = !includeBuiltins
     ? new RegExp(`<((?:${customTags.join("|")}))(?:\\s[^>]*)?>`, "gi")
     : customTags.length > 0
-      ? new RegExp(`<((?:fight|character|time|director_notes|${customTags.join("|")}))(?:\\s[^>]*)?>`, "gi")
+      ? new RegExp(
+          `<((?:fight|character|time|director_notes|${customTags.join("|")}))(?:\\s[^>]*)?>`,
+          "gi",
+        )
       : RE_OPEN_STRUCTURED_TAG;
 
   const fenceRanges = findFencedCodeRanges(normalized);
@@ -659,10 +691,7 @@ export function segmentStructuredMessage(
     let nextCursor: number;
     let unclosed = false;
 
-    if (
-      closeMatch &&
-      (!nextOpenMatch || closeMatch.index < nextOpenMatch.index)
-    ) {
+    if (closeMatch && (!nextOpenMatch || closeMatch.index < nextOpenMatch.index)) {
       bodyText = normalized.slice(bodyStart, closeMatch.index).trim();
       nextCursor = closeMatch.index + closeMatch[0].length;
     } else {
@@ -682,35 +711,35 @@ export function segmentStructuredMessage(
         kind: "fight",
         raw: bodyText,
         parsed: parseFightTag(bodyText),
-        unclosed
+        unclosed,
       });
     } else if (includeBuiltins && tagName === "character") {
       segments.push({
         kind: "character",
         raw: bodyText,
         parsed: parseCharacterTag(bodyText),
-        unclosed
+        unclosed,
       });
     } else if (includeBuiltins && tagName === "time") {
       segments.push({
         kind: "time",
         raw: bodyText,
         parsed: parseTimeTag(bodyText),
-        unclosed
+        unclosed,
       });
     } else if (includeBuiltins && tagName === "director_notes") {
       segments.push({
         kind: "director_notes",
         raw: bodyText,
         parsed: parseDirectorNotesTag(bodyText),
-        unclosed
+        unclosed,
       });
     } else {
       segments.push({
         kind: "custom",
         tagName,
         raw: bodyText,
-        unclosed
+        unclosed,
       });
     }
 

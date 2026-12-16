@@ -322,7 +322,8 @@ export function detectSettlement(
   const p = isRecord(parsed) ? parsed : {};
   const rawLines = Array.isArray(p.rawLines) ? p.rawLines : [];
   const hasNativeFlag = Boolean(p.isSettlement);
-  const hasRawHeader = rawLines.length > 0 && /^类型[:：]\s*结算/.test(String(rawLines[0] ?? "").trim());
+  const hasRawHeader =
+    rawLines.length > 0 && /^类型[:：]\s*结算/.test(String(rawLines[0] ?? "").trim());
   if (!hasNativeFlag && !hasRawHeader) return null;
 
   const rows: SettlementRow[] = [];
@@ -344,8 +345,12 @@ export function detectSettlement(
       rows.push({ k, v });
     }
   }
-  const changes = Array.isArray(p.changes) ? p.changes.map((x) => String(x ?? "").trim()).filter(Boolean) : [];
-  const rules = Array.isArray(p.rules) ? p.rules.map((x) => String(x ?? "").trim()).filter(Boolean) : [];
+  const changes = Array.isArray(p.changes)
+    ? p.changes.map((x) => String(x ?? "").trim()).filter(Boolean)
+    : [];
+  const rules = Array.isArray(p.rules)
+    ? p.rules.map((x) => String(x ?? "").trim()).filter(Boolean)
+    : [];
   const settlement = String(p.settlement ?? "").trim();
   if (rows.length === 0) {
     for (const ch of changes) rows.push({ k: "变动", v: ch });
@@ -398,7 +403,7 @@ export function normalizeTurnDelta(
   const itemsGained = Array.isArray(src.itemsGained)
     ? src.itemsGained
         .map((it) => ({
-          name: String(isRecord(it) ? it.name ?? "" : it ?? "").trim(),
+          name: String(isRecord(it) ? (it.name ?? "") : (it ?? "")).trim(),
           delta: safeInt(isRecord(it) ? it.delta : 1, 1),
         }))
         .filter((it) => it.name)
@@ -406,7 +411,7 @@ export function normalizeTurnDelta(
   const itemsLost = Array.isArray(src.itemsLost)
     ? src.itemsLost
         .map((it) => ({
-          name: String(isRecord(it) ? it.name ?? "" : it ?? "").trim(),
+          name: String(isRecord(it) ? (it.name ?? "") : (it ?? "")).trim(),
           delta: safeInt(isRecord(it) ? it.delta : -1, -1),
         }))
         .filter((it) => it.name)
@@ -461,7 +466,11 @@ export function detectVignetteDiff(
       break;
     }
   }
-  if (!crisisDiff && typeof curHero["生命值"] === "number" && typeof prevHero["生命值"] === "number") {
+  if (
+    !crisisDiff &&
+    typeof curHero["生命值"] === "number" &&
+    typeof prevHero["生命值"] === "number"
+  ) {
     const maxHp = Math.max(1, safeInt(curHero["最大生命值"], 20));
     const curHp = safeInt(curHero["生命值"], maxHp);
     const prevHp = safeInt(prevHero["生命值"], curHp);
@@ -570,12 +579,16 @@ function buildBaseContext(
         : {};
   const env = kernel.isObj(stat["环境"]) ? stat["环境"] : {};
   const loc = String(env["地点"] || floorCtx?.loc || scene?.loc || "").trim();
-  const locSummary = String(env["地点简记"] || env["场景简记"] || floorCtx?.locSummary || "").trim();
+  const locSummary = String(
+    env["地点简记"] || env["场景简记"] || floorCtx?.locSummary || "",
+  ).trim();
   const time = String(env["时间"] || floorCtx?.time || "").trim();
   const inferred = inferBiomeAndAtmo(loc, locSummary, time, scene || {});
   const resolvedBiome = inferred.biome === "auto" ? "town" : inferred.biome;
   const resolvedAtmo = inferred.atmo === "auto" ? "day" : inferred.atmo;
-  const rawWeather = String(scene?.weather || floorCtx?.weather || inferred.weather || "dust").trim();
+  const rawWeather = String(
+    scene?.weather || floorCtx?.weather || inferred.weather || "dust",
+  ).trim();
   const weather = !rawWeather || rawWeather === "auto" ? "dust" : rawWeather;
   const seed =
     scene?.seed !== undefined && Number.isFinite(Number(scene.seed))
@@ -669,7 +682,13 @@ export function normalizeCheckScene(
     const catInfo = classifyCheckCategory(`${topic} ${effect}`);
     const isPass = roll.outcome === "crit" || roll.outcome === "hit" || roll.outcome === "auto";
     const toneKey: ToneKey =
-      roll.outcome === "crit" ? "GOLD" : roll.outcome === "fumble" ? "RED" : isPass ? "GREEN" : "RED";
+      roll.outcome === "crit"
+        ? "GOLD"
+        : roll.outcome === "fumble"
+          ? "RED"
+          : isPass
+            ? "GREEN"
+            : "RED";
     const stamp =
       roll.outcome === "crit"
         ? "CRIT // PASS"
@@ -740,9 +759,20 @@ export function normalizeLootScene(
 
   const td = normalizeTurnDelta(parsed, floorVars);
   const isLvUp = Boolean(kind === "lvup" || td.mode === "lvup" || td.levelUp || scene.meta?.isLvUp);
-  const visualMode: "lvup" | "settlement" | "loot" = isLvUp ? "lvup" : isSettlement ? "settlement" : "loot";
+  const visualMode: "lvup" | "settlement" | "loot" = isLvUp
+    ? "lvup"
+    : isSettlement
+      ? "settlement"
+      : "loot";
 
-  const context = buildBaseContext(isLvUp ? "lvup" : "loot", parsed, scene, floorCtx, kernel, worldAdapters);
+  const context = buildBaseContext(
+    isLvUp ? "lvup" : "loot",
+    parsed,
+    scene,
+    floorCtx,
+    kernel,
+    worldAdapters,
+  );
   const activeWpItems = worldAdapters.getActiveItems() || [];
   const itemsGained: LootItemGained[] = (td.itemsGained || []).map((it) => {
     const name = String(it.name || "").trim();
@@ -794,7 +824,9 @@ export function normalizeLootScene(
         hpGain: safeInt(td.levelUp.hpGain, 0),
         mpGain: safeInt(td.levelUp.mpGain, 0),
         isMilestone: [5, 9, 13, 17].includes(safeInt(td.levelUp.toLvl, 0)),
-        grantedItems: Array.isArray(td.levelUp.grantedItems) ? td.levelUp.grantedItems.slice(0, 4) : [],
+        grantedItems: Array.isArray(td.levelUp.grantedItems)
+          ? td.levelUp.grantedItems.slice(0, 4)
+          : [],
       }
     : null;
 
@@ -909,7 +941,9 @@ export function normalizeVignetteScene(
         .join(" · ") || "RECOVERED",
     quest: String(vData?.sub || vData?.stamp || "MILESTONE"),
     location: String(
-      vData?.locSummary || context.locSummary || (vData?.prevLoc ? `FROM ${String(vData.prevLoc)}` : ""),
+      vData?.locSummary ||
+        context.locSummary ||
+        (vData?.prevLoc ? `FROM ${String(vData.prevLoc)}` : ""),
     ),
   };
 

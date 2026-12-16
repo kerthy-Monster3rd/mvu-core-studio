@@ -5,24 +5,24 @@ export {
   computeContentFingerprint,
   createMulberry32,
   createTurnPrng,
-  createDeterministicUid
+  createDeterministicUid,
 } from "./hash.js";
 
 export type {
   SerializationFailureReason,
-  SerializationCheckResult
+  SerializationCheckResult,
 } from "./safety.js";
 export {
   isPlainObject,
   assertJsonSerializable,
   deepFreeze,
-  deepClonePlain
+  deepClonePlain,
 } from "./safety.js";
 
 export type { FullSnapshotCodecOptions } from "./codec.js";
 export {
   FULL_SNAPSHOT_CODEC_ID,
-  createFullSnapshotCodec
+  createFullSnapshotCodec,
 } from "./codec.js";
 
 export type {
@@ -30,7 +30,7 @@ export type {
   CreateAssistantFloorInput,
   RegisterNewSwipeInput,
   RegisterNewSwipeResult,
-  DeleteSwipeResult
+  DeleteSwipeResult,
 } from "./identity.js";
 export {
   createSwipeExtraMirror,
@@ -38,13 +38,13 @@ export {
   registerNewSwipe,
   applySwipeStateUpdate,
   switchActiveSwipe,
-  deleteSwipeByUid
+  deleteSwipeByUid,
 } from "./identity.js";
 
 export type {
   AncestorLookupResult,
   PromptContextPlan,
-  TimelineMutationResult
+  TimelineMutationResult,
 } from "./ancestor.js";
 export {
   shouldSkipBeforeGenerate,
@@ -52,18 +52,18 @@ export {
   buildPromptContextPlan,
   markDownstreamStale,
   editFloorContent,
-  deleteFloorAndMarkDownstreamStale
+  deleteFloorAndMarkDownstreamStale,
 } from "./ancestor.js";
 
 export type {
   IssueTokenInput,
   ConcurrencyTokenManagerOptions,
-  ConcurrencyTokenManager
+  ConcurrencyTokenManager,
 } from "./token.js";
 export {
   canTransitionFloorStatus,
   assertFloorStatusTransition,
-  createConcurrencyTokenManager
+  createConcurrencyTokenManager,
 } from "./token.js";
 
 export type {
@@ -78,7 +78,7 @@ export type {
   TickClockInput,
   EngineAssembleContextInput,
   KernelEngineOptions,
-  KernelEngine
+  KernelEngine,
 } from "./engine.js";
 export { createKernelEngine } from "./engine.js";
 
@@ -87,10 +87,15 @@ export {
   createDeterministicRng,
   mergeDicePoolSpecs,
   generatePreRolledDicePool,
-  formatPreRolledDicePool
+  formatPreRolledDicePool,
 } from "./rng.js";
 
-export type { ModuleToggleResult, PluginEventGraphNode, PluginEventGraphReport, RealmManager } from "./realm.js";
+export type {
+  ModuleToggleResult,
+  PluginEventGraphNode,
+  PluginEventGraphReport,
+  RealmManager,
+} from "./realm.js";
 export { resolveModuleManifest, validatePluginEventGraph, createRealmManager } from "./realm.js";
 
 export type { CommitDraftStepInput, StagedDraftManager } from "./stagedDraft.js";
@@ -101,7 +106,7 @@ export {
   DEFAULT_HISTORY_DENOISE_RULES,
   denoiseHistoryMessage,
   denoiseHistoryMessages,
-  mergeHistoryDenoiseRules
+  mergeHistoryDenoiseRules,
 } from "./denoiser.js";
 
 export type {
@@ -110,7 +115,7 @@ export type {
   AssembledLayerA,
   AssembledLayerB,
   AssembledLayerC,
-  AssembledContext
+  AssembledContext,
 } from "./contextAssembler.js";
 export { DEFAULT_MAX_CODEX_BYTES, assembleContext } from "./contextAssembler.js";
 
@@ -120,7 +125,7 @@ export {
   appendWalEntry,
   appendWalEntryWithGlobalLruCap,
   matchWalEntryForRecovery,
-  planWalRecovery
+  planWalRecovery,
 } from "./wal.js";
 
 export type {
@@ -131,7 +136,7 @@ export type {
   ProbeDGoldenFixture,
   ProbeEGoldenFixture,
   ProbeFGoldenFixture,
-  M0GoldenReplaySuite
+  M0GoldenReplaySuite,
 } from "./fixtures/m0GoldenFixtures.js";
 export {
   GOLDEN_PROBE_A_SUBAPI_AND_ABORT,
@@ -140,11 +145,11 @@ export {
   GOLDEN_PROBE_D_HOST_ST_BUNDLE,
   GOLDEN_PROBE_E_VIEWPORT_AND_CHAT_RESET,
   GOLDEN_PROBE_F_ST_RELEASE_FF_ONLY,
-  M0_GOLDEN_REPLAY_SUITE
+  M0_GOLDEN_REPLAY_SUITE,
 } from "./fixtures/m0GoldenFixtures.js";
 
 export type { BuildIsolatedWorldDomainInput } from "./worldImport.js";
 export {
   MAX_WORLDBOOK_ENTRIES,
-  buildIsolatedWorldDomain
+  buildIsolatedWorldDomain,
 } from "./worldImport.js";

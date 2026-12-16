@@ -6,15 +6,12 @@ import type {
   RealmStateSlot,
   StageCue,
   StagedDraftState,
-  WorldDomainSnapshot
+  WorldDomainSnapshot,
 } from "@mvu/protocol";
 import type { SubApiDiagnosticEntry } from "@mvu/subapi";
 import type { UiModuleToggleItem } from "@mvu/ui";
 import mockTavernCss from "./mockTavern.css?inline";
-import type {
-  StandaloneLlmPublicConfig,
-  StandaloneLlmSessionUpdate
-} from "./llmTransport.js";
+import type { StandaloneLlmPublicConfig, StandaloneLlmSessionUpdate } from "./llmTransport.js";
 import type { PluginConformanceReport } from "./pluginConformance.js";
 import type { CueTimelineEntry } from "./mockTestPlugins.js";
 
@@ -151,7 +148,7 @@ export function SimulatedTavernApp({ state, actions }: SimulatedTavernAppProps) 
               </button>
             </h2>
             <div className="mvu-sim-row">
-              {state.chats.map(chat => (
+              {state.chats.map((chat) => (
                 <button
                   key={chat.id}
                   type="button"
@@ -186,7 +183,7 @@ export function SimulatedTavernApp({ state, actions }: SimulatedTavernAppProps) 
             ) : (
               state.floors.map((floor, idx) => {
                 const swipes = floor.swipes ?? [];
-                const activeIdx = swipes.findIndex(s => s.swipeUid === floor.activeSwipeUid);
+                const activeIdx = swipes.findIndex((s) => s.swipeUid === floor.activeSwipeUid);
                 const isEditing = editingTurnUid === floor.turnUid;
                 return (
                   <article key={floor.turnUid} className="mvu-sim-floor">
@@ -205,7 +202,7 @@ export function SimulatedTavernApp({ state, actions }: SimulatedTavernAppProps) 
                         <textarea
                           className="mvu-sim-textarea"
                           value={editText}
-                          onChange={e => setEditText(e.target.value)}
+                          onChange={(e) => setEditText(e.target.value)}
                         />
                         <div className="mvu-sim-row" style={{ marginTop: "6px" }}>
                           <button
@@ -335,8 +332,8 @@ export function SimulatedTavernApp({ state, actions }: SimulatedTavernAppProps) 
                 className="mvu-sim-input"
                 placeholder="输入一轮模拟剧情，测试副 API 状态同步..."
                 value={draft}
-                onChange={e => setDraft(e.target.value)}
-                onKeyDown={e => {
+                onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={(e) => {
                   if (e.key === "Enter" && !e.nativeEvent.isComposing) {
                     handleSend();
                   }
@@ -371,7 +368,7 @@ export function SimulatedTavernApp({ state, actions }: SimulatedTavernAppProps) 
               <input
                 type="checkbox"
                 checked={state.enabledPlugins.coreStats}
-                onChange={e => actions.onTogglePlugin("coreStats", e.target.checked)}
+                onChange={(e) => actions.onTogglePlugin("coreStats", e.target.checked)}
               />
               <span>1 号插件：@mvu/plugin-core-stats-ref（数值/背包/关系）</span>
             </label>
@@ -379,7 +376,7 @@ export function SimulatedTavernApp({ state, actions }: SimulatedTavernAppProps) 
               <input
                 type="checkbox"
                 checked={state.enabledPlugins.questLog}
-                onChange={e => actions.onTogglePlugin("questLog", e.target.checked)}
+                onChange={(e) => actions.onTogglePlugin("questLog", e.target.checked)}
               />
               <span>2 号测试插件：quest-log-demo（任务进度 · 验证多插件并跑）</span>
             </label>
@@ -387,7 +384,7 @@ export function SimulatedTavernApp({ state, actions }: SimulatedTavernAppProps) 
               <input
                 type="checkbox"
                 checked={state.questPluginFaultEnabled}
-                onChange={e => actions.onToggleQuestFault(e.target.checked)}
+                onChange={(e) => actions.onToggleQuestFault(e.target.checked)}
               />
               <span>故障注入：让 2 号插件抛错（连跑 3 轮验证自动熔断隔离）</span>
             </label>
@@ -466,10 +463,10 @@ export function SimulatedTavernApp({ state, actions }: SimulatedTavernAppProps) 
                 {state.cueTimeline
                   .slice(-4)
                   .map(
-                    entry =>
-                      `#${entry.seq} [${entry.worldId}] cues=${entry.cues
-                        .map(c => c.type)
-                        .join(",") || "none"}`
+                    (entry) =>
+                      `#${entry.seq} [${entry.worldId}] cues=${
+                        entry.cues.map((c) => c.type).join(",") || "none"
+                      }`,
                   )
                   .join("\n")}
               </pre>
@@ -477,7 +474,7 @@ export function SimulatedTavernApp({ state, actions }: SimulatedTavernAppProps) 
 
             {state.conformanceReports.length > 0 ? (
               <div style={{ marginTop: "10px" }}>
-                {state.conformanceReports.map(report => (
+                {state.conformanceReports.map((report) => (
                   <div key={report.pluginId} style={{ marginBottom: "8px" }}>
                     <div className="mvu-sim-floor-head">
                       <strong>
@@ -493,7 +490,7 @@ export function SimulatedTavernApp({ state, actions }: SimulatedTavernAppProps) 
                         {report.allPassed ? "全部契约通过" : "存在不合规项"}
                       </span>
                     </div>
-                    {report.checks.map(chk => (
+                    {report.checks.map((chk) => (
                       <div key={chk.id} className="mvu-sim-check-item">
                         <span>
                           {chk.passed ? "✅" : "❌"} {chk.label}
@@ -517,7 +514,7 @@ export function SimulatedTavernApp({ state, actions }: SimulatedTavernAppProps) 
                   ["normal", "正常响应"],
                   ["think_noise", "注入 <think> 杂音"],
                   ["break_json", "残缺 JSON 报错"],
-                  ["slow_500ms", "延迟 500ms"]
+                  ["slow_500ms", "延迟 500ms"],
                 ] as const
               ).map(([mode, label]) => (
                 <button
@@ -533,11 +530,7 @@ export function SimulatedTavernApp({ state, actions }: SimulatedTavernAppProps) 
               ))}
             </div>
             <div className="mvu-sim-row">
-              <button
-                type="button"
-                className="mvu-sim-btn"
-                onClick={actions.onSimulateReloadWal}
-              >
+              <button type="button" className="mvu-sim-btn" onClick={actions.onSimulateReloadWal}>
                 模拟杀后台刷新（触发 WAL 补写恢复）
               </button>
               {state.walNotice ? <span className="mvu-sim-badge">{state.walNotice}</span> : null}
@@ -547,11 +540,7 @@ export function SimulatedTavernApp({ state, actions }: SimulatedTavernAppProps) 
           <section className="mvu-sim-panel">
             <h2 className="mvu-sim-panel-title">
               <span>5. 角色卡 / 世界书纯数据导入（World Domain）</span>
-              <button
-                type="button"
-                className="mvu-sim-btn"
-                onClick={actions.onLoadBuiltinWorld}
-              >
+              <button type="button" className="mvu-sim-btn" onClick={actions.onLoadBuiltinWorld}>
                 一键载入内置奇幻测试卡
               </button>
             </h2>
@@ -568,13 +557,13 @@ export function SimulatedTavernApp({ state, actions }: SimulatedTavernAppProps) 
                 className="mvu-sim-textarea"
                 placeholder="可选：粘贴角色卡 JSON（V1 / V2 / V3）"
                 value={cardJson}
-                onChange={e => setCardJson(e.target.value)}
+                onChange={(e) => setCardJson(e.target.value)}
               />
               <textarea
                 className="mvu-sim-textarea"
                 placeholder="可选：粘贴世界书 JSON"
                 value={wbJson}
-                onChange={e => setWbJson(e.target.value)}
+                onChange={(e) => setWbJson(e.target.value)}
               />
               <button
                 type="button"
@@ -598,9 +587,12 @@ export function SimulatedTavernApp({ state, actions }: SimulatedTavernAppProps) 
                     <select
                       className="mvu-sim-select"
                       value={state.llmConfig.mode}
-                      onChange={e =>
+                      onChange={(e) =>
                         actions.onUpdateLlmConfig?.({
-                          mode: e.target.value === "openai_compatible" ? "openai_compatible" : "offline_mock"
+                          mode:
+                            e.target.value === "openai_compatible"
+                              ? "openai_compatible"
+                              : "offline_mock",
                         })
                       }
                     >
@@ -609,7 +601,9 @@ export function SimulatedTavernApp({ state, actions }: SimulatedTavernAppProps) 
                     </select>
                   </label>
                   <span className="mvu-sim-badge">
-                    {state.llmConfig.hasPrimaryKey ? "内存 Key 已装载（刷新即清）" : "无 Key（本地代理）"}
+                    {state.llmConfig.hasPrimaryKey
+                      ? "内存 Key 已装载（刷新即清）"
+                      : "无 Key（本地代理）"}
                   </span>
                 </div>
 
@@ -619,7 +613,7 @@ export function SimulatedTavernApp({ state, actions }: SimulatedTavernAppProps) 
                       className="mvu-sim-input"
                       placeholder="OpenAI Base URL (如 http://localhost:11434/v1)"
                       value={state.llmConfig.primaryBaseUrl}
-                      onChange={e =>
+                      onChange={(e) =>
                         actions.onUpdateLlmConfig?.({ primaryBaseUrl: e.target.value })
                       }
                     />
@@ -627,7 +621,7 @@ export function SimulatedTavernApp({ state, actions }: SimulatedTavernAppProps) 
                       className="mvu-sim-input"
                       placeholder="模型名 (如 gpt-4o-mini / qwen2.5)"
                       value={state.llmConfig.primaryModel}
-                      onChange={e =>
+                      onChange={(e) =>
                         actions.onUpdateLlmConfig?.({ primaryModel: e.target.value })
                       }
                     />
@@ -637,7 +631,7 @@ export function SimulatedTavernApp({ state, actions }: SimulatedTavernAppProps) 
                         className="mvu-sim-input"
                         placeholder="会话 API Key（严格仅存内存，刷新即清，不落盘）"
                         value={sessionApiKeyInput}
-                        onChange={e => {
+                        onChange={(e) => {
                           setSessionApiKeyInput(e.target.value);
                           actions.onUpdateLlmConfig?.({ primarySessionApiKey: e.target.value });
                         }}
@@ -661,7 +655,7 @@ export function SimulatedTavernApp({ state, actions }: SimulatedTavernAppProps) 
                     className="mvu-sim-input"
                     placeholder="动态副本名称（如：黑雾怪谈）"
                     value={realmNameInput}
-                    onChange={e => setRealmNameInput(e.target.value)}
+                    onChange={(e) => setRealmNameInput(e.target.value)}
                   />
                   <button
                     type="button"
@@ -687,13 +681,13 @@ export function SimulatedTavernApp({ state, actions }: SimulatedTavernAppProps) 
 
                 {state.v2Modules && state.v2Modules.length > 0 ? (
                   <div className="mvu-sim-row" style={{ flexWrap: "wrap" }}>
-                    {state.v2Modules.map(mod => (
+                    {state.v2Modules.map((mod) => (
                       <label key={mod.pluginId} className="mvu-sim-badge">
                         <input
                           type="checkbox"
                           checked={mod.enabled}
                           disabled={!mod.toggleable}
-                          onChange={e =>
+                          onChange={(e) =>
                             actions.onToggleV2Module?.(mod.pluginId, e.target.checked)
                           }
                         />{" "}
@@ -717,18 +711,14 @@ export function SimulatedTavernApp({ state, actions }: SimulatedTavernAppProps) 
                 </div>
 
                 {state.exportedSaveJson ? (
-                  <textarea
-                    className="mvu-sim-textarea"
-                    readOnly
-                    value={state.exportedSaveJson}
-                  />
+                  <textarea className="mvu-sim-textarea" readOnly value={state.exportedSaveJson} />
                 ) : null}
 
                 <textarea
                   className="mvu-sim-textarea"
                   placeholder="粘贴 .mvusave.json 存档内容后点击导入"
                   value={importSaveJson}
-                  onChange={e => setImportSaveJson(e.target.value)}
+                  onChange={(e) => setImportSaveJson(e.target.value)}
                 />
                 <button
                   type="button"

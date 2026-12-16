@@ -5,7 +5,7 @@ import type {
   PluginExecutionContext,
   PluginMutationOutput,
   StageCue,
-  WorldDomainSnapshot
+  WorldDomainSnapshot,
 } from "@mvu/protocol";
 import {
   applySwarmStateFlip,
@@ -14,7 +14,7 @@ import {
   computeEffectiveArmorAC,
   DEFAULT_EXP_CURVE,
   resolveExpRow,
-  simulateShieldVehicleAbsorption
+  simulateShieldVehicleAbsorption,
 } from "./formulas.js";
 import type {
   CombatEncounter,
@@ -23,14 +23,9 @@ import type {
   D20Attributes,
   D20CombatConfig,
   D20CombatDelta,
-  D20CombatState
+  D20CombatState,
 } from "./schema.js";
-import {
-  DEFAULT_ARMOR,
-  DEFAULT_WEAPON,
-  MAX_COMBAT_ALLIES,
-  MAX_COMBAT_ENEMIES
-} from "./schema.js";
+import { DEFAULT_ARMOR, DEFAULT_WEAPON, MAX_COMBAT_ALLIES, MAX_COMBAT_ENEMIES } from "./schema.js";
 
 const DEFAULT_CONFIG: D20CombatConfig = {
   autoCalcAC: true,
@@ -47,7 +42,7 @@ const DEFAULT_CONFIG: D20CombatConfig = {
   protagonistMinHP: 0,
   defaultWeapon: DEFAULT_WEAPON,
   defaultArmor: DEFAULT_ARMOR,
-  defaultRoleTitle: "冒险者"
+  defaultRoleTitle: "冒险者",
 };
 
 const EMPTY_ENCOUNTER: CombatEncounter = {
@@ -55,7 +50,7 @@ const EMPTY_ENCOUNTER: CombatEncounter = {
   round: 0,
   initiativeOwner: "none",
   allies: {},
-  enemies: {}
+  enemies: {},
 };
 
 export function createInitialD20CombatState(): D20CombatState {
@@ -65,7 +60,7 @@ export function createInitialD20CombatState(): D20CombatState {
     con: 10,
     int: 10,
     wis: 10,
-    cha: 10
+    cha: 10,
   };
   return {
     roleTitle: DEFAULT_CONFIG.defaultRoleTitle,
@@ -82,7 +77,7 @@ export function createInitialD20CombatState(): D20CombatState {
     armor: DEFAULT_ARMOR,
     attributes,
     encounter: EMPTY_ENCOUNTER,
-    config: DEFAULT_CONFIG
+    config: DEFAULT_CONFIG,
   };
 }
 
@@ -95,9 +90,7 @@ function clampInt(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, Math.round(value)));
 }
 
-function readMvuBaseBuffs(
-  ctx?: PluginExecutionContext
-): Readonly<Record<string, string>> | null {
+function readMvuBaseBuffs(ctx?: PluginExecutionContext): Readonly<Record<string, string>> | null {
   if (!ctx) return null;
   const raw = ctx.readNamespace("mvu-base");
   if (!isPlainRecord(raw) || !isPlainRecord(raw.buffs)) return null;
@@ -115,9 +108,7 @@ function readMvuBaseRoleNames(ctx?: PluginExecutionContext): ReadonlySet<string>
   return new Set(Object.keys(raw.roles));
 }
 
-function extractEnemyCores(
-  enemies: Readonly<Record<string, CombatUnit>>
-): readonly string[] {
+function extractEnemyCores(enemies: Readonly<Record<string, CombatUnit>>): readonly string[] {
   const cores: string[] = [];
   for (const key of Object.keys(enemies)) {
     const trimmed = key.trim();
@@ -127,7 +118,7 @@ function extractEnemyCores(
 }
 
 function buildAlliesPayload(
-  allies: Readonly<Record<string, CombatUnit>>
+  allies: Readonly<Record<string, CombatUnit>>,
 ): Readonly<Record<string, { readonly hp: number; readonly maxHp: number }>> {
   const out: Record<string, { readonly hp: number; readonly maxHp: number }> = {};
   for (const [k, u] of Object.entries(allies)) {
@@ -139,12 +130,10 @@ function buildAlliesPayload(
 function mergeUnit(
   name: string,
   prevUnit: CombatUnit | undefined,
-  delta: CombatUnitDelta
+  delta: CombatUnitDelta,
 ): CombatUnit {
   const maxHp =
-    delta.maxHp !== undefined
-      ? clampInt(delta.maxHp, 1, 100_000)
-      : (prevUnit?.maxHp ?? 10);
+    delta.maxHp !== undefined ? clampInt(delta.maxHp, 1, 100_000) : (prevUnit?.maxHp ?? 10);
   const rawHp =
     delta.hp !== undefined
       ? delta.hp
@@ -155,8 +144,7 @@ function mergeUnit(
   const count = delta.count !== undefined ? clampInt(delta.count, 0, 999) : prevUnit?.count;
   const maxCount =
     delta.maxCount !== undefined ? clampInt(delta.maxCount, 1, 999) : prevUnit?.maxCount;
-  const isConstruct =
-    delta.isConstruct !== undefined ? delta.isConstruct : prevUnit?.isConstruct;
+  const isConstruct = delta.isConstruct !== undefined ? delta.isConstruct : prevUnit?.isConstruct;
 
   return {
     name,
@@ -168,7 +156,7 @@ function mergeUnit(
     status: delta.status ?? prevUnit?.status ?? "正常",
     ...(count !== undefined ? { count } : {}),
     ...(maxCount !== undefined ? { maxCount } : {}),
-    ...(isConstruct !== undefined ? { isConstruct } : {})
+    ...(isConstruct !== undefined ? { isConstruct } : {}),
   };
 }
 
@@ -185,7 +173,7 @@ export function migrateD20CombatState(oldState: unknown): D20CombatState {
     con: typeof attrsRaw.con === "number" ? clampInt(attrsRaw.con, 1, 30) : base.attributes.con,
     int: typeof attrsRaw.int === "number" ? clampInt(attrsRaw.int, 1, 30) : base.attributes.int,
     wis: typeof attrsRaw.wis === "number" ? clampInt(attrsRaw.wis, 1, 30) : base.attributes.wis,
-    cha: typeof attrsRaw.cha === "number" ? clampInt(attrsRaw.cha, 1, 30) : base.attributes.cha
+    cha: typeof attrsRaw.cha === "number" ? clampInt(attrsRaw.cha, 1, 30) : base.attributes.cha,
   };
 
   const maxHp =
@@ -269,7 +257,7 @@ export function migrateD20CombatState(oldState: unknown): D20CombatState {
     defaultRoleTitle:
       typeof cfgRaw.defaultRoleTitle === "string" && cfgRaw.defaultRoleTitle.trim().length > 0
         ? cfgRaw.defaultRoleTitle.slice(0, 60)
-        : DEFAULT_CONFIG.defaultRoleTitle
+        : DEFAULT_CONFIG.defaultRoleTitle,
   };
 
   return {
@@ -290,14 +278,14 @@ export function migrateD20CombatState(oldState: unknown): D20CombatState {
     armor,
     attributes,
     encounter: EMPTY_ENCOUNTER,
-    config
+    config,
   };
 }
 
 export function reduceD20CombatStateV2(
   prev: D20CombatState,
   delta: D20CombatDelta,
-  ctx?: PluginExecutionContext
+  ctx?: PluginExecutionContext,
 ): PluginMutationOutput<D20CombatState> {
   const events: DomainEventInput[] = [];
   const cues: StageCue[] = [];
@@ -312,7 +300,7 @@ export function reduceD20CombatStateV2(
     con: delta.attributes?.con ?? prev.attributes.con,
     int: delta.attributes?.int ?? prev.attributes.int,
     wis: delta.attributes?.wis ?? prev.attributes.wis,
-    cha: delta.attributes?.cha ?? prev.attributes.cha
+    cha: delta.attributes?.cha ?? prev.attributes.cha,
   };
 
   let nextMaxHp = prev.maxHp;
@@ -362,7 +350,7 @@ export function reduceD20CombatStateV2(
       if (totalAbsorbed > 0) {
         events.push({
           type: "mvu.buffs.absorb_damage",
-          payload: { amount: incomingDamage }
+          payload: { amount: incomingDamage },
         });
       }
       nextHp = Math.max(0, nextHp - preview.overflowToHp);
@@ -371,7 +359,7 @@ export function reduceD20CombatStateV2(
       type: "damage_taken",
       actors: ["主角"],
       deltas: { hp: nextHp - prev.hp },
-      tone: nextHp <= 0 ? "critical" : "warning"
+      tone: nextHp <= 0 ? "critical" : "warning",
     });
   }
 
@@ -470,10 +458,9 @@ export function reduceD20CombatStateV2(
         nextEncounter = {
           active: shouldBeActive,
           round: delta.encounter.round ?? (wasInWar ? prev.encounter.round : 1),
-          initiativeOwner:
-            delta.encounter.initiativeOwner ?? prev.encounter.initiativeOwner,
+          initiativeOwner: delta.encounter.initiativeOwner ?? prev.encounter.initiativeOwner,
           allies: nextAllies,
-          enemies: trimmedEnemies
+          enemies: trimmedEnemies,
         };
       }
     }
@@ -500,8 +487,8 @@ export function reduceD20CombatStateV2(
     events.push({
       type: "combat.closed",
       payload: {
-        allies: buildAlliesPayload(lastAlliesSnapshot)
-      }
+        allies: buildAlliesPayload(lastAlliesSnapshot),
+      },
     });
   }
 
@@ -513,9 +500,7 @@ export function reduceD20CombatStateV2(
       nextMp = nextMaxMp;
       events.push({ type: "combat.rest.long", payload: {} });
     } else {
-      const roll =
-        delta.rest.explicitRoll ??
-        (ctx ? (ctx.rng.rollDice(1, 6)[0] ?? 4) : 4);
+      const roll = delta.rest.explicitRoll ?? (ctx ? (ctx.rng.rollDice(1, 6)[0] ?? 4) : 4);
       const hpHeal = Math.max(1, roll + conMod);
       const mpHeal = nextMaxMp > 0 ? Math.max(1, Math.floor(nextMaxMp * 0.5)) : 0;
       nextHp = Math.min(nextMaxHp, nextHp + hpHeal);
@@ -555,14 +540,14 @@ export function reduceD20CombatStateV2(
           gained,
           evenLevels,
           hpGain,
-          mpGain
-        }
+          mpGain,
+        },
       });
       cues.push({
         type: "level_up",
         actors: ["主角"],
         deltas: { level: gained, maxHp: hpGain, maxMp: mpGain },
-        tone: "positive"
+        tone: "positive",
       });
     }
   }
@@ -572,12 +557,14 @@ export function reduceD20CombatStateV2(
   const nextAc = cfg.autoCalcAC
     ? computeEffectiveArmorAC(nextArmor, nextAttrs, buffs, enemyCores, cfg.defaultArmor)
     : prev.ac;
-  const nextDc = cfg.autoCalcDC
-    ? computeAnomalyDC(nextPb, nextAttrs.wis, nextAttrs.con)
-    : prev.dc;
+  const nextDc = cfg.autoCalcDC ? computeAnomalyDC(nextPb, nextAttrs.wis, nextAttrs.con) : prev.dc;
 
   // Fallback minHP floor
-  if (cfg.protagonistMinHP > 0 && nextMaxHp >= cfg.protagonistMinHP && nextHp < cfg.protagonistMinHP) {
+  if (
+    cfg.protagonistMinHP > 0 &&
+    nextMaxHp >= cfg.protagonistMinHP &&
+    nextHp < cfg.protagonistMinHP
+  ) {
     nextHp = cfg.protagonistMinHP;
   }
 
@@ -596,20 +583,20 @@ export function reduceD20CombatStateV2(
     armor: nextArmor,
     attributes: nextAttrs,
     encounter: nextEncounter,
-    config: cfg
+    config: cfg,
   };
 
   return {
     nextState,
     ...(events.length > 0 ? { events } : {}),
-    ...(cues.length > 0 ? { cues } : {})
+    ...(cues.length > 0 ? { cues } : {}),
   };
 }
 
 export function reduceD20CombatState(
   prev: D20CombatState,
   delta: D20CombatDelta,
-  _world: WorldDomainSnapshot
+  _world: WorldDomainSnapshot,
 ): D20CombatState {
   const out = reduceD20CombatStateV2(prev, delta);
   if (out.rejected) return prev;
@@ -620,7 +607,7 @@ export function handleD20CombatAction(
   prev: D20CombatState,
   actionType: string,
   params: Readonly<Record<string, unknown>>,
-  ctx: PluginExecutionContext
+  ctx: PluginExecutionContext,
 ): PluginMutationOutput<D20CombatState> {
   if (actionType === "apply_damage") {
     const amount = params.amount;
@@ -632,7 +619,7 @@ export function handleD20CombatAction(
     if (out.rejected) return out;
     const fact: ActionFactInput = {
       summary: `主角受击 ${Math.round(amount)} 点${bypassShield ? "(穿盾真伤)" : ""} -> HP ${out.nextState.hp}/${out.nextState.maxHp}`,
-      tags: ["combat", "damage"]
+      tags: ["combat", "damage"],
     };
     return { ...out, actionFacts: [fact] };
   }
@@ -649,9 +636,9 @@ export function handleD20CombatAction(
       actionFacts: [
         {
           summary: `主角治疗 +${Math.round(amount)} -> HP ${out.nextState.hp}/${out.nextState.maxHp}`,
-          tags: ["heal"]
-        }
-      ]
+          tags: ["heal"],
+        },
+      ],
     };
   }
 
@@ -663,20 +650,16 @@ export function handleD20CombatAction(
       params.explicitRoll <= 6
         ? Math.floor(params.explicitRoll)
         : (ctx.rng.rollDice(1, 6)[0] ?? 4);
-    const out = reduceD20CombatStateV2(
-      prev,
-      { rest: { mode: "short", explicitRoll } },
-      ctx
-    );
+    const out = reduceD20CombatStateV2(prev, { rest: { mode: "short", explicitRoll } }, ctx);
     if (out.rejected) return out;
     return {
       ...out,
       actionFacts: [
         {
           summary: `短休(d6=${explicitRoll}) -> HP ${out.nextState.hp}/${out.nextState.maxHp}, MP ${out.nextState.mp}/${out.nextState.maxMp}`,
-          tags: ["rest", "short_rest"]
-        }
-      ]
+          tags: ["rest", "short_rest"],
+        },
+      ],
     };
   }
 
@@ -691,9 +674,9 @@ export function handleD20CombatAction(
       actionFacts: [
         {
           summary: `长休完毕 -> HP/MP 全满 (${out.nextState.hp}/${out.nextState.maxHp})`,
-          tags: ["rest", "long_rest"]
-        }
-      ]
+          tags: ["rest", "long_rest"],
+        },
+      ],
     };
   }
 
@@ -709,9 +692,9 @@ export function handleD20CombatAction(
       actionFacts: [
         {
           summary: `经验 +${Math.round(amount)} -> LV.${out.nextState.level} (EXP ${out.nextState.exp})`,
-          tags: ["exp"]
-        }
-      ]
+          tags: ["exp"],
+        },
+      ],
     };
   }
 
@@ -719,7 +702,7 @@ export function handleD20CombatAction(
     if (!prev.encounter.active) {
       return { rejected: true, reason: "No active combat encounter for initiative roll" };
     }
-    const enemyDcs = Object.values(prev.encounter.enemies).map(e => e.dc);
+    const enemyDcs = Object.values(prev.encounter.enemies).map((e) => e.dc);
     const targetDc = enemyDcs.length > 0 ? Math.max(...enemyDcs) : 10;
     const d20 = ctx.rng.rollDice(1, 20)[0] ?? 10;
     const dexMod = attrMod(prev.attributes.dex);
@@ -730,15 +713,15 @@ export function handleD20CombatAction(
         ...prev,
         encounter: {
           ...prev.encounter,
-          initiativeOwner: owner
-        }
+          initiativeOwner: owner,
+        },
       },
       actionFacts: [
         {
           summary: `先攻检定 d20(${d20})+敏调(${dexMod})=${total} vs DC${targetDc} -> ${owner === "player" ? "我方先攻" : "敌方先攻"}`,
-          tags: ["combat", "initiative"]
-        }
-      ]
+          tags: ["combat", "initiative"],
+        },
+      ],
     };
   }
 
@@ -750,7 +733,7 @@ export function handleD20CombatAction(
     if (out.rejected) return out;
     return {
       ...out,
-      actionFacts: [{ summary: "战斗已脱战收束", tags: ["combat"] }]
+      actionFacts: [{ summary: "战斗已脱战收束", tags: ["combat"] }],
     };
   }
 
@@ -760,7 +743,7 @@ export function handleD20CombatAction(
 export function handleD20CombatEvent(
   prev: D20CombatState,
   event: DomainEvent,
-  ctx: PluginExecutionContext
+  ctx: PluginExecutionContext,
 ): PluginMutationOutput<D20CombatState> {
   if (event.type === "mvu.baseline.collapsed") {
     if (!prev.encounter.active || !prev.config.autoCombatClose) {
@@ -770,14 +753,14 @@ export function handleD20CombatEvent(
     return {
       nextState: {
         ...prev,
-        encounter: EMPTY_ENCOUNTER
+        encounter: EMPTY_ENCOUNTER,
       },
       events: [
         {
           type: "combat.closed",
-          payload: { allies: alliesSnapshot, reason: "baseline_collapsed" }
-        }
-      ]
+          payload: { allies: alliesSnapshot, reason: "baseline_collapsed" },
+        },
+      ],
     };
   }
 
@@ -808,9 +791,9 @@ export function handleD20CombatEvent(
       prev,
       {
         ...(weaponMatches ? { weapon: "无" } : {}),
-        ...(armorMatches ? { armor: "无" } : {})
+        ...(armorMatches ? { armor: "无" } : {}),
       },
-      ctx
+      ctx,
     );
   }
 
