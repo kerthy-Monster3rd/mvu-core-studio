@@ -1,3 +1,4 @@
+import type { WorldbookSyncEntry } from "@mvu/protocol";
 import { computeContentFingerprint } from "@mvu/kernel";
 
 export interface StWorldbookEntry {
@@ -18,7 +19,9 @@ export interface StWorldbookEntry {
 }
 
 export interface StWorldbookApi {
-  readonly getWorldbook?: (name: string) => Promise<readonly StWorldbookEntry[]> | readonly StWorldbookEntry[];
+  readonly getWorldbook?: (
+    name: string
+  ) => Promise<readonly StWorldbookEntry[]> | readonly StWorldbookEntry[];
   readonly createWorldbook?: (
     name: string,
     entries?: readonly StWorldbookEntry[]
@@ -35,28 +38,14 @@ export interface StWorldbookApi {
   readonly rebindChatWorldbook?: (name: string) => Promise<unknown> | unknown;
 }
 
-export interface AtlasLocationSnapshot {
-  readonly name: string;
-  readonly summary?: string;
-  readonly danger?: string;
-}
-
-export interface AtlasCharacterSnapshot {
-  readonly name: string;
-  readonly dossier: string;
-  readonly keywords?: readonly string[];
-  readonly chronicle?: readonly { readonly time?: string; readonly text: string }[];
-}
-
-export interface AtlasBranchSyncInput {
+export interface BranchWorldbookSyncInput {
   readonly api: StWorldbookApi;
   readonly characterName: string;
   readonly chatId: string;
-  readonly locations: readonly AtlasLocationSnapshot[];
-  readonly characters: readonly AtlasCharacterSnapshot[];
+  readonly entries: readonly WorldbookSyncEntry[];
 }
 
-export interface AtlasBranchSyncResult {
+export interface BranchWorldbookSyncResult {
   readonly ok: boolean;
   readonly bookName: string;
   readonly forkedFrom: string | null;
@@ -65,10 +54,11 @@ export interface AtlasBranchSyncResult {
 }
 
 export function buildBranchWorldbookName(characterName: string, chatId: string): string {
-  const safeChar = (characterName || "Char")
-    .trim()
-    .replace(/[^\p{L}\p{N}_-]+/gu, "_")
-    .slice(0, 24) || "Char";
+  const safeChar =
+    (characterName || "Char")
+      .trim()
+      .replace(/[^\p{L}\p{N}_-]+/gu, "_")
+      .slice(0, 24) || "Char";
   const branchTag = computeContentFingerprint(chatId || "default-chat").slice(0, 8);
   return `MVU_${safeChar}_${branchTag}`;
 }
@@ -76,9 +66,18 @@ export function buildBranchWorldbookName(characterName: string, chatId: string):
 export function resolveStWorldbookApiFromGlobal(): StWorldbookApi | null {
   if (typeof globalThis === "undefined") return null;
   const g = globalThis as Record<string, unknown>;
-  const getWorldbook = typeof g.getWorldbook === "function" ? (g.getWorldbook as StWorldbookApi["getWorldbook"]) : undefined;
-  const createWorldbook = typeof g.createWorldbook === "function" ? (g.createWorldbook as StWorldbookApi["createWorldbook"]) : undefined;
-  const replaceWorldbook = typeof g.replaceWorldbook === "function" ? (g.replaceWorldbook as StWorldbookApi["replaceWorldbook"]) : undefined;
+  const getWorldbook =
+    typeof g.getWorldbook === "function"
+      ? (g.getWorldbook as StWorldbookApi["getWorldbook"])
+      : undefined;
+  const createWorldbook =
+    typeof g.createWorldbook === "function"
+      ? (g.createWorldbook as StWorldbookApi["createWorldbook"])
+      : undefined;
+  const replaceWorldbook =
+    typeof g.replaceWorldbook === "function"
+      ? (g.replaceWorldbook as StWorldbookApi["replaceWorldbook"])
+      : undefined;
   const updateWorldbookWith =
     typeof g.updateWorldbookWith === "function"
       ? (g.updateWorldbookWith as StWorldbookApi["updateWorldbookWith"])
@@ -105,56 +104,27 @@ export function resolveStWorldbookApiFromGlobal(): StWorldbookApi | null {
   };
 }
 
-function buildGeneratedEntries(
-  locations: readonly AtlasLocationSnapshot[],
-  characters: readonly AtlasCharacterSnapshot[]
-): StWorldbookEntry[] {
-  const entries: StWorldbookEntry[] = [];
-  for (const loc of locations) {
-    const name = loc.name.trim();
-    if (!name) continue;
-    const tag = `[LOC_DOSSIER // ${name}]`;
-    const body = `${tag}\n${loc.summary?.trim() || "已探索地标"}${loc.danger === "danger" ? " [曾发生交锋]" : ""}`;
-    entries.push({
-      name: tag,
-      comment: tag,
-      keys: [name],
-      key: [name],
-      content: body,
-      enabled: true,
-      disable: false,
-      constant: false,
-      strategy: { type: "selective", keys: [name] },
-      order: 50
-    });
-  }
-
-  for (const ch of characters) {
-    const name = ch.name.trim();
-    if (!name) continue;
-    const tag = `[CHAR_DOSSIER // ${name}]`;
-    const keys = [
-      name,
-      ...(ch.keywords ?? []).map(k => k.trim()).filter(k => k.length > 0 && k !== name)
-    ];
-    const chronicle =
-      ch.chronicle && ch.chronicle.length > 0
-        ? `\n【近期经历】\n${ch.chronicle.map(ev => `- [${ev.time || "近期"}] ${ev.text}`).join("\n")}`
-        : "";
-    entries.push({
+function toStWorldbookEntries(entries: readonly WorldbookSyncEntry[]): StWorldbookEntry[] {
+  const out: StWorldbookEntry[] = [];
+  for (const item of entries) {
+    const tag = item.keyTag.trim();
+    const content = item.content.trim();
+    if (!tag || !content) continue;
+    const keys = item.keys.map(k => k.trim()).filter(k => k.length > 0);
+    out.push({
       name: tag,
       comment: tag,
       keys,
       key: keys,
-      content: `${tag}\n${ch.dossier.trim()}${chronicle}`,
+      content,
       enabled: true,
       disable: false,
       constant: false,
       strategy: { type: "selective", keys },
-      order: 52
+      order: item.order ?? 50
     });
   }
-  return entries;
+  return out;
 }
 
 function entryIdentity(entry: StWorldbookEntry): string {
@@ -179,17 +149,17 @@ function mergeGeneratedEntries(
 }
 
 /**
- * Migrated from MVU-Project-Masic atlas/02-atlas-engine-and-worldbook.js:
- * Synchronizes Atlas locations & character micro-dossiers into a per-chat/branch
- * SillyTavern native worldbook with green-light selective keywords, forking entries
- * from parent chat worldbook on branch change while preserving user-authored entries.
+ * Domain-agnostic SillyTavern per-chat/branch worldbook synchronization.
+ * Consumes `WorldbookSyncEntry[]` projected by the active `MvuRulepackPreset`,
+ * forks entries from the parent chat worldbook on branch change, and preserves
+ * user-authored entries.
  */
-export async function syncAtlasToStBranchWorldbook(
-  input: AtlasBranchSyncInput
-): Promise<AtlasBranchSyncResult> {
+export async function syncEntriesToStBranchWorldbook(
+  input: BranchWorldbookSyncInput
+): Promise<BranchWorldbookSyncResult> {
   const { api } = input;
   const expectedBook = buildBranchWorldbookName(input.characterName, input.chatId);
-  const generated = buildGeneratedEntries(input.locations, input.characters);
+  const generated = toStWorldbookEntries(input.entries);
   if (generated.length === 0) {
     return { ok: true, bookName: expectedBook, forkedFrom: null, upsertedCount: 0 };
   }
@@ -262,7 +232,7 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /**
- * Extracts legacy `[InitVar]` JSON initialization block from a chat floor or
+ * Extracts a `[InitVar]` JSON initialization block from a chat floor or
  * worldbook text safely without eval.
  */
 export function parseInitVarBlock(text: string): Readonly<Record<string, unknown>> | null {
@@ -282,112 +252,4 @@ export function parseInitVarBlock(text: string): Readonly<Record<string, unknown
     return null;
   }
   return null;
-}
-
-/**
- * Translates a parsed legacy `[InitVar]` JSON object into deterministic V2
- * plugin deltas (`mvu-base`, `d20-combat`, `items-economy`, `atlas`) for
- * zero-overwrite floor-0 seeding.
- */
-export function convertInitVarToDeltas(
-  initVar: Readonly<Record<string, unknown>>
-): Record<string, unknown> {
-  const mvuBase: Record<string, unknown> = {};
-  const mvuEnv: Record<string, string> = {};
-  const baselineMeters: Record<string, Record<string, number>> = {};
-  const d20Combat: Record<string, unknown> = {};
-  const itemsEcon: Record<string, unknown> = {};
-  const atlas: Record<string, unknown> = {};
-
-  const envObj = initVar["环境"];
-  if (isPlainRecord(envObj)) {
-    if (typeof envObj["时间"] === "string" && envObj["时间"].trim()) {
-      mvuEnv.time = envObj["时间"].trim();
-      atlas.time = envObj["时间"].trim();
-    }
-    if (typeof envObj["地点"] === "string" && envObj["地点"].trim()) {
-      mvuEnv.location = envObj["地点"].trim();
-      atlas.location = envObj["地点"].trim();
-    }
-    if (typeof envObj["当前目标"] === "string" && envObj["当前目标"].trim()) {
-      mvuEnv.currentGoal = envObj["当前目标"].trim();
-    }
-    if (typeof envObj["地点简记"] === "string" && envObj["地点简记"].trim()) {
-      mvuEnv.locationNote = envObj["地点简记"].trim();
-      atlas.locationSummary = envObj["地点简记"].trim();
-    }
-  }
-
-  const heroObj = initVar["主角"];
-  if (isPlainRecord(heroObj)) {
-    if (typeof heroObj["金钱"] === "number" && Number.isFinite(heroObj["金钱"])) {
-      mvuBase.goldSet = Math.max(0, Math.floor(heroObj["金钱"]));
-    }
-    const mpVal = heroObj["精力或法力"] ?? heroObj["精力"] ?? heroObj["法力"];
-    if (typeof mpVal === "number" && Number.isFinite(mpVal)) {
-      d20Combat.mpSet = Math.max(0, Math.floor(mpVal));
-    }
-    if (typeof heroObj["当前武器"] === "string" && heroObj["当前武器"].trim()) {
-      itemsEcon.equippedWeapon = heroObj["当前武器"].trim();
-      d20Combat.weapon = heroObj["当前武器"].trim();
-    }
-    if (typeof heroObj["当前防具"] === "string" && heroObj["当前防具"].trim()) {
-      itemsEcon.equippedArmor = heroObj["当前防具"].trim();
-      d20Combat.armor = heroObj["当前防具"].trim();
-    }
-    for (const [k, v] of Object.entries(heroObj)) {
-      if (k.endsWith("(底线)") && typeof v === "number" && Number.isFinite(v)) {
-        baselineMeters[k] = { current: Math.max(0, Math.round(v)) };
-      }
-    }
-  }
-
-  const invObj = initVar["道具"];
-  if (isPlainRecord(invObj)) {
-    const inventorySet: Record<string, number> = {};
-    for (const [itemName, qty] of Object.entries(invObj)) {
-      if (typeof qty === "number" && Number.isFinite(qty) && qty > 0) {
-        inventorySet[itemName] = Math.floor(qty);
-      }
-    }
-    if (Object.keys(inventorySet).length > 0) {
-      itemsEcon.inventorySet = inventorySet;
-    }
-  }
-
-  const buffsObj = initVar["状态Buff"];
-  if (isPlainRecord(buffsObj)) {
-    const buffsSet: Record<string, string> = {};
-    for (const [k, v] of Object.entries(buffsObj)) {
-      if (typeof v === "string" && v.trim()) {
-        buffsSet[k] = v.trim();
-      }
-    }
-    if (Object.keys(buffsSet).length > 0) {
-      mvuBase.buffsSet = buffsSet;
-    }
-  }
-
-  const skillsObj = initVar["技能"];
-  if (isPlainRecord(skillsObj)) {
-    const skillsSet: Record<string, string> = {};
-    for (const [k, v] of Object.entries(skillsObj)) {
-      if (typeof v === "string" && v.trim()) {
-        skillsSet[k] = v.trim();
-      }
-    }
-    if (Object.keys(skillsSet).length > 0) {
-      mvuBase.skillsSet = skillsSet;
-    }
-  }
-
-  if (Object.keys(mvuEnv).length > 0) mvuBase.env = mvuEnv;
-  if (Object.keys(baselineMeters).length > 0) mvuBase.baselineMeters = baselineMeters;
-
-  const deltas: Record<string, unknown> = {};
-  if (Object.keys(mvuBase).length > 0) deltas["mvu-base"] = mvuBase;
-  if (Object.keys(d20Combat).length > 0) deltas["d20-combat"] = d20Combat;
-  if (Object.keys(itemsEcon).length > 0) deltas["items-economy"] = itemsEcon;
-  if (Object.keys(atlas).length > 0) deltas["atlas"] = atlas;
-  return deltas;
 }

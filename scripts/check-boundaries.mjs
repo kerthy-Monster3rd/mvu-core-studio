@@ -694,9 +694,11 @@ for (const coreDir of ["protocol", "kernel", "subapi"]) {
   }
 }
 
-// Phase 7: Host-ST Preset Assembly Gate (no direct @mvu/plugin-* imports in non-test host-st source)
+// Phase 7 & Phase 9: Host-ST Preset Assembly & Zero-Domain-Leakage Gate
 const hostStDir = path.join(PACKAGES_DIR, "host-st", "src");
 const DIRECT_PLUGIN_IMPORT_RE = /from\s+["'](@mvu\/plugin-[^"']+)["']/;
+const HOST_ST_DOMAIN_LEAKAGE_RE =
+  /\b(mvu-base|d20-combat|items-economy|syncAtlasToStBranchWorldbook|convertInitVarToDeltas|LOC_DOSSIER|CHAR_DOSSIER)\b|namespaces\.atlas\b/;
 for (const filePath of walkFiles(hostStDir)) {
   if (!filePath.endsWith(".ts") && !filePath.endsWith(".tsx")) continue;
   if (filePath.includes(".test.")) continue;
@@ -710,6 +712,15 @@ for (const filePath of walkFiles(hostStDir)) {
         idx + 1,
         "HOST_ST_DIRECT_PLUGIN_IMPORT",
         `host-st must assemble business plugins via @mvu/preset-* instead of directly importing '${m[1]}'`
+      );
+    }
+    const leak = HOST_ST_DOMAIN_LEAKAGE_RE.exec(lines[idx]);
+    if (leak) {
+      report(
+        filePath,
+        idx + 1,
+        "HOST_ST_DOMAIN_LEAKAGE",
+        `host-st must remain domain-agnostic and delegate '${leak[0]}' to MvuRulepackPreset`
       );
     }
   }
