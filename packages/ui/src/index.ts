@@ -49,6 +49,7 @@ export type {
   ParsedCharacterData,
   ParsedTimeData,
   ParsedDirectorNotesData,
+  SegmentStructuredMessageOptions,
   StructuredMessageSegment
 } from "./structuredTags.js";
 
@@ -59,6 +60,7 @@ export {
   DirectorNotesCard,
   CustomTagCardFallback,
   createStructuredTagRegistry,
+  createMasicDefaultTagRenderers,
   RichMessageContent
 } from "./StructuredTagCards.js";
 export type {
@@ -69,6 +71,7 @@ export type {
   StructuredTagRenderContext,
   StructuredTagRenderer,
   StructuredTagRegistry,
+  CreateMasicDefaultTagRenderersOptions,
   CustomTagCardFallbackProps,
   RichMessageContentProps
 } from "./StructuredTagCards.js";

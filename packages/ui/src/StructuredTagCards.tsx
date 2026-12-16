@@ -2,7 +2,13 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 import { SafeMarkdown } from "./safeMarkdown.js";
 import type { SafeMarkdownCache } from "./safeMarkdown.js";
-import { segmentStructuredMessage } from "./structuredTags.js";
+import {
+  parseCharacterTag,
+  parseDirectorNotesTag,
+  parseFightTag,
+  parseTimeTag,
+  segmentStructuredMessage
+} from "./structuredTags.js";
 import type {
   ParsedCharacterData,
   ParsedDirectorNotesData,
@@ -515,10 +521,58 @@ export function CustomTagCardFallback(props: CustomTagCardFallbackProps) {
   );
 }
 
+export interface CreateMasicDefaultTagRenderersOptions {
+  readonly onSaveCharacter?: (raw: string, parsed: ParsedCharacterData) => void;
+}
+
+/**
+ * Returns the default Masic structured tag renderers (`fight`, `character`,
+ * `time`, `director_notes`) as pluggable `StructuredTagRenderer[]` entries so
+ * hosts/presets can compose, override, or omit them cleanly.
+ */
+export function createMasicDefaultTagRenderers(
+  options: CreateMasicDefaultTagRenderersOptions = {}
+): readonly StructuredTagRenderer[] {
+  return [
+    {
+      id: "masic:fight",
+      tagName: "fight",
+      title: "战斗 / 检定 / 结算",
+      render: raw => <FightTagCard data={parseFightTag(raw)} />
+    },
+    {
+      id: "masic:character",
+      tagName: "character",
+      title: "角色档案",
+      render: raw => (
+        <CharacterTagCard
+          data={parseCharacterTag(raw)}
+          raw={raw}
+          {...(options.onSaveCharacter ? { onSaveCharacter: options.onSaveCharacter } : {})}
+        />
+      )
+    },
+    {
+      id: "masic:time",
+      tagName: "time",
+      title: "时间 / 地点",
+      render: raw => <TimeTagCard data={parseTimeTag(raw)} />
+    },
+    {
+      id: "masic:director_notes",
+      tagName: "director_notes",
+      title: "导演笔记",
+      render: raw => <DirectorNotesCard data={parseDirectorNotesTag(raw)} />
+    }
+  ];
+}
+
 export interface RichMessageContentProps {
   readonly text: string;
   readonly cache?: SafeMarkdownCache;
   readonly enableStructuredCards?: boolean;
+  /** When true, disables hardcoded built-in tag parsing so only `customTagRenderers` are active. */
+  readonly disableBuiltinTags?: boolean;
   readonly onSaveCharacter?: (raw: string, parsed: ParsedCharacterData) => void;
   readonly customTagRenderers?: readonly StructuredTagRenderer[];
 }
@@ -550,7 +604,8 @@ export function RichMessageContent(props: RichMessageContentProps) {
 
   const segments = segmentStructuredMessage(
     props.text,
-    extraTagNames.length > 0 ? extraTagNames : undefined
+    extraTagNames.length > 0 ? extraTagNames : undefined,
+    { includeBuiltins: props.disableBuiltinTags !== true }
   );
   if (segments.length === 0) {
     return (
@@ -560,6 +615,38 @@ export function RichMessageContent(props: RichMessageContentProps) {
       />
     );
   }
+
+  const renderCustomNode = (
+    renderer: StructuredTagRenderer,
+    tagName: string,
+    raw: string,
+    unclosed: boolean,
+    key: string
+  ): ReactNode => {
+    try {
+      const rendered = renderer.render(raw, { tagName, unclosed });
+      return (
+        <div
+          key={key}
+          data-mvu-card="custom"
+          data-mvu-custom-tag={tagName}
+          data-mvu-custom-renderer={renderer.id}
+        >
+          {rendered}
+        </div>
+      );
+    } catch (err) {
+      return (
+        <CustomTagCardFallback
+          key={key}
+          tagName={tagName}
+          raw={raw}
+          {...(renderer.title ? { title: renderer.title } : {})}
+          errorReason={err instanceof Error ? err.message : String(err)}
+        />
+      );
+    }
+  };
 
   return (
     <div className="mvu-rich-msg">
@@ -573,9 +660,18 @@ export function RichMessageContent(props: RichMessageContentProps) {
                 {...(props.cache ? { cache: props.cache } : {})}
               />
             );
-          case "fight":
+          case "fight": {
+            const override = customMap.get("fight");
+            if (override) {
+              return renderCustomNode(override, "fight", seg.raw, seg.unclosed, `fight-${idx}`);
+            }
             return <FightTagCard key={`fight-${idx}`} data={seg.parsed} />;
-          case "character":
+          }
+          case "character": {
+            const override = customMap.get("character");
+            if (override) {
+              return renderCustomNode(override, "character", seg.raw, seg.unclosed, `char-${idx}`);
+            }
             return (
               <CharacterTagCard
                 key={`char-${idx}`}
@@ -584,10 +680,27 @@ export function RichMessageContent(props: RichMessageContentProps) {
                 {...(props.onSaveCharacter ? { onSaveCharacter: props.onSaveCharacter } : {})}
               />
             );
-          case "time":
+          }
+          case "time": {
+            const override = customMap.get("time");
+            if (override) {
+              return renderCustomNode(override, "time", seg.raw, seg.unclosed, `time-${idx}`);
+            }
             return <TimeTagCard key={`time-${idx}`} data={seg.parsed} />;
-          case "director_notes":
+          }
+          case "director_notes": {
+            const override = customMap.get("director_notes");
+            if (override) {
+              return renderCustomNode(
+                override,
+                "director_notes",
+                seg.raw,
+                seg.unclosed,
+                `dn-${idx}`
+              );
+            }
             return <DirectorNotesCard key={`dn-${idx}`} data={seg.parsed} />;
+          }
           case "custom": {
             const renderer = customMap.get(seg.tagName);
             if (!renderer) {
@@ -599,32 +712,7 @@ export function RichMessageContent(props: RichMessageContentProps) {
                 />
               );
             }
-            try {
-              const rendered = renderer.render(seg.raw, {
-                tagName: seg.tagName,
-                unclosed: seg.unclosed
-              });
-              return (
-                <div
-                  key={`custom-${idx}`}
-                  data-mvu-card="custom"
-                  data-mvu-custom-tag={seg.tagName}
-                  data-mvu-custom-renderer={renderer.id}
-                >
-                  {rendered}
-                </div>
-              );
-            } catch (err) {
-              return (
-                <CustomTagCardFallback
-                  key={`custom-${idx}`}
-                  tagName={seg.tagName}
-                  raw={seg.raw}
-                  {...(renderer.title ? { title: renderer.title } : {})}
-                  errorReason={err instanceof Error ? err.message : String(err)}
-                />
-              );
-            }
+            return renderCustomNode(renderer, seg.tagName, seg.raw, seg.unclosed, `custom-${idx}`);
           }
         }
       })}
