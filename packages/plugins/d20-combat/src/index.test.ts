@@ -78,8 +78,10 @@ describe("@mvu/plugin-d20-combat", () => {
     expect(s1.ac).toBe(11);
     expect(s1.dc).toBe(12); // 8 + 2 + max(+1, +2)
 
+    const reduceV2 = plugin.reduceV2;
+    if (!reduceV2) throw new Error("expected reduceV2");
     // Level up 1 -> 2 (exp +300): conMod=+2 -> hpGain = (5+2)*1=7, mpGain=4, emits combat.level_up
-    const lvOut = plugin.reduceV2!(s1, { expDelta: 300 }, ctx);
+    const lvOut = reduceV2(s1, { expDelta: 300 }, ctx);
     expect("rejected" in lvOut && lvOut.rejected).toBeFalsy();
     if (!("rejected" in lvOut && lvOut.rejected) && "nextState" in lvOut) {
       expect(lvOut.nextState.level).toBe(2);
@@ -91,7 +93,7 @@ describe("@mvu/plugin-d20-combat", () => {
     }
 
     // Downed on same turn as level-up must NOT full-heal HP/MP
-    const downedLvOut = plugin.reduceV2!(s1, { damage: 50, expDelta: 300 }, ctx);
+    const downedLvOut = reduceV2(s1, { damage: 50, expDelta: 300 }, ctx);
     if (!("rejected" in downedLvOut && downedLvOut.rejected) && "nextState" in downedLvOut) {
       expect(downedLvOut.nextState.level).toBe(2);
       expect(downedLvOut.nextState.hp).toBe(0);
@@ -115,15 +117,17 @@ describe("@mvu/plugin-d20-combat", () => {
     const ctxWithBuffs = makeCtx({ buffs });
     const s0 = plugin.initialState();
 
+    const reduceV2 = plugin.reduceV2;
+    if (!reduceV2) throw new Error("expected reduceV2");
     // Regular damage: 16 -> 14 absorbed by shield+vehicle, only 2 hits HP (12 -> 10)
-    const outNormal = plugin.reduceV2!(s0, { damage: 16 }, ctxWithBuffs);
+    const outNormal = reduceV2(s0, { damage: 16 }, ctxWithBuffs);
     if (!("rejected" in outNormal && outNormal.rejected) && "nextState" in outNormal) {
       expect(outNormal.nextState.hp).toBe(10);
       expect(outNormal.events?.some((e) => e.type === "mvu.buffs.absorb_damage")).toBe(true);
     }
 
     // True damage bypasses shield & vehicle completely: 5 hits HP directly (12 -> 7)
-    const outTrue = plugin.reduceV2!(s0, { damage: 5, bypassShield: true }, ctxWithBuffs);
+    const outTrue = reduceV2(s0, { damage: 5, bypassShield: true }, ctxWithBuffs);
     if (!("rejected" in outTrue && outTrue.rejected) && "nextState" in outTrue) {
       expect(outTrue.nextState.hp).toBe(7);
       expect(outTrue.events?.some((e) => e.type === "mvu.buffs.absorb_damage")).toBeFalsy();
@@ -157,8 +161,10 @@ describe("@mvu/plugin-d20-combat", () => {
       TEST_WORLD,
     );
 
+    const reduceV2 = plugin.reduceV2;
+    if (!reduceV2) throw new Error("expected reduceV2");
     // Drop enemy swarm to 50% -> flips 围攻 -> 崩溃; drop construct & ally to 0HP
-    const outMid = plugin.reduceV2!(
+    const outMid = reduceV2(
       s0,
       {
         encounter: {
@@ -174,7 +180,7 @@ describe("@mvu/plugin-d20-combat", () => {
       expect(outMid.nextState.encounter.allies["艾琳娜"]?.status).toBe("倒地濒死");
 
       // Wipe enemy -> auto-closes combat & emits combat.closed with ally snapshot
-      const outWipe = plugin.reduceV2!(
+      const outWipe = reduceV2(
         outMid.nextState,
         { encounter: { enemiesSet: { 敌集群: { hp: 0 } } } },
         ctx,
@@ -202,8 +208,11 @@ describe("@mvu/plugin-d20-combat", () => {
       TEST_WORLD,
     );
 
+    const handleAction = plugin.handleAction;
+    const handleEvent = plugin.handleEvent;
+    if (!handleAction || !handleEvent) throw new Error("expected handleAction and handleEvent");
     // Short rest with d6=5 + conMod(+1) = +6 HP, +5 MP (50% of 10)
-    const shortRes = plugin.handleAction!(s0, "short_rest", { explicitRoll: 5 }, ctx);
+    const shortRes = handleAction(s0, "short_rest", { explicitRoll: 5 }, ctx);
     expect(shortRes.rejected).toBeFalsy();
     if (!shortRes.rejected) {
       expect(shortRes.nextState.hp).toBe(11);
@@ -211,7 +220,7 @@ describe("@mvu/plugin-d20-combat", () => {
     }
 
     // Long rest restores full HP/MP and emits combat.rest.long
-    const longRes = plugin.handleAction!(s0, "long_rest", {}, ctx);
+    const longRes = handleAction(s0, "long_rest", {}, ctx);
     expect(longRes.rejected).toBeFalsy();
     if (!longRes.rejected) {
       expect(longRes.nextState.hp).toBe(13);
@@ -220,11 +229,7 @@ describe("@mvu/plugin-d20-combat", () => {
     }
 
     // items.carrier.depleted resets depleted equipped weapon to default
-    const depOut = plugin.handleEvent!(
-      s0,
-      makeEvent("items.carrier.depleted", { coreName: "短剑" }),
-      ctx,
-    );
+    const depOut = handleEvent(s0, makeEvent("items.carrier.depleted", { coreName: "短剑" }), ctx);
     expect(depOut.rejected).toBeFalsy();
     if (!depOut.rejected) {
       expect(depOut.nextState.weapon).toBe(s0.config.defaultWeapon);

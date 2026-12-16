@@ -130,7 +130,7 @@ export function createLootRenderer(
       outlineMode: rig.outlineMode || "cq02",
       outlineRatio: rig.outlineRatio || 0.2,
     });
-    if (!res || !res.width || !res.height) return false;
+    if (!res?.width || !res.height) return false;
     if (!lootScratchCv) lootScratchCv = kernel.createOffscreen(res.width, res.height);
     if (!lootScratchCv) return false;
     if (lootScratchCv.width !== res.width || lootScratchCv.height !== res.height) {

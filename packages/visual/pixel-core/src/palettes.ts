@@ -27,7 +27,7 @@ export function isRecord(v: unknown): v is Record<string, unknown> {
 }
 
 export function clamp(v: number, lo: number, hi: number): number {
-  return v < lo ? lo : v > hi ? hi : v;
+  return v < lo ? lo : Math.min(v, hi);
 }
 
 export function lerp(a: number, b: number, t: number): number {
@@ -46,12 +46,12 @@ export function easeOutQuad(t: number): number {
 
 export function easeOutCubic(t: number): number {
   const x = clamp(t, 0, 1);
-  return 1 - Math.pow(1 - x, 3);
+  return 1 - (1 - x) ** 3;
 }
 
 export function easeOutExpo(t: number): number {
   const x = clamp(t, 0, 1);
-  return x >= 1 ? 1 : 1 - Math.pow(2, -10 * x);
+  return x >= 1 ? 1 : 1 - 2 ** (-10 * x);
 }
 
 export function hash32(str: string): number {
@@ -325,7 +325,9 @@ export function buildHd2dPalette(spec?: Hd2dPaletteSpec): Hd2dPalette {
   };
 }
 
-export const BUILTIN_PALETTES: Readonly<Record<string, Hd2dPalette>> = Object.freeze({
+export const BUILTIN_PALETTES: Readonly<Record<string, Hd2dPalette>> & {
+  readonly octopath_hd2d: Hd2dPalette;
+} = Object.freeze({
   octopath_hd2d: buildHd2dPalette({ name: "HD-2D 全彩" }),
   octopath_cinematic: buildHd2dPalette({
     name: "HD-2D 深影",
@@ -617,7 +619,7 @@ export function createPaletteRegistry(defaultId = "octopath_hd2d"): PaletteRegis
 
   const normalizePaletteId = (id?: string): string => {
     const key = String(id || "").trim();
-    if (key && (custom.has(key) || Object.prototype.hasOwnProperty.call(BUILTIN_PALETTES, key))) {
+    if (key && (custom.has(key) || Object.hasOwn(BUILTIN_PALETTES, key))) {
       return key;
     }
     return "octopath_hd2d";
@@ -633,7 +635,7 @@ export function createPaletteRegistry(defaultId = "octopath_hd2d"): PaletteRegis
     },
     getPalette(overrideId?: string): Hd2dPalette {
       const key = normalizePaletteId(overrideId || activeId);
-      return custom.get(key) ?? BUILTIN_PALETTES[key] ?? BUILTIN_PALETTES.octopath_hd2d!;
+      return custom.get(key) ?? BUILTIN_PALETTES[key] ?? BUILTIN_PALETTES.octopath_hd2d;
     },
     listPaletteIds(): string[] {
       return [...Object.keys(BUILTIN_PALETTES), ...custom.keys()];
@@ -1006,7 +1008,7 @@ export function measurePixelText(text: string, scale = 1): number {
   for (let i = 0; i < s.length; i++) {
     const ch = s.charAt(i);
     const g = PX_GLYPH_5[ch];
-    const glyphW = g && g[0] ? g[0].length : 3;
+    const glyphW = g?.[0] ? g[0].length : 3;
     w += glyphW * scale + scale;
   }
   return Math.max(0, w - scale);

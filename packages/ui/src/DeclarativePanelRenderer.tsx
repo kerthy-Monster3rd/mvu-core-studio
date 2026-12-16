@@ -7,11 +7,13 @@ import type {
   DeclarativePanelWidget,
 } from "@mvu/protocol";
 
-export type DeclarativeActionDispatcher = (
-  pluginId: string,
-  actionType: string,
-  params?: Readonly<Record<string, unknown>>,
-) => CustomViewDispatchResult | void;
+export type DeclarativeActionDispatcher =
+  | ((
+      pluginId: string,
+      actionType: string,
+      params?: Readonly<Record<string, unknown>>,
+    ) => CustomViewDispatchResult | undefined)
+  | ((pluginId: string, actionType: string, params?: Readonly<Record<string, unknown>>) => void);
 
 export interface DeclarativePanelRendererProps {
   readonly spec: DeclarativePanelSpec;

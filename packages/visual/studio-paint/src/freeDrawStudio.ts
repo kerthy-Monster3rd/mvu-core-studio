@@ -655,7 +655,7 @@ export function createFreeDrawStudio(
       canvasEl.width = 0;
       canvasEl.height = 0;
     }
-    if (rootEl && rootEl.parentNode) {
+    if (rootEl?.parentNode) {
       rootEl.parentNode.removeChild(rootEl);
     }
 

@@ -63,7 +63,9 @@ function readThemeColors(hostEl: HTMLElement): AtlasThemeColors {
 /**
  * Releases GPU backing buffers for all canvases under a container.
  */
-export function releaseCanvasMemory(root: HTMLElement | null): number {
+export function releaseCanvasMemory(
+  root: { querySelectorAll(selector: string): Iterable<{ width: number; height: number }> } | null,
+): number {
   if (!root) return 0;
   let released = 0;
   const canvases = root.querySelectorAll("canvas");

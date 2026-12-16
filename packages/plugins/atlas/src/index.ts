@@ -13,12 +13,8 @@ import {
 } from "./reducer.js";
 import type { AtlasDelta, AtlasPluginState } from "./schema.js";
 import {
-  ATLAS_BIOMES,
-  BIOME_META,
   MAX_ATLAS_EDGES,
   MAX_ATLAS_NODES,
-  MAX_CHRONICLE_PER_CHAR,
-  MAX_KEYWORDS_PER_CHAR,
   MAX_PENDING_LORE_KEYS,
   MAX_ROSTER_CHARS,
   validateAtlasDelta,

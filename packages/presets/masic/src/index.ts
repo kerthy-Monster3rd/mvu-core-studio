@@ -16,6 +16,8 @@ import { buildMasicWorldbookSyncEntries } from "./worldbookProjection.js";
 
 export { translateMasicInitSeed } from "./initSeed.js";
 export { buildMasicWorldbookSyncEntries } from "./worldbookProjection.js";
+export { classifyMasicD20RollOutcome, createMasicDefaultTagRenderers } from "./tagRenderers.js";
+export type { CreateMasicDefaultTagRenderersOptions } from "./tagRenderers.js";
 
 export const MASIC_RULEPACK_PRESET_ID = "masic-v810" as const;
 

@@ -299,7 +299,7 @@ function isMutationOutputObject(value: unknown): value is PluginMutationOutput<u
   if (value.rejected === true && typeof value.reason === "string") {
     return true;
   }
-  if (Object.prototype.hasOwnProperty.call(value, "nextState")) {
+  if (Object.hasOwn(value, "nextState")) {
     return true;
   }
   return false;
@@ -488,15 +488,11 @@ function adaptPlugin<TState, TDelta>(
       ancestor: SessionStateEnvelope | null,
       overrideNamespaces?: Readonly<Record<string, unknown>>,
     ) {
-      if (
-        overrideNamespaces !== undefined &&
-        Object.prototype.hasOwnProperty.call(overrideNamespaces, plugin.id)
-      ) {
+      if (overrideNamespaces !== undefined && Object.hasOwn(overrideNamespaces, plugin.id)) {
         return { ok: true, state: overrideNamespaces[plugin.id] };
       }
 
-      const hasNamespace =
-        ancestor !== null && Object.prototype.hasOwnProperty.call(ancestor.namespaces, plugin.id);
+      const hasNamespace = ancestor !== null && Object.hasOwn(ancestor.namespaces, plugin.id);
 
       if (!hasNamespace) {
         try {
@@ -535,54 +531,69 @@ function adaptPlugin<TState, TDelta>(
     },
 
     ...(plugin.reduceV2
-      ? {
-          reduceV2(prevState: unknown, delta: unknown, ctx: PluginExecutionContext) {
-            const typedPrev = prevState as TState;
-            const typedDelta = delta as TDelta;
-            return plugin.reduceV2!(typedPrev, typedDelta, ctx);
-          },
-        }
+      ? (() => {
+          const reduceV2Fn = plugin.reduceV2;
+          return {
+            reduceV2(prevState: unknown, delta: unknown, ctx: PluginExecutionContext) {
+              const typedPrev = prevState as TState;
+              const typedDelta = delta as TDelta;
+              return reduceV2Fn(typedPrev, typedDelta, ctx);
+            },
+          };
+        })()
       : {}),
 
     ...(plugin.handleAction
-      ? {
-          handleAction(
-            prevState: unknown,
-            actionType: string,
-            params: Readonly<Record<string, unknown>>,
-            ctx: PluginExecutionContext,
-          ) {
-            const typedPrev = prevState as TState;
-            return plugin.handleAction!(typedPrev, actionType, params, ctx);
-          },
-        }
+      ? (() => {
+          const handleActionFn = plugin.handleAction;
+          return {
+            handleAction(
+              prevState: unknown,
+              actionType: string,
+              params: Readonly<Record<string, unknown>>,
+              ctx: PluginExecutionContext,
+            ) {
+              const typedPrev = prevState as TState;
+              return handleActionFn(typedPrev, actionType, params, ctx);
+            },
+          };
+        })()
       : {}),
 
     ...(plugin.handleEvent
-      ? {
-          handleEvent(prevState: unknown, event: DomainEvent, ctx: PluginExecutionContext) {
-            const typedPrev = prevState as TState;
-            return plugin.handleEvent!(typedPrev, event, ctx);
-          },
-        }
+      ? (() => {
+          const handleEventFn = plugin.handleEvent;
+          return {
+            handleEvent(prevState: unknown, event: DomainEvent, ctx: PluginExecutionContext) {
+              const typedPrev = prevState as TState;
+              return handleEventFn(typedPrev, event, ctx);
+            },
+          };
+        })()
       : {}),
 
     ...(plugin.buildCodexEntries
-      ? {
-          buildCodexEntries(state: unknown, ctx: PluginReadContext) {
-            const typedState = state as TState;
-            return plugin.buildCodexEntries!(typedState, ctx);
-          },
-        }
+      ? (() => {
+          const buildCodexEntriesFn = plugin.buildCodexEntries;
+          return {
+            buildCodexEntries(state: unknown, ctx: PluginReadContext) {
+              const typedState = state as TState;
+              return buildCodexEntriesFn(typedState, ctx);
+            },
+          };
+        })()
       : {}),
 
     ...(plugin.buildDeclarativePanel
-      ? {
-          buildDeclarativePanel(state: unknown, ctx: PluginReadContext) {
-            const typedState = state as TState;
-            return plugin.buildDeclarativePanel!(typedState, ctx);
-          },
-        }
+      ? (() => {
+          const buildDeclarativePanelFn = plugin.buildDeclarativePanel;
+          return {
+            buildDeclarativePanel(state: unknown, ctx: PluginReadContext) {
+              const typedState = state as TState;
+              return buildDeclarativePanelFn(typedState, ctx);
+            },
+          };
+        })()
       : {}),
 
     formatSummary(state: unknown): string {
@@ -676,7 +687,7 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
     activeRealm: realmManager.getActiveRealm(),
     logicalClock: deepFreeze({ ...logicalClock }),
     readNamespace(pluginId: string): unknown {
-      if (!Object.prototype.hasOwnProperty.call(namespaces, pluginId)) {
+      if (!Object.hasOwn(namespaces, pluginId)) {
         return undefined;
       }
       return namespaces[pluginId];
@@ -805,8 +816,7 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
         const target = plugins.get(event.targetPluginId);
         const tracker = circuits.get(event.targetPluginId);
         if (
-          target &&
-          target.handleEvent &&
+          target?.handleEvent &&
           tracker?.status !== "circuit_open" &&
           realmManager.isModuleActive(target.id)
         ) {
@@ -821,8 +831,7 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
           const candidate = plugins.get(id);
           const tracker = circuits.get(id);
           if (
-            candidate &&
-            candidate.handleEvent &&
+            candidate?.handleEvent &&
             tracker?.status !== "circuit_open" &&
             realmManager.isModuleActive(id)
           ) {
@@ -833,10 +842,10 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
 
       for (const recipientId of recipientIds) {
         const recipient = plugins.get(recipientId);
-        if (!recipient || !recipient.handleEvent) {
+        if (!recipient?.handleEvent) {
           continue;
         }
-        const prevSlice = Object.prototype.hasOwnProperty.call(workingNamespaces, recipientId)
+        const prevSlice = Object.hasOwn(workingNamespaces, recipientId)
           ? deepFreeze(deepClonePlain(workingNamespaces[recipientId]))
           : deepFreeze(
               deepClonePlain(
@@ -982,7 +991,7 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
 
     // Ensure all registered active plugins have initialized state in the working map
     for (const [id, entry] of plugins.entries()) {
-      if (!Object.prototype.hasOwnProperty.call(namespaces, id)) {
+      if (!Object.hasOwn(namespaces, id)) {
         const res = entry.resolveBaseState(baseEnvelope);
         if (res.ok) {
           const check = assertJsonSerializable(res.state);
@@ -1298,7 +1307,7 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
         if (!realmManager.isModuleActive(pluginId)) {
           continue;
         }
-        if (!Object.prototype.hasOwnProperty.call(envelope.namespaces, pluginId)) {
+        if (!Object.hasOwn(envelope.namespaces, pluginId)) {
           continue;
         }
         try {
@@ -1359,7 +1368,7 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
             gmPrompt: entry.gmPrompt,
           });
         }
-        if (Object.prototype.hasOwnProperty.call(effective.namespaces, pluginId)) {
+        if (Object.hasOwn(effective.namespaces, pluginId)) {
           const slice = deepFreeze(deepClonePlain(effective.namespaces[pluginId]));
           try {
             const summary = entry.formatSummary(slice);
@@ -1430,10 +1439,10 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
 
       for (const pluginId of activeIds) {
         const entry = plugins.get(pluginId);
-        if (!entry || !entry.buildDeclarativePanel) {
+        if (!entry?.buildDeclarativePanel) {
           continue;
         }
-        if (!Object.prototype.hasOwnProperty.call(effective.namespaces, pluginId)) {
+        if (!Object.hasOwn(effective.namespaces, pluginId)) {
           continue;
         }
         try {
@@ -1533,16 +1542,10 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
 
         if (tracker?.status === "circuit_open") {
           skippedCircuitOpenPlugins.push(entry.id);
-          if (
-            compatibleDraft &&
-            Object.prototype.hasOwnProperty.call(compatibleDraft.draftNamespaces, entry.id)
-          ) {
+          if (compatibleDraft && Object.hasOwn(compatibleDraft.draftNamespaces, entry.id)) {
             nextNamespaces[entry.id] = deepClonePlain(compatibleDraft.draftNamespaces[entry.id]);
             nextSchemaVersions[entry.id] = entry.schemaVersion;
-          } else if (
-            frozenAncestor &&
-            Object.prototype.hasOwnProperty.call(frozenAncestor.namespaces, entry.id)
-          ) {
+          } else if (frozenAncestor && Object.hasOwn(frozenAncestor.namespaces, entry.id)) {
             nextNamespaces[entry.id] = deepClonePlain(frozenAncestor.namespaces[entry.id]);
             nextSchemaVersions[entry.id] =
               frozenAncestor.meta.schemaVersions[entry.id] ?? entry.schemaVersion;
@@ -1553,16 +1556,10 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
         // Inactive module (toggled off or sleeping due to Hub/Realm scope):
         // preserve existing namespace untouched with 0 validation / 0 reduce.
         if (!realmManager.isModuleActive(entry.id)) {
-          if (
-            compatibleDraft &&
-            Object.prototype.hasOwnProperty.call(compatibleDraft.draftNamespaces, entry.id)
-          ) {
+          if (compatibleDraft && Object.hasOwn(compatibleDraft.draftNamespaces, entry.id)) {
             nextNamespaces[entry.id] = deepClonePlain(compatibleDraft.draftNamespaces[entry.id]);
             nextSchemaVersions[entry.id] = entry.schemaVersion;
-          } else if (
-            frozenAncestor &&
-            Object.prototype.hasOwnProperty.call(frozenAncestor.namespaces, entry.id)
-          ) {
+          } else if (frozenAncestor && Object.hasOwn(frozenAncestor.namespaces, entry.id)) {
             nextNamespaces[entry.id] = deepClonePlain(frozenAncestor.namespaces[entry.id]);
             nextSchemaVersions[entry.id] =
               frozenAncestor.meta.schemaVersions[entry.id] ?? entry.schemaVersion;
@@ -1578,10 +1575,7 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
             message: baseRes.message,
           });
           recordPluginFailure(entry.id, baseRes.message, input.updatedAtMs);
-          if (
-            frozenAncestor &&
-            Object.prototype.hasOwnProperty.call(frozenAncestor.namespaces, entry.id)
-          ) {
+          if (frozenAncestor && Object.hasOwn(frozenAncestor.namespaces, entry.id)) {
             nextNamespaces[entry.id] = deepClonePlain(frozenAncestor.namespaces[entry.id]);
             nextSchemaVersions[entry.id] =
               frozenAncestor.meta.schemaVersions[entry.id] ?? entry.schemaVersion;
@@ -1602,7 +1596,7 @@ export function createKernelEngine(options: KernelEngineOptions): KernelEngine {
         }
 
         const frozenBaseState = deepFreeze(deepClonePlain(baseRes.state));
-        const hasRawDelta = Object.prototype.hasOwnProperty.call(rawDeltas, entry.id);
+        const hasRawDelta = Object.hasOwn(rawDeltas, entry.id);
 
         // Deterministic-only module (extractionMode === "none") with no external delta:
         // carry forward its base/staged state without invoking sub-API validation.

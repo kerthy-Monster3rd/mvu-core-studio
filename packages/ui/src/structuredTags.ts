@@ -139,7 +139,7 @@ export function stripWrapBold(input: string): string {
 }
 
 export function stripBrackets(input: string): string {
-  return input.replace(/\s*[\[【（(][^\]】）)]*[\]】）)]\s*/g, "").trim();
+  return input.replace(/\s*[[【（(][^\]】）)]*[\]】）)]\s*/g, "").trim();
 }
 
 /**
@@ -171,10 +171,22 @@ export function parsePipeSegments(line: string): readonly string[] {
   return out;
 }
 
-export function classifyRollOutcome(text: string, rollStr = ""): RollOutcome {
+export interface ClassifyRollOutcomeOptions {
+  readonly customClassifier?: (text: string, rollStr: string) => RollOutcome | null | undefined;
+}
+
+export function classifyRollOutcome(
+  text: string,
+  rollStr = "",
+  options?: ClassifyRollOutcomeOptions,
+): RollOutcome {
+  if (options?.customClassifier) {
+    const custom = options.customClassifier(text, rollStr);
+    if (custom) return custom;
+  }
   const combined = `${text} ${rollStr}`;
-  if (/大成功|暴击|CRIT|自然20|d20\(20\)/i.test(combined)) return "crit";
-  if (/大失败|FUMBLE|自然1|d20\(1\)/i.test(combined)) return "fumble";
+  if (/大成功|暴击|CRITICAL|CRIT\b/i.test(combined)) return "crit";
+  if (/大失败|CRITICAL\s*FAIL|FUMBLE/i.test(combined)) return "fumble";
   if (/失败|未通过|闪避|未命中|未破防|格挡|MISS|FAIL/i.test(combined)) return "miss";
   return "hit";
 }
@@ -202,9 +214,9 @@ interface MutableCheckEntry {
 
 /**
  * Parses `<fight>` content into one of three states: combat, check, or settlement.
- * Preserves full MVU-Project-Masic render/01 parseFightData semantics & R-5 resource grouping.
+ * Preserves structured fight/check/settlement parsing semantics & R-5 resource grouping.
  */
-export function parseFightTag(raw: string): ParsedFightData {
+export function parseFightTag(raw: string, options?: ClassifyRollOutcomeOptions): ParsedFightData {
   const lines = raw
     .replace(/\r\n?/g, "\n")
     .split("\n")
@@ -327,7 +339,7 @@ export function parseFightTag(raw: string): ParsedFightData {
           roll,
           result: actResult,
           dmg,
-          outcome: classifyRollOutcome(actResult, roll),
+          outcome: classifyRollOutcome(actResult, roll, options),
         });
       }
     } else if (RE_STATUS_LINE.test(line)) {
@@ -410,7 +422,7 @@ export function parseFightTag(raw: string): ParsedFightData {
       formula: c.formula,
       result: c.result,
       effect: c.effect,
-      outcome: classifyRollOutcome(c.result, c.formula),
+      outcome: classifyRollOutcome(c.result, c.formula, options),
     }));
 
   const mode: FightCardMode =
@@ -443,7 +455,6 @@ export function parseFightTag(raw: string): ParsedFightData {
 
 /**
  * Parses `<character>` content into structured profile fields.
- * Preserves MVU-Project-Masic render/01 parseCharData semantics.
  */
 export function parseCharacterTag(raw: string): ParsedCharacterData {
   const lines = raw
@@ -464,7 +475,7 @@ export function parseCharacterTag(raw: string): ParsedCharacterData {
     let m: RegExpMatchArray | null;
     if ((m = line.match(/^目标[:：]\s*(.+)$/))) {
       target = (m[1] ?? "").replace(/\*\*|__|`/g, "").trim() || "未知角色";
-      const brackets = [...target.matchAll(/[\[【（(]([^\]】）)]+)[\]】）)]/g)]
+      const brackets = [...target.matchAll(/[[【（(]([^\]】）)]+)[\]】）)]/g)]
         .map((x) => (x[1] ?? "").trim())
         .filter(Boolean);
       const stripped = stripBrackets(target);
@@ -472,7 +483,7 @@ export function parseCharacterTag(raw: string): ParsedCharacterData {
         coreName = stripped;
       } else {
         const nonCamp = brackets.filter((t) => !/^(?:友方|敌方|敌对|中立|阵营|NPC|平民)$/i.test(t));
-        coreName = nonCamp[0] ?? (target.replace(/[\[【（(\]】）)]/g, "").trim() || target);
+        coreName = nonCamp[0] ?? (target.replace(/[[【（(\]】）)]/g, "").trim() || target);
       }
       const campTag =
         brackets.find((t) => /友方|敌方|敌对|中立|首领|反派|BOSS/i.test(t)) ??
@@ -548,8 +559,6 @@ export function parseDirectorNotesTag(raw: string): ParsedDirectorNotesData {
     summary,
   };
 }
-
-type SupportedTagName = "fight" | "character" | "time" | "director_notes";
 
 interface CodeFenceRange {
   readonly start: number;

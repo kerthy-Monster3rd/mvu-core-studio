@@ -19,9 +19,6 @@ import {
   MAX_ROLES,
   MAX_SKILLS,
   MAX_TASKS,
-  THREE_AXIS_ELEMENTS,
-  THREE_AXIS_FORMS,
-  THREE_AXIS_MECHANICS,
   validateMvuBaseDelta,
 } from "./schema.js";
 

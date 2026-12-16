@@ -102,6 +102,7 @@ export interface MvuShadowShellProps {
   readonly onLoadStudioPaint?: () => void;
   readonly stateSnapshot?: Readonly<Record<string, unknown>> | null;
   readonly worldbookStatus?: string | null;
+  readonly credentialNotice?: string;
 }
 
 export interface MountedShadowShell {
@@ -119,7 +120,7 @@ interface InternalShellViewProps extends MvuShadowShellProps {
   }) => void;
 }
 
-function formatSyncBadge(status: FloorStatus): {
+export function formatSyncBadge(status: FloorStatus): {
   readonly label: string;
   readonly tone: "neutral" | "positive" | "warning" | "critical";
 } {
@@ -139,7 +140,7 @@ function formatSyncBadge(status: FloorStatus): {
   }
 }
 
-function MvuShellView(props: InternalShellViewProps) {
+export function MvuShellView(props: InternalShellViewProps) {
   const [expanded, setExpanded] = useState<boolean>(props.initialExpanded ?? false);
   const [externalKeyboardEnterSend, setExternalKeyboardEnterSend] = useState<boolean>(false);
   const [localTheme, setLocalTheme] = useState<MvuUiThemeId>(resolveUiThemeId(props.theme));
@@ -156,6 +157,7 @@ function MvuShellView(props: InternalShellViewProps) {
 
   const stageCustomViews = (props.customViews ?? []).filter((v) => v.slot === "stage");
   const drawerCustomViews = (props.customViews ?? []).filter((v) => v.slot === "drawer_tab");
+  const createBridge = props.createCustomViewBridge;
 
   const syncStatus: FloorStatus = props.syncStatus ?? "idle";
   const syncBadge = formatSyncBadge(syncStatus);
@@ -285,14 +287,10 @@ function MvuShellView(props: InternalShellViewProps) {
         {...(props.walNotice !== undefined ? { walNotice: props.walNotice } : {})}
       />
 
-      {stageCustomViews.length > 0 && props.createCustomViewBridge ? (
+      {stageCustomViews.length > 0 && createBridge ? (
         <div className="mvu-stage-cviews" data-mvu-stage-custom-views="true">
           {stageCustomViews.map((view) => (
-            <CustomViewHost
-              key={view.id}
-              renderer={view}
-              bridge={props.createCustomViewBridge!(view)}
-            />
+            <CustomViewHost key={view.id} renderer={view} bridge={createBridge(view)} />
           ))}
         </div>
       ) : null}
@@ -381,6 +379,9 @@ function MvuShellView(props: InternalShellViewProps) {
           {...(props.stateSnapshot !== undefined ? { stateSnapshot: props.stateSnapshot } : {})}
           {...(props.worldbookStatus !== undefined
             ? { worldbookStatus: props.worldbookStatus }
+            : {})}
+          {...(props.credentialNotice !== undefined
+            ? { credentialNotice: props.credentialNotice }
             : {})}
         />
       </div>

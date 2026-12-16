@@ -171,7 +171,7 @@ export function createStNativeFloorRenderer(
       shadow.appendChild(mountPoint);
 
       const mesTextEl = mesEl.querySelector(".mes_text");
-      if (mesTextEl && mesTextEl.parentNode) {
+      if (mesTextEl?.parentNode) {
         mesTextEl.parentNode.insertBefore(hostEl, mesTextEl.nextSibling);
       } else {
         mesEl.appendChild(hostEl);

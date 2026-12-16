@@ -399,7 +399,7 @@ export function normalizeTurnDelta(
         grantedItems: Array.isArray(lvRaw.grantedItems) ? lvRaw.grantedItems : [],
       }
     : null;
-  const mode: "lvup" | "loot" = src.mode === "lvup" || Boolean(levelUp) ? "lvup" : "loot";
+  const mode: "lvup" | "loot" = src.mode === "lvup" || levelUp ? "lvup" : "loot";
   const itemsGained = Array.isArray(src.itemsGained)
     ? src.itemsGained
         .map((it) => ({
@@ -778,7 +778,7 @@ export function normalizeLootScene(
     const name = String(it.name || "").trim();
     const q = parseQualityTier(name);
     const wpHit = activeWpItems.find((w) => {
-      if (!w || !w.rig) return false;
+      if (!w?.rig) return false;
       if (w.matchRegex && compileSafeRegex(w.matchRegex).test(name)) return true;
       if (w.name && name.includes(w.name)) return true;
       if (w.label && name.includes(w.label)) return true;

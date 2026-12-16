@@ -98,7 +98,7 @@ export function reduceStressAnomaliesState(
   _world: WorldDomainSnapshot,
 ): StressAnomaliesState {
   const nextRules =
-    delta.addRule && delta.addRule.trim() && !prev.rules.includes(delta.addRule.trim())
+    delta.addRule?.trim() && !prev.rules.includes(delta.addRule.trim())
       ? [...prev.rules, delta.addRule.trim().slice(0, 100)].slice(-MAX_ANOMALY_RULES)
       : prev.rules;
   return {

@@ -18,7 +18,7 @@ export interface SchedulerLike {
 
 export function createLogicalAbortController(): AbortControllerLike {
   let aborted = false;
-  let reason: unknown = undefined;
+  let reason: unknown;
   const listeners = new Set<() => void>();
 
   const signal: AbortSignalLike = {

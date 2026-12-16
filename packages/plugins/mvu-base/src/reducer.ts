@@ -245,7 +245,7 @@ function resolveBaselineAliasKey(
   meters: Readonly<Record<string, BaselineMeter>>,
   targetKey: string,
 ): string {
-  if (Object.prototype.hasOwnProperty.call(meters, targetKey)) {
+  if (Object.hasOwn(meters, targetKey)) {
     return targetKey;
   }
   const reqBase = stripBaselineSuffix(targetKey);

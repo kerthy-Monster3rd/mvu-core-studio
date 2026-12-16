@@ -394,11 +394,10 @@ export function compileUpdateVariableDslToDeltas(
     let handledByPerCall = false;
 
     for (const route of perCallRoutes) {
-      const matchesMethod = route.methods !== undefined && route.methods.includes(routeCall.method);
+      const matchesMethod = route.methods?.includes(routeCall.method);
+      const callPath = routeCall.path;
       const matchesPrefix =
-        routeCall.path !== undefined &&
-        route.pathPrefixes !== undefined &&
-        route.pathPrefixes.some((prefix) => routeCall.path!.startsWith(prefix));
+        callPath !== undefined && route.pathPrefixes?.some((prefix) => callPath.startsWith(prefix));
 
       if (!matchesMethod && !matchesPrefix) {
         continue;

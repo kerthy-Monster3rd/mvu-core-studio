@@ -173,9 +173,10 @@ describe("cqPixelEngine core", () => {
     }
 
     // Outlined modes add pixels beyond "none"
-    expect(nonZeroCounts.px1!).toBeGreaterThan(nonZeroCounts.none!);
-    expect(nonZeroCounts.cq02!).toBeGreaterThan(nonZeroCounts.none!);
-    expect(nonZeroCounts.selout!).toBeGreaterThan(nonZeroCounts.none!);
+    const baseCount = nonZeroCounts.none ?? 0;
+    expect(nonZeroCounts.px1 ?? 0).toBeGreaterThan(baseCount);
+    expect(nonZeroCounts.cq02 ?? 0).toBeGreaterThan(baseCount);
+    expect(nonZeroCounts.selout ?? 0).toBeGreaterThan(baseCount);
 
     // rotQuality: "smooth2x" renders cleanly
     const res2x = renderToBuffer(makeTestRig("cq02"), {
@@ -210,7 +211,9 @@ describe("cqPixelEngine core", () => {
     const stepped = stepSpringPose(rig, springState, 1 / 60);
     expect(stepped.layers.length).toBe(rig.layers.length);
 
-    const layer = rig.layers[0]!;
+    const layer = rig.layers[0];
+    expect(layer).toBeDefined();
+    if (!layer) throw new Error("Expected at least one layer");
     const synth = synthesizeFrames(layer, "sheen_sweep", { palette: rig.palette, frameCount: 4 });
     expect(synth.length).toBe(4);
   });

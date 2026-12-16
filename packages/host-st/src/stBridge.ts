@@ -348,8 +348,8 @@ export function extractWorldDomainFromStContext(
   const cardRes = rawCard !== undefined ? importCharacterCardJson(rawCard) : null;
   const wbRes = overrideWorldbook !== undefined ? importWorldbookJson(overrideWorldbook) : null;
   return buildIsolatedWorldDomain({
-    ...(cardRes && cardRes.ok ? { card: cardRes.data } : {}),
-    ...(wbRes && wbRes.ok ? { worldbook: wbRes.data } : {}),
+    ...(cardRes?.ok ? { card: cardRes.data } : {}),
+    ...(wbRes?.ok ? { worldbook: wbRes.data } : {}),
   });
 }
 

@@ -356,9 +356,9 @@ export function adaptSillyTavernCard(cardObj: unknown): ImportedCardResult | nul
   let panel = "";
   if (hpM || acM || dcM) {
     const parts: string[] = [];
-    if (hpM && hpM[1]) parts.push(`HP:${hpM[1]}`);
-    if (acM && acM[1]) parts.push(`AC:${acM[1]}`);
-    if (dcM && dcM[1]) parts.push(`DC:${dcM[1]}`);
+    if (hpM?.[1]) parts.push(`HP:${hpM[1]}`);
+    if (acM?.[1]) parts.push(`AC:${acM[1]}`);
+    if (dcM?.[1]) parts.push(`DC:${dcM[1]}`);
     panel = parts.join(" | ");
   } else if (
     /civilian|student|merchant|平民|学者|店主|日常/i.test(probe) &&
@@ -372,7 +372,7 @@ export function adaptSillyTavernCard(cardObj: unknown): ImportedCardResult | nul
   // Quote extraction
   let quote = "";
   const qM = firstMes.match(/[“"「『]([^”"」』]{4,40})[”"」』]/);
-  if (qM && qM[1]) quote = qM[1].trim();
+  if (qM?.[1]) quote = qM[1].trim();
   else if (firstMes)
     quote = firstMes
       .replace(/\*[^*]*\*/g, "")

@@ -178,7 +178,7 @@ export interface PartLib {
 }
 
 function clamp01(v: number): number {
-  return v < 0 ? 0 : v > 1 ? 1 : v;
+  return v < 0 ? 0 : Math.min(v, 1);
 }
 
 function isPartSlot(v: unknown): v is PartSlot {
@@ -244,8 +244,7 @@ export function computeGridHash(slot: string, bakedGrid: PixelGrid | null | unde
 export function inferSlotForLayer(
   layer: Pick<CqLayer, "id" | "name"> | null | undefined,
 ): PartSlot {
-  const txt =
-    `${String((layer && layer.id) || "")} ${String((layer && layer.name) || "")}`.toLowerCase();
+  const txt = `${String(layer?.id || "")} ${String(layer?.name || "")}`.toLowerCase();
   if (/back|cloak|wing|tail|cape|scarf|banner|披风|后摆|翼|背|旗|披巾/.test(txt)) return "back";
   if (/torso|body|outfit|躯干|服饰|礼服|甲|袍|衣/.test(txt)) return "torso";
   if (/leg|boot|thigh|下肢|腿|靴/.test(txt)) return "legs";
@@ -314,7 +313,7 @@ export function bakeLayerToDirectHexWithOffset(
         continue;
       }
       const entry = pal[tok];
-      const hex = typeof entry === "string" ? entry : entry && entry.hex ? entry.hex : null;
+      const hex = typeof entry === "string" ? entry : entry?.hex ? entry.hex : null;
       arr[c] = hex || ".";
     }
     out.push(arr);
@@ -500,7 +499,7 @@ export function inspectSplittableRig(
 
   for (let li = 0; li < rig.layers.length; li++) {
     const L = rig.layers[li];
-    if (!L || !L.grid || !L.grid.length || String(L.name || "").startsWith("空锚点")) continue;
+    if (!L?.grid?.length || String(L.name || "").startsWith("空锚点")) continue;
     const bakedInfo = bakeLayerToDirectHexWithOffset(L, rig.palette);
     if (countOpaquePixels(bakedInfo.grid) < 2) continue;
     const slot = inferSlotForLayer(L);
@@ -609,7 +608,7 @@ export function inspectSplittableRig(
   }
 
   for (const item of validLayers) {
-    if ((isDuplicate && isDuplicate(item.slot, item.hash)) || batchSeen.has(item.hash)) {
+    if (isDuplicate?.(item.slot, item.hash) || batchSeen.has(item.hash)) {
       duplicateLayers.push(item);
     } else {
       batchSeen.add(item.hash);
@@ -832,7 +831,7 @@ export function createPartLib(storage?: PartStorageAdapter): PartLib {
       schema: "MVU_RIG_PART_V2",
       id: pid,
       slot: s,
-      name: String(name || (layer && layer.name) || `自定${PART_SLOT_LABELS[s]}`)
+      name: String(name || layer?.name || `自定${PART_SLOT_LABELS[s]}`)
         .trim()
         .slice(0, 14),
       hash,
@@ -874,7 +873,7 @@ export function createPartLib(storage?: PartStorageAdapter): PartLib {
       hasIntegratedLegs:
         typeof hasIntegratedLegs === "boolean" ? hasIntegratedLegs : defaults.hasIntegratedLegs,
       blendMode: layer && isBlendMode(layer.blendMode) ? layer.blendMode : "normal",
-      skipOutline: Boolean(layer && layer.skipOutline),
+      skipOutline: Boolean(layer?.skipOutline),
       createdAt: Date.now(),
     };
     parts.set(pid, rec);
@@ -1197,7 +1196,7 @@ function isColorThemeKey(key: string): key is ColorThemeKey {
 }
 
 function getDefaultPalette(): Hd2dPalette {
-  return BUILTIN_PALETTES.octopath_hd2d!;
+  return BUILTIN_PALETTES.octopath_hd2d;
 }
 
 function createGridCanvas(w: number, h: number): GridCanvas {
@@ -1773,7 +1772,7 @@ export function buildHumanRig(
   );
 
   const partLib = opts.partLib ?? null;
-  const builtinOff = partLib !== null && partLib.isBuiltinDisabled();
+  const builtinOff = partLib?.isBuiltinDisabled();
   const resolveCustom = (slotType: PartSlot, key: string): PartRecord | null => {
     if (!partLib) return null;
     if (key && String(key).startsWith("cpart:")) return partLib.getPart(key);
@@ -1808,21 +1807,20 @@ export function buildHumanRig(
   const layers: CqLayer[] = [];
   const bodyRowW = bodyGrid[0]?.length || 12;
   const bodyRowH = bodyGrid.length || 10;
-  const torsoSockets: Record<string, SocketCoord> =
-    customTorso && customTorso.sockets
-      ? {
-          origin70: {
-            x: (customTorso.sockets.neck ? customTorso.sockets.neck.x : bodyRowW * 0.5) - 38,
-            y: (customTorso.sockets.neck ? customTorso.sockets.neck.y : 0) - 42,
-          },
-          neck: customTorso.sockets.neck || { x: bodyRowW * 0.5, y: 0 },
-          back: customTorso.sockets.back || { x: bodyRowW * 0.5, y: bodyRowH * 0.42 },
-        }
-      : {
-          origin70: { x: -bodyOX, y: -bodyOY },
-          neck: { x: 38 - bodyOX, y: 42 - bodyOY },
-          back: { x: 38 - bodyOX, y: 46 - bodyOY },
-        };
+  const torsoSockets: Record<string, SocketCoord> = customTorso?.sockets
+    ? {
+        origin70: {
+          x: (customTorso.sockets.neck ? customTorso.sockets.neck.x : bodyRowW * 0.5) - 38,
+          y: (customTorso.sockets.neck ? customTorso.sockets.neck.y : 0) - 42,
+        },
+        neck: customTorso.sockets.neck || { x: bodyRowW * 0.5, y: 0 },
+        back: customTorso.sockets.back || { x: bodyRowW * 0.5, y: bodyRowH * 0.42 },
+      }
+    : {
+        origin70: { x: -bodyOX, y: -bodyOY },
+        neck: { x: 38 - bodyOX, y: 42 - bodyOY },
+        back: { x: 38 - bodyOX, y: 46 - bodyOY },
+      };
 
   // 躯干层 (Root, Z20)
   layers.push({
@@ -1843,8 +1841,8 @@ export function buildHumanRig(
     pivotX: customTorso ? (customTorso.pivotX ?? 0.5) : 0,
     pivotY: customTorso ? (customTorso.pivotY ?? 0.9) : 0,
     sockets: torsoSockets,
-    blendMode: (customTorso && customTorso.blendMode) || "normal",
-    skipOutline: Boolean(customTorso && customTorso.skipOutline),
+    blendMode: customTorso?.blendMode || "normal",
+    skipOutline: Boolean(customTorso?.skipOutline),
     flipX: false,
     flipY: false,
     opacity: 1,
@@ -1878,7 +1876,7 @@ export function buildHumanRig(
       locked: false,
       grid: customBack.grid,
     });
-  } else if (silParts && silParts.mantleBack) {
+  } else if (silParts?.mantleBack) {
     layers.push({
       id: "acc_back",
       name: "程序剪影·披肩",
@@ -2053,7 +2051,7 @@ export function adaptMvuPalette(
   const t = tone || pal.GOLD;
   const out: Record<string, string> = {};
   for (const [k, hex] of Object.entries(rawMvu)) {
-    const hStr = typeof hex === "string" ? hex : hex && hex.hex ? hex.hex : "#888888";
+    const hStr = typeof hex === "string" ? hex : hex?.hex ? hex.hex : "#888888";
     const [r, g, b] = hexToRGBA(hStr);
     const maxC = Math.max(r, g, b);
     const minC = Math.min(r, g, b);

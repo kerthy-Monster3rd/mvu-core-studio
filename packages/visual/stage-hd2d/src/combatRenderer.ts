@@ -719,7 +719,7 @@ export interface CombatStageHooks {
       readonly tSec: number;
       readonly K: StageCanvasKernel;
     },
-  ) => boolean | void;
+  ) => boolean | undefined;
 }
 
 export interface CombatRendererDeps {
@@ -1254,7 +1254,7 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
       outlineMode: opts.outlineMode !== undefined ? opts.outlineMode : animatedRig.outlineMode,
       outlineRatio: animatedRig.outlineRatio || 0.2,
     });
-    if (!res || !res.width || !res.height) return false;
+    if (!res?.width || !res.height) return false;
     if (!cqScratchCv) cqScratchCv = K.createOffscreen(res.width, res.height);
     if (!cqScratchCv) return false;
     if (cqScratchCv.width !== res.width || cqScratchCv.height !== res.height) {
@@ -1301,7 +1301,7 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
     ov: CustomWeaponOverlayItem,
   ): void {
     const wv = ov.customWeaponVariant;
-    if (!wv || !wv.rig) return;
+    if (!wv?.rig) return;
     const p = K.clamp(ov.actP, 0, 1);
     const dir = ov.dir || 1;
     const fx = ov.fxCoord;
@@ -1367,7 +1367,7 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
     ov: CustomVfxOverlayItem,
   ): void {
     const fx = ov.vfx;
-    if (!fx || !fx.rig) return;
+    if (!fx?.rig) return;
     const p = K.clamp(ov.actP, 0, 1);
     const fc = ov.fxCoord;
     const dir = fc.targetX >= fc.fromX ? 1 : -1;
@@ -1440,7 +1440,7 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
         spriteBank.getSpriteToken(raw) ??
         (clean ? spriteBank.getSpriteToken(clean) : null) ??
         null;
-      if (entry && entry.rig) {
+      if (entry?.rig) {
         return entry;
       }
     }
@@ -1485,9 +1485,7 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
       const lock: CombatRecipeLock = recipeLock && typeof recipeLock === "object" ? recipeLock : {};
       const env = chaosMix ? null : composed;
       const matAllowed: readonly string[] =
-        env && env.allowedMaterials && env.allowedMaterials.length > 0
-          ? env.allowedMaterials
-          : ALL_MAT;
+        env?.allowedMaterials && env.allowedMaterials.length > 0 ? env.allowedMaterials : ALL_MAT;
 
       let wPool: string[];
       let tPool: string[];
@@ -2909,14 +2907,16 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
         [gx - rx, gy],
       ];
       for (let i = 0; i < 4; i++) {
-        const a = pts[i]!;
-        const b = pts[(i + 1) % 4]!;
+        const a = pts[i];
+        const b = pts[(i + 1) % 4];
+        if (!a || !b) continue;
         K.drawCenteredPxLine(vCtx, a[0], a[1], b[0], b[1], pal.K0, 3);
       }
       const ringCol = windP > 0.72 ? pal.K3 : tone.hi;
       for (let i = 0; i < 4; i++) {
-        const a = pts[i]!;
-        const b = pts[(i + 1) % 4]!;
+        const a = pts[i];
+        const b = pts[(i + 1) % 4];
+        if (!a || !b) continue;
         K.drawPxLine(vCtx, a[0], a[1], b[0], b[1], i < 2 ? ringCol : tone.mid, 1);
       }
       if (windP > 0.76) K.drawPixelSpark(vCtx, gx, gy, 3, pal.K3, pal.K0);
@@ -3370,7 +3370,7 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
       } catch {
         // Ignore custom trajectory errors
       }
-    } else if (beat.customWeaponVariant && beat.customWeaponVariant.rig) {
+    } else if (beat.customWeaponVariant?.rig) {
       V.drawCrescentSmear(
         vCtx,
         fx.targetX - baseDir * 2,
@@ -3948,7 +3948,7 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
       );
     }
     const cmOv = WA.getCustomMaterial(mat);
-    if (cmOv && cmOv.overlay) {
+    if (cmOv?.overlay) {
       try {
         cmOv.overlay(vCtx, { fx, actP, beat, pal, tone: mTone, sc, K, vfxOverlays });
       } catch {
@@ -4314,7 +4314,9 @@ export function createCombatRendererModule(deps: CombatRendererDeps): CombatRend
           [-0.65, 10],
         ];
         for (let i = 0; i < sparks.length; i++) {
-          const [ang, len] = sparks[i]!;
+          const spark = sparks[i];
+          if (!spark) continue;
+          const [ang, len] = spark;
           const dist = Math.round(len * K.easeOutCubic(arcP));
           const px = clashX + Math.round(Math.cos(ang) * dist * defFaceDir);
           const py = clashY + Math.round(Math.sin(ang) * dist + arcP * arcP * 7);

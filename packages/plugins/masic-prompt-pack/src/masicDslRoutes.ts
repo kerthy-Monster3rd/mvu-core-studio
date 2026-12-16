@@ -52,7 +52,7 @@ function parseRolePipeText(raw: string): Record<string, unknown> {
       continue;
     }
     const statusMatch = /^状态[:：]\s*(.+)$/.exec(part);
-    if (statusMatch && statusMatch[1]) {
+    if (statusMatch?.[1]) {
       out.status = statusMatch[1].trim().slice(0, 120);
       continue;
     }
@@ -139,11 +139,11 @@ function parseCombatUnitPipeText(raw: string): Record<string, unknown> {
     out.dc = Number.parseInt(dcMatch[1] ?? "10", 10);
   }
   const actionMatch = /动作[:：]\s*([^|]+)/.exec(raw);
-  if (actionMatch && actionMatch[1]) {
+  if (actionMatch?.[1]) {
     out.action = actionMatch[1].trim().slice(0, 140);
   }
   const statusMatch = /状态[:：]\s*([^|]+)/.exec(raw);
-  if (statusMatch && statusMatch[1]) {
+  if (statusMatch?.[1]) {
     const statusText = statusMatch[1].trim().slice(0, 100);
     out.status = statusText;
     if (statusText.includes("造物") || statusText.includes("召唤")) {

@@ -138,11 +138,11 @@ export function parseKeyMeta(key: string): KeyMeta {
   const qualMatch = raw.match(/^(?:【([^】]+)】|\[([^\]]+)\])\s*/);
   const quality = qualMatch ? (qualMatch[1] ?? qualMatch[2] ?? "").trim() : "";
   const withoutQual = qualMatch ? raw.slice(qualMatch[0].length) : raw;
-  const suffixMatch = withoutQual.match(/(?:\s*(?:[（(][^）)]*[）)]|[\[【][^\]】]*[\]】]))+\s*$/);
+  const suffixMatch = withoutQual.match(/(?:\s*(?:[（(][^）)]*[）)]|[[【][^\]】]*[\]】]))+\s*$/);
   const coreRaw = suffixMatch ? withoutQual.slice(0, suffixMatch.index).trim() : withoutQual.trim();
   const core = coreRaw || withoutQual.trim();
   const note =
-    coreRaw && suffixMatch ? suffixMatch[0].replace(/[（(【\[\]】）)\s]+/g, "").toLowerCase() : "";
+    coreRaw && suffixMatch ? suffixMatch[0].replace(/[（(【[\]】）)\s]+/g, "").toLowerCase() : "";
   return { raw, quality, core, note };
 }
 
@@ -154,7 +154,7 @@ export function resolveFuzzyKey(
   if (!targetKey) {
     return null;
   }
-  if (Object.prototype.hasOwnProperty.call(record, targetKey)) {
+  if (Object.hasOwn(record, targetKey)) {
     return targetKey;
   }
   const req = parseKeyMeta(targetKey);

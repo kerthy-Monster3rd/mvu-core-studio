@@ -123,7 +123,9 @@ describe("@mvu/plugin-mvu-base", () => {
       },
       TEST_WORLD,
     );
-    const outCrash = plugin.reduceV2!(
+    const reduceV2 = plugin.reduceV2;
+    if (!reduceV2) throw new Error("expected reduceV2");
+    const outCrash = reduceV2(
       s0,
       {
         baselineMeters: {
@@ -139,7 +141,7 @@ describe("@mvu/plugin-mvu-base", () => {
       expect(outCrash.events?.some((e) => e.type === "mvu.baseline.collapsed")).toBe(true);
 
       // Recovery > 0 clears crash buff automatically
-      const outRecover = plugin.reduceV2!(
+      const outRecover = reduceV2(
         outCrash.nextState,
         {
           baselineMeters: {
@@ -180,7 +182,9 @@ describe("@mvu/plugin-mvu-base", () => {
     expect(s1.roles["林默"]?.affinity).toBe(15);
     expect(s1.skills["Dr.陈的速记"]).toBe("信息整理+2");
 
-    const actRes = plugin.handleAction!(
+    const handleAction = plugin.handleAction;
+    if (!handleAction) throw new Error("expected handleAction");
+    const actRes = handleAction(
       s1,
       "advance_task_clock",
       { taskId: "潜入档案室", progressDelta: 5, riskDelta: 1 },
@@ -218,16 +222,14 @@ describe("@mvu/plugin-mvu-base", () => {
       TEST_WORLD,
     );
 
+    const handleEvent = plugin.handleEvent;
+    if (!handleEvent) throw new Error("expected handleEvent");
     // 1. Insufficient gold rejects transaction atomically
-    const badGold = plugin.handleEvent!(s0, makeEvent("mvu.gold.delta", { delta: -80 }), ctx);
+    const badGold = handleEvent(s0, makeEvent("mvu.gold.delta", { delta: -80 }), ctx);
     expect(badGold.rejected).toBe(true);
 
     // 2. Shield -> vehicle absorption breaks vehicle & emits mvu.vehicle.broken
-    const absorbed = plugin.handleEvent!(
-      s0,
-      makeEvent("mvu.buffs.absorb_damage", { amount: 15 }),
-      ctx,
-    );
+    const absorbed = handleEvent(s0, makeEvent("mvu.buffs.absorb_damage", { amount: 15 }), ctx);
     expect(absorbed.rejected).toBeFalsy();
     if (!absorbed.rejected) {
       expect("圣光护盾" in absorbed.nextState.buffs).toBe(false);
@@ -236,7 +238,7 @@ describe("@mvu/plugin-mvu-base", () => {
     }
 
     // 3. combat.closed clears (护盾)/(战时) but keeps (永久), writes back ally HP
-    const closed = plugin.handleEvent!(
+    const closed = handleEvent(
       s0,
       makeEvent("combat.closed", {
         allies: { 艾琳娜: { hp: 0, maxHp: 20 } },
@@ -252,7 +254,7 @@ describe("@mvu/plugin-mvu-base", () => {
       expect(closed.nextState.roles["艾琳娜"]?.status).toBe("倒地濒死");
 
       // 4. combat.rest.long clears (负面)/(战时), heals ally & recovers status
-      const rested = plugin.handleEvent!(closed.nextState, makeEvent("combat.rest.long", {}), ctx);
+      const rested = handleEvent(closed.nextState, makeEvent("combat.rest.long", {}), ctx);
       if (!rested.rejected) {
         expect("中毒" in rested.nextState.buffs).toBe(false);
         expect(rested.nextState.buffs["星辰赐福"]).toBe("全检定+1(永久)");
@@ -262,7 +264,7 @@ describe("@mvu/plugin-mvu-base", () => {
     }
 
     // 5. items.carrier.depleted cleans matching skills & (永久) buffs (物失规消)
-    const cleaned = plugin.handleEvent!(
+    const cleaned = handleEvent(
       s0,
       makeEvent("items.carrier.depleted", { coreName: "秘宝核心" }),
       ctx,

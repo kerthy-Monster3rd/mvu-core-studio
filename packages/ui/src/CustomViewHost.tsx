@@ -114,9 +114,12 @@ export function CustomViewHost(props: CustomViewHostProps) {
       return;
     }
 
-    let cleanup: void | (() => void) = undefined;
+    let cleanup: (() => void) | undefined;
     try {
-      cleanup = props.renderer.mount(el, props.bridge);
+      const mountResult = props.renderer.mount(el, props.bridge);
+      if (typeof mountResult === "function") {
+        cleanup = mountResult;
+      }
     } catch (err) {
       setMountError(err instanceof Error ? err.message : "自定义视图挂载失败");
     }

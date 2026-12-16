@@ -289,7 +289,8 @@ describe("@mvu/kernel V2 (STEP-01)", () => {
     expect(committed.envelope?.namespaces.buffs).toEqual({ remainingHours: 3 });
 
     // Codec encode/decode preserves logicalClock cleanly
-    const encoded = codec.encode(committed.envelope!);
+    if (!committed.envelope) throw new Error("expected committed envelope");
+    const encoded = codec.encode(committed.envelope);
     expect(encoded.ok).toBe(true);
     const decoded = codec.decode(encoded.payload);
     expect(decoded).toEqual(committed.envelope);
@@ -349,7 +350,8 @@ describe("@mvu/kernel V2 (STEP-01)", () => {
       ancestorState: null,
     });
     expect(floor1.status).toBe("committed");
-    const floor1Env = floor1.envelope!;
+    if (!floor1.envelope) throw new Error("expected floor1 envelope");
+    const floor1Env = floor1.envelope;
     expect(floor1Env.namespaces.craft).toEqual({ wood: 10, spears: 0 });
 
     // Perform 2 local 0-token actions after Floor 1

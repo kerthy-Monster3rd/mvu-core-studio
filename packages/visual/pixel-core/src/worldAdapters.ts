@@ -274,7 +274,7 @@ export function createWorldAdapterRegistry(): WorldAdapterRegistry {
   }
 
   const getEnabledPacks = (overrideIds?: readonly string[]): WorldAdapterPack[] => {
-    const ids = overrideIds && overrideIds.length ? overrideIds : [...enabledPacks];
+    const ids = overrideIds?.length ? overrideIds : [...enabledPacks];
     const out: WorldAdapterPack[] = [];
     for (const id of ids) {
       const p = registry.get(id);

@@ -414,7 +414,7 @@ export function createCharacterRenderer(
     const ph = kernel.clamp(Math.round(maxH), 32, 46);
     const slipX = isDowned ? (pw < 36 ? 2 : 3) : 0;
     const slipY = isDowned ? 2 : 0;
-    const vwLim = vCtx.canvas && vCtx.canvas.width ? vCtx.canvas.width : 240;
+    const vwLim = vCtx.canvas?.width ? vCtx.canvas.width : 240;
     const px = kernel.clamp(Math.round(cx - pw / 2) + slipX, 2, Math.max(2, vwLim - pw - 2));
     const py = Math.max(2, Math.round(groundY - ph) + slipY);
 
@@ -789,7 +789,7 @@ export function createCharacterRenderer(
     const evs = stageData?.timeline?.events || [];
     for (let i = 0; i < evs.length; i++) {
       const ev = evs[i];
-      if (ev && ev.hitStopMs && ev.hitStopMs > 0) {
+      if (ev?.hitStopMs && ev.hitStopMs > 0) {
         out.push({ id: `ch_stop_${i}`, atMs: ev.startMs, stopMs: ev.hitStopMs, invMs: 0 });
       }
     }
