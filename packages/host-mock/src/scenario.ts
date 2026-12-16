@@ -284,7 +284,7 @@ export function createMockScenarioController(
     useDebounce: boolean,
   ): Promise<MockTurnOutcome> {
     const floor = floors[floorIndex];
-    if (!floor || floor.role !== "assistant") {
+    if (floor?.role !== "assistant") {
       throw new Error(`Assistant floor not found at index ${floorIndex}`);
     }
     const swipeUid = floor.activeSwipeUid ?? `swipe_${floor.turnUid}_0`;

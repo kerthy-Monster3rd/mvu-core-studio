@@ -238,7 +238,7 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
 export function parseInitVarBlock(text: string): Readonly<Record<string, unknown>> | null {
   if (!text) return null;
   const match = INIT_VAR_BLOCK_RE.exec(text);
-  if (!match || !match[1]) return null;
+  if (!match?.[1]) return null;
   const raw = match[1].trim();
   const start = raw.indexOf("{");
   const end = raw.lastIndexOf("}");

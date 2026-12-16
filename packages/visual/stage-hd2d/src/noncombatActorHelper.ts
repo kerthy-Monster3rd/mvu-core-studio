@@ -199,7 +199,7 @@ export function createNoncombatActorHelper(
           toneKey,
           frameState,
           {
-            customRig: bankHit && bankHit.rig ? bankHit.rig : null,
+            customRig: bankHit?.rig ? bankHit.rig : null,
             maxDrawW,
             maxDrawH,
             renderP,
@@ -211,7 +211,7 @@ export function createNoncombatActorHelper(
             hitFlash: pose === "hurt" && Math.sin(tSec * 24) > 0.4,
           },
         );
-        return { used: bankHit && bankHit.rig ? "sprite_bank_rig" : "cq_proc_rig", scopeId };
+        return { used: bankHit?.rig ? "sprite_bank_rig" : "cq_proc_rig", scopeId };
       } catch {
         // fall through to portrait20 fallback
       }

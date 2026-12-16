@@ -516,7 +516,7 @@ export function createSubApiOrchestrator(options: SubApiOrchestratorOptions): Su
           const canRetry = classified.retryable && networkRetriesUsed < maxRetries;
           if (canRetry) {
             networkRetriesUsed++;
-            const backoffMs = retryBaseDelayMs * Math.pow(2, networkRetriesUsed - 1);
+            const backoffMs = retryBaseDelayMs * 2 ** (networkRetriesUsed - 1);
             const slept = await sleepWithAbort(scheduler, backoffMs, combinedController.signal);
             if (!slept) {
               return {

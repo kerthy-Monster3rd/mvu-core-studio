@@ -18,10 +18,10 @@ export interface MvuUiThemeSpec {
 
 /**
  * Built-in UI themes:
- * - "default": V1 neutral slate shell theme
- * - "hd2d": Migrated from MVU-Project-Masic render (HD-2D Emerald Gold)
- * - "cyber": Migrated from MVU-Project-Masic render (Night Neon)
- * - "parchment": Migrated from MVU-Project-Masic render (Parchment Dark Gold)
+ * - "default": Neutral slate shell theme
+ * - "hd2d": HD-2D Emerald Gold palette
+ * - "cyber": Night Neon palette
+ * - "parchment": Parchment Dark Gold palette
  */
 export const MVU_UI_THEMES: Readonly<Record<MvuUiThemeId, MvuUiThemeSpec>> = {
   default: {

@@ -81,7 +81,7 @@ export interface StatusDrawerProps {
   readonly onSelectPaintApiProfile?: (profileId: string) => void;
   readonly includePluginGmPrompts?: boolean;
   readonly onToggleIncludePluginGmPrompts?: (enabled: boolean) => void;
-  // Visual Sub-API Console (Masic subapi/03 parity)
+  // Visual Sub-API Console
   readonly subApiPromptPacks?: readonly MvuPromptPack[];
   readonly subApiPromptOverrides?: MvuPromptOverrideMap;
   readonly onUpdatePromptOverride?: (sectionId: string, override: MvuPromptSectionOverride) => void;
@@ -98,6 +98,7 @@ export interface StatusDrawerProps {
   readonly onLoadStudioPaint?: () => void;
   readonly stateSnapshot?: Readonly<Record<string, unknown>> | null;
   readonly worldbookStatus?: string | null;
+  readonly credentialNotice?: string;
 }
 
 const CUSTOM_SLOT_LABELS: Readonly<Record<SubApiCustomPromptSlot, string>> = {
@@ -371,8 +372,9 @@ export function StatusDrawer(props: StatusDrawerProps) {
                     </select>
                   </div>
                 ) : null}
-                <p className="mvu-drawer-item-body">
-                  所有凭据均由 SillyTavern ConnectionManager 原生托管，本扩展绝不落地明文 API Key。
+                <p className="mvu-drawer-item-body" data-mvu-credential-notice="true">
+                  {props.credentialNotice ??
+                    "所有凭据均由宿主连接管理器原生托管，本扩展绝不落地明文 API Key。"}
                 </p>
               </section>
             ) : null}

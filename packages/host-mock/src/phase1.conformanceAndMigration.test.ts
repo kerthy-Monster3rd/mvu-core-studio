@@ -126,8 +126,10 @@ describe("Phase 1 · Legacy State Migration Baseline (All 5 Core Plugins)", () =
 
     for (const plugin of plugins) {
       expect(typeof plugin.migrate).toBe("function");
+      const migrateFn = plugin.migrate;
+      if (!migrateFn) throw new Error("expected migrate function");
       for (const input of malformedInputs) {
-        const migrated = plugin.migrate!(input, 0);
+        const migrated = migrateFn(input, 0);
         expect(migrated).toBeTruthy();
         expect(typeof migrated).toBe("object");
         expect(assertJsonSerializable(migrated).ok).toBe(true);
@@ -137,7 +139,8 @@ describe("Phase 1 · Legacy State Migration Baseline (All 5 Core Plugins)", () =
 
   it("preserves valid legacy fields while clamping or recalculating derived values", () => {
     const basePlugin = createMvuBasePlugin();
-    const migratedBase = basePlugin.migrate!(
+    if (!basePlugin.migrate) throw new Error("expected basePlugin.migrate");
+    const migratedBase = basePlugin.migrate(
       {
         gold: 188,
         env: { location: "迷雾林·古塔", time: "第2日 黄昏" },
@@ -150,7 +153,8 @@ describe("Phase 1 · Legacy State Migration Baseline (All 5 Core Plugins)", () =
     expect(migratedBase.buffs["微光护符"]).toBe("照明(永久)");
 
     const combatPlugin = createD20CombatPlugin();
-    const migratedCombat = combatPlugin.migrate!(
+    if (!combatPlugin.migrate) throw new Error("expected combatPlugin.migrate");
+    const migratedCombat = combatPlugin.migrate(
       {
         level: 3,
         exp: 420,
@@ -167,7 +171,8 @@ describe("Phase 1 · Legacy State Migration Baseline (All 5 Core Plugins)", () =
     expect(migratedCombat.ac).toBe(15); // AC12 + dexMod(+3)
 
     const itemsPlugin = createItemsEconomyPlugin();
-    const migratedItems = itemsPlugin.migrate!(
+    if (!itemsPlugin.migrate) throw new Error("expected itemsPlugin.migrate");
+    const migratedItems = itemsPlugin.migrate(
       {
         equippedWeapon: "【精良】钢剑(1d8|斩击)",
         inventory: { "【精良】钢剑(1d8|斩击)": 1, 治疗药水: 2 },
@@ -178,7 +183,8 @@ describe("Phase 1 · Legacy State Migration Baseline (All 5 Core Plugins)", () =
     expect(migratedItems.inventory["治疗药水"]).toBe(2);
 
     const atlasPlugin = createAtlasPlugin();
-    const migratedAtlas = atlasPlugin.migrate!(
+    if (!atlasPlugin.migrate) throw new Error("expected atlasPlugin.migrate");
+    const migratedAtlas = atlasPlugin.migrate(
       {
         currentLocation: "石砌镇·广场",
         nodes: {
@@ -190,11 +196,12 @@ describe("Phase 1 · Legacy State Migration Baseline (All 5 Core Plugins)", () =
     expect(migratedAtlas.currentLocation).toBe("石砌镇·广场");
     expect(migratedAtlas.nodes["石砌镇·广场"]?.biome).toBe("town");
     // Dangling location without a matching node is safely cleared
-    const migratedDanglingAtlas = atlasPlugin.migrate!({ currentLocation: "悬空未登记地点" }, 0);
+    const migratedDanglingAtlas = atlasPlugin.migrate({ currentLocation: "悬空未登记地点" }, 0);
     expect(migratedDanglingAtlas.currentLocation).toBe("");
 
     const memoryPlugin = createMemoryCodexPlugin();
-    const migratedMemory = memoryPlugin.migrate!(
+    if (!memoryPlugin.migrate) throw new Error("expected memoryPlugin.migrate");
+    const migratedMemory = memoryPlugin.migrate(
       {
         recentWindow: 6,
         records: [

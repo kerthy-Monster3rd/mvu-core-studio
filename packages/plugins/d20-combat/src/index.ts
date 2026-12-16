@@ -1,15 +1,5 @@
 import type { MvuPluginV2 } from "@mvu/protocol";
 import { buildD20CombatCodexEntries } from "./codex.js";
-import {
-  applySwarmStateFlip,
-  attrMod,
-  computeAnomalyDC,
-  computeArmorAC,
-  computeEffectiveArmorAC,
-  DEFAULT_EXP_CURVE,
-  resolveExpRow,
-  simulateShieldVehicleAbsorption,
-} from "./formulas.js";
 import { MODULE_ID, MODULE_MANIFEST, MODULE_SCHEMA_VERSION, MODULE_VERSION } from "./manifest.js";
 import { buildD20CombatPanel } from "./panel.js";
 import { MODULE_EXTRACTION_HINT, MODULE_GM_PROMPT } from "./prompts.js";
@@ -22,13 +12,7 @@ import {
   reduceD20CombatStateV2,
 } from "./reducer.js";
 import type { D20CombatDelta, D20CombatState } from "./schema.js";
-import {
-  DEFAULT_ARMOR,
-  DEFAULT_WEAPON,
-  MAX_COMBAT_ALLIES,
-  MAX_COMBAT_ENEMIES,
-  validateD20CombatDelta,
-} from "./schema.js";
+import { MAX_COMBAT_ALLIES, MAX_COMBAT_ENEMIES, validateD20CombatDelta } from "./schema.js";
 
 export type {
   CombatEncounter,

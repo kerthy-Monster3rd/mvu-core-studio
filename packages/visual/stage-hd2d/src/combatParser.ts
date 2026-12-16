@@ -672,7 +672,7 @@ const FANTASY_SIGNALS: readonly DomainSignalRule[] = [
     w: 2,
     sub: "dark_fantasy",
     tag: "正交奇幻素",
-    re: /\[(?:[^\]\/]*\/)*(?:冰|雷|光|暗|精神|异变)(?:\/[^\]]*)*\]/,
+    re: /\[(?:[^\]/]*\/)*(?:冰|雷|光|暗|精神|异变)(?:\/[^\]]*)*\]/,
   },
 ];
 
@@ -1798,7 +1798,7 @@ export function createCombatParser(
           }
           stockQty = Number.isFinite(Number(qty)) ? Number(qty) : null;
           const noteM = bk.match(/[（(]([^）)]+)[）)]/);
-          if (noteM && noteM[1] && !/详见/.test(noteM[1])) descParts.push(noteM[1].trim());
+          if (noteM?.[1] && !/详见/.test(noteM[1])) descParts.push(noteM[1].trim());
           break;
         }
       }
@@ -1821,7 +1821,7 @@ export function createCombatParser(
           for (const bk of Object.keys(bag)) {
             if (stripItemName(bk) === wp) {
               const noteM = bk.match(/[（(]([^）)]+)[）)]/);
-              if (noteM && noteM[1] && !/详见/.test(noteM[1])) descParts.push(noteM[1].trim());
+              if (noteM?.[1] && !/详见/.test(noteM[1])) descParts.push(noteM[1].trim());
               break;
             }
           }
@@ -1880,7 +1880,7 @@ export function createCombatParser(
 
     let charges = "";
     const chM = combined.match(/(?:充能|耐久|弹药|弹匣)\s*[:：]?\s*(\d+\s*\/\s*\d+)/);
-    if (chM && chM[1]) charges = chM[1].replace(/\s+/g, "");
+    if (chM?.[1]) charges = chM[1].replace(/\s+/g, "");
     else if (isConsumable && stockQty !== null) charges = `-1 (余${Math.max(0, stockQty - 1)})`;
     else if (isConsumable) charges = "消耗x1";
 
@@ -1983,7 +1983,7 @@ export function createCombatParser(
     if (Array.isArray(ad.semanticRules)) {
       for (const rawRule of ad.semanticRules) {
         const rule: CombatSemanticRule = rawRule;
-        if (rule.re && rule.re.test(fullProbe)) {
+        if (rule.re?.test(fullProbe)) {
           return {
             form: rule.form || "斩击",
             elem: rule.elem || "无",
@@ -2200,8 +2200,8 @@ export function createCombatParser(
       s.match(/(?:异常\s*)?DC\s*[:：]?\s*(\d+)/i) || roleEntry.match(/DC\s*[:：]?\s*(\d+)/i);
     const stM = s.match(/状态\s*[:：]\s*([^|｜]+)/);
     const actM = s.match(/动作\s*[:：]\s*([^|｜]+)/);
-    const actionPipe = actM && actM[1] ? actM[1].trim() : "";
-    const statusParsed = parseUnitStatusString(stM && stM[1] ? stM[1] : opts.fallbackTag || "");
+    const actionPipe = actM?.[1] ? actM[1].trim() : "";
+    const statusParsed = parseUnitStatusString(stM?.[1] ? stM[1] : opts.fallbackTag || "");
     const shM = s.match(/护盾\s*[:：]?\s*(\d+)/);
     const vhM = s.match(/(?:载具|外甲|耐久)\s*[:：]?\s*(\d+)/);
     const shield = isHero
@@ -2313,9 +2313,9 @@ export function createCombatParser(
         .filter(Boolean);
       for (const seg of segs) {
         const m = seg.match(
-          /^(.+?)\s+HP\s*[:：]?\s*(-?\d+)\s*\/\s*(\d+)(?:\s*[\[【(（]([^\]】)）]+)[\]】)）])?/i,
+          /^(.+?)\s+HP\s*[:：]?\s*(-?\d+)\s*\/\s*(\d+)(?:\s*[[【(（]([^\]】)）]+)[\]】)）])?/i,
         );
-        if (m && m[1]) {
+        if (m?.[1]) {
           parsed.statuses.push({
             side,
             actorName: m[1].trim(),
@@ -2329,7 +2329,7 @@ export function createCombatParser(
 
     for (const line of lines) {
       const stLineM = line.match(/^(我方状态|敌方状态)\s*[:：]\s*(.+)$/);
-      if (stLineM && stLineM[2]) {
+      if (stLineM?.[2]) {
         parseStatusLine(stLineM[2].trim(), stLineM[1] === "我方状态" ? "ally" : "foe");
         continue;
       }
@@ -2372,7 +2372,7 @@ export function createCombatParser(
   }
 
   function calcLiveSwarmCount(unit: CombatUnit | null | undefined, hp: number): number {
-    if (!unit || !unit.isSwarm) return hp > 0 ? 1 : 0;
+    if (!unit?.isSwarm) return hp > 0 ? 1 : 0;
     if (hp <= 0) return 0;
     return Math.max(1, Math.ceil((hp / Math.max(1, unit.maxHp)) * Math.max(3, unit.countMax)));
   }
@@ -2842,7 +2842,8 @@ export function createCombatParser(
         else if (side === "foe") atkIdx = bIdx % foes.length;
       }
 
-      const atkUnit = atkList[atkIdx] ?? atkList[0] ?? allies[0]!;
+      const atkUnit = atkList[atkIdx] ?? atkList[0] ?? allies[0];
+      if (!atkUnit) continue;
       const roll = parseRollFormula(actFormula, act.result);
       const dmgInfo = parseDamageBreakdown(actDmgRaw ?? sb.dmgNum);
       const artifact =
@@ -2951,7 +2952,7 @@ export function createCombatParser(
             const liveIdx = defList.findIndex(
               (_, idx) => (targetSide === "foe" ? (simFoeHp[idx] ?? 0) : (simAllyHp[idx] ?? 0)) > 0,
             );
-            defIdx = liveIdx >= 0 ? liveIdx : 0;
+            defIdx = Math.max(liveIdx, 0);
           }
         }
         actionTopology = "foe_single";
@@ -2969,7 +2970,7 @@ export function createCombatParser(
           const liveIdx = defList.findIndex(
             (_, idx) => (targetSide === "foe" ? (simFoeHp[idx] ?? 0) : (simAllyHp[idx] ?? 0)) > 0,
           );
-          defIdx = liveIdx >= 0 ? liveIdx : 0;
+          defIdx = Math.max(liveIdx, 0);
         }
         if (sb.actionTopology === "status_control") actionTopology = "status_control";
         else if (artifact?.fieldHazard) actionTopology = "field_deploy";
@@ -2983,7 +2984,8 @@ export function createCombatParser(
         else actionTopology = "foe_single";
       }
 
-      const defUnit = defList[defIdx] ?? defList[0] ?? foes[0]!;
+      const defUnit = defList[defIdx] ?? defList[0] ?? foes[0];
+      if (!defUnit) continue;
       const effectiveAc =
         roll.vsType === "AC" && roll.targetVal !== null ? roll.targetVal : defUnit.ac;
       const outcome: ParsedRollFormula["outcome"] =

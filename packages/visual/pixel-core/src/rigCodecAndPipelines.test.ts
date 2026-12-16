@@ -105,7 +105,7 @@ function encodeUtf8ToBase64(text: string): string {
 
 describe("rigLib & partLib", () => {
   it("builds human rigs deterministically across themes and samples theater poses", () => {
-    const pal = BUILTIN_PALETTES.octopath_hd2d!;
+    const pal = BUILTIN_PALETTES.octopath_hd2d;
     const rig = buildHumanRig({ headBase: "cq_head_round" }, pal, pal.CYAN, "CYAN");
     expect(rig.stageW).toBeGreaterThan(0);
     expect(rig.layers.length).toBeGreaterThanOrEqual(2);
@@ -124,13 +124,15 @@ describe("rigLib & partLib", () => {
       },
     };
     const lib = createPartLib(storage);
-    const pal = BUILTIN_PALETTES.octopath_hd2d!;
+    const pal = BUILTIN_PALETTES.octopath_hd2d;
     const rig = buildHumanRig({}, pal, pal.GOLD, "GOLD");
     const splitReport = inspectSplittableRig(rig);
     expect(splitReport.splittable).toBe(true);
     expect(splitReport.newLayers.length).toBeGreaterThan(0);
 
-    const first = splitReport.newLayers[0]!;
+    const first = splitReport.newLayers[0];
+    expect(first).toBeDefined();
+    if (!first) throw new Error("Expected at least one split layer");
     const added1 = lib.addPart({
       slot: first.slot,
       name: first.label,
@@ -168,7 +170,7 @@ describe("semanticCodec roundtrip & linting", () => {
   });
 
   it("roundtrips a full rig through isolated text translation & decompilation and lints cleanly", () => {
-    const pal = BUILTIN_PALETTES.octopath_hd2d!;
+    const pal = BUILTIN_PALETTES.octopath_hd2d;
     const rig = buildHumanRig({}, pal, pal.RED, "RED");
     const translated = translateRigToIsolatedText(rig);
     expect(translated.isolatedText.length).toBeGreaterThan(20);
@@ -199,8 +201,9 @@ describe("cardAdapter pure-TS PNG/JSON/MVU parsing", () => {
     const png = makeSyntheticCharaPng(encodeUtf8ToBase64(cardJson));
     const extracted = extractCharaFromPngBytes(png);
     expect(extracted).not.toBeNull();
+    if (!extracted) throw new Error("Expected extracted chara payload");
 
-    const adapted = adaptSillyTavernCard(extracted!);
+    const adapted = adaptSillyTavernCard(extracted);
     expect(adapted).not.toBeNull();
     expect(adapted?.parsed.coreName).toBe("艾琳");
   });
@@ -287,7 +290,7 @@ describe("charCompiler & subapiPainter pure pipelines", () => {
 
   it("builds prompt messages and parses mock LLM outputs across full_rig, part_patch, and world_pack_asset modes", () => {
     const codec = { formatIsolatedRefForPrompt, parseLlmJsonSafe, compileYDeltaSlot };
-    const pal = BUILTIN_PALETTES.octopath_hd2d!;
+    const pal = BUILTIN_PALETTES.octopath_hd2d;
     const baseRig = buildHumanRig({}, pal, pal.CYAN, "CYAN");
     const cases: Array<{
       creationMode: "character_token" | "world_pack_asset";

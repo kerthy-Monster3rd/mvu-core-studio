@@ -496,7 +496,7 @@ export function splitSemanticCqSlots(
     ],
   });
   const sem = codec.analyzeRigSpatialSemantics(tempRig);
-  if (!sem || !sem.faceBox) return null;
+  if (!sem?.faceBox) return null;
 
   const anchorPts: Array<[number, number]> = [];
   for (let y = 0; y < gSize; y++) {
@@ -567,7 +567,7 @@ export function splitSemanticCqSlots(
     const d = Math.abs(h1 - h2) % 360;
     return d > 180 ? 360 - d : d;
   };
-  const hairBaseHex = sem.colors && sem.colors.hair ? sem.colors.hair : "#774444";
+  const hairBaseHex = sem.colors?.hair ? sem.colors.hair : "#774444";
   const [hbr, hbg, hbb] = hexToRGBA(hairBaseHex);
   const [hairRefH, hairRefS] = rgbToHsl(hbr, hbg, hbb);
 

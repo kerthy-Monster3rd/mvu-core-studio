@@ -2,13 +2,7 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 import { SafeMarkdown } from "./safeMarkdown.js";
 import type { SafeMarkdownCache } from "./safeMarkdown.js";
-import {
-  parseCharacterTag,
-  parseDirectorNotesTag,
-  parseFightTag,
-  parseTimeTag,
-  segmentStructuredMessage,
-} from "./structuredTags.js";
+import { segmentStructuredMessage } from "./structuredTags.js";
 import type {
   ParsedCharacterData,
   ParsedDirectorNotesData,
@@ -89,7 +83,7 @@ export function FightTagCard(props: FightTagCardProps) {
           : "COMBAT";
 
   const headBadgeCls =
-    d.mode === "settlement" || Boolean(d.init)
+    d.mode === "settlement" || d.init
       ? "mvu-tag-pill mvu-tag-pill-gold"
       : d.mode === "check"
         ? "mvu-tag-pill mvu-tag-pill-accent"
@@ -531,52 +525,6 @@ export function CustomTagCardFallback(props: CustomTagCardFallbackProps) {
       </div>
     </div>
   );
-}
-
-export interface CreateMasicDefaultTagRenderersOptions {
-  readonly onSaveCharacter?: (raw: string, parsed: ParsedCharacterData) => void;
-}
-
-/**
- * Returns the default Masic structured tag renderers (`fight`, `character`,
- * `time`, `director_notes`) as pluggable `StructuredTagRenderer[]` entries so
- * hosts/presets can compose, override, or omit them cleanly.
- */
-export function createMasicDefaultTagRenderers(
-  options: CreateMasicDefaultTagRenderersOptions = {},
-): readonly StructuredTagRenderer[] {
-  return [
-    {
-      id: "masic:fight",
-      tagName: "fight",
-      title: "战斗 / 检定 / 结算",
-      render: (raw) => <FightTagCard data={parseFightTag(raw)} />,
-    },
-    {
-      id: "masic:character",
-      tagName: "character",
-      title: "角色档案",
-      render: (raw) => (
-        <CharacterTagCard
-          data={parseCharacterTag(raw)}
-          raw={raw}
-          {...(options.onSaveCharacter ? { onSaveCharacter: options.onSaveCharacter } : {})}
-        />
-      ),
-    },
-    {
-      id: "masic:time",
-      tagName: "time",
-      title: "时间 / 地点",
-      render: (raw) => <TimeTagCard data={parseTimeTag(raw)} />,
-    },
-    {
-      id: "masic:director_notes",
-      tagName: "director_notes",
-      title: "导演笔记",
-      render: (raw) => <DirectorNotesCard data={parseDirectorNotesTag(raw)} />,
-    },
-  ];
 }
 
 export interface RichMessageContentProps {

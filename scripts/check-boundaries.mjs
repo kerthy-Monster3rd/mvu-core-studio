@@ -139,6 +139,7 @@ function isAllowedWorkspaceImport(meta, targetPkg) {
     case "preset":
       return (
         targetPkg === "@mvu/protocol" ||
+        targetPkg === "@mvu/ui" ||
         targetPkg.startsWith("@mvu/plugin-") ||
         targetPkg.startsWith("@mvu/view-")
       );
@@ -295,7 +296,7 @@ function isPropertyOrDeclarationName(node) {
 
 function isTypePosition(node) {
   let cur = node;
-  while (cur && cur.parent) {
+  while (cur?.parent) {
     const p = cur.parent;
     if (
       ts.isTypeReferenceNode(p) ||
@@ -702,6 +703,27 @@ for (const coreDir of ["protocol", "kernel", "subapi"]) {
           `Core package '@mvu/${coreDir}' must not reference domain/host-specific token '${m[0]}'`,
         );
       }
+    }
+  }
+}
+
+// Phase 10: UI Zero-Domain/Host-Leakage Gate (packages/ui/src)
+const uiSrcDir = path.join(PACKAGES_DIR, "ui", "src");
+const UI_LEAKAGE_RE = /\b(masic|SillyTavern|TavernHelper)\b/i;
+for (const filePath of walkFiles(uiSrcDir)) {
+  if (!filePath.endsWith(".ts") && !filePath.endsWith(".tsx")) continue;
+  if (filePath.includes(".test.")) continue;
+  const content = fs.readFileSync(filePath, "utf8");
+  const lines = content.split(/\r?\n/);
+  for (let idx = 0; idx < lines.length; idx++) {
+    const m = UI_LEAKAGE_RE.exec(lines[idx]);
+    if (m) {
+      report(
+        filePath,
+        idx + 1,
+        "UI_DOMAIN_LEAKAGE",
+        `UI package '@mvu/ui' must not reference domain/host-specific token '${m[0]}'`,
+      );
     }
   }
 }

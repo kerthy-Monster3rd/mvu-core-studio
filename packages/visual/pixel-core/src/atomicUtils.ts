@@ -164,13 +164,13 @@ export function extractOrthoTags(text: unknown): OrthoTagsResult {
   let elem: string | null = null;
   let mech: string | null = null;
   const rawTags: string[] = [];
-  const bracketRe = /[\[【]([^\]】]{1,36})[\]】]/g;
+  const bracketRe = /[[【]([^\]】]{1,36})[\]】]/g;
   let m: RegExpExecArray | null;
   while ((m = bracketRe.exec(s)) !== null) {
     const inner = (m[1] ?? "").trim();
     if (!inner) continue;
     const tokens = inner
-      .split(/[\/|,，、\s+]+/)
+      .split(/[/|,，、\s+]+/)
       .map((t) => t.trim())
       .filter(Boolean);
     let matchedAny = false;
@@ -391,9 +391,9 @@ export function parseBuffPool(buffObj: unknown): BuffPoolSummary {
       if (m) out.vehiclePoints += safeInt(m[1], 0);
     }
     const acM = v.match(/AC\s*([+-]\s*\d+)/i);
-    if (acM && acM[1]) out.acBonus += safeInt(acM[1].replace(/\s+/g, ""), 0);
+    if (acM?.[1]) out.acBonus += safeInt(acM[1].replace(/\s+/g, ""), 0);
     const dcM = v.match(/DC\s*([+-]\s*\d+)/i);
-    if (dcM && dcM[1]) out.dcBonus += safeInt(dcM[1].replace(/\s+/g, ""), 0);
+    if (dcM?.[1]) out.dcBonus += safeInt(dcM[1].replace(/\s+/g, ""), 0);
     if (/[（(]\s*负面\s*[）)]/.test(full)) {
       const dotM = v.match(/(-?\d+)\s*(?:HP|生命)\s*\/\s*(?:轮|回合)/i);
       out.debuffs.push({ name: k, dotPerTurn: dotM ? Math.abs(safeInt(dotM[1], 0)) : 0 });

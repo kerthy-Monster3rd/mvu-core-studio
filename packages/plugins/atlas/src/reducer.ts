@@ -251,7 +251,7 @@ function appendLoreEntry(state: AtlasPluginState, input: AtlasLoreDelta): AtlasP
     ...state.pendingLore,
   };
   if (
-    !Object.prototype.hasOwnProperty.call(nextPending, reqCore) &&
+    !Object.hasOwn(nextPending, reqCore) &&
     Object.keys(nextPending).length >= MAX_PENDING_LORE_KEYS
   ) {
     return state;

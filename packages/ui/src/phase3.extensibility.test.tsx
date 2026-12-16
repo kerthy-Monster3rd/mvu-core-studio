@@ -2,9 +2,10 @@ import { describe, it, expect } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
   RichMessageContent,
-  createMasicDefaultTagRenderers,
+  TimeTagCard,
   createStructuredTagRegistry,
   normalizeCustomTagNames,
+  parseTimeTag,
   segmentStructuredMessage,
   shouldSubmitOnEnter,
 } from "./index.js";
@@ -166,14 +167,16 @@ describe("Phase 3 · Pluggable StructuredTagRenderer Socket", () => {
     expect(html).not.toContain('data-mvu-card="fight"');
   });
 
-  it("exposes createMasicDefaultTagRenderers for explicit composition via StructuredTagRegistry", () => {
-    const registry = createStructuredTagRegistry(createMasicDefaultTagRenderers());
-    expect(registry.list().map((r) => r.tagName)).toEqual([
-      "fight",
-      "character",
-      "time",
-      "director_notes",
+  it("supports explicit composition of tag primitives via StructuredTagRegistry", () => {
+    const registry = createStructuredTagRegistry([
+      {
+        id: "preset:time",
+        tagName: "time",
+        title: "时间 / 地点",
+        render: (raw) => <TimeTagCard data={parseTimeTag(raw)} />,
+      },
     ]);
+    expect(registry.list().map((r) => r.tagName)).toEqual(["time"]);
     const msg = "<time>Day 3 Dusk | Misty Harbor</time>";
     const html = renderToStaticMarkup(
       <RichMessageContent
@@ -182,7 +185,7 @@ describe("Phase 3 · Pluggable StructuredTagRenderer Socket", () => {
         customTagRenderers={registry.list()}
       />,
     );
-    expect(html).toContain('data-mvu-custom-renderer="masic:time"');
+    expect(html).toContain('data-mvu-custom-renderer="preset:time"');
     expect(html).toContain('data-mvu-card="time"');
   });
 });

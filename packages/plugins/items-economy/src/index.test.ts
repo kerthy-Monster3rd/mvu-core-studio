@@ -60,8 +60,10 @@ describe("@mvu/plugin-items-economy", () => {
     const plugin = createItemsEconomyPlugin();
     const s0 = plugin.initialState();
 
+    const handleAction = plugin.handleAction;
+    if (!handleAction) throw new Error("expected handleAction");
     // Buy fails atomically when mvu-base gold is insufficient
-    const failBuy = plugin.handleAction!(
+    const failBuy = handleAction(
       s0,
       "buy_item",
       { itemName: "【精良】霜语(1d8|斩击/冰)", unitPrice: 120, qty: 1 },
@@ -70,7 +72,7 @@ describe("@mvu/plugin-items-economy", () => {
     expect(failBuy.rejected).toBe(true);
 
     // Buy succeeds when gold sufficient and emits mvu.gold.delta(-120)
-    const okBuy = plugin.handleAction!(
+    const okBuy = handleAction(
       s0,
       "buy_item",
       { itemName: "【精良】霜语(1d8|斩击/冰)", unitPrice: 120, qty: 1 },
@@ -84,7 +86,7 @@ describe("@mvu/plugin-items-economy", () => {
       ).toBe(true);
 
       // Sell returns half-price (+60) -> net -60 (zero arbitrage)
-      const sellRes = plugin.handleAction!(
+      const sellRes = handleAction(
         okBuy.nextState,
         "sell_item",
         { itemName: "霜语", basePrice: 120, qty: 1 },
@@ -131,8 +133,11 @@ describe("@mvu/plugin-items-economy", () => {
     expect(s1.inventory["药水(回蓝)"]).toBe(1);
     expect(s1.artifactCodex["失重尖叫鸡"]?.charges).toBe(2);
 
+    const handleAction = plugin.handleAction;
+    const reduceV2 = plugin.reduceV2;
+    if (!handleAction || !reduceV2) throw new Error("expected handleAction and reduceV2");
     // Use 1 charge
-    const used = plugin.handleAction!(
+    const used = handleAction(
       s1,
       "use_artifact_charge",
       { artifactName: "失重尖叫鸡", cost: 1 },
@@ -143,7 +148,7 @@ describe("@mvu/plugin-items-economy", () => {
       expect(used.nextState.artifactCodex["失重尖叫鸡"]?.charges).toBe(1);
 
       // Depleting last carrier triggers 物失规消: deletes artifactCodex entry & emits items.carrier.depleted
-      const depleted = plugin.reduceV2!(
+      const depleted = reduceV2(
         used.nextState,
         { inventoryAdd: { "【普通】失重尖叫鸡(详见器物志)": -1 } },
         ctx,
@@ -173,7 +178,10 @@ describe("@mvu/plugin-items-economy", () => {
     const ctx = makeCtx(100, 18);
     const s0 = plugin.reduce(plugin.initialState(), { inventoryAdd: { 精铁锭: 4 } }, TEST_WORLD);
 
-    const craftRes = plugin.handleAction!(
+    const handleAction = plugin.handleAction;
+    const handleEvent = plugin.handleEvent;
+    if (!handleAction || !handleEvent) throw new Error("expected handleAction and handleEvent");
+    const craftRes = handleAction(
       s0,
       "craft_item",
       {
@@ -193,7 +201,7 @@ describe("@mvu/plugin-items-economy", () => {
     }
 
     // combat.level_up grants scroll * gained + crystal * evenLevels
-    const lvOut = plugin.handleEvent!(
+    const lvOut = handleEvent(
       s0,
       makeEvent("combat.level_up", { fromLvl: 1, toLvl: 3, gained: 2, evenLevels: 1 }),
       ctx,

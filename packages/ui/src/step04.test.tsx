@@ -104,6 +104,13 @@ describe("@mvu/ui STEP-04 structured tag parsers", () => {
     expect(parsed.checks[0]?.outcome).toBe("fumble");
     expect(parsed.checks[1]?.outcome).toBe("hit");
     expect(classifyRollOutcome("暴击", "d20(20)")).toBe("crit");
+    // Ruleset-agnostic: d20(20) alone is not hardcoded in @mvu/ui without a custom classifier hook
+    expect(classifyRollOutcome("通过", "d20(20)")).toBe("hit");
+    expect(
+      classifyRollOutcome("通过", "d20(20)", {
+        customClassifier: (_text, rollStr) => (/d20\(20\)/i.test(rollStr) ? "crit" : null),
+      }),
+    ).toBe("crit");
   });
 
   it("parses <fight> settlement mode and falls back gracefully on malformed content", () => {

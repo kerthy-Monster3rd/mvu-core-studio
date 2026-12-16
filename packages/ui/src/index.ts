@@ -38,6 +38,7 @@ export {
   segmentStructuredMessage,
 } from "./structuredTags.js";
 export type {
+  ClassifyRollOutcomeOptions,
   RollOutcome,
   TimeAtmosphere,
   FightCardMode,
@@ -60,7 +61,6 @@ export {
   DirectorNotesCard,
   CustomTagCardFallback,
   createStructuredTagRegistry,
-  createMasicDefaultTagRenderers,
   RichMessageContent,
 } from "./StructuredTagCards.js";
 export type {
@@ -71,7 +71,6 @@ export type {
   StructuredTagRenderContext,
   StructuredTagRenderer,
   StructuredTagRegistry,
-  CreateMasicDefaultTagRenderersOptions,
   CustomTagCardFallbackProps,
   RichMessageContentProps,
 } from "./StructuredTagCards.js";

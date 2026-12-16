@@ -337,7 +337,7 @@ export function reduceD20CombatStateV2(
 
   // 3. Damage (Shield -> Vehicle -> HP), direct hpDelta auto-route, heal, mp
   let incomingDamage = delta.damage ?? 0;
-  let bypassShield = Boolean(delta.bypassShield);
+  const bypassShield = Boolean(delta.bypassShield);
   if (delta.hpDelta !== undefined && delta.hpDelta < 0) {
     incomingDamage += Math.abs(delta.hpDelta);
   }

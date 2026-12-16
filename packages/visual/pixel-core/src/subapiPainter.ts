@@ -281,7 +281,7 @@ export function buildPaintMessages(opts: BuildPaintMessagesOptions = {}): ChatPr
     : baseSlots;
 
   const ruleBlocks: string[] = [];
-  if (slots.syntaxRuleSlot && slots.syntaxRuleSlot.trim()) {
+  if (slots.syntaxRuleSlot?.trim()) {
     ruleBlocks.push(
       "【编译与字母表规则】\n" +
         slots.syntaxRuleSlot
@@ -291,7 +291,7 @@ export function buildPaintMessages(opts: BuildPaintMessagesOptions = {}): ChatPr
           .slice(0, 1200),
     );
   }
-  if (slots.aestheticRuleSlot && slots.aestheticRuleSlot.trim()) {
+  if (slots.aestheticRuleSlot?.trim()) {
     ruleBlocks.push("【像素画美学硬约束】\n" + slots.aestheticRuleSlot.trim().slice(0, 700));
   }
   const sysExtra = ruleBlocks.length ? "\n\n" + ruleBlocks.join("\n\n") : "";

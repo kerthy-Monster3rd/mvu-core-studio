@@ -200,6 +200,30 @@ export function readGridCell(grid: PixelGrid, r: number, c: number): string {
   return ".";
 }
 
+function getMatrixCell(mat: readonly (readonly string[])[], r: number, c: number): string {
+  const row = mat[r];
+  if (!row || c < 0 || c >= row.length) return ".";
+  return row[c] ?? ".";
+}
+
+function setMatrixCell(mat: string[][], r: number, c: number, val: string): void {
+  const row = mat[r];
+  if (row && c >= 0 && c < row.length) {
+    row[c] = val;
+  }
+}
+
+function getLayerFrameGrid(
+  layer: Pick<CqLayer, "grid" | "frames">,
+  frameIndex?: number,
+): PixelGrid {
+  if (frameIndex !== undefined && Array.isArray(layer.frames)) {
+    const frame = layer.frames[frameIndex];
+    if (frame) return frame;
+  }
+  return layer.grid;
+}
+
 export function cloneGrid(grid: PixelGrid): PixelGrid {
   if (!Array.isArray(grid)) return [];
   if (grid.length === 0) return [];
@@ -619,7 +643,7 @@ export function synthesizeFrames(
           const tok = getTok(r, c);
           if (tok === ".") continue;
           const d = c + (gh - 1 - r) - bandPos;
-          out[r]![c] = hiKey && Math.abs(d) <= 1 ? hiKey : tok;
+          setMatrixCell(out, r, c, hiKey && Math.abs(d) <= 1 ? hiKey : tok);
         }
       }
     } else if (preset === "flicker") {
@@ -631,7 +655,12 @@ export function synthesizeFrames(
           const wave = Math.round(Math.sin(c * 1.45 + f * 1.85));
           const lift = isTopHalf && wave > 0 ? 1 : 0;
           const nr = clamp(r - lift, 0, gh - 1);
-          out[nr]![c] = f % 2 === 1 && isTopHalf && hiKey && (c + f) % 4 === 0 ? hiKey : tok;
+          setMatrixCell(
+            out,
+            nr,
+            c,
+            f % 2 === 1 && isTopHalf && hiKey && (c + f) % 4 === 0 ? hiKey : tok,
+          );
         }
       }
     } else if (preset === "pulse_expand") {
@@ -651,8 +680,12 @@ export function synthesizeFrames(
           const scCol = Math.round(cx + (c - cx) / sc);
           const tok = getTok(sr, scCol);
           if (tok === ".") continue;
-          out[r]![c] =
-            f === 2 && hiKey && Math.abs(r - cy) <= 1 && Math.abs(c - cx) <= 1 ? hiKey : tok;
+          setMatrixCell(
+            out,
+            r,
+            c,
+            f === 2 && hiKey && Math.abs(r - cy) <= 1 && Math.abs(c - cx) <= 1 ? hiKey : tok,
+          );
         }
       }
     } else if (preset === "jitter_arc") {
@@ -662,7 +695,7 @@ export function synthesizeFrames(
           const tok = getTok(r, c);
           if (tok === ".") continue;
           const nc = clamp(c + shift, 0, gw - 1);
-          out[r]![nc] = f === 2 && hiKey && (r + c) % 4 === 0 ? hiKey : tok;
+          setMatrixCell(out, r, nc, f === 2 && hiKey && (r + c) % 4 === 0 ? hiKey : tok);
         }
       }
     } else if (preset === "spin_slash") {
@@ -678,13 +711,13 @@ export function synthesizeFrames(
           const scCol = Math.round(cx + dx * cosA + dy * sinA);
           const sr = Math.round(cy - dx * sinA + dy * cosA);
           const tok = getTok(sr, scCol);
-          if (tok !== ".") out[r]![c] = tok;
+          if (tok !== ".") setMatrixCell(out, r, c, tok);
         }
       }
     } else {
       for (let r = 0; r < gh; r++) {
         for (let c = 0; c < gw; c++) {
-          out[r]![c] = getTok(r, c);
+          setMatrixCell(out, r, c, getTok(r, c));
         }
       }
     }
@@ -776,11 +809,11 @@ export function validateRig(rig: unknown): RigValidationResult {
     for (const L of rig.layers) {
       if (!isRecord(L) || typeof L.parentId !== "string" || !L.parentId) continue;
       const lid = typeof L.id === "string" ? L.id : "";
-      if (!byId.has(L.parentId)) {
+      const parent = byId.get(L.parentId);
+      if (!parent) {
         warnings.push(`layer ${lid} references missing parentId: ${L.parentId}`);
         continue;
       }
-      const parent = byId.get(L.parentId)!;
       if (
         typeof L.attachSocket === "string" &&
         L.attachSocket &&
@@ -937,7 +970,7 @@ export function normalizeRig(raw: Partial<CqRig> | Record<string, unknown>): CqR
     }
     const visited = new Set<string>([l.id]);
     let cur: CqLayer | undefined = byId.get(l.parentId);
-    while (cur && cur.parentId) {
+    while (cur?.parentId) {
       if (visited.has(cur.id)) {
         l.parentId = null;
         break;
@@ -1268,9 +1301,9 @@ export function rasterizeLayer(
         const samples = [s0, s1, s2, s3];
         let hits = 0;
         let bestCount = 0;
-        for (let i = 0; i < 4; i++) {
-          const st = samples[i]!;
-          if (isEmptyToken(st)) continue;
+        for (let i = 0; i < samples.length; i++) {
+          const st = samples[i];
+          if (!st || isEmptyToken(st)) continue;
           hits++;
           let cnt = 1;
           for (let j = i + 1; j < 4; j++) {
@@ -1526,7 +1559,7 @@ export function applyInternalSelout(
   for (let r = 0; r < gh; r++) {
     for (let c = 0; c < gw; c++) {
       const tok = readGridCell(grid, r, c);
-      if (tok !== ".") out[r + pad]![c + pad] = resolveHex(tok) ?? tok;
+      if (tok !== ".") setMatrixCell(out, r + pad, c + pad, resolveHex(tok) ?? tok);
     }
   }
   const dirs: readonly [number, number][] = [
@@ -1540,7 +1573,7 @@ export function applyInternalSelout(
   const borderCells: Array<[number, number, string]> = [];
   for (let r = 0; r < outH; r++) {
     for (let c = 0; c < outW; c++) {
-      if (out[r]![c] !== ".") continue;
+      if (getMatrixCell(out, r, c) !== ".") continue;
       let sr = 0;
       let sg = 0;
       let sb = 0;
@@ -1548,8 +1581,9 @@ export function applyInternalSelout(
       for (const [dc, dr] of dirs) {
         const nr = r + dr;
         const nc = c + dc;
-        if (nr >= 0 && nr < outH && nc >= 0 && nc < outW && out[nr]![nc] !== ".") {
-          const hx = resolveHex(out[nr]![nc]!);
+        const nbr = getMatrixCell(out, nr, nc);
+        if (nr >= 0 && nr < outH && nc >= 0 && nc < outW && nbr !== ".") {
+          const hx = resolveHex(nbr);
           if (hx) {
             const rgba = hexToRGBA(hx);
             sr += rgba[0];
@@ -1570,7 +1604,7 @@ export function applyInternalSelout(
     }
   }
   for (const [br, bc, bhex] of borderCells) {
-    out[br]![bc] = bhex;
+    setMatrixCell(out, br, bc, bhex);
   }
   return out;
 }
@@ -1583,11 +1617,11 @@ export function evalEase(t: number, ease?: EaseName): number {
     case "easeOutQuad":
       return 1 - (1 - x) * (1 - x);
     case "easeInOutQuad":
-      return x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+      return x < 0.5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2;
     case "easeOutCubic":
-      return 1 - Math.pow(1 - x, 3);
+      return 1 - (1 - x) ** 3;
     case "easeOutExpo":
-      return x >= 1 ? 1 : 1 - Math.pow(2, -10 * x);
+      return x >= 1 ? 1 : 1 - 2 ** (-10 * x);
     case "sinPulse":
       return Math.sin(x * Math.PI);
     default:
@@ -1702,8 +1736,9 @@ export function sampleAnimation(
     let k0: ClipKeyframe;
     let k1: ClipKeyframe;
     let u = 0;
-    const first = track[0]!;
-    const last = track[track.length - 1]!;
+    const first = track[0];
+    const last = track[track.length - 1];
+    if (!first || !last) return l;
     if (track.length === 1 || p <= finiteNum(first.t, 0)) {
       k0 = first;
       k1 = first;
@@ -1714,8 +1749,9 @@ export function sampleAnimation(
       k0 = first;
       k1 = last;
       for (let i = 0; i < track.length - 1; i++) {
-        const a = track[i]!;
-        const b = track[i + 1]!;
+        const a = track[i];
+        const b = track[i + 1];
+        if (!a || !b) continue;
         const t0 = finiteNum(a.t, 0);
         const t1 = finiteNum(b.t, 1);
         if (p >= t0 && p <= t1) {
@@ -1809,7 +1845,7 @@ export function stepSpringPose(
     const targetOx = clamp(-vx * gainOffset, -maxOffset, maxOffset);
     const targetOy = clamp(-vy * gainOffset, -maxOffset, maxOffset);
 
-    const dampMul = Math.pow(damping, dt * 60);
+    const dampMul = damping ** (dt * 60);
     st.angVel = (st.angVel + (targetAng - st.ang) * stiffness * dt) * dampMul;
     st.ang = clamp(st.ang + st.angVel * dt, -maxAngle, maxAngle);
     st.velX = (st.velX + (targetOx - st.offX) * stiffness * dt) * dampMul;
@@ -2117,7 +2153,7 @@ export function mapToCell(
       ? Boolean(opts.snapToPixelGrid)
       : rig.outlineMode === "none";
   const entry = resolveWorldTransforms(rig, { snapToPixelGrid: snap }).get(layerId);
-  if (!entry || !entry.inv) return null;
+  if (!entry?.inv) return null;
   const { gw, gh } = getGridDims(layer.grid);
   const wx = (canvasX - padPx) / P;
   const wy = (canvasY - padPx) / P;
@@ -2138,10 +2174,10 @@ export function hitTest(
 ): { layerId: string; col: number; row: number; token: string } | null {
   const ordered = getOrderedLayers(rig.layers);
   for (let i = ordered.length - 1; i >= 0; i--) {
-    const l = ordered[i]!;
-    if (!l.visible) continue;
+    const l = ordered[i];
+    if (!l?.visible) continue;
     const hit = mapToCell(rig, l.id, canvasX, canvasY, opts);
-    if (!hit || !hit.inside) continue;
+    if (!hit?.inside) continue;
     const tok = readGridCell(l.grid, hit.row, hit.col);
     if (!isEmptyToken(tok)) return { layerId: l.id, col: hit.col, row: hit.row, token: tok };
   }
@@ -2166,10 +2202,7 @@ export function setPixel(
   frameIndex?: number,
   opts?: { autoUpgrade?: boolean },
 ): boolean {
-  const target =
-    frameIndex !== undefined && Array.isArray(layer.frames) && layer.frames[frameIndex]
-      ? layer.frames[frameIndex]!
-      : layer.grid;
+  const target = getLayerFrameGrid(layer, frameIndex);
   const { gw, gh } = getGridDims(target);
   if (r < 0 || r >= gh || c < 0 || c >= gw) return false;
   const tok = isEmptyToken(token) ? "." : token;
@@ -2257,10 +2290,7 @@ export function drawEllipse(
   opts?: { filled?: boolean; frameIndex?: number; autoUpgrade?: boolean },
 ): void {
   const frameIndex = opts?.frameIndex;
-  const grid =
-    frameIndex !== undefined && Array.isArray(layer.frames) && layer.frames[frameIndex]
-      ? layer.frames[frameIndex]!
-      : layer.grid;
+  const grid = getLayerFrameGrid(layer, frameIndex);
   const { gw, gh } = getGridDims(grid);
   if (gw === 0 || gh === 0) return;
   const filled = opts?.filled !== false;
@@ -2300,10 +2330,7 @@ export function floodFill(
   newToken: string,
   frameIndex?: number,
 ): number {
-  const target =
-    frameIndex !== undefined && Array.isArray(layer.frames) && layer.frames[frameIndex]
-      ? layer.frames[frameIndex]!
-      : layer.grid;
+  const target = getLayerFrameGrid(layer, frameIndex);
   const { gw, gh } = getGridDims(target);
   if (sr < 0 || sr >= gh || sc < 0 || sc >= gw) return 0;
   const oldTok = readGridCell(target, sr, sc);
@@ -2313,7 +2340,8 @@ export function floodFill(
   const seen = new Uint8Array(gw * gh);
   let filled = 0;
   while (stack.length > 0) {
-    const pair = stack.pop()!;
+    const pair = stack.pop();
+    if (!pair) break;
     const c = pair[0];
     const r = pair[1];
     if (c < 0 || c >= gw || r < 0 || r >= gh) continue;
@@ -2426,10 +2454,7 @@ export function extractConnectedComponent(
   startR: number,
   opts?: { mode?: "nonEmpty" | "sameToken"; connectivity?: 4 | 8; frameIndex?: number },
 ): ConnectedComponentResult {
-  const grid =
-    opts?.frameIndex !== undefined && Array.isArray(layer.frames) && layer.frames[opts.frameIndex]
-      ? layer.frames[opts.frameIndex]!
-      : layer.grid;
+  const grid = getLayerFrameGrid(layer, opts?.frameIndex);
   const { gw, gh } = getGridDims(grid);
   const mask = new Uint8Array(gw * gh);
   const coords: Array<[number, number]> = [];
@@ -2462,7 +2487,8 @@ export function extractConnectedComponent(
 
   const stack: Array<[number, number]> = [[startC, startR]];
   while (stack.length > 0) {
-    const pair = stack.pop()!;
+    const pair = stack.pop();
+    if (!pair) break;
     const c = pair[0];
     const r = pair[1];
     if (c < 0 || c >= gw || r < 0 || r >= gh) continue;
@@ -2499,10 +2525,7 @@ export function extractMaskToLayer(
     frameIndex?: number;
   },
 ): CqLayer | null {
-  const srcGrid =
-    opts?.frameIndex !== undefined && Array.isArray(layer.frames) && layer.frames[opts.frameIndex]
-      ? layer.frames[opts.frameIndex]!
-      : layer.grid;
+  const srcGrid = getLayerFrameGrid(layer, opts?.frameIndex);
   const grid = normalizeSingleGrid(srcGrid);
   const { gw, gh } = getGridDims(grid);
   if (gw === 0 || gh === 0) return null;
@@ -2609,10 +2632,7 @@ export function splitByComponents(
     frameIndex?: number;
   },
 ): CqLayer[] {
-  const srcGrid =
-    opts?.frameIndex !== undefined && Array.isArray(layer.frames) && layer.frames[opts.frameIndex]
-      ? layer.frames[opts.frameIndex]!
-      : layer.grid;
+  const srcGrid = getLayerFrameGrid(layer, opts?.frameIndex);
   const grid = normalizeSingleGrid(srcGrid);
   const { gw, gh } = getGridDims(grid);
   if (gw === 0 || gh === 0) return [];
@@ -2772,7 +2792,7 @@ export function rasterizePrimitivesToGrid(
 
   const setCell = (c: number, r: number, tok: string): void => {
     if (r < 0 || r >= gh || c < 0 || c >= gw) return;
-    mat[r]![c] = isEmptyToken(tok) ? "." : tok;
+    setMatrixCell(mat, r, c, isEmptyToken(tok) ? "." : tok);
   };
 
   const putOne = (x: number, y: number, tok: string, useMir: boolean): void => {
@@ -2958,18 +2978,22 @@ export function rasterizePrimitivesToGrid(
         const sy = r + 0.5;
         const xs: number[] = [];
         for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
-          const xi = pts[i]![0];
-          const yi = pts[i]![1];
-          const xj = pts[j]![0];
-          const yj = pts[j]![1];
+          const pi = pts[i];
+          const pj = pts[j];
+          if (!pi || !pj) continue;
+          const [xi, yi] = pi;
+          const [xj, yj] = pj;
           if (yi > sy !== yj > sy) {
             xs.push(xi + ((sy - yi) * (xj - xi)) / (yj - yi));
           }
         }
         xs.sort((a, b) => a - b);
         for (let k = 0; k + 1 < xs.length; k += 2) {
-          const c0 = Math.max(0, Math.ceil(xs[k]! - 0.5));
-          const c1 = Math.min(gw - 1, Math.floor(xs[k + 1]! - 0.5));
+          const xLeft = xs[k];
+          const xRight = xs[k + 1];
+          if (xLeft === undefined || xRight === undefined) continue;
+          const c0 = Math.max(0, Math.ceil(xLeft - 0.5));
+          const c1 = Math.min(gw - 1, Math.floor(xRight - 0.5));
           for (let c = c0; c <= c1; c++) {
             putOne(c, r, tok, useMir);
             filledCnt++;
@@ -2979,8 +3003,9 @@ export function rasterizePrimitivesToGrid(
     }
     if (!filled || pts.length < 3 || filledCnt === 0) {
       for (let i = 0; i < pts.length; i++) {
-        const a = pts[i]!;
-        const b = pts[(i + 1) % pts.length]!;
+        const a = pts[i];
+        const b = pts[(i + 1) % pts.length];
+        if (!a || !b) continue;
         if (!filled && i === pts.length - 1 && pts.length === 2) break;
         drawStrokeLine(a[0], a[1], b[0], b[1], 1, tok, useMir);
       }
@@ -3083,11 +3108,12 @@ export function rasterizePrimitivesToGrid(
     } else if (op === "curve" || op === "bezier") {
       const pts = parsePts(p.pts ?? p.points);
       const sampled: Array<[number, number]> = [];
-      if (pts.length >= 4) {
-        const p0 = pts[0]!;
-        const p1 = pts[1]!;
-        const p2 = pts[2]!;
-        const p3 = pts[3]!;
+      const [cp0, cp1, cp2, cp3] = pts;
+      if (cp0 && cp1 && cp2 && cp3) {
+        const p0 = cp0;
+        const p1 = cp1;
+        const p2 = cp2;
+        const p3 = cp3;
         const steps = clamp(
           Math.ceil(
             (Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) +
@@ -3142,26 +3168,26 @@ export function rasterizePrimitivesToGrid(
           ]);
         }
       } else {
-        const x0 = pts.length >= 3 ? pts[0]![0] : finiteNum(p.x0, 0);
-        const y0 = pts.length >= 3 ? pts[0]![1] : finiteNum(p.y0, 0);
-        const cx =
-          pts.length >= 3
-            ? pts[1]![0]
-            : p.cx !== undefined
-              ? finiteNum(p.cx, 0)
-              : p.x2 !== undefined
-                ? finiteNum(p.x1, 0)
-                : (x0 + finiteNum(p.x1, gw - 1)) * 0.5;
-        const cy =
-          pts.length >= 3
-            ? pts[1]![1]
-            : p.cy !== undefined
-              ? finiteNum(p.cy, 0)
-              : p.y2 !== undefined
-                ? finiteNum(p.y1, 0)
-                : (y0 + finiteNum(p.y1, gh - 1)) * 0.5;
-        const x1 = pts.length >= 3 ? pts[2]![0] : finiteNum(p.x2 ?? p.x1, gw - 1);
-        const y1 = pts.length >= 3 ? pts[2]![1] : finiteNum(p.y2 ?? p.y1, gh - 1);
+        const [q0, q1, q2] = pts;
+        const hasQuad = q0 !== undefined && q1 !== undefined && q2 !== undefined;
+        const x0 = hasQuad ? q0[0] : finiteNum(p.x0, 0);
+        const y0 = hasQuad ? q0[1] : finiteNum(p.y0, 0);
+        const cx = hasQuad
+          ? q1[0]
+          : p.cx !== undefined
+            ? finiteNum(p.cx, 0)
+            : p.x2 !== undefined
+              ? finiteNum(p.x1, 0)
+              : (x0 + finiteNum(p.x1, gw - 1)) * 0.5;
+        const cy = hasQuad
+          ? q1[1]
+          : p.cy !== undefined
+            ? finiteNum(p.cy, 0)
+            : p.y2 !== undefined
+              ? finiteNum(p.y1, 0)
+              : (y0 + finiteNum(p.y1, gh - 1)) * 0.5;
+        const x1 = hasQuad ? q2[0] : finiteNum(p.x2 ?? p.x1, gw - 1);
+        const y1 = hasQuad ? q2[1] : finiteNum(p.y2 ?? p.y1, gh - 1);
         const steps = clamp(
           Math.ceil((Math.hypot(cx - x0, cy - y0) + Math.hypot(x1 - cx, y1 - cy)) * 2),
           10,
@@ -3180,15 +3206,10 @@ export function rasterizePrimitivesToGrid(
         rasterPoly(sampled, true, tok, localMirror);
       } else {
         for (let s = 0; s + 1 < sampled.length; s++) {
-          drawStrokeLine(
-            sampled[s]![0],
-            sampled[s]![1],
-            sampled[s + 1]![0],
-            sampled[s + 1]![1],
-            strokeW,
-            tok,
-            localMirror,
-          );
+          const a = sampled[s];
+          const b = sampled[s + 1];
+          if (!a || !b) continue;
+          drawStrokeLine(a[0], a[1], b[0], b[1], strokeW, tok, localMirror);
         }
       }
     } else if (op === "diamond") {
@@ -3235,28 +3256,28 @@ export function cleanupVectorGrid(
     Array.from({ length: gw }, (_, c) => readGridCell(grid, r, c)),
   );
   const isSolid = (r: number, c: number): boolean =>
-    r >= 0 && r < gh && c >= 0 && c < gw && mat[r]![c] !== ".";
+    r >= 0 && r < gh && c >= 0 && c < gw && getMatrixCell(mat, r, c) !== ".";
 
   if (opts?.fillPinholes !== false) {
     const fills: Array<[number, number, string]> = [];
     for (let r = 1; r < gh - 1; r++) {
       for (let c = 1; c < gw - 1; c++) {
-        if (mat[r]![c] !== ".") continue;
-        const u = mat[r - 1]![c]!;
-        const d = mat[r + 1]![c]!;
-        const l = mat[r]![c - 1]!;
-        const ri = mat[r]![c + 1]!;
+        if (getMatrixCell(mat, r, c) !== ".") continue;
+        const u = getMatrixCell(mat, r - 1, c);
+        const d = getMatrixCell(mat, r + 1, c);
+        const l = getMatrixCell(mat, r, c - 1);
+        const ri = getMatrixCell(mat, r, c + 1);
         if (u !== "." && u === d && u === l && u === ri) fills.push([r, c, u]);
       }
     }
-    for (const [fr, fc, ftok] of fills) mat[fr]![fc] = ftok;
+    for (const [fr, fc, ftok] of fills) setMatrixCell(mat, fr, fc, ftok);
   }
 
   if (opts?.pruneSpurs === true) {
     const spurClears: Array<[number, number]> = [];
     for (let r = 0; r < gh; r++) {
       for (let c = 0; c < gw; c++) {
-        if (mat[r]![c] === ".") continue;
+        if (getMatrixCell(mat, r, c) === ".") continue;
         const u = isSolid(r - 1, c);
         const d = isSolid(r + 1, c);
         const l = isSolid(r, c - 1);
@@ -3307,7 +3328,7 @@ export function cleanupVectorGrid(
       }
     }
     if (spurClears.length > 0 && spurClears.length <= 8) {
-      for (const [sr, sc] of spurClears) mat[sr]![sc] = ".";
+      for (const [sr, sc] of spurClears) setMatrixCell(mat, sr, sc, ".");
     }
   }
 
@@ -3325,7 +3346,7 @@ export function cleanupVectorGrid(
     const clears: Array<[number, number]> = [];
     for (let r = 0; r < gh; r++) {
       for (let c = 0; c < gw; c++) {
-        if (mat[r]![c] === ".") continue;
+        if (getMatrixCell(mat, r, c) === ".") continue;
         let hasNbr = false;
         for (const [dc, dr] of dirs8) {
           if (isSolid(r + dr, c + dc)) {
@@ -3337,7 +3358,7 @@ export function cleanupVectorGrid(
       }
     }
     if (clears.length > 0 && clears.length <= 6) {
-      for (const [cr, cc] of clears) mat[cr]![cc] = ".";
+      for (const [cr, cc] of clears) setMatrixCell(mat, cr, cc, ".");
     }
   }
 

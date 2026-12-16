@@ -145,7 +145,7 @@ export function parseKeyMeta(key: string): KeyMeta {
   const quality = qualMatch ? (qualMatch[1] ?? qualMatch[2] ?? "").trim() : "";
   const withoutQual = qualMatch ? raw.slice(qualMatch[0].length) : raw;
   const core = withoutQual
-    .replace(/(?:\s*(?:[（(][^）)]*[）)]|[\[【][^\]】]*[\]】]))+\s*$/g, "")
+    .replace(/(?:\s*(?:[（(][^）)]*[）)]|[[【][^\]】]*[\]】]))+\s*$/g, "")
     .trim();
   return { raw, quality, core: core || withoutQual.trim() };
 }
@@ -313,22 +313,22 @@ export function parseCharacterCardText(rawText: string, fallbackName = ""): Pars
   for (const line of lines) {
     if (!name) {
       const m = line.match(/^目标[:：]\s*(.+)$/);
-      if (m && m[1]) {
+      if (m?.[1]) {
         const rawTarget = m[1].replace(/\*\*|__|`/g, "").trim();
-        const stripped = rawTarget.replace(/\s*[\[【（(][^\]】）)]*[\]】）)]\s*/g, "").trim();
+        const stripped = rawTarget.replace(/\s*[[【（(][^\]】）)]*[\]】）)]\s*/g, "").trim();
         if (stripped) {
           name = stripped;
         } else {
-          const innerParts = [...rawTarget.matchAll(/[\[【（(]([^\]】）)]+)[\]】）)]/g)]
+          const innerParts = [...rawTarget.matchAll(/[[【（(]([^\]】）)]+)[\]】）)]/g)]
             .map((x) => (x[1] ?? "").trim())
             .filter((t) => t.length > 0 && !/^(?:友方|敌方|敌对|中立|阵营|NPC|平民)$/i.test(t));
-          name = innerParts[0] ?? rawTarget.replace(/[\[【（(\]】）)]/g, "").trim();
+          name = innerParts[0] ?? rawTarget.replace(/[[【（(\]】）)]/g, "").trim();
         }
         continue;
       }
     }
     const km = line.match(/^触发词[:：]\s*(.+)$/);
-    if (km && km[1]) {
+    if (km?.[1]) {
       rawKeywords = km[1].replace(/\*\*|__|`/g, "").trim();
     }
   }
@@ -368,7 +368,7 @@ export function findRosterCharKey(
   const raw = charName.trim();
   const reqCore = parseKeyMeta(raw).core;
   if (!reqCore) return null;
-  if (Object.prototype.hasOwnProperty.call(roster, raw)) return raw;
+  if (Object.hasOwn(roster, raw)) return raw;
   const keys = Object.keys(roster);
   const exact = keys.find((k) => parseKeyMeta(k).core === reqCore);
   if (exact) return exact;

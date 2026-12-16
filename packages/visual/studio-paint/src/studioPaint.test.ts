@@ -9,7 +9,6 @@ import {
   createFreeDrawStudio,
   createStudioDialog,
   createStudioPaintCustomView,
-  createStudioPaintWorkshop,
   createWorkshopLayout,
   loadStudioPaintWorkshop,
 } from "./index.js";

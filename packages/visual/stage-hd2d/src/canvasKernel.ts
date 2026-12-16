@@ -135,7 +135,7 @@ export function createStageCanvasKernel(
     buildCv: () => HTMLCanvasElement | null,
   ): CanvasPattern | null {
     let ctxMap = ctxPatCache.get(ctx);
-    if (ctxMap && ctxMap.has(key)) {
+    if (ctxMap?.has(key)) {
       return ctxMap.get(key) ?? null;
     }
     let cv = patCvCache.get(key) ?? null;
@@ -557,7 +557,7 @@ export function createStageCanvasKernel(
     drawFn: (ctx: CanvasRenderingContext2D) => void,
   ): void {
     const cv = vCtx.canvas;
-    if (!cv || !cv.width || !cv.height || !doc) {
+    if (!cv?.width || !cv.height || !doc) {
       drawFn(vCtx);
       return;
     }

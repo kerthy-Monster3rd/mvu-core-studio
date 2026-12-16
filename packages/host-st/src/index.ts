@@ -85,16 +85,9 @@ import type {
 import { createStNativeFloorRenderer } from "./stFloorMount.js";
 import type { StNativeFloorRenderer } from "./stFloorMount.js";
 import {
-  buildBranchWorldbookName,
   parseInitVarBlock,
   resolveStWorldbookApiFromGlobal,
   syncEntriesToStBranchWorldbook,
-} from "./stWorldbookSync.js";
-import type {
-  BranchWorldbookSyncInput,
-  BranchWorldbookSyncResult,
-  StWorldbookApi,
-  StWorldbookEntry,
 } from "./stWorldbookSync.js";
 
 export type {
@@ -181,6 +174,7 @@ export interface HostStRuntime {
   readonly setActiveStageRenderer: (id: string) => boolean;
   readonly mountLazyStagePack: (loader: () => Promise<LazyStagePackPayload>) => Promise<string>;
   readonly mountLazyCustomView: (loader: () => Promise<CustomViewRenderer>) => Promise<string>;
+  readonly mountLazyRulepackPreset: (loader: () => Promise<MvuRulepackPreset>) => Promise<string>;
   readonly loadHd2dStage: () => Promise<string>;
   readonly loadStudioPaint: () => Promise<string>;
   readonly setModuleEnabled: (pluginId: string, enabled: boolean) => ModuleToggleResult;
@@ -279,10 +273,10 @@ export function createHostStRuntime(
       ? { mountTarget: mountTargetOrOptions }
       : (mountTargetOrOptions ?? {});
 
-  const activePreset = opts.rulepackPreset ?? createMasicRulepackPreset();
-  const activeMainGmPacks = activePreset.mainGmPromptPacks ?? [];
-  const activeSubApiPacks = activePreset.subApiPromptPacks ?? [];
-  const activeDslRoutes = activePreset.createDslRoutes?.() ?? [];
+  let activePreset = opts.rulepackPreset ?? createMasicRulepackPreset();
+  let activeMainGmPacks = activePreset.mainGmPromptPacks ?? [];
+  let activeSubApiPacks = activePreset.subApiPromptPacks ?? [];
+  let activeDslRoutes = activePreset.createDslRoutes?.() ?? [];
 
   const promptKey = EXTENSION_SETTINGS_KEY;
   const scheduler = opts.scheduler ?? defaultBrowserScheduler();
@@ -752,7 +746,7 @@ export function createHostStRuntime(
     if (floorIdx < 0) return null;
 
     const targetFloor = floors[floorIdx];
-    if (!targetFloor || targetFloor.role !== "assistant") return null;
+    if (targetFloor?.role !== "assistant") return null;
 
     const swipeUid = targetFloor.activeSwipeUid ?? `${targetFloor.turnUid}_s0`;
     const ancestor = findAncestorCommittedFloor(floors, "regenerate", floorIdx);
@@ -1011,7 +1005,7 @@ export function createHostStRuntime(
 
     hydrateFromFreshChat();
     const floor = floors.find((f) => floorToMsgIdx.get(f.turnUid) === msgIdx);
-    if (!floor || floor.role !== "assistant") return;
+    if (floor?.role !== "assistant") return;
 
     if (floor.status === "committed" && floor.state) {
       syncStatus = "committed";
@@ -1173,6 +1167,8 @@ export function createHostStRuntime(
   if (opts.mountTarget) {
     shell = mountMvuShadowShell(opts.mountTarget, {
       hostLabel: "SillyTavern · MVU Core Studio (V2)",
+      credentialNotice:
+        "所有凭据均由 SillyTavern ConnectionManager 原生托管，本扩展绝不落地明文 API Key。",
       initialExpanded,
       messages: shellMessages,
       stageSummary: getActiveSummary(),
@@ -1426,6 +1422,20 @@ export function createHostStRuntime(
       const view = await loader();
       registerCustomView(view);
       return view.id;
+    },
+    mountLazyRulepackPreset: async (loader) => {
+      const preset = await loader();
+      activePreset = preset;
+      activeMainGmPacks = preset.mainGmPromptPacks ?? [];
+      activeSubApiPacks = preset.subApiPromptPacks ?? [];
+      activeDslRoutes = preset.createDslRoutes?.() ?? [];
+      preset.registerDefaultPlugins?.(registerPresetPlugin);
+      preset.registerPackPlugins(registerPresetPlugin);
+      for (const view of preset.createCustomViews?.() ?? []) {
+        registerCustomView(view);
+      }
+      refreshShellAndStage();
+      return preset.id;
     },
     loadHd2dStage,
     loadStudioPaint,

@@ -67,20 +67,15 @@ import type {
   PrimaryTurnOutcome,
 } from "./scenario.js";
 import { runPluginConformanceSuite } from "./pluginConformance.js";
-import type {
-  PluginConformanceCheckItem,
-  PluginConformanceOptions,
-  PluginConformanceReport,
-} from "./pluginConformance.js";
+import type { PluginConformanceReport } from "./pluginConformance.js";
 import {
   BUILTIN_SAMPLE_CARD_JSON,
   BUILTIN_SAMPLE_WORLDBOOK_JSON,
-  CUE_TIMELINE_STAGE_RENDERER_ID,
   QUEST_LOG_DEMO_PLUGIN_ID,
   createCueTimelineStageRenderer,
   createQuestLogDemoPlugin,
 } from "./mockTestPlugins.js";
-import type { CueTimelineEntry, QuestLogDemoDelta, QuestLogDemoState } from "./mockTestPlugins.js";
+import type { CueTimelineEntry } from "./mockTestPlugins.js";
 import { SimulatedTavernApp } from "./SimulatedTavernApp.js";
 import type {
   MockChaosMode,
@@ -837,8 +832,8 @@ export function bootHostMock(): (() => void) | null {
         const cardRes = cardParsed !== undefined ? importCharacterCardJson(cardParsed) : null;
         const wbRes = wbParsed !== undefined ? importWorldbookJson(wbParsed) : null;
         activeWorld = buildIsolatedWorldDomain({
-          ...(cardRes && cardRes.ok ? { card: cardRes.data } : {}),
-          ...(wbRes && wbRes.ok ? { worldbook: wbRes.data } : {}),
+          ...(cardRes?.ok ? { card: cardRes.data } : {}),
+          ...(wbRes?.ok ? { worldbook: wbRes.data } : {}),
         });
         importNotice = `自定义导入完成：loreEntries=${activeWorld.loreEntries.length}`;
       } catch (err) {

@@ -12,17 +12,7 @@ import {
   reduceMemoryCodexStateV2,
 } from "./reducer.js";
 import type { MemoryCodexDelta, MemoryCodexState } from "./schema.js";
-import {
-  clampRecentWindow,
-  DEFAULT_RECENT_WINDOW,
-  isMemoryImportance,
-  MAX_KEYWORDS_PER_MEMORY,
-  MAX_MEMORY_RECORDS,
-  MAX_RECENT_WINDOW,
-  MIN_RECENT_WINDOW,
-  normalizeMemoryKeywords,
-  validateMemoryCodexDelta,
-} from "./schema.js";
+import { MAX_MEMORY_RECORDS, validateMemoryCodexDelta } from "./schema.js";
 
 export type {
   MemoryCodexDelta,

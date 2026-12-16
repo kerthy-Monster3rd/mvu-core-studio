@@ -307,7 +307,9 @@ export interface CustomViewRenderer {
   readonly slot: CustomViewSlot;
   readonly title: string;
   readonly socketVersion?: typeof CUSTOM_VIEW_SOCKET_VERSION;
-  mount(container: CustomViewMountTarget, bridge: CustomViewBridge): void | (() => void);
+  mount:
+    | ((container: CustomViewMountTarget, bridge: CustomViewBridge) => (() => void) | undefined)
+    | ((container: CustomViewMountTarget, bridge: CustomViewBridge) => void);
   unmount?: () => void;
 }
 

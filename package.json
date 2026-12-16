@@ -18,8 +18,8 @@
     "check:boundaries": "node scripts/check-boundaries.mjs",
     "check:host-st": "node scripts/verify-host-st.mjs",
     "create:module": "node scripts/create-module.mjs",
-    "check": "tsc --build && tsc --noEmit -p tsconfig.test.json && biome lint . && biome format . && vitest run --coverage && node scripts/check-boundaries.mjs && npm run build && node scripts/verify-host-st.mjs",
-    "lint": "biome lint .",
+    "check": "tsc --build && tsc --noEmit -p tsconfig.test.json && biome lint --error-on-warnings . && biome format . && vitest run --coverage && node scripts/check-boundaries.mjs && npm run build && node scripts/verify-host-st.mjs",
+    "lint": "biome lint --error-on-warnings .",
     "format:check": "biome format .",
     "test:coverage": "vitest run --coverage"
   },
