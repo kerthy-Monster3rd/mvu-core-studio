@@ -32,6 +32,7 @@ function parseArgs(argv) {
     dslMethod: "",
     dslPrefix: "",
     diceD100: 0,
+    tagName: "",
     dryRun: false,
     outDir: ""
   };
@@ -52,6 +53,8 @@ function parseArgs(argv) {
       opts.dslPrefix = argv[++i].trim();
     } else if (arg === "--dice-d100" && argv[i + 1]) {
       opts.diceD100 = Math.max(0, Math.min(20, Number.parseInt(argv[++i], 10) || 0));
+    } else if (arg === "--tag" && argv[i + 1]) {
+      opts.tagName = argv[++i].trim().toLowerCase();
     } else if (arg === "--out-dir" && argv[i + 1]) {
       opts.outDir = argv[++i];
     } else if (!arg.startsWith("-") && !opts.moduleId) {
@@ -70,7 +73,8 @@ export function generateModuleFiles(opts) {
     criticality = "critical",
     dslMethod = "",
     dslPrefix = "",
-    diceD100 = 0
+    diceD100 = 0,
+    tagName = ""
   } = opts;
   const hasDslRoute = Boolean(dslMethod || dslPrefix);
   if (!MODULE_ID_RE.test(moduleId)) {
@@ -86,6 +90,10 @@ export function generateModuleFiles(opts) {
   }
   if (!["critical", "optional"].includes(criticality)) {
     throw new Error(`Invalid --criticality '${criticality}'. Expected critical | optional.`);
+  }
+  const normalizedTag = tagName.trim().toLowerCase();
+  if (normalizedTag && !/^[a-z][a-z0-9_-]{0,31}$/.test(normalizedTag)) {
+    throw new Error(`Invalid --tag '${tagName}'. Expected lowercase [a-z][a-z0-9_-]{0,31}.`);
   }
 
   const pascal = toPascalCase(moduleId);
@@ -471,6 +479,30 @@ describe("${pkgName}", () => {
 });
 `
   );
+
+  if (normalizedTag) {
+    files.set(
+      "src/tagSpec.ts",
+      `export interface ${pascal}TagSpec {
+  readonly id: string;
+  readonly tagName: string;
+  readonly title: string;
+  readonly parseLines: (raw: string) => readonly string[];
+}
+
+export const ${pascal.toUpperCase()}_TAG_SPEC: ${pascal}TagSpec = {
+  id: "${moduleId}:${normalizedTag}",
+  tagName: "${normalizedTag}",
+  title: "${pascal} Card",
+  parseLines: raw =>
+    raw
+      .split(/\r?\n/)
+      .map(line => line.trim())
+      .filter(line => line.length > 0)
+};
+`
+    );
+  }
 
   return { pkgName, files };
 }

@@ -582,17 +582,46 @@ const RE_OPEN_STRUCTURED_TAG = /<(fight|character|time|director_notes)(?:\s[^>]*
  * - Ignores tags inside fenced ``` code blocks.
  * - Safely handles unclosed tags without swallowing subsequent story paragraphs.
  */
+export interface SegmentStructuredMessageOptions {
+  readonly includeBuiltins?: boolean;
+}
+
+function normalizeAllSafeTagNames(extraTagNames?: readonly string[]): readonly string[] {
+  if (!extraTagNames || extraTagNames.length === 0) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of extraTagNames) {
+    const trimmed = raw.trim().toLowerCase();
+    if (!trimmed || !SAFE_CUSTOM_TAG_RE.test(trimmed)) continue;
+    if (!seen.has(trimmed)) {
+      seen.add(trimmed);
+      out.push(trimmed);
+    }
+  }
+  return out;
+}
+
 export function segmentStructuredMessage(
   source: string,
-  extraTagNames?: readonly string[]
+  extraTagNames?: readonly string[],
+  options?: SegmentStructuredMessageOptions
 ): readonly StructuredMessageSegment[] {
   const normalized = source.replace(/\r\n?/g, "\n");
   if (!normalized) return [];
 
-  const customTags = normalizeCustomTagNames(extraTagNames);
+  const includeBuiltins = options?.includeBuiltins !== false;
+  const customTags = includeBuiltins
+    ? normalizeCustomTagNames(extraTagNames)
+    : normalizeAllSafeTagNames(extraTagNames);
   const customTagSet = new Set<string>(customTags);
-  const openRe =
-    customTags.length > 0
+
+  if (!includeBuiltins && customTags.length === 0) {
+    return normalized.trim().length > 0 ? [{ kind: "markdown", text: normalized }] : [];
+  }
+
+  const openRe = !includeBuiltins
+    ? new RegExp(`<((?:${customTags.join("|")}))(?:\\s[^>]*)?>`, "gi")
+    : customTags.length > 0
       ? new RegExp(`<((?:fight|character|time|director_notes|${customTags.join("|")}))(?:\\s[^>]*)?>`, "gi")
       : RE_OPEN_STRUCTURED_TAG;
 
@@ -610,7 +639,7 @@ export function segmentStructuredMessage(
     }
 
     const rawTag = (match[1] ?? "").toLowerCase();
-    const isBuiltin = BUILTIN_TAG_NAMES.has(rawTag);
+    const isBuiltin = includeBuiltins && BUILTIN_TAG_NAMES.has(rawTag);
     const isCustom = !isBuiltin && customTagSet.has(rawTag);
     if (!isBuiltin && !isCustom) {
       continue;
@@ -648,28 +677,28 @@ export function segmentStructuredMessage(
       segments.push({ kind: "markdown", text: beforeText });
     }
 
-    if (tagName === "fight") {
+    if (includeBuiltins && tagName === "fight") {
       segments.push({
         kind: "fight",
         raw: bodyText,
         parsed: parseFightTag(bodyText),
         unclosed
       });
-    } else if (tagName === "character") {
+    } else if (includeBuiltins && tagName === "character") {
       segments.push({
         kind: "character",
         raw: bodyText,
         parsed: parseCharacterTag(bodyText),
         unclosed
       });
-    } else if (tagName === "time") {
+    } else if (includeBuiltins && tagName === "time") {
       segments.push({
         kind: "time",
         raw: bodyText,
         parsed: parseTimeTag(bodyText),
         unclosed
       });
-    } else if (tagName === "director_notes") {
+    } else if (includeBuiltins && tagName === "director_notes") {
       segments.push({
         kind: "director_notes",
         raw: bodyText,

@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
   RichMessageContent,
+  createMasicDefaultTagRenderers,
   createStructuredTagRegistry,
   normalizeCustomTagNames,
   segmentStructuredMessage,
@@ -120,5 +121,68 @@ describe("Phase 3 · Pluggable StructuredTagRenderer Socket", () => {
         externalKeyboardEnterSend: false
       })
     ).toBe(false);
+  });
+
+  it("allows custom StructuredTagRenderer to override built-in <fight> cards with error isolation", () => {
+    const customFight: StructuredTagRenderer = {
+      id: "scifi:combat-card",
+      tagName: "fight",
+      title: "Tactical Engagement",
+      render: raw => <section data-scifi-fight="true">ENGAGEMENT: {raw}</section>
+    };
+    const msg = "<fight>Laser rifle burst: 2d6=11 HIT</fight>";
+    const html = renderToStaticMarkup(
+      <RichMessageContent text={msg} customTagRenderers={[customFight]} />
+    );
+    expect(html).toContain('data-mvu-custom-renderer="scifi:combat-card"');
+    expect(html).toContain('data-scifi-fight="true"');
+    expect(html).toContain("ENGAGEMENT: Laser rifle burst: 2d6=11 HIT");
+    expect(html).not.toContain('data-mvu-fight-mode="combat"');
+  });
+
+  it("supports disableBuiltinTags mode so non-Masic genres parse only explicitly registered tags", () => {
+    const msg = [
+      "<fight>Raw text not parsed as Chinese D20 card</fight>",
+      "<sanity_check>d100=91 vs SAN 55</sanity_check>"
+    ].join("\n");
+    const segs = segmentStructuredMessage(msg, ["sanity_check"], { includeBuiltins: false });
+    expect(segs.some(s => s.kind === "fight")).toBe(false);
+    expect(segs.some(s => s.kind === "custom" && s.tagName === "sanity_check")).toBe(true);
+
+    const html = renderToStaticMarkup(
+      <RichMessageContent
+        text={msg}
+        disableBuiltinTags={true}
+        customTagRenderers={[
+          {
+            id: "coc:san",
+            tagName: "sanity_check",
+            render: raw => <div data-coc-only="true">{raw}</div>
+          }
+        ]}
+      />
+    );
+    expect(html).toContain('data-coc-only="true"');
+    expect(html).not.toContain('data-mvu-card="fight"');
+  });
+
+  it("exposes createMasicDefaultTagRenderers for explicit composition via StructuredTagRegistry", () => {
+    const registry = createStructuredTagRegistry(createMasicDefaultTagRenderers());
+    expect(registry.list().map(r => r.tagName)).toEqual([
+      "fight",
+      "character",
+      "time",
+      "director_notes"
+    ]);
+    const msg = "<time>Day 3 Dusk | Misty Harbor</time>";
+    const html = renderToStaticMarkup(
+      <RichMessageContent
+        text={msg}
+        disableBuiltinTags={true}
+        customTagRenderers={registry.list()}
+      />
+    );
+    expect(html).toContain('data-mvu-custom-renderer="masic:time"');
+    expect(html).toContain('data-mvu-card="time"');
   });
 });
