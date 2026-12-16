@@ -33,6 +33,9 @@ if (code.trim().length === 0) {
   throw new Error(`${entryName} is empty`);
 }
 
+const entryBytes = Buffer.byteLength(code, "utf8");
+let totalJsBytes = entryBytes;
+
 const scanProcessEnv = (label, sourceCode) => {
   const sf = ts.createSourceFile(label, sourceCode, ts.ScriptTarget.ES2022, true, ts.ScriptKind.JS);
   const hits = [];
@@ -89,6 +92,7 @@ for (const e of entries) {
       if (chunkCode.trim().length === 0) {
         throw new Error(`chunks/${ce.name} is empty`);
       }
+      totalJsBytes += Buffer.byteLength(chunkCode, "utf8");
       const chunkHits = scanProcessEnv(`chunks/${ce.name}`, chunkCode);
       if (chunkHits.length > 0) {
         throw new Error(
@@ -108,11 +112,17 @@ if (unexpected.length > 0) {
   );
 }
 
-// Phase 3: 390x844 mobile viewport & Shadow DOM CSS gate + lazy-load entry budget + scaffold smoke check
-const MAX_LAZY_ENTRY_BYTES = 4 * 1024;
-if (code.length > MAX_LAZY_ENTRY_BYTES) {
+// Phase 3: 390x844 mobile viewport & Shadow DOM CSS gate + bundle-size budgets + scaffold smoke check
+const MAX_ENTRY_BYTES = 4 * 1024;
+const MAX_TOTAL_JS_BYTES = 2150 * 1024;
+if (entryBytes > MAX_ENTRY_BYTES) {
   throw new Error(
-    `host-st lazy entry ${entryName} exceeded ${MAX_LAZY_ENTRY_BYTES} bytes budget (got ${code.length} bytes)`,
+    `host-st lazy entry ${entryName} exceeded ${MAX_ENTRY_BYTES} bytes budget (got ${entryBytes} bytes)`,
+  );
+}
+if (totalJsBytes > MAX_TOTAL_JS_BYTES) {
+  throw new Error(
+    `host-st total JS bundle exceeded ${MAX_TOTAL_JS_BYTES} bytes budget (got ${totalJsBytes} bytes)`,
   );
 }
 
@@ -154,5 +164,5 @@ for (const [rel, content] of scaffold.files.entries()) {
 }
 
 console.log(
-  `[host-st-verify] PASS: entry=${entryName} (${(code.length / 1024).toFixed(1)} KB), chunks=${chunkNames.length}, files=${entries.map((e) => e.name).join(", ")}`,
+  `[host-st-verify] PASS: entry=${entryName} (${(entryBytes / 1024).toFixed(1)} KB / ${(MAX_ENTRY_BYTES / 1024).toFixed(0)} KB), totalJs=${(totalJsBytes / 1024).toFixed(1)} KB / ${(MAX_TOTAL_JS_BYTES / 1024).toFixed(0)} KB, chunks=${chunkNames.length}, files=${entries.map((e) => e.name).join(", ")}`,
 );

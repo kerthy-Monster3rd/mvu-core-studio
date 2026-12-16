@@ -19,6 +19,8 @@ import type { SubApiCustomPromptEntry, SubApiDiagnosticEntry } from "@mvu/subapi
 import shellCss from "./shell.css?inline";
 import { CustomViewHost } from "./CustomViewHost.js";
 import type { DeclarativeActionDispatcher } from "./DeclarativePanelRenderer.js";
+import { MvuAcceptanceHud } from "./MvuAcceptanceHud.js";
+import { MvuErrorBoundary } from "./MvuErrorBoundary.js";
 import { NeutralCardStage } from "./NeutralCardStage.js";
 import { StagedDraftBar } from "./StagedDraftBar.js";
 import { StatusDrawer } from "./StatusDrawer.js";
@@ -103,6 +105,9 @@ export interface MvuShadowShellProps {
   readonly stateSnapshot?: Readonly<Record<string, unknown>> | null;
   readonly worldbookStatus?: string | null;
   readonly credentialNotice?: string;
+  // UI resilience & opt-in acceptance HUD (optional)
+  readonly showAcceptanceHud?: boolean;
+  readonly onRenderError?: (error: Error, componentStack: string) => void;
 }
 
 export interface MountedShadowShell {
@@ -144,6 +149,7 @@ export function MvuShellView(props: InternalShellViewProps) {
   const [expanded, setExpanded] = useState<boolean>(props.initialExpanded ?? false);
   const [externalKeyboardEnterSend, setExternalKeyboardEnterSend] = useState<boolean>(false);
   const [localTheme, setLocalTheme] = useState<MvuUiThemeId>(resolveUiThemeId(props.theme));
+  const [renderErrorCount, setRenderErrorCount] = useState<number>(0);
 
   const overlayRef = useRef<HTMLDivElement | null>(null);
 
@@ -151,6 +157,11 @@ export function MvuShellView(props: InternalShellViewProps) {
   const handleThemeChange = (nextTheme: MvuUiThemeId) => {
     setLocalTheme(nextTheme);
     props.onThemeChange?.(nextTheme);
+  };
+
+  const handleRenderError = (error: Error, componentStack: string) => {
+    setRenderErrorCount((count) => count + 1);
+    props.onRenderError?.(error, componentStack);
   };
 
   const activeMessages = props.messages ?? props.initialMessages ?? [];
@@ -215,29 +226,26 @@ export function MvuShellView(props: InternalShellViewProps) {
     props.onExpandChange?.(next);
   };
 
-  if (!expanded) {
-    const dotClass =
-      syncStatus === "sync_failed"
-        ? "mvu-fab-dot mvu-fab-dot-err"
-        : syncStatus === "stale" || syncStatus === "syncing_state"
-          ? "mvu-fab-dot mvu-fab-dot-warn"
-          : "mvu-fab-dot";
-    return (
-      <button
-        type="button"
-        className="mvu-fab"
-        data-mvu-fab="true"
-        data-mvu-theme={activeTheme}
-        aria-label="Open MVU Core Studio"
-        onClick={() => toggleExpanded(true)}
-      >
-        <span className={dotClass} />
-        <span>MVU</span>
-      </button>
-    );
-  }
+  const dotClass =
+    syncStatus === "sync_failed"
+      ? "mvu-fab-dot mvu-fab-dot-err"
+      : syncStatus === "stale" || syncStatus === "syncing_state"
+        ? "mvu-fab-dot mvu-fab-dot-warn"
+        : "mvu-fab-dot";
 
-  return (
+  const shellContent = !expanded ? (
+    <button
+      type="button"
+      className="mvu-fab"
+      data-mvu-fab="true"
+      data-mvu-theme={activeTheme}
+      aria-label="Open MVU Core Studio"
+      onClick={() => toggleExpanded(true)}
+    >
+      <span className={dotClass} />
+      <span>MVU</span>
+    </button>
+  ) : (
     <div
       ref={overlayRef}
       className="mvu-overlay"
@@ -386,6 +394,18 @@ export function MvuShellView(props: InternalShellViewProps) {
         />
       </div>
     </div>
+  );
+
+  return (
+    <>
+      <MvuErrorBoundary fallbackTitle="MVU Core Studio Render Error" onError={handleRenderError}>
+        {shellContent}
+      </MvuErrorBoundary>
+      <MvuAcceptanceHud
+        {...(props.showAcceptanceHud !== undefined ? { enabled: props.showAcceptanceHud } : {})}
+        errorCount={renderErrorCount}
+      />
+    </>
   );
 }
 

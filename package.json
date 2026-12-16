@@ -18,10 +18,12 @@
     "check:boundaries": "node scripts/check-boundaries.mjs",
     "check:host-st": "node scripts/verify-host-st.mjs",
     "create:module": "node scripts/create-module.mjs",
-    "check": "tsc --build && tsc --noEmit -p tsconfig.test.json && biome lint --error-on-warnings . && biome format . && vitest run --coverage && node scripts/check-boundaries.mjs && npm run build && node scripts/verify-host-st.mjs",
+    "check": "tsc --build && tsc --noEmit -p tsconfig.test.json && biome lint --error-on-warnings . && biome format . && vitest run --coverage && node scripts/check-boundaries.mjs && node scripts/check-public-api.mjs && npm run build && node scripts/verify-host-st.mjs",
     "lint": "biome lint --error-on-warnings .",
     "format:check": "biome format .",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "check:api": "node scripts/check-public-api.mjs",
+    "verify:visual": "python3 scripts/verify-visual.py"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",

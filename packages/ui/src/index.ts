@@ -124,6 +124,15 @@ export type {
   BrowserWalStore,
 } from "./walStore.js";
 
+export { MvuErrorBoundary } from "./MvuErrorBoundary.js";
+export type { MvuErrorBoundaryProps } from "./MvuErrorBoundary.js";
+
+export {
+  MvuAcceptanceHud,
+  shouldEnableAcceptanceHud,
+} from "./MvuAcceptanceHud.js";
+export type { MvuAcceptanceHudProps } from "./MvuAcceptanceHud.js";
+
 export {
   DEFAULT_VISIBLE_MESSAGE_WINDOW,
   mountMvuShadowShell,
