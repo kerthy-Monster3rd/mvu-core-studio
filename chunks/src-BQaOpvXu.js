@@ -1,5 +1,5 @@
-import { i as ht, c as Ll, m as pi, a as Dl, b as Tl, d as Ol, g as Al, h as Ot, e as kt, f as _i, j as Il, k as Fi, l as Wi, n as Bl, o as Pl, p as ji, q as Zt, P as wi, r as zi, s as Ki, B as Nl, t as Gl, u as Ui, v as Hl, W as qi, w as ei, x as Ii, y as $l, C as ci, z as Ji, A as Vl, D as Yl } from "./subapiPainter-IhO6JaCV.js";
-import { C as Xl, S as Fl } from "./index-BYDnKNwn.js";
+import { i as ht, c as Ll, m as pi, a as Dl, b as Tl, d as Ol, g as Al, h as Ot, e as kt, f as _i, j as Il, k as Fi, l as Wi, n as Bl, o as Pl, p as ji, q as Zt, P as wi, r as zi, s as Ki, B as Nl, t as Gl, u as Ui, v as Hl, W as qi, w as ei, x as Ii, y as $l, C as ci, z as Ji, A as Vl, D as Yl } from "./subapiPainter-CV-SB0mD.js";
+import { C as Xl, S as Fl } from "./index-CcXYOcmt.js";
 function He(g, a = 0) {
   const w = Number(g);
   return Number.isFinite(w) ? Math.round(w) : a;
@@ -195,7 +195,13 @@ function Ei(g) {
   return { total: v, isPlusSign: w, isSelfReflect: A, parts: le };
 }
 function ui(g) {
-  const a = { shieldPoints: 0, vehiclePoints: 0, acBonus: 0, dcBonus: 0, debuffs: [] };
+  const a = {
+    shieldPoints: 0,
+    vehiclePoints: 0,
+    acBonus: 0,
+    dcBonus: 0,
+    debuffs: []
+  };
   if (!ht(g)) return a;
   for (const [w, A] of Object.entries(g)) {
     if (A == null || A === "") continue;
@@ -244,9 +250,17 @@ function Bi(g, a, w, A) {
   !he && w && (/夜|亥|子|丑|深夜|午夜|凌晨/i.test(w) ? he = "night" : /黄昏|傍晚|暮|夕阳|酉/i.test(w) ? he = "dusk" : /白昼|正午|清晨|上午|午后|巳|午/i.test(w) && (he = "day"));
   const z = F.propStyle === "ruin" ? "ruins" : F.propStyle === "metro" ? "town" : F.propStyle || "";
   let Q = z;
-  !Q && v && (/堡|城墙|王座|要塞|圣殿|教堂|宫殿|地牢|黑曜|塔/.test(v) ? Q = "castle" : /林|森|树|荒野|丛林|沼泽|哨卡|营地/.test(v) ? Q = "forest" : /山|雪|峰|峡谷|岩|崖|矿洞|洞窟|石阶|冰/.test(v) ? Q = "mountain" : /(?:Site|Area|Sector|Lab|Wing|Facility)|镇|街|巷|酒馆|市集|关卡|广场|码|桥|村|城|收容/i.test(v) ? Q = "town" : /遗迹|废墟|祭坛|古墓|神庙|残垣|石碑/.test(v) && (Q = "ruins"));
+  !Q && v && (/堡|城墙|王座|要塞|圣殿|教堂|宫殿|地牢|黑曜|塔/.test(v) ? Q = "castle" : /林|森|树|荒野|丛林|沼泽|哨卡|营地/.test(v) ? Q = "forest" : /山|雪|峰|峡谷|岩|崖|矿洞|洞窟|石阶|冰/.test(v) ? Q = "mountain" : /(?:Site|Area|Sector|Lab|Wing|Facility)|镇|街|巷|酒馆|市集|关卡|广场|码|桥|村|城|收容/i.test(
+    v
+  ) ? Q = "town" : /遗迹|废墟|祭坛|古墓|神庙|残垣|石碑/.test(v) && (Q = "ruins"));
   const N = F.weather === "glitch" ? "dust" : F.weather || "";
-  return { indoor: le, atmo: he || "auto", biome: Q || "auto", weather: N || "auto", propStyle: z };
+  return {
+    indoor: le,
+    atmo: he || "auto",
+    biome: Q || "auto",
+    weather: N || "auto",
+    propStyle: z
+  };
 }
 function Zl(g) {
   const a = String(g ?? "").trim();
@@ -675,7 +689,27 @@ function ln(g, a) {
       }
     } else {
       const G = Math.max(4, Math.round(f * 0.36)), L = Math.max(4, Math.round(f * 0.72));
-      if (i.fillStyle = S.skyTop, i.fillRect(0, 0, I, f), Fe(i, 0, Math.max(0, G - 4), I, Math.max(6, L - G + 6), 2, 15, S.skyMid, 6), i.fillStyle = S.skyMid, i.fillRect(0, L, I, Math.max(1, f - L)), Fe(i, 0, Math.max(2, L - 5), I, Math.max(6, f - L + 5), 2, 15, S.skyLow, 6), Fe(
+      if (i.fillStyle = S.skyTop, i.fillRect(0, 0, I, f), Fe(
+        i,
+        0,
+        Math.max(0, G - 4),
+        I,
+        Math.max(6, L - G + 6),
+        2,
+        15,
+        S.skyMid,
+        6
+      ), i.fillStyle = S.skyMid, i.fillRect(0, L, I, Math.max(1, f - L)), Fe(
+        i,
+        0,
+        Math.max(2, L - 5),
+        I,
+        Math.max(6, f - L + 5),
+        2,
+        15,
+        S.skyLow,
+        6
+      ), Fe(
         i,
         0,
         Math.max(4, f - Math.round(f * 0.34)),
@@ -728,9 +762,7 @@ function ln(g, a) {
           (j + 0.5) / J * I + (d() - 0.5) * (_ === "forest" ? 7 : 10)
         ), H = Math.max(
           10,
-          Math.round(
-            f * (_ === "forest" ? 0.44 + d() * 0.38 : 0.34 + d() * 0.4)
-          )
+          Math.round(f * (_ === "forest" ? 0.44 + d() * 0.38 : 0.34 + d() * 0.4))
         );
         if (_ === "town") {
           const te = 13 + Math.floor(d() * 8), ne = Z - (te >> 1), oe = f - H;
@@ -828,12 +860,7 @@ function ln(g, a) {
         i.fillStyle = c.groundLine, i.fillRect(0, u, I, 1), u + 1 < U - 3 && (i.fillStyle = Ot(c.groundHi, 0.24), i.fillRect(0, u + 1, I, 1));
         const V = 14 + L * 5, q = L & 1 ? V >> 1 : 0, J = Math.min($ - 1, U - 3 - u);
         for (let j = q; j < I; j += V)
-          i.fillStyle = c.groundLine, i.fillRect(j, u + 1, 1, Math.max(1, J)), (j + L * 7 + e) % 5 === 0 && J > 1 && (i.fillStyle = Ot(c.groundHi, 0.16), i.fillRect(
-            j + 2,
-            u + 1,
-            Math.min(V - 3, I - j - 2),
-            Math.max(1, J - 1)
-          ));
+          i.fillStyle = c.groundLine, i.fillRect(j, u + 1, 1, Math.max(1, J)), (j + L * 7 + e) % 5 === 0 && J > 1 && (i.fillStyle = Ot(c.groundHi, 0.16), i.fillRect(j + 2, u + 1, Math.min(V - 3, I - j - 2), Math.max(1, J - 1)));
         G = $, L++;
       }
     }
@@ -1238,7 +1265,22 @@ function on(g) {
       Fe(e, r, h - 2, l, 0, $, d, M, k);
     }
     const b = a(n / 0.62, 0, 1), K = F(b), y = Math.round(w(p, c, K)), P = Math.round(w(E, f, K) - Math.sin(b * Math.PI) * _), Y = Math.max(8, Math.round((D ? 10 : R ? 14 : 13) * i)), G = y - l * Y, L = b >= 1 ? Math.round(Math.sin(n * 70) * (1 - n) * 2) : 0, u = P + L;
-    N(e, G, u, y, P, d.K0, R ? 4 : 3), N(e, G, u, y, P, R ? d.K2 : d.K3, R ? 2 : 1), R && N(e, G, u - 1, y, P - 1, d.K3, 1), e.fillStyle = d.K0, e.fillRect(G - l, u - 2, 4, 5), e.fillStyle = R ? d.GOLD.hi : T ? d.RED.hi : d.K3, e.fillRect(G, u - 2, 2, 1), e.fillRect(G + l, u - 1, 2, 1), e.fillRect(G, u + 2, 2, 1), e.fillRect(G + l, u + 1, 2, 1), T ? (e.fillStyle = d.K0, e.fillRect(y - l * 3, P - 3, 6, 7), e.fillStyle = d.RED.mid, e.fillRect(y - l * 2, P - 2, 4, 5), e.fillStyle = d.GOLD.hi, e.fillRect(y - l, P - 1, 3, 3), e.fillStyle = d.K3, e.fillRect(y, P, 2, 1), b < 0.92 && (e.fillStyle = d.RED.mid, e.fillRect(y - l * 5, P - 2, 2, 2), e.fillStyle = d.GOLD.hi, e.fillRect(y - l * 8, P + 1, 2, 1))) : (e.fillStyle = d.K0, e.fillRect(y - l * 2, P - 2, 4, 5), e.fillStyle = R ? d.K3 : M.hi, e.fillRect(y - l * 2, P - 1, 2, 3), e.fillStyle = d.K3, e.fillRect(y - l, P, 3, 1)), b >= 0.92 && n < 0.85 && Me(e, c, f, Math.max(2, Math.round(3.5 * i)), T ? d.GOLD.hi : M.hi, d.K0);
+    N(e, G, u, y, P, d.K0, R ? 4 : 3), N(
+      e,
+      G,
+      u,
+      y,
+      P,
+      R ? d.K2 : d.K3,
+      R ? 2 : 1
+    ), R && N(e, G, u - 1, y, P - 1, d.K3, 1), e.fillStyle = d.K0, e.fillRect(G - l, u - 2, 4, 5), e.fillStyle = R ? d.GOLD.hi : T ? d.RED.hi : d.K3, e.fillRect(G, u - 2, 2, 1), e.fillRect(G + l, u - 1, 2, 1), e.fillRect(G, u + 2, 2, 1), e.fillRect(G + l, u + 1, 2, 1), T ? (e.fillStyle = d.K0, e.fillRect(y - l * 3, P - 3, 6, 7), e.fillStyle = d.RED.mid, e.fillRect(y - l * 2, P - 2, 4, 5), e.fillStyle = d.GOLD.hi, e.fillRect(y - l, P - 1, 3, 3), e.fillStyle = d.K3, e.fillRect(y, P, 2, 1), b < 0.92 && (e.fillStyle = d.RED.mid, e.fillRect(y - l * 5, P - 2, 2, 2), e.fillStyle = d.GOLD.hi, e.fillRect(y - l * 8, P + 1, 2, 1))) : (e.fillStyle = d.K0, e.fillRect(y - l * 2, P - 2, 4, 5), e.fillStyle = R ? d.K3 : M.hi, e.fillRect(y - l * 2, P - 1, 2, 3), e.fillStyle = d.K3, e.fillRect(y - l, P, 3, 1)), b >= 0.92 && n < 0.85 && Me(
+      e,
+      c,
+      f,
+      Math.max(2, Math.round(3.5 * i)),
+      T ? d.GOLD.hi : M.hi,
+      d.K0
+    );
   }
   function ee(e, r, h, s, o, l, n, i, d, M, m = 0, _ = "") {
     if (n <= 0 || n >= 1) return;
@@ -1375,7 +1417,12 @@ function on(g) {
           const J = a((l - 0.14) / 0.6, 0, 1), j = E - n * Math.round(6 + J * 6), Z = Math.max(3, Math.round((3 + J * 7) * i));
           for (let H = 0; H < 12; H++) {
             const te = H / 12 * Math.PI * 2;
-            e.fillStyle = Math.cos(te) * n > 0 ? M.hi : d.K2, e.fillRect(Math.round(j + Math.cos(te) * 2), Math.round(c + Math.sin(te) * Z), 1, 1);
+            e.fillStyle = Math.cos(te) * n > 0 ? M.hi : d.K2, e.fillRect(
+              Math.round(j + Math.cos(te) * 2),
+              Math.round(c + Math.sin(te) * Z),
+              1,
+              1
+            );
           }
         }
         e.fillStyle = d.K0, e.fillRect(V - 1, c - 2, q + 3, 5), e.fillStyle = d.K1, e.fillRect(V, c + 1, q, 1), e.fillStyle = d.K2, e.fillRect(V, c, q, 1), e.fillStyle = d.K3, e.fillRect(V, c - 1, q, 1), e.fillStyle = M.hi, e.fillRect(E - n * 4, c, 5, 1), e.fillStyle = d.K0, e.fillRect($ - 2, c - 5, 5, 11), e.fillStyle = d.GOLD.mid, e.fillRect($ - 1, c - 4, 3, 9), e.fillStyle = d.GOLD.hi, e.fillRect($, c - 4, 1, 9), e.fillStyle = d.K0, e.fillRect($ - n * 5, c - 2, 5, 5), e.fillStyle = d.K3, e.fillRect($ - n * 4, c - 1, 3, 3), l > 0.18 && l < 0.72 && Me(e, E + n * 2, c, 4, d.K3, d.K0);
@@ -1446,7 +1493,14 @@ function on(g) {
       const u = y + n * (L + 1), $ = G[L] ?? 0;
       e.fillStyle = d.K2, e.fillRect(u, c, 1, $ + 1), e.fillStyle = d.K3, e.fillRect(u, c - $, 1, $ + 1), L >= 7 && (e.fillStyle = M.hi, e.fillRect(u, c, 1, 1));
     }
-    l >= 0.18 && l < 0.72 && Me(e, E + n * 2, c, Math.max(2, Math.round((l < 0.4 ? 4 : 2) * i)), d.K3, d.K0);
+    l >= 0.18 && l < 0.72 && Me(
+      e,
+      E + n * 2,
+      c,
+      Math.max(2, Math.round((l < 0.4 ? 4 : 2) * i)),
+      d.K3,
+      d.K0
+    );
   }
   function Ke(e, r, h, s, o, l, n, i, d = "") {
     if (o <= 0 || o >= 1) return;
@@ -1493,7 +1547,11 @@ function on(g) {
   function X(e, r, h, s, o, l, n, i, d, M, m, _ = 3, S = "") {
     if (n <= 0 || n >= 1) return;
     const k = S || "gun_revolver", T = k === "gun_rifle", R = k === "gun_shotgun" || k === "gunfire_buckshot", D = k === "gunfire_mg", p = k === "gunfire_smg", E = he(d ^ 36890), c = n < 0.22 ? le(1 - n / 0.22) : 0;
-    n < 0.78 && Pe(e, M.K3, ($) => W($, r, h, l, c, M, m, k));
+    n < 0.78 && Pe(
+      e,
+      M.K3,
+      ($) => W($, r, h, l, c, M, m, k)
+    );
     const b = Math.round(r + l * ((T || D ? 24 : 20) - c * 3)), K = Math.round(h - 2 - c * 2);
     if (n < (R ? 0.28 : 0.24)) {
       const $ = 1 - n / (R ? 0.28 : 0.24), V = Math.max(3, Math.round(((R ? 5.5 : 4) + 3 * $) * i));
@@ -1504,7 +1562,15 @@ function on(g) {
     }
     if (n >= 0.08 && n < 0.46) {
       const $ = (n - 0.08) / 0.38;
-      ce(e, b + l * (2 + $ * 4), K - 2 - $ * 5, 2 + $ * 2.5, (1 - $) * 0.62, M.K2, M.K1);
+      ce(
+        e,
+        b + l * (2 + $ * 4),
+        K - 2 - $ * 5,
+        2 + $ * 2.5,
+        (1 - $) * 0.62,
+        M.K2,
+        M.K1
+      );
     }
     const y = D ? [-7, 5, -2, 3] : R ? k === "gunfire_buckshot" ? [-9, -3, 3, 9] : [-7, 0, 7] : T ? [-1, 2] : p ? [-4, 3, -1] : _ >= 4 ? [-6, 5, -1] : [-4, 5], P = y.length, Y = R ? 0.04 : D ? 0.14 : p ? 0.16 : 0.21, G = T ? 0.18 : 0.22;
     for (let $ = 0; $ < P; $++) {
@@ -1539,9 +1605,34 @@ function on(g) {
     const i = Math.round(r), d = Math.round(h), M = d - 16, m = o > 0.55 ? 1 - (o - 0.55) / 0.45 : 1, _ = he(l ^ 26369);
     if (o < 0.22) {
       const T = 1 - o / 0.22;
-      ce(e, i, M, Math.max(4, Math.round((s + 5) * (0.5 + 0.6 * T))), 0.95, n.K3, n.GOLD.hi), Me(e, i, M, Math.round(6 * T + 2), n.K3, n.K0);
+      ce(
+        e,
+        i,
+        M,
+        Math.max(4, Math.round((s + 5) * (0.5 + 0.6 * T))),
+        0.95,
+        n.K3,
+        n.GOLD.hi
+      ), Me(e, i, M, Math.round(6 * T + 2), n.K3, n.K0);
     }
-    _e(e, i, d - 2, Math.round(s * 2.5), Math.round(s * 0.62), o, n, n.GOLD), z(e, i - s - 4, d - 2, (s + 4) * 2, 3, Math.round(m * 12), n.K0);
+    _e(
+      e,
+      i,
+      d - 2,
+      Math.round(s * 2.5),
+      Math.round(s * 0.62),
+      o,
+      n,
+      n.GOLD
+    ), z(
+      e,
+      i - s - 4,
+      d - 2,
+      (s + 4) * 2,
+      3,
+      Math.round(m * 12),
+      n.K0
+    );
     const S = v(o), k = [
       { ox: 0, oy: -6 - S * 18, r: 5 + S * 7, c1: n.K1, c2: n.K0 },
       { ox: -7, oy: -4 - S * 13, r: 4 + S * 5, c1: n.K2, c2: n.K1 },
@@ -1699,8 +1790,12 @@ function on(g) {
           x: Math.round(H.x + (p * 0.55 + R * te * 0.85) * (ne * 0.52)),
           y: Math.round(H.y + (E * 0.55 + D * te * 0.85) * (ne * 0.52))
         }, ge = {
-          x: Math.round(oe.x + (p * 0.82 + R * te * 0.55) * (ne * 0.58) + (c() - 0.5) * 3),
-          y: Math.round(oe.y + (E * 0.82 + D * te * 0.55) * (ne * 0.58) + (c() - 0.5) * 3)
+          x: Math.round(
+            oe.x + (p * 0.82 + R * te * 0.55) * (ne * 0.58) + (c() - 0.5) * 3
+          ),
+          y: Math.round(
+            oe.y + (E * 0.82 + D * te * 0.55) * (ne * 0.58) + (c() - 0.5) * 3
+          )
         };
         $.push([H, oe, ge]);
       }
@@ -1754,7 +1849,15 @@ function on(g) {
       e.fillStyle = i.K0, e.fillRect(y - (G >> 1) - 1, P - (L >> 1) - 1, G + 2, L + 2), e.fillStyle = f > 6 ? d.hi : i.K2, e.fillRect(y - (G >> 1), P - (L >> 1), G, L), e.fillStyle = i.K0, e.fillRect(y, P, 1, 1);
     }
     if (m === "tether_kusarigama") {
-      N(e, R - l * 2, D + 4, R + l * 2, D - 5, i.K0, 3), N(e, R - l * 2, D + 4, R + l * 2, D - 5, i.GOLD.dark, 1);
+      N(e, R - l * 2, D + 4, R + l * 2, D - 5, i.K0, 3), N(
+        e,
+        R - l * 2,
+        D + 4,
+        R + l * 2,
+        D - 5,
+        i.GOLD.dark,
+        1
+      );
       const f = R + l * 2, b = D - 5;
       N(e, f, b, f - l * 7, b - 2, i.K0, 4), N(e, f - l * 7, b - 2, f - l * 9, b + 3, i.K0, 3), N(e, f, b, f - l * 7, b - 2, i.K3, 2), N(e, f - l * 7, b - 2, f - l * 9, b + 3, d.hi, 1);
     } else if (m === "tether_net") {
@@ -1801,11 +1904,35 @@ function on(g) {
     const _ = le(a(o / 0.54, 0, 1)), S = n === "blade_axe", k = n === "blade_saber", T = m === "sword_greatsword", R = m === "axe_scythe", D = m === "saber_katana", p = m === "saber_tangdao", E = Math.round(r - s * Math.round((S || T ? 17 : 13) * l)), c = Math.round(h + Math.round((S ? 2 : 1) * l)), b = Math.round((R ? 27 : S ? 25 : T ? 28 : D || p ? 24 : k ? 21 : 23) * l), K = s > 0 ? -Math.PI * 0.8 : -Math.PI * 0.2, y = s > 0 ? Math.PI * 0.26 : Math.PI * 0.74, P = w(K, y, _), Y = Math.cos(P), G = Math.sin(P), L = -G * s, u = Y * s, $ = Math.round(E + Y * Math.round(3 * l)), V = Math.round(c + G * Math.round(3 * l)), q = Math.round(E + Y * b), J = Math.round(c + G * b);
     if (S) {
       const Te = m || "axe_crescent";
-      N(e, $, V, q, J, i.K0, 3), N(e, $, V, q, J, Te === "axe_scythe" ? i.K2 : i.GOLD.dark, 1);
+      N(e, $, V, q, J, i.K0, 3), N(
+        e,
+        $,
+        V,
+        q,
+        J,
+        Te === "axe_scythe" ? i.K2 : i.GOLD.dark,
+        1
+      );
       const De = Math.round(E + Y * (b - 4)), $e = Math.round(c + G * (b - 4));
       if (Te === "axe_scythe") {
         const Ne = Math.round(De + L * 7 - Y * 1), Ge = Math.round($e + u * 7 - G * 1), Ye = Math.round(De + L * 12 - Y * 6), xe = Math.round($e + u * 12 - G * 6);
-        N(e, De, $e, Ne, Ge, i.K0, 5), N(e, Ne, Ge, Ye, xe, i.K0, 3), N(e, De, $e, Ne, Ge, i.K2, 3), N(e, Ne, Ge, Ye, xe, i.K2, 1), N(e, Math.round(De - Y), Math.round($e - G), Math.round(Ne - Y), Math.round(Ge - G), i.K3, 1), N(e, Math.round(Ne - Y), Math.round(Ge - G), Ye, xe, d.hi, 1), e.fillStyle = i.K0, e.fillRect(q - 1, J - 1, 3, 3), e.fillStyle = i.GOLD.hi, e.fillRect(q, J, 1, 1);
+        N(e, De, $e, Ne, Ge, i.K0, 5), N(e, Ne, Ge, Ye, xe, i.K0, 3), N(e, De, $e, Ne, Ge, i.K2, 3), N(e, Ne, Ge, Ye, xe, i.K2, 1), N(
+          e,
+          Math.round(De - Y),
+          Math.round($e - G),
+          Math.round(Ne - Y),
+          Math.round(Ge - G),
+          i.K3,
+          1
+        ), N(
+          e,
+          Math.round(Ne - Y),
+          Math.round(Ge - G),
+          Ye,
+          xe,
+          d.hi,
+          1
+        ), e.fillStyle = i.K0, e.fillRect(q - 1, J - 1, 3, 3), e.fillStyle = i.GOLD.hi, e.fillRect(q, J, 1, 1);
         return;
       }
       if (Te === "axe_double") {
@@ -1837,7 +1964,15 @@ function on(g) {
       const Te = m || "saber_scimitar";
       if (Te === "saber_tangdao") {
         const et = Math.round($ - Y * 5), it = Math.round(V - G * 5);
-        N(e, et, it, $, V, i.K0, 3), N(e, et, it, $, V, i.RED.dark, 1), N(e, $, V, q, J, i.K0, 4), N(e, $, V, q, J, i.K2, 2), N(e, Math.round($ + L * 0.9), Math.round(V + u * 0.9), q, J, i.K3, 1);
+        N(e, et, it, $, V, i.K0, 3), N(e, et, it, $, V, i.RED.dark, 1), N(e, $, V, q, J, i.K0, 4), N(e, $, V, q, J, i.K2, 2), N(
+          e,
+          Math.round($ + L * 0.9),
+          Math.round(V + u * 0.9),
+          q,
+          J,
+          i.K3,
+          1
+        );
         const ve = Math.round($ - L * 2), rt = Math.round(V - u * 2), Lt = Math.round($ + L * 2), Dt = Math.round(V + u * 2);
         N(e, ve, rt, Lt, Dt, i.K0, 3), N(e, ve, rt, Lt, Dt, i.GOLD.hi, 1);
         const $t = Math.round($ + Y * 2), Mt = Math.round(V + G * 2);
@@ -1846,7 +1981,12 @@ function on(g) {
       }
       if (Te === "saber_katana") {
         const et = Math.round($ - Y * 6), it = Math.round(V - G * 6);
-        N(e, et, it, $, V, i.K0, 3), N(e, et, it, $, V, i.K1, 1), e.fillStyle = i.K3, e.fillRect(Math.round((et + $) * 0.5), Math.round((it + V) * 0.5), 1, 1);
+        N(e, et, it, $, V, i.K0, 3), N(e, et, it, $, V, i.K1, 1), e.fillStyle = i.K3, e.fillRect(
+          Math.round((et + $) * 0.5),
+          Math.round((it + V) * 0.5),
+          1,
+          1
+        );
         const ve = Math.round(($ + q) * 0.5 + L * 1.5), rt = Math.round((V + J) * 0.5 + u * 1.5);
         N(e, $, V, ve, rt, i.K0, 3), N(e, ve, rt, q, J, i.K0, 3), N(e, $, V, ve, rt, i.K2, 1), N(
           e,
@@ -1860,15 +2000,47 @@ function on(g) {
         return;
       }
       const De = Math.round(($ + q) * 0.5 + L * 3.4), $e = Math.round((V + J) * 0.5 + u * 3.4);
-      N(e, $, V, De, $e, i.K0, 4), N(e, De, $e, q, J, i.K0, 4), N(e, $, V, De, $e, i.K2, 2), N(e, De, $e, q, J, i.K2, 2), N(e, Math.round($ + L), Math.round(V + u), Math.round(De + L), Math.round($e + u), i.K3, 1), N(e, Math.round(De + L), Math.round($e + u), q, J, i.K3, 1);
+      N(e, $, V, De, $e, i.K0, 4), N(e, De, $e, q, J, i.K0, 4), N(e, $, V, De, $e, i.K2, 2), N(e, De, $e, q, J, i.K2, 2), N(
+        e,
+        Math.round($ + L),
+        Math.round(V + u),
+        Math.round(De + L),
+        Math.round($e + u),
+        i.K3,
+        1
+      ), N(e, Math.round(De + L), Math.round($e + u), q, J, i.K3, 1);
       const Ne = Math.round($ - L * 3), Ge = Math.round(V - u * 3), Ye = Math.round($ + L * 3), xe = Math.round(V + u * 3);
       N(e, Ne, Ge, Ye, xe, i.K0, 3), N(e, Ne, Ge, Ye, xe, i.GOLD.hi, 1);
       return;
     }
     const j = m || "sword_knight", Z = j === "sword_greatsword" ? 6 : j === "sword_broadsword" || M ? 5 : 4, H = j === "sword_greatsword" ? 4 : j === "sword_broadsword" || M ? 3 : 2, te = j === "sword_broadsword" ? 0.8 : j === "sword_greatsword" ? 0.76 : 0.68, ne = Math.round(w($, q, te)), oe = Math.round(w(V, J, te));
-    N(e, $, V, ne, oe, i.K0, Z), N(e, ne, oe, q, J, i.K0, 3), N(e, $, V, ne, oe, i.K2, H), j === "sword_greatsword" ? (N(e, Math.round($ + L), Math.round(V + u), Math.round(ne + L), Math.round(oe + u), i.K3, 1), N(e, Math.round($ - L), Math.round(V - u), Math.round(ne - L), Math.round(oe - u), i.K3, 1), N(e, $, V, ne, oe, i.K1, 1)) : N(e, $, V, q, J, i.K3, 1);
+    N(e, $, V, ne, oe, i.K0, Z), N(e, ne, oe, q, J, i.K0, 3), N(e, $, V, ne, oe, i.K2, H), j === "sword_greatsword" ? (N(
+      e,
+      Math.round($ + L),
+      Math.round(V + u),
+      Math.round(ne + L),
+      Math.round(oe + u),
+      i.K3,
+      1
+    ), N(
+      e,
+      Math.round($ - L),
+      Math.round(V - u),
+      Math.round(ne - L),
+      Math.round(oe - u),
+      i.K3,
+      1
+    ), N(e, $, V, ne, oe, i.K1, 1)) : N(e, $, V, q, J, i.K3, 1);
     const ge = j === "sword_greatsword" ? 7 : j === "sword_broadsword" ? 5 : M ? 6 : 4, me = Math.round($ - L * ge), Oe = Math.round(V - u * ge), ze = Math.round($ + L * ge), Ze = Math.round(V + u * ge);
-    N(e, me, Oe, ze, Ze, i.K0, 3), N(e, me, Oe, ze, Ze, j === "sword_broadsword" ? i.K3 : i.GOLD.hi, 1);
+    N(e, me, Oe, ze, Ze, i.K0, 3), N(
+      e,
+      me,
+      Oe,
+      ze,
+      Ze,
+      j === "sword_broadsword" ? i.K3 : i.GOLD.hi,
+      1
+    );
     const je = j === "sword_greatsword" ? 6 : 3, Je = Math.round($ - Y * je), qe = Math.round(V - G * je);
     j === "sword_greatsword" && (N(e, Je, qe, $, V, i.K0, 3), N(e, Je, qe, $, V, i.GOLD.dark, 1)), e.fillStyle = i.K0, e.fillRect(Je - 1, qe - 1, 3, 3), e.fillStyle = i.GOLD.mid, e.fillRect(Je, qe, 1, 1);
   }
@@ -1884,7 +2056,15 @@ function on(g) {
     if (o < 0.8) {
       const y = Math.cos(f), P = Math.sin(f), Y = Math.abs(y) >= Math.abs(P) * 0.85;
       Pe(e, S === "hammer_holy" ? n.GOLD.hi : i.hi, (G) => {
-        if (N(G, R, D, b, K, n.K0, 3), N(G, R, D, b, K, S === "hammer_holy" ? n.GOLD.mid : n.GOLD.dark, 1), G.fillStyle = n.K0, G.fillRect(R - 2, D - 2, 5, 5), G.fillStyle = n.GOLD.hi, G.fillRect(R - 1, D - 1, 3, 3), S === "hammer_mace") {
+        if (N(G, R, D, b, K, n.K0, 3), N(
+          G,
+          R,
+          D,
+          b,
+          K,
+          S === "hammer_holy" ? n.GOLD.mid : n.GOLD.dark,
+          1
+        ), G.fillStyle = n.K0, G.fillRect(R - 2, D - 2, 5, 5), G.fillStyle = n.GOLD.hi, G.fillRect(R - 1, D - 1, 3, 3), S === "hammer_mace") {
           const L = Math.max(4, Math.round(4.8 * l));
           G.fillStyle = n.K0, G.fillRect(b - L - 1, K - L + 1, L * 2 + 3, L * 2 - 1), G.fillRect(b - L + 1, K - L - 1, L * 2 - 1, L * 2 + 3), G.fillStyle = n.K1, G.fillRect(b - L, K - L + 1, L * 2 + 1, L * 2 - 1), G.fillStyle = n.K2, G.fillRect(b - L + 1, K - L, L * 2 - 1, L), G.fillStyle = n.K3, G.fillRect(b - 1, K - L + 1, 3, 2);
           const u = L + 2, $ = [
@@ -1910,7 +2090,23 @@ function on(g) {
     }
     if (o > 0.26) {
       const y = a((o - 0.26) / 0.74, 0, 1);
-      _e(e, r, h - 2, Math.round((24 + d * 5) * l), Math.round(6 * l), y, n, i), y < 0.45 && Me(e, r, h - 8, Math.round((6 + d) * l), n.K3, n.K0);
+      _e(
+        e,
+        r,
+        h - 2,
+        Math.round((24 + d * 5) * l),
+        Math.round(6 * l),
+        y,
+        n,
+        i
+      ), y < 0.45 && Me(
+        e,
+        r,
+        h - 8,
+        Math.round((6 + d) * l),
+        n.K3,
+        n.K0
+      );
     }
   }
   function Be(e, r, h, s, o, l, n, i, d, M, m = !1) {
@@ -1918,15 +2114,41 @@ function on(g) {
     const _ = a(o / 0.44, 0, 1), S = A(_), k = Math.round(r - s * 8), T = -10, R = Math.round(r), D = Math.round(h - 6), p = Math.round(w(k, R, S)), E = Math.round(w(T, D, S));
     if (n === "voltaic_arc") {
       const c = i + Math.floor(o * 10) * 23 >>> 0;
-      pe(e, r + s * 2, 0, r, h - 2, c, d, M, !0, o, {
-        segs: 6,
-        amp: 6,
-        branches: 3
-      }), o > 0.22 && o < 0.85 && _e(e, r, h - 2, Math.round(24 * l), 6, a((o - 0.22) / 0.63, 0, 1), d, M);
+      pe(
+        e,
+        r + s * 2,
+        0,
+        r,
+        h - 2,
+        c,
+        d,
+        M,
+        !0,
+        o,
+        {
+          segs: 6,
+          amp: 6,
+          branches: 3
+        }
+      ), o > 0.22 && o < 0.85 && _e(
+        e,
+        r,
+        h - 2,
+        Math.round(24 * l),
+        6,
+        a((o - 0.22) / 0.63, 0, 1),
+        d,
+        M
+      );
       return;
     }
     if (n === "holy_light" || n === "shadow_void") {
-      const c = Math.min(Math.round((m ? 26 : 22) * l), Math.max(12, Math.round(h - 6))), f = Math.round(w(Math.min(6, h - 12), h - 2, le(a(o / 0.36, 0, 1)))), b = Math.max(4, f - c);
+      const c = Math.min(
+        Math.round((m ? 26 : 22) * l),
+        Math.max(12, Math.round(h - 6))
+      ), f = Math.round(
+        w(Math.min(6, h - 12), h - 2, le(a(o / 0.36, 0, 1)))
+      ), b = Math.max(4, f - c);
       if ((o > 0.68 ? 1 - (o - 0.68) / 0.32 : 1) > 0.15 && (e.fillStyle = d.K0, e.fillRect(R - 4, b + 4, 9, c - 7), e.fillRect(R - 3, f - 4, 7, 3), e.fillRect(R - 2, f - 1, 5, 2), e.fillStyle = M.mid, e.fillRect(R - 3, b + 5, 7, c - 9), e.fillStyle = M.hi, e.fillRect(R - 2, b + 5, 5, c - 8), e.fillStyle = d.K3, e.fillRect(R - 1, b + 5, 2, c - 4), e.fillStyle = d.K0, e.fillRect(R - 8, b + 2, 17, 5), e.fillRect(R - 2, b - 4, 5, 7), e.fillStyle = n === "holy_light" ? d.GOLD.mid : M.dark, e.fillRect(R - 7, b + 3, 15, 3), e.fillStyle = d.K3, e.fillRect(R - 6, b + 3, 13, 1), e.fillRect(R - 1, b - 3, 2, 5)), o >= 0.28) {
         const y = a((o - 0.28) / 0.72, 0, 1);
         _e(e, R, h - 2, Math.round(24 * l), 6, y, d, M), y < 0.45 && Me(e, R, h - 5, Math.round(6 * l), d.K3, d.K0);
@@ -1951,7 +2173,15 @@ function on(g) {
       e.fillStyle = d.K0, e.fillRect(R - c, h - 2, c * 2, 3);
     }
     if (n === "caustic_mist") {
-      o < 0.48 && (e.fillStyle = d.K0, e.fillRect(p - 4, E - 6, 9, 10), e.fillRect(p - 2, E - 9, 5, 4), e.fillStyle = d.GREEN.dark, e.fillRect(p - 3, E - 5, 7, 8), e.fillStyle = d.GREEN.mid, e.fillRect(p - 2, E - 3, 5, 6), e.fillStyle = d.GREEN.hi, e.fillRect(p - 2, E - 4, 2, 5), e.fillStyle = d.GOLD.mid, e.fillRect(p - 1, E - 8, 3, 2), e.fillStyle = d.K3, e.fillRect(p - 2, E - 3, 1, 2)), o >= 0.38 && re(e, R, h, a((o - 0.38) / 0.62, 0, 1), l * 1.1, i ^ 1105, d);
+      o < 0.48 && (e.fillStyle = d.K0, e.fillRect(p - 4, E - 6, 9, 10), e.fillRect(p - 2, E - 9, 5, 4), e.fillStyle = d.GREEN.dark, e.fillRect(p - 3, E - 5, 7, 8), e.fillStyle = d.GREEN.mid, e.fillRect(p - 2, E - 3, 5, 6), e.fillStyle = d.GREEN.hi, e.fillRect(p - 2, E - 4, 2, 5), e.fillStyle = d.GOLD.mid, e.fillRect(p - 1, E - 8, 3, 2), e.fillStyle = d.K3, e.fillRect(p - 2, E - 3, 1, 2)), o >= 0.38 && re(
+        e,
+        R,
+        h,
+        a((o - 0.38) / 0.62, 0, 1),
+        l * 1.1,
+        i ^ 1105,
+        d
+      );
       return;
     }
     if (n === "thermal_flame" || n === "thermal_smoke") {
@@ -1974,8 +2204,18 @@ function on(g) {
     const T = k || "spell_crescent", R = a(S, 3, 4), D = Math.round(r + l * 11), p = Math.round(h - 4), E = Math.round(s), c = Math.round(o - 2), f = a((Math.min(p, c) - 4) / 22, 0.45, 1), b = e && e.canvas && e.canvas.height ? e.canvas.height : 56;
     n < 0.48 && se(e, D - l * 2, p, l, n / 0.48, m, _);
     const K = [
-      { syOff: Math.round(-9 * f), eyOff: Math.round(-6 * f), arc: Math.round(15 * f), d: 0 },
-      { syOff: Math.round(6 * f), eyOff: Math.round(4 * f), arc: Math.round(-10 * f), d: 0.09 },
+      {
+        syOff: Math.round(-9 * f),
+        eyOff: Math.round(-6 * f),
+        arc: Math.round(15 * f),
+        d: 0
+      },
+      {
+        syOff: Math.round(6 * f),
+        eyOff: Math.round(4 * f),
+        arc: Math.round(-10 * f),
+        d: 0.09
+      },
       { syOff: -2, eyOff: 0, arc: Math.round(5 * f), d: 0.17 },
       { syOff: Math.round(-11 * f), eyOff: 2, arc: Math.round(19 * f), d: 0.25 }
     ];
@@ -1988,7 +2228,11 @@ function on(g) {
         const $ = v(u);
         return {
           x: Math.round(w(D, E, $)),
-          y: a(Math.round(w(p + P.syOff, c + P.eyOff, $) - Math.sin(u * Math.PI) * P.arc), 3, b - 4)
+          y: a(
+            Math.round(w(p + P.syOff, c + P.eyOff, $) - Math.sin(u * Math.PI) * P.arc),
+            3,
+            b - 4
+          )
         };
       };
       for (let u = 5; u >= 1; u--) {
@@ -2005,14 +2249,45 @@ function on(g) {
           Se(e, u.x, u.y, 3, m, _.hi, _.mid, m.K3), Me(e, u.x, u.y, 4, m.K3, m.K0);
         else if (T === "spell_icicle") {
           const ne = Math.round(u.x - j * 6), oe = Math.round(u.y - Z * 6), ge = Math.round(u.x + j * 5), me = Math.round(u.y + Z * 5);
-          N(e, ne, oe, ge, me, m.K0, 5), N(e, ne, oe, ge, me, _.mid, 3), N(e, Math.round(ne + H), Math.round(oe + te), ge, me, _.hi, 1), N(e, u.x, u.y, ge, me, m.K3, 1);
+          N(e, ne, oe, ge, me, m.K0, 5), N(e, ne, oe, ge, me, _.mid, 3), N(
+            e,
+            Math.round(ne + H),
+            Math.round(oe + te),
+            ge,
+            me,
+            _.hi,
+            1
+          ), N(e, u.x, u.y, ge, me, m.K3, 1);
         } else {
           const ne = Math.round(u.x + j * 4), oe = Math.round(u.y + Z * 4), ge = Math.round(u.x - j * 4 + H * 4), me = Math.round(u.y - Z * 4 + te * 4), Oe = Math.round(u.x - j * 4 - H * 4), ze = Math.round(u.y - Z * 4 - te * 4);
-          N(e, ge, me, ne, oe, m.K0, 4), N(e, Oe, ze, ne, oe, m.K0, 4), N(e, ge, me, ne, oe, _.mid, 2), N(e, Oe, ze, ne, oe, _.mid, 2), N(e, Math.round((ge + ne) * 0.5), Math.round((me + oe) * 0.5), ne, oe, m.K3, 1), N(e, Math.round((Oe + ne) * 0.5), Math.round((ze + oe) * 0.5), ne, oe, m.K3, 1), e.fillStyle = m.K3, e.fillRect(ne, oe, 2, 2);
+          N(e, ge, me, ne, oe, m.K0, 4), N(e, Oe, ze, ne, oe, m.K0, 4), N(e, ge, me, ne, oe, _.mid, 2), N(e, Oe, ze, ne, oe, _.mid, 2), N(
+            e,
+            Math.round((ge + ne) * 0.5),
+            Math.round((me + oe) * 0.5),
+            ne,
+            oe,
+            m.K3,
+            1
+          ), N(
+            e,
+            Math.round((Oe + ne) * 0.5),
+            Math.round((ze + oe) * 0.5),
+            ne,
+            oe,
+            m.K3,
+            1
+          ), e.fillStyle = m.K3, e.fillRect(ne, oe, 2, 2);
         }
       } else {
         const u = a((Y - 0.72) / 0.28, 0, 1);
-        Me(e, E, c + P.eyOff, Math.max(2, Math.round((4 - u * 2) * i)), m.K3, m.K0);
+        Me(
+          e,
+          E,
+          c + P.eyOff,
+          Math.max(2, Math.round((4 - u * 2) * i)),
+          m.K3,
+          m.K0
+        );
       }
     }
   }
@@ -2036,7 +2311,14 @@ function on(g) {
       const E = Math.round(k + p), c = Math.round(T - R);
       e.fillStyle = M, e.fillRect(E - 1, c - 1, 3, 2), e.fillStyle = d.core, e.fillRect(E, c, 1, 1);
     };
-    z(e, Math.round(r - 10), Math.round(h - 2), 20, 3, 9, d.dark), m(r - 6, h, Math.round(s * 0.62), Math.max(2, o - 1), -3), m(r + 6, h, Math.round(s * 0.56), Math.max(2, o - 1), 4), m(r, h, s, o, l), s >= 10 && Me(e, Math.round(r + l * 0.7), Math.round(h - s * 0.72), 2, d.core, M);
+    z(e, Math.round(r - 10), Math.round(h - 2), 20, 3, 9, d.dark), m(r - 6, h, Math.round(s * 0.62), Math.max(2, o - 1), -3), m(r + 6, h, Math.round(s * 0.56), Math.max(2, o - 1), 4), m(r, h, s, o, l), s >= 10 && Me(
+      e,
+      Math.round(r + l * 0.7),
+      Math.round(h - s * 0.72),
+      2,
+      d.core,
+      M
+    );
   }
   function I(e, r) {
     const h = String(e || "#181425").replace("#", ""), s = parseInt(h.slice(0, 2), 16) || 24, o = parseInt(h.slice(2, 4), 16) || 20, l = parseInt(h.slice(4, 6), 16) || 37;
@@ -2051,7 +2333,9 @@ function on(g) {
       const E = Math.round(S.focusX), c = Math.round(S.focusY ?? s + 12), f = ((T = S.ramp) == null ? void 0 : T.hi) || ((R = S.tone) == null ? void 0 : R.hi) || n.GOLD.hi, b = ((D = S.ramp) == null ? void 0 : D.mid) || ((p = S.tone) == null ? void 0 : p.mid) || n.GOLD.mid, K = a(S.intensity ?? 0.5, 0.15, 1), y = Math.round(15 + K * 14), P = 4, Y = 0.16 * K * (0.85 + 0.15 * Math.sin(l * 7.5));
       e.fillStyle = I(b, Y);
       for (let G = -P; G <= P; G++) {
-        const L = Math.round(y * Math.sqrt(Math.max(0, 1 - G * G / ((P + 0.4) * (P + 0.4)))));
+        const L = Math.round(
+          y * Math.sqrt(Math.max(0, 1 - G * G / ((P + 0.4) * (P + 0.4))))
+        );
         L > 0 && e.fillRect(E - L, c - 2 + G, L * 2, 1);
       }
       if (S.mode === "windup" || S.mode === "support") {
@@ -2088,7 +2372,14 @@ function on(g) {
         t(e, s, o, c, _.core, _.hi, 1, S);
       }
     }
-    n < 0.3 && Me(e, s, o, Math.round((m ? 10 : 7) * d * (1 - n / 0.3)), _.core, S);
+    n < 0.3 && Me(
+      e,
+      s,
+      o,
+      Math.round((m ? 10 : 7) * d * (1 - n / 0.3)),
+      _.core,
+      S
+    );
     const T = le(a(n / 0.78, 0, 1)), R = n * n, D = he((i ^ 1597463007) >>> 0), p = m ? 18 : 12;
     for (let E = 0; E < p; E++) {
       const c = (D() - 0.5) * 1.85, f = (l > 0 ? 0 : Math.PI) + c, b = ((m ? 28 : 20) + D() * 42) * d, K = Math.round(s + Math.cos(f) * b * T), y = Math.round(o + Math.sin(f) * b * 0.62 * T + R * 12 * d);
@@ -2159,17 +2450,67 @@ const Zi = "8.1.0-atomic-aligned", xi = Object.freeze({
   high_fantasy: "剑与魔法",
   dark_fantasy: "暗黑西幻"
 }), sn = [
-  { w: 3, sub: "high_fantasy", tag: "魔法体系", re: /魔法|法术|奥术|魔力|秘术|咏唱|魔导|法杖|魔杖|法球|魔晶|符文|结界/i },
-  { w: 3, sub: "high_fantasy", tag: "圣光神术", re: /圣光|圣辉|神术|圣骑士|牧师|圣愈|审判之光|神圣|圣殿/i },
-  { w: 3, sub: "high_fantasy", tag: "西幻生灵", re: /哥布林|史莱姆|兽人|巨龙|飞龙|狮鹫|精灵|矮人|食人魔|魔像|魔物|魔王|地牢/i },
-  { w: 3, sub: "dark_fantasy", tag: "暗黑亡灵", re: /亡灵|骷髅|死灵|幽影|幽灵|巫妖|吸血鬼|恶魔|诅咒|暗影|深渊/i },
-  { w: 2, sub: "high_fantasy", tag: "元素法术", re: /火球|烈焰术|冰霜|寒冰箭|冰锥|雷电术|天雷|连锁闪电|冰封/i },
-  { w: 2, sub: "dark_fantasy", tag: "正交奇幻素", re: /\[(?:[^\]\/]*\/)*(?:冰|雷|光|暗|精神|异变)(?:\/[^\]]*)*\]/ }
+  {
+    w: 3,
+    sub: "high_fantasy",
+    tag: "魔法体系",
+    re: /魔法|法术|奥术|魔力|秘术|咏唱|魔导|法杖|魔杖|法球|魔晶|符文|结界/i
+  },
+  {
+    w: 3,
+    sub: "high_fantasy",
+    tag: "圣光神术",
+    re: /圣光|圣辉|神术|圣骑士|牧师|圣愈|审判之光|神圣|圣殿/i
+  },
+  {
+    w: 3,
+    sub: "high_fantasy",
+    tag: "西幻生灵",
+    re: /哥布林|史莱姆|兽人|巨龙|飞龙|狮鹫|精灵|矮人|食人魔|魔像|魔物|魔王|地牢/i
+  },
+  {
+    w: 3,
+    sub: "dark_fantasy",
+    tag: "暗黑亡灵",
+    re: /亡灵|骷髅|死灵|幽影|幽灵|巫妖|吸血鬼|恶魔|诅咒|暗影|深渊/i
+  },
+  {
+    w: 2,
+    sub: "high_fantasy",
+    tag: "元素法术",
+    re: /火球|烈焰术|冰霜|寒冰箭|冰锥|雷电术|天雷|连锁闪电|冰封/i
+  },
+  {
+    w: 2,
+    sub: "dark_fantasy",
+    tag: "正交奇幻素",
+    re: /\[(?:[^\]\/]*\/)*(?:冰|雷|光|暗|精神|异变)(?:\/[^\]]*)*\]/
+  }
 ], an = [
-  { w: 3, sub: "modern_tactical", tag: "现代枪械", re: /霰弹枪|步枪|手枪|左轮|冲锋枪|狙击枪|机枪|实弹|子弹|弹匣|口径|防爆盾|战术/i },
-  { w: 3, sub: "modern_tactical", tag: "写实爆破", re: /手雷|烟雾弹|闪光弹|绊雷|地雷|燃烧瓶|急救包|绷带|医护兵|警卫/i },
-  { w: 2, sub: "cold_steel", tag: "冷兵战阵", re: /民兵|佣兵|匪首|强盗|暴徒|骑兵|长矛|重弩|战斧|铁剑|钢刀|盾牌|锁甲|板甲/i },
-  { w: 2, sub: "wilderness", tag: "写实野兽", re: /野狼|灰狼|棕熊|猎犬|野猪|猛虎|荒原|林间|山道|营地/i }
+  {
+    w: 3,
+    sub: "modern_tactical",
+    tag: "现代枪械",
+    re: /霰弹枪|步枪|手枪|左轮|冲锋枪|狙击枪|机枪|实弹|子弹|弹匣|口径|防爆盾|战术/i
+  },
+  {
+    w: 3,
+    sub: "modern_tactical",
+    tag: "写实爆破",
+    re: /手雷|烟雾弹|闪光弹|绊雷|地雷|燃烧瓶|急救包|绷带|医护兵|警卫/i
+  },
+  {
+    w: 2,
+    sub: "cold_steel",
+    tag: "冷兵战阵",
+    re: /民兵|佣兵|匪首|强盗|暴徒|骑兵|长矛|重弩|战斧|铁剑|钢刀|盾牌|锁甲|板甲/i
+  },
+  {
+    w: 2,
+    sub: "wilderness",
+    tag: "写实野兽",
+    re: /野狼|灰狼|棕熊|猎犬|野猪|猛虎|荒原|林间|山道|营地/i
+  }
 ], Ti = {
   label: "剑·弧斩",
   form: "斩击",
@@ -2180,152 +2521,654 @@ const Zi = "8.1.0-atomic-aligned", xi = Object.freeze({
   iconKey: "sword"
 }, si = Object.freeze({
   blade_sword: Ti,
-  blade_saber: { label: "刀·快斩", form: "斩击", trajectory: "cross_slash", material: "steel", cadence: "snap", toneKey: "RED", iconKey: "sword" },
-  blade_axe: { label: "斧·重劈", form: "斩击", trajectory: "close_slash", material: "steel", cadence: "heavy_charge", toneKey: "RED", iconKey: "axe" },
-  pierce_spear: { label: "矛·直刺", form: "穿刺", trajectory: "linear_thrust", material: "steel", cadence: "snap", toneKey: "GOLD", iconKey: "spear" },
-  pierce_rapier: { label: "细剑·迅刺", form: "穿刺", trajectory: "rapier_thrust", material: "steel", cadence: "snap", toneKey: "GOLD", iconKey: "sword" },
-  blunt_hammer: { label: "锤·重砸", form: "钝击", trajectory: "hammer_smash", material: "kinetic_shock", cadence: "heavy_charge", toneKey: "GOLD", iconKey: "hammer" },
-  blunt_fist: { label: "拳·气爆", form: "钝击", trajectory: "point_burst", material: "kinetic_shock", cadence: "snap", toneKey: "RED", iconKey: "relic" },
-  shot_bow: { label: "弓·羽箭", form: "射击", trajectory: "arrow_shot", material: "steel", cadence: "standard", toneKey: "GOLD", iconKey: "bow" },
-  shot_crossbow: { label: "弩·重矢", form: "射击", trajectory: "crossbow_bolt", material: "steel", cadence: "snap", toneKey: "GOLD", iconKey: "crossbow" },
-  shot_firearm: { label: "枪·实弹", form: "射击", trajectory: "ballistic_scatter", material: "steel", cadence: "snap", toneKey: "GOLD", iconKey: "gun" },
-  shot_staff: { label: "杖·魔弹", form: "射击", trajectory: "arcane_bolt", material: "thermal_flame", cadence: "standard", toneKey: "RED", iconKey: "staff" },
-  barrage_arrows: { label: "箭雨齐射", form: "弹幕", trajectory: "arrow_volley", material: "steel", cadence: "standard", toneKey: "GOLD", iconKey: "bow" },
-  barrage_thrown: { label: "投掷抛射", form: "弹幕", trajectory: "arc_lob", material: "thermal_smoke", cadence: "delayed_burst", toneKey: "RED", iconKey: "grenade" },
-  barrage_gunfire: { label: "枪火扫射", form: "弹幕", trajectory: "ballistic_scatter", material: "steel", cadence: "snap", toneKey: "GOLD", iconKey: "gun" },
-  barrage_spell: { label: "法术齐射", form: "弹幕", trajectory: "multi_beam", material: "holy_light", cadence: "standard", toneKey: "GOLD", iconKey: "staff" },
-  shield_tower: { label: "盾·铁壁", form: "护盾", trajectory: "wrap_shield", material: "steel", cadence: "snap", toneKey: "CYAN", iconKey: "shield" },
-  shield_ward: { label: "法·穹盾", form: "护盾", trajectory: "wrap_shield", material: "holy_light", cadence: "snap", toneKey: "CYAN", iconKey: "staff" },
-  heal_bandage: { label: "药·急救", form: "治疗", trajectory: "support_beam", material: "kinetic_shock", cadence: "standard", toneKey: "GREEN", iconKey: "flask" },
-  heal_holy: { label: "光·圣愈", form: "治疗", trajectory: "support_beam", material: "holy_light", cadence: "standard", toneKey: "GREEN", iconKey: "staff" },
-  ctrl_tether: { label: "链锤·弧甩", form: "控制", trajectory: "tether_lash", material: "kinetic_shock", cadence: "snap", toneKey: "GOLD", iconKey: "trap" },
-  ctrl_rune: { label: "印·定格", form: "控制", trajectory: "status_seal", material: "cryo_shard", cadence: "snap", toneKey: "CYAN", iconKey: "staff" },
-  warp_rift: { label: "暗·异变", form: "异变", trajectory: "shadow_rend", material: "shadow_void", cadence: "snap", toneKey: "VIOLET", iconKey: "relic" }
+  blade_saber: {
+    label: "刀·快斩",
+    form: "斩击",
+    trajectory: "cross_slash",
+    material: "steel",
+    cadence: "snap",
+    toneKey: "RED",
+    iconKey: "sword"
+  },
+  blade_axe: {
+    label: "斧·重劈",
+    form: "斩击",
+    trajectory: "close_slash",
+    material: "steel",
+    cadence: "heavy_charge",
+    toneKey: "RED",
+    iconKey: "axe"
+  },
+  pierce_spear: {
+    label: "矛·直刺",
+    form: "穿刺",
+    trajectory: "linear_thrust",
+    material: "steel",
+    cadence: "snap",
+    toneKey: "GOLD",
+    iconKey: "spear"
+  },
+  pierce_rapier: {
+    label: "细剑·迅刺",
+    form: "穿刺",
+    trajectory: "rapier_thrust",
+    material: "steel",
+    cadence: "snap",
+    toneKey: "GOLD",
+    iconKey: "sword"
+  },
+  blunt_hammer: {
+    label: "锤·重砸",
+    form: "钝击",
+    trajectory: "hammer_smash",
+    material: "kinetic_shock",
+    cadence: "heavy_charge",
+    toneKey: "GOLD",
+    iconKey: "hammer"
+  },
+  blunt_fist: {
+    label: "拳·气爆",
+    form: "钝击",
+    trajectory: "point_burst",
+    material: "kinetic_shock",
+    cadence: "snap",
+    toneKey: "RED",
+    iconKey: "relic"
+  },
+  shot_bow: {
+    label: "弓·羽箭",
+    form: "射击",
+    trajectory: "arrow_shot",
+    material: "steel",
+    cadence: "standard",
+    toneKey: "GOLD",
+    iconKey: "bow"
+  },
+  shot_crossbow: {
+    label: "弩·重矢",
+    form: "射击",
+    trajectory: "crossbow_bolt",
+    material: "steel",
+    cadence: "snap",
+    toneKey: "GOLD",
+    iconKey: "crossbow"
+  },
+  shot_firearm: {
+    label: "枪·实弹",
+    form: "射击",
+    trajectory: "ballistic_scatter",
+    material: "steel",
+    cadence: "snap",
+    toneKey: "GOLD",
+    iconKey: "gun"
+  },
+  shot_staff: {
+    label: "杖·魔弹",
+    form: "射击",
+    trajectory: "arcane_bolt",
+    material: "thermal_flame",
+    cadence: "standard",
+    toneKey: "RED",
+    iconKey: "staff"
+  },
+  barrage_arrows: {
+    label: "箭雨齐射",
+    form: "弹幕",
+    trajectory: "arrow_volley",
+    material: "steel",
+    cadence: "standard",
+    toneKey: "GOLD",
+    iconKey: "bow"
+  },
+  barrage_thrown: {
+    label: "投掷抛射",
+    form: "弹幕",
+    trajectory: "arc_lob",
+    material: "thermal_smoke",
+    cadence: "delayed_burst",
+    toneKey: "RED",
+    iconKey: "grenade"
+  },
+  barrage_gunfire: {
+    label: "枪火扫射",
+    form: "弹幕",
+    trajectory: "ballistic_scatter",
+    material: "steel",
+    cadence: "snap",
+    toneKey: "GOLD",
+    iconKey: "gun"
+  },
+  barrage_spell: {
+    label: "法术齐射",
+    form: "弹幕",
+    trajectory: "multi_beam",
+    material: "holy_light",
+    cadence: "standard",
+    toneKey: "GOLD",
+    iconKey: "staff"
+  },
+  shield_tower: {
+    label: "盾·铁壁",
+    form: "护盾",
+    trajectory: "wrap_shield",
+    material: "steel",
+    cadence: "snap",
+    toneKey: "CYAN",
+    iconKey: "shield"
+  },
+  shield_ward: {
+    label: "法·穹盾",
+    form: "护盾",
+    trajectory: "wrap_shield",
+    material: "holy_light",
+    cadence: "snap",
+    toneKey: "CYAN",
+    iconKey: "staff"
+  },
+  heal_bandage: {
+    label: "药·急救",
+    form: "治疗",
+    trajectory: "support_beam",
+    material: "kinetic_shock",
+    cadence: "standard",
+    toneKey: "GREEN",
+    iconKey: "flask"
+  },
+  heal_holy: {
+    label: "光·圣愈",
+    form: "治疗",
+    trajectory: "support_beam",
+    material: "holy_light",
+    cadence: "standard",
+    toneKey: "GREEN",
+    iconKey: "staff"
+  },
+  ctrl_tether: {
+    label: "链锤·弧甩",
+    form: "控制",
+    trajectory: "tether_lash",
+    material: "kinetic_shock",
+    cadence: "snap",
+    toneKey: "GOLD",
+    iconKey: "trap"
+  },
+  ctrl_rune: {
+    label: "印·定格",
+    form: "控制",
+    trajectory: "status_seal",
+    material: "cryo_shard",
+    cadence: "snap",
+    toneKey: "CYAN",
+    iconKey: "staff"
+  },
+  warp_rift: {
+    label: "暗·异变",
+    form: "异变",
+    trajectory: "shadow_rend",
+    material: "shadow_void",
+    cadence: "snap",
+    toneKey: "VIOLET",
+    iconKey: "relic"
+  }
 }), Oi = Object.freeze({
   blade_sword: [
     { id: "sword_knight", label: "骑士长剑", isDefault: !0, re: /骑士剑|长剑|直剑|银剑|圣剑/ },
-    { id: "sword_greatsword", label: "双手巨剑", isDefault: !1, re: /巨剑|双手剑|大剑|重剑|斩龙剑|阔大剑/ },
-    { id: "sword_broadsword", label: "宽刃阔剑", isDefault: !1, re: /阔剑|宽剑|斩铁剑|短重剑|军刀剑/ }
+    {
+      id: "sword_greatsword",
+      label: "双手巨剑",
+      isDefault: !1,
+      re: /巨剑|双手剑|大剑|重剑|斩龙剑|阔大剑/
+    },
+    {
+      id: "sword_broadsword",
+      label: "宽刃阔剑",
+      isDefault: !1,
+      re: /阔剑|宽剑|斩铁剑|短重剑|军刀剑/
+    }
   ],
   blade_saber: [
-    { id: "saber_scimitar", label: "弯刀·雁翎", isDefault: !0, re: /弯刀|马刀|雁翎刀|大刀|斩马刀|柳叶刀|环首刀/ },
-    { id: "saber_katana", label: "武士刀·太刀", isDefault: !1, re: /武士刀|太刀|打刀|野太刀|居合|浪人刀|忍刀|胁差/ },
-    { id: "saber_tangdao", label: "唐刀·直刀", isDefault: !1, re: /唐刀|横刀|陌刀|直刀|仪刀|障刀|苗刀/ }
+    {
+      id: "saber_scimitar",
+      label: "弯刀·雁翎",
+      isDefault: !0,
+      re: /弯刀|马刀|雁翎刀|大刀|斩马刀|柳叶刀|环首刀/
+    },
+    {
+      id: "saber_katana",
+      label: "武士刀·太刀",
+      isDefault: !1,
+      re: /武士刀|太刀|打刀|野太刀|居合|浪人刀|忍刀|胁差/
+    },
+    {
+      id: "saber_tangdao",
+      label: "唐刀·直刀",
+      isDefault: !1,
+      re: /唐刀|横刀|陌刀|直刀|仪刀|障刀|苗刀/
+    }
   ],
   blade_axe: [
     { id: "axe_crescent", label: "新月战斧", isDefault: !0, re: /战斧|手斧|板斧|钩斧|单刃斧/ },
-    { id: "axe_double", label: "双刃巨斧", isDefault: !1, re: /双刃斧|双头斧|巨斧|狂战斧|双面斧|重斧/ },
-    { id: "axe_scythe", label: "长柄战镰", isDefault: !1, re: /战镰|死神镰|巨镰|镰刀|钩镰|长镰|镰/ }
+    {
+      id: "axe_double",
+      label: "双刃巨斧",
+      isDefault: !1,
+      re: /双刃斧|双头斧|巨斧|狂战斧|双面斧|重斧/
+    },
+    {
+      id: "axe_scythe",
+      label: "长柄战镰",
+      isDefault: !1,
+      re: /战镰|死神镰|巨镰|镰刀|钩镰|长镰|镰/
+    }
   ],
   pierce_spear: [
-    { id: "spear_willow", label: "柳叶红缨枪", isDefault: !0, re: /红缨枪|长矛|战矛|短枪|铁枪|银枪|标枪/ },
-    { id: "spear_lance", label: "骑士骑枪", isDefault: !1, re: /骑枪|长骑枪|冲锋枪|马枪|重枪|龙枪|长枪/ },
-    { id: "spear_halberd", label: "方天长戟", isDefault: !1, re: /长戟|方天画戟|画戟|战戟|钩戟|重戟|戟/ }
+    {
+      id: "spear_willow",
+      label: "柳叶红缨枪",
+      isDefault: !0,
+      re: /红缨枪|长矛|战矛|短枪|铁枪|银枪|标枪/
+    },
+    {
+      id: "spear_lance",
+      label: "骑士骑枪",
+      isDefault: !1,
+      re: /骑枪|长骑枪|冲锋枪|马枪|重枪|龙枪|长枪/
+    },
+    {
+      id: "spear_halberd",
+      label: "方天长戟",
+      isDefault: !1,
+      re: /长戟|方天画戟|画戟|战戟|钩戟|重戟|戟/
+    }
   ],
   pierce_rapier: [
     { id: "rapier_cup", label: "碗手细剑", isDefault: !0, re: /细剑|刺剑|西洋剑|决斗剑/ },
-    { id: "rapier_dagger", label: "双持匕首", isDefault: !1, re: /匕首|短刃|双匕|苦无|袖剑|暗刃|短刺/ },
-    { id: "rapier_estoc", label: "三棱破甲刺", isDefault: !1, re: /破甲刺|三棱刺|重刺剑|穿甲剑|锥剑/ }
+    {
+      id: "rapier_dagger",
+      label: "双持匕首",
+      isDefault: !1,
+      re: /匕首|短刃|双匕|苦无|袖剑|暗刃|短刺/
+    },
+    {
+      id: "rapier_estoc",
+      label: "三棱破甲刺",
+      isDefault: !1,
+      re: /破甲刺|三棱刺|重刺剑|穿甲剑|锥剑/
+    }
   ],
   blunt_hammer: [
     { id: "hammer_maul", label: "八角重钢锤", isDefault: !0, re: /重锤|战锤|大锤|铁锤|攻城锤/ },
-    { id: "hammer_mace", label: "钉头狼牙棒", isDefault: !1, re: /狼牙棒|钉头锤|晨星锤|骨朵|铁棒|重棍|长棍/ },
-    { id: "hammer_holy", label: "雕纹圣锤", isDefault: !1, re: /圣锤|战槌|审判锤|金锤|骑士锤|神锤|裁决锤/ }
+    {
+      id: "hammer_mace",
+      label: "钉头狼牙棒",
+      isDefault: !1,
+      re: /狼牙棒|钉头锤|晨星锤|骨朵|铁棒|重棍|长棍/
+    },
+    {
+      id: "hammer_holy",
+      label: "雕纹圣锤",
+      isDefault: !1,
+      re: /圣锤|战槌|审判锤|金锤|骑士锤|神锤|裁决锤/
+    }
   ],
   blunt_fist: [
-    { id: "fist_gauntlet", label: "重钢拳套", isDefault: !0, re: /铁拳|拳套|重拳|直拳|勾拳|钢拳/ },
-    { id: "fist_claw", label: "利爪拳刃", isDefault: !1, re: /拳刃|指虎|爪套|钢爪|利爪|猫爪|狼爪|钩爪/ },
-    { id: "fist_monk", label: "缠布武僧拳", isDefault: !1, re: /武僧|绷带|缠布|掌风|铁掌|八卦掌|劈掌|气功|寸劲/ }
+    {
+      id: "fist_gauntlet",
+      label: "重钢拳套",
+      isDefault: !0,
+      re: /铁拳|拳套|重拳|直拳|勾拳|钢拳/
+    },
+    {
+      id: "fist_claw",
+      label: "利爪拳刃",
+      isDefault: !1,
+      re: /拳刃|指虎|爪套|钢爪|利爪|猫爪|狼爪|钩爪/
+    },
+    {
+      id: "fist_monk",
+      label: "缠布武僧拳",
+      isDefault: !1,
+      re: /武僧|绷带|缠布|掌风|铁掌|八卦掌|劈掌|气功|寸劲/
+    }
   ],
   shot_bow: [
     { id: "bow_recurve", label: "反曲长弓", isDefault: !0, re: /反曲弓|长弓|木弓|精灵弓|弓箭/ },
     { id: "bow_short", label: "猎人短弓", isDefault: !1, re: /短弓|猎弓|游侠弓|轻弓|角弓/ },
-    { id: "bow_compound", label: "重型复合大弓", isDefault: !1, re: /复合弓|大弓|重弓|战弓|滑轮弓|铁胎弓/ }
+    {
+      id: "bow_compound",
+      label: "重型复合大弓",
+      isDefault: !1,
+      re: /复合弓|大弓|重弓|战弓|滑轮弓|铁胎弓/
+    }
   ],
   shot_crossbow: [
-    { id: "xbow_heavy", label: "重钢机械弩", isDefault: !0, re: /重弩|机械弩|攻城弩|钢弩|破甲弩/ },
+    {
+      id: "xbow_heavy",
+      label: "重钢机械弩",
+      isDefault: !0,
+      re: /重弩|机械弩|攻城弩|钢弩|破甲弩/
+    },
     { id: "xbow_hand", label: "单手袖弩", isDefault: !1, re: /袖弩|手弩|轻弩|短弩|暗弩|腕弩/ },
-    { id: "xbow_repeater", label: "连发诸葛弩", isDefault: !1, re: /连弩|诸葛弩|连发弩|盒弩|机关弩/ }
+    {
+      id: "xbow_repeater",
+      label: "连发诸葛弩",
+      isDefault: !1,
+      re: /连弩|诸葛弩|连发弩|盒弩|机关弩/
+    }
   ],
   shot_firearm: [
     { id: "gun_revolver", label: "战术左轮", isDefault: !0, re: /左轮|手枪|火铳|转轮/ },
-    { id: "gun_rifle", label: "长管步枪", isDefault: !1, re: /步枪|狙击枪|栓动|卡宾枪|火绳枪|滑膛枪|燧发枪/ },
-    { id: "gun_shotgun", label: "锯短霰弹枪", isDefault: !1, re: /霰弹枪|散弹枪|双管枪|喷子|短管枪/ }
+    {
+      id: "gun_rifle",
+      label: "长管步枪",
+      isDefault: !1,
+      re: /步枪|狙击枪|栓动|卡宾枪|火绳枪|滑膛枪|燧发枪/
+    },
+    {
+      id: "gun_shotgun",
+      label: "锯短霰弹枪",
+      isDefault: !1,
+      re: /霰弹枪|散弹枪|双管枪|喷子|短管枪/
+    }
   ],
   shot_staff: [
-    { id: "staff_crescent", label: "弯月法杖", isDefault: !0, re: /法杖|弯月杖|长杖|橡木杖|星纹杖/ },
-    { id: "staff_tome", label: "悬浮法典", isDefault: !1, re: /法典|魔导书|法书|魔法书|圣典|典籍|卷轴/ },
-    { id: "staff_scepter", label: "棱晶权杖", isDefault: !1, re: /权杖|魔杖|短杖|圣杖|宝石杖|水晶杖/ }
+    {
+      id: "staff_crescent",
+      label: "弯月法杖",
+      isDefault: !0,
+      re: /法杖|弯月杖|长杖|橡木杖|星纹杖/
+    },
+    {
+      id: "staff_tome",
+      label: "悬浮法典",
+      isDefault: !1,
+      re: /法典|魔导书|法书|魔法书|圣典|典籍|卷轴/
+    },
+    {
+      id: "staff_scepter",
+      label: "棱晶权杖",
+      isDefault: !1,
+      re: /权杖|魔杖|短杖|圣杖|宝石杖|水晶杖/
+    }
   ],
   barrage_arrows: [
     { id: "volley_feathered", label: "羽箭齐射", isDefault: !0, re: /羽箭|箭雨|箭矢齐射|万箭/ },
     { id: "volley_fire", label: "火箭齐射", isDefault: !1, re: /火箭|火矢|燃箭|焰箭|流火箭雨/ },
-    { id: "volley_pierce", label: "穿甲钢矢雨", isDefault: !1, re: /钢矢|破甲箭|重箭雨|铁箭|穿甲矢/ }
+    {
+      id: "volley_pierce",
+      label: "穿甲钢矢雨",
+      isDefault: !1,
+      re: /钢矢|破甲箭|重箭雨|铁箭|穿甲矢/
+    }
   ],
   barrage_thrown: [
-    { id: "thrown_grenade", label: "黑火药手雷", isDefault: !0, re: /手雷|炸弹|爆弹|震爆弹|手榴弹|炮弹/ },
-    { id: "thrown_molotov", label: "燃烧油瓶", isDefault: !1, re: /燃烧瓶|燃烧油瓶|火油瓶|油瓶|火焰瓶|燃瓶|火酒瓶/ },
-    { id: "thrown_flask", label: "炼金毒瓶", isDefault: !1, re: /毒瓶|酸液瓶|炼金瓶|炼金弹|腐蚀瓶|毒气弹/ }
+    {
+      id: "thrown_grenade",
+      label: "黑火药手雷",
+      isDefault: !0,
+      re: /手雷|炸弹|爆弹|震爆弹|手榴弹|炮弹/
+    },
+    {
+      id: "thrown_molotov",
+      label: "燃烧油瓶",
+      isDefault: !1,
+      re: /燃烧瓶|燃烧油瓶|火油瓶|油瓶|火焰瓶|燃瓶|火酒瓶/
+    },
+    {
+      id: "thrown_flask",
+      label: "炼金毒瓶",
+      isDefault: !1,
+      re: /毒瓶|酸液瓶|炼金瓶|炼金弹|腐蚀瓶|毒气弹/
+    }
   ],
   barrage_gunfire: [
-    { id: "gunfire_smg", label: "冲锋枪点射", isDefault: !0, re: /冲锋枪|点射|连射|速射|自动步枪/ },
-    { id: "gunfire_mg", label: "重机枪压制", isDefault: !1, re: /重机枪|机枪|加特林|火力压制|压制扫射/ },
-    { id: "gunfire_buckshot", label: "霰弹扇面", isDefault: !1, re: /霰弹扇面|霰弹扫射|散弹轰击|鹿弹|霰弹齐射/ }
+    {
+      id: "gunfire_smg",
+      label: "冲锋枪点射",
+      isDefault: !0,
+      re: /冲锋枪|点射|连射|速射|自动步枪/
+    },
+    {
+      id: "gunfire_mg",
+      label: "重机枪压制",
+      isDefault: !1,
+      re: /重机枪|机枪|加特林|火力压制|压制扫射/
+    },
+    {
+      id: "gunfire_buckshot",
+      label: "霰弹扇面",
+      isDefault: !1,
+      re: /霰弹扇面|霰弹扫射|散弹轰击|鹿弹|霰弹齐射/
+    }
   ],
   barrage_spell: [
-    { id: "spell_crescent", label: "月牙光波", isDefault: !0, re: /月牙|光波|能量波|法术齐射|魔导齐射/ },
-    { id: "spell_star", label: "追踪星弹", isDefault: !1, re: /星弹|星辰|星芒|奥术飞弹|魔法飞弹|光弹/ },
-    { id: "spell_icicle", label: "棱面冰刃雨", isDefault: !1, re: /冰刃|冰锥雨|晶刃|冰风暴|霜刃|光剑雨/ }
+    {
+      id: "spell_crescent",
+      label: "月牙光波",
+      isDefault: !0,
+      re: /月牙|光波|能量波|法术齐射|魔导齐射/
+    },
+    {
+      id: "spell_star",
+      label: "追踪星弹",
+      isDefault: !1,
+      re: /星弹|星辰|星芒|奥术飞弹|魔法飞弹|光弹/
+    },
+    {
+      id: "spell_icicle",
+      label: "棱面冰刃雨",
+      isDefault: !1,
+      re: /冰刃|冰锥雨|晶刃|冰风暴|霜刃|光剑雨/
+    }
   ],
   shield_tower: [
-    { id: "shield_kite", label: "纹章鸢盾", isDefault: !0, re: /鸢盾|骑士盾|纹章盾|铁壁|架盾|盾牌/ },
-    { id: "shield_tower_rect", label: "巨型方塔盾", isDefault: !1, re: /塔盾|方盾|重盾|防爆盾|壁垒盾|巨盾/ },
-    { id: "shield_buckler", label: "铆钉圆盾", isDefault: !1, re: /圆盾|小圆盾|手盾|木圆盾|维京盾|圆铁盾/ }
+    {
+      id: "shield_kite",
+      label: "纹章鸢盾",
+      isDefault: !0,
+      re: /鸢盾|骑士盾|纹章盾|铁壁|架盾|盾牌/
+    },
+    {
+      id: "shield_tower_rect",
+      label: "巨型方塔盾",
+      isDefault: !1,
+      re: /塔盾|方盾|重盾|防爆盾|壁垒盾|巨盾/
+    },
+    {
+      id: "shield_buckler",
+      label: "铆钉圆盾",
+      isDefault: !1,
+      re: /圆盾|小圆盾|手盾|木圆盾|维京盾|圆铁盾/
+    }
   ],
   shield_ward: [
-    { id: "ward_rhombus", label: "秘银菱盾", isDefault: !0, re: /秘银盾|菱盾|穹盾|法盾|护罩|结界/ },
-    { id: "ward_hex", label: "六角奥术盾", isDefault: !1, re: /奥术盾|六角盾|符文盾|魔导屏障|法阵盾|魔力屏障/ },
-    { id: "ward_wings", label: "圣光翼盾", isDefault: !1, re: /圣光盾|翼盾|圣盾|天使盾|神圣屏障|羽翼盾/ }
+    {
+      id: "ward_rhombus",
+      label: "秘银菱盾",
+      isDefault: !0,
+      re: /秘银盾|菱盾|穹盾|法盾|护罩|结界/
+    },
+    {
+      id: "ward_hex",
+      label: "六角奥术盾",
+      isDefault: !1,
+      re: /奥术盾|六角盾|符文盾|魔导屏障|法阵盾|魔力屏障/
+    },
+    {
+      id: "ward_wings",
+      label: "圣光翼盾",
+      isDefault: !1,
+      re: /圣光盾|翼盾|圣盾|天使盾|神圣屏障|羽翼盾/
+    }
   ],
   heal_bandage: [
-    { id: "heal_pack", label: "战地绷带", isDefault: !0, re: /绷带|包扎|急救|止血|医疗包|战地救护/ },
-    { id: "heal_potion", label: "急救药剂瓶", isDefault: !1, re: /药剂|药水|生命药|红药|治疗药|饮用/ },
-    { id: "heal_syringe", label: "肾上腺注射器", isDefault: !1, re: /注射|针剂|强心针|肾上腺|兴奋剂|血清/ }
+    {
+      id: "heal_pack",
+      label: "战地绷带",
+      isDefault: !0,
+      re: /绷带|包扎|急救|止血|医疗包|战地救护/
+    },
+    {
+      id: "heal_potion",
+      label: "急救药剂瓶",
+      isDefault: !1,
+      re: /药剂|药水|生命药|红药|治疗药|饮用/
+    },
+    {
+      id: "heal_syringe",
+      label: "肾上腺注射器",
+      isDefault: !1,
+      re: /注射|针剂|强心针|肾上腺|兴奋剂|血清/
+    }
   ],
   heal_holy: [
-    { id: "holy_cross", label: "圣光大十字", isDefault: !0, re: /圣愈|圣光愈合|圣疗|治疗术|圣光治疗|愈合/ },
-    { id: "holy_chalice", label: "圣水洗礼杯", isDefault: !1, re: /圣水|圣杯|洗礼|甘露|祝福之杯/ },
-    { id: "holy_hymn", label: "颂歌光环", isDefault: !1, re: /颂歌|赞美诗|圣歌|神恩|光环治疗|福音/ }
+    {
+      id: "holy_cross",
+      label: "圣光大十字",
+      isDefault: !0,
+      re: /圣愈|圣光愈合|圣疗|治疗术|圣光治疗|愈合/
+    },
+    {
+      id: "holy_chalice",
+      label: "圣水洗礼杯",
+      isDefault: !1,
+      re: /圣水|圣杯|洗礼|甘露|祝福之杯/
+    },
+    {
+      id: "holy_hymn",
+      label: "颂歌光环",
+      isDefault: !1,
+      re: /颂歌|赞美诗|圣歌|神恩|光环治疗|福音/
+    }
   ],
   ctrl_tether: [
-    { id: "tether_flail", label: "尖刺流星锤", isDefault: !0, re: /流星锤|链锤|铁链重锤|链球|锁链锤/ },
-    { id: "tether_kusarigama", label: "倒钩锁镰", isDefault: !1, re: /锁镰|钩链|链镰|飞镰|钩索|锁钩/ },
-    { id: "tether_net", label: "捕兽铁网索", isDefault: !1, re: /捕网|铁网|渔网|束缚网|绳网|套索|网索/ }
+    {
+      id: "tether_flail",
+      label: "尖刺流星锤",
+      isDefault: !0,
+      re: /流星锤|链锤|铁链重锤|链球|锁链锤/
+    },
+    {
+      id: "tether_kusarigama",
+      label: "倒钩锁镰",
+      isDefault: !1,
+      re: /锁镰|钩链|链镰|飞镰|钩索|锁钩/
+    },
+    {
+      id: "tether_net",
+      label: "捕兽铁网索",
+      isDefault: !1,
+      re: /捕网|铁网|渔网|束缚网|绳网|套索|网索/
+    }
   ],
   ctrl_rune: [
-    { id: "rune_lock", label: "八角铁锁扣", isDefault: !0, re: /锁扣|定格|封锁|禁锢|封印|符文定身/ },
-    { id: "rune_ice_cage", label: "极冰晶牢", isDefault: !1, re: /冰封|冰牢|冻结|寒冰定身|冰晶牢|霜冻/ },
-    { id: "rune_vines", label: "荆棘藤蔓缚", isDefault: !1, re: /藤蔓|荆棘|缠绕|根须|树藤|自然束缚|木缚/ }
+    {
+      id: "rune_lock",
+      label: "八角铁锁扣",
+      isDefault: !0,
+      re: /锁扣|定格|封锁|禁锢|封印|符文定身/
+    },
+    {
+      id: "rune_ice_cage",
+      label: "极冰晶牢",
+      isDefault: !1,
+      re: /冰封|冰牢|冻结|寒冰定身|冰晶牢|霜冻/
+    },
+    {
+      id: "rune_vines",
+      label: "荆棘藤蔓缚",
+      isDefault: !1,
+      re: /藤蔓|荆棘|缠绕|根须|树藤|自然束缚|木缚/
+    }
   ],
   warp_rift: [
-    { id: "warp_claws", label: "虚空三裂爪", isDefault: !0, re: /裂爪|幽影爪|暗影爪|虚空爪|撕裂/ },
-    { id: "warp_eye", label: "猩红魔眼裂隙", isDefault: !1, re: /魔眼|邪眼|诅咒|深渊凝视|暗影弹反|因果|凝视/ },
-    { id: "warp_fracture", label: "空间错位斩", isDefault: !1, re: /空间斩|错位|次元斩|裂隙斩|改写|虚空斩/ }
+    {
+      id: "warp_claws",
+      label: "虚空三裂爪",
+      isDefault: !0,
+      re: /裂爪|幽影爪|暗影爪|虚空爪|撕裂/
+    },
+    {
+      id: "warp_eye",
+      label: "猩红魔眼裂隙",
+      isDefault: !1,
+      re: /魔眼|邪眼|诅咒|深渊凝视|暗影弹反|因果|凝视/
+    },
+    {
+      id: "warp_fracture",
+      label: "空间错位斩",
+      isDefault: !1,
+      re: /空间斩|错位|次元斩|裂隙斩|改写|虚空斩/
+    }
   ]
 }), yl = /* @__PURE__ */ new Map();
 for (const [g, a] of Object.entries(Oi))
   for (const w of a)
     yl.set(w.id, { weaponKey: g, ...w });
 const tl = /(?:长|战|标|骑|铁|钢|短|投|刺|银|红缨|龙|马|重)枪/, rn = /霰弹|步枪|手枪|左轮|冲锋枪|机枪|狙击|火枪|枪管|枪械|弹匣|弹药|口径|实弹|点射|扫射|连射|枪击|火器|火铳/, cn = [
-  { id: "heal", form: "治疗", elem: "无", topology: "support", re: /治疗|治愈|愈合|回血|止血|急救|包扎|绷带|药剂|药水|注射|解毒|恢复|再生|圣愈/i },
-  { id: "shield", form: "护盾", elem: "无", topology: "support", re: /护盾|护罩|屏障|结界|铁壁|格挡姿态|架盾|防爆盾|防御姿态|援护|塔盾/i },
-  { id: "control", form: "控制", elem: "无", topology: "status_control", re: /眩晕|束缚|缴械|嘲讽|震慑|威慑|压制射击|破甲标记|驱散|定身|禁锢|封锁|冰封/i },
-  { id: "warp", form: "异变", elem: "暗", topology: "attack", re: /弹反|因果|改写|诅咒|暗影侵蚀|裂隙/i },
-  { id: "shot", form: "射击", elem: "无", topology: "attack", re: /霰弹|散射|枪火|点射|扫射|连射|左轮|步枪|手枪|机枪|火枪|子弹|射击|枪击|狙击|拉弓|射箭|箭射|弩射|重弩|连弩|手弩|长弓|短弓|火球|寒冰箭/i },
-  { id: "barrage", form: "弹幕", elem: "无", topology: "attack", re: /箭雨|齐射|弹幕|飞刀|飞斧|投掷|标枪|手雷|炸弹|燃烧瓶|烟雾弹|毒气弹|爆破|炮击/i },
-  { id: "pierce", form: "穿刺", elem: "无", topology: "attack", re: /突刺|穿刺|贯通|刺击|枪刺|矛刺|剑刺|刺刀|穿心|戳/i },
-  { id: "blunt", form: "钝击", elem: "无", topology: "attack", re: /直拳|勾拳|肘击|膝撞|扫堂腿|拳压|掌风|铁拳|盾击|猛击|搏击|摔投|裂地|震击|重砸|猛砸|粉碎|碾压|重锤|战锤|撞击|践踏|钝击|俯冲/i },
-  { id: "slash", form: "斩击", elem: "无", topology: "attack", re: /重斩|劈砍|挥砍|斩击|横扫|拔刀|居合|连斩|裂爪|撕咬|猛扑|利爪|匕首|战斧|巨斧|镰|斩/i }
+  {
+    id: "heal",
+    form: "治疗",
+    elem: "无",
+    topology: "support",
+    re: /治疗|治愈|愈合|回血|止血|急救|包扎|绷带|药剂|药水|注射|解毒|恢复|再生|圣愈/i
+  },
+  {
+    id: "shield",
+    form: "护盾",
+    elem: "无",
+    topology: "support",
+    re: /护盾|护罩|屏障|结界|铁壁|格挡姿态|架盾|防爆盾|防御姿态|援护|塔盾/i
+  },
+  {
+    id: "control",
+    form: "控制",
+    elem: "无",
+    topology: "status_control",
+    re: /眩晕|束缚|缴械|嘲讽|震慑|威慑|压制射击|破甲标记|驱散|定身|禁锢|封锁|冰封/i
+  },
+  {
+    id: "warp",
+    form: "异变",
+    elem: "暗",
+    topology: "attack",
+    re: /弹反|因果|改写|诅咒|暗影侵蚀|裂隙/i
+  },
+  {
+    id: "shot",
+    form: "射击",
+    elem: "无",
+    topology: "attack",
+    re: /霰弹|散射|枪火|点射|扫射|连射|左轮|步枪|手枪|机枪|火枪|子弹|射击|枪击|狙击|拉弓|射箭|箭射|弩射|重弩|连弩|手弩|长弓|短弓|火球|寒冰箭/i
+  },
+  {
+    id: "barrage",
+    form: "弹幕",
+    elem: "无",
+    topology: "attack",
+    re: /箭雨|齐射|弹幕|飞刀|飞斧|投掷|标枪|手雷|炸弹|燃烧瓶|烟雾弹|毒气弹|爆破|炮击/i
+  },
+  {
+    id: "pierce",
+    form: "穿刺",
+    elem: "无",
+    topology: "attack",
+    re: /突刺|穿刺|贯通|刺击|枪刺|矛刺|剑刺|刺刀|穿心|戳/i
+  },
+  {
+    id: "blunt",
+    form: "钝击",
+    elem: "无",
+    topology: "attack",
+    re: /直拳|勾拳|肘击|膝撞|扫堂腿|拳压|掌风|铁拳|盾击|猛击|搏击|摔投|裂地|震击|重砸|猛砸|粉碎|碾压|重锤|战锤|撞击|践踏|钝击|俯冲/i
+  },
+  {
+    id: "slash",
+    form: "斩击",
+    elem: "无",
+    topology: "attack",
+    re: /重斩|劈砍|挥砍|斩击|横扫|拔刀|居合|连斩|裂爪|撕咬|猛扑|利爪|匕首|战斧|巨斧|镰|斩/i
+  }
 ], il = [
   { elem: "火", re: /烈焰|炽炎|火焰|火球|爆燃|焚烧|灼烧|燃爆|燃烧瓶|火药|手雷|炸弹|爆破/i },
   { elem: "冰", re: /寒冰|冰霜|冰刺|冰锥|冻结|极寒|冰封|霜冻/i },
@@ -2348,10 +3191,62 @@ const tl = /(?:长|战|标|骑|铁|钢|短|投|刺|银|红缨|龙|马|重)枪/, 
   暗: { realistic: "kinetic_shock", fantasy: "shadow_void", toneKey: "VIOLET" },
   精神: { realistic: "kinetic_shock", fantasy: "shadow_void", toneKey: "VIOLET" }
 }), hi = Object.freeze([
-  { tier: 0, key: "graze", label: "刮擦", scale: 0.7, debris: 4, knock: 3, lift: 0, shake: 0, stopMs: 0, invMs: 0, scar: !1, speedLines: !1 },
-  { tier: 1, key: "normal", label: "常规", scale: 0.96, debris: 7, knock: 7, lift: 1, shake: 2, stopMs: 38, invMs: 0, scar: !1, speedLines: !1 },
-  { tier: 2, key: "heavy", label: "重创", scale: 1.18, debris: 11, knock: 11, lift: 2, shake: 4, stopMs: 68, invMs: 0, scar: !0, speedLines: !0 },
-  { tier: 3, key: "devastate", label: "斩杀", scale: 1.3, debris: 15, knock: 14, lift: 3, shake: 5, stopMs: 92, invMs: 65, scar: !0, speedLines: !0 }
+  {
+    tier: 0,
+    key: "graze",
+    label: "刮擦",
+    scale: 0.7,
+    debris: 4,
+    knock: 3,
+    lift: 0,
+    shake: 0,
+    stopMs: 0,
+    invMs: 0,
+    scar: !1,
+    speedLines: !1
+  },
+  {
+    tier: 1,
+    key: "normal",
+    label: "常规",
+    scale: 0.96,
+    debris: 7,
+    knock: 7,
+    lift: 1,
+    shake: 2,
+    stopMs: 38,
+    invMs: 0,
+    scar: !1,
+    speedLines: !1
+  },
+  {
+    tier: 2,
+    key: "heavy",
+    label: "重创",
+    scale: 1.18,
+    debris: 11,
+    knock: 11,
+    lift: 2,
+    shake: 4,
+    stopMs: 68,
+    invMs: 0,
+    scar: !0,
+    speedLines: !0
+  },
+  {
+    tier: 3,
+    key: "devastate",
+    label: "斩杀",
+    scale: 1.3,
+    debris: 15,
+    knock: 14,
+    lift: 3,
+    shake: 5,
+    stopMs: 92,
+    invMs: 65,
+    scar: !0,
+    speedLines: !0
+  }
 ]), hn = hi[1] ?? {
   tier: 1,
   key: "normal",
@@ -2428,9 +3323,11 @@ function dn(g, a, w) {
     const re = Oi[W];
     if (!re || re.length === 0) return { id: "", label: "", explicit: !1 };
     for (const Le of re)
-      if (!Le.isDefault && Le.re.test(se)) return { id: Le.id, label: Le.label, explicit: !0 };
+      if (!Le.isDefault && Le.re.test(se))
+        return { id: Le.id, label: Le.label, explicit: !0 };
     for (const Le of re)
-      if (Le.isDefault && Le.re.test(se)) return { id: Le.id, label: Le.label, explicit: !0 };
+      if (Le.isDefault && Le.re.test(se))
+        return { id: Le.id, label: Le.label, explicit: !0 };
     const we = re.find((Le) => Le.isDefault) ?? re[0];
     if (!we) return { id: "", label: "", explicit: !1 };
     if (ae === "fantasy" && W === "blunt_hammer" && /圣|光|骑士/.test(se)) {
@@ -2440,10 +3337,18 @@ function dn(g, a, w) {
     return { id: we.id, label: we.label, explicit: !1 };
   }
   function z(W, C, ae) {
-    const ee = String(C || ""), se = ae === "fantasy", fe = rn.test(ee) && !tl.test(ee), re = /弩|连弩|重弩|手弩/.test(ee), we = /弓|箭|箭矢|箭雨|火矢|钢矢|穿甲矢/.test(ee) && !re, Le = se && /法杖|魔杖|权杖|法典|魔导书|法书|圣典|典籍|卷轴|法术|魔法|火球|寒冰箭|奥术|圣光|咏唱|魔导/.test(ee), Ke = /斧|镰/.test(ee), X = /刀|匕首|弯刀|短刃|爪|咬|抓/.test(ee), x = /剑|大剑|长剑|重剑/.test(ee), ye = /细剑|刺剑|短刺|匕首|双匕|苦无|袖剑|破甲刺|三棱刺|穿甲剑|锥剑/.test(ee), ie = tl.test(ee) || /矛|戟|标枪/.test(ee), be = /锤|槌|棒|棍|砸|碾|崩|踏/.test(ee), pe = /链锤|流星锤|铁链|锁链|鞭索/.test(ee), ke = /拳|掌|肘|膝|踢|摔|盾击|搏|指虎|爪套|钢爪|寸劲/.test(ee), Re = /手雷|炸弹|爆弹|手榴弹|燃烧瓶|燃烧油瓶|火油瓶|油瓶|火焰瓶|烟雾弹|飞刀|投斧|毒瓶|酸液瓶|炼金瓶|腐蚀瓶|毒气弹|投掷|抛投|抛射|陷阱|绊雷/.test(
+    const ee = String(C || ""), se = ae === "fantasy", fe = rn.test(ee) && !tl.test(ee), re = /弩|连弩|重弩|手弩/.test(ee), we = /弓|箭|箭矢|箭雨|火矢|钢矢|穿甲矢/.test(ee) && !re, Le = se && /法杖|魔杖|权杖|法典|魔导书|法书|圣典|典籍|卷轴|法术|魔法|火球|寒冰箭|奥术|圣光|咏唱|魔导/.test(
       ee
-    ), Ie = /锁链|铁链|长鞭|甩鞭|绳索|捕网|铁网|渔网|束缚网|套索|网索|锁镰|钩链|链镰|飞镰|钩索|锁钩/.test(ee);
-    return W === "射击" ? re ? "shot_crossbow" : Le && !/弓/.test(ee) ? "shot_staff" : we ? "shot_bow" : fe ? "shot_firearm" : Le ? "shot_staff" : se ? "shot_bow" : "shot_firearm" : W === "弹幕" ? we || re ? "barrage_arrows" : Re ? "barrage_thrown" : fe ? "barrage_gunfire" : se ? "barrage_spell" : "barrage_arrows" : W === "斩击" ? Ke ? "blade_axe" : X && !x ? "blade_saber" : "blade_sword" : W === "穿刺" ? ye && !ie ? "pierce_rapier" : "pierce_spear" : W === "钝击" ? pe ? "ctrl_tether" : ke && !be ? "blunt_fist" : "blunt_hammer" : W === "护盾" ? se && (/秘银盾|菱盾|穹盾|法盾|护罩|结界|奥术盾|六角盾|符文盾|魔导屏障|圣光盾|翼盾|圣盾|天使盾|神圣屏障/.test(ee) || !/铁壁|塔盾|方盾|重盾|防爆盾|圆盾|鸢盾|盾牌/.test(ee)) ? "shield_ward" : "shield_tower" : W === "治疗" ? se && !/绷带|急救|包扎|药剂|药水|生命药|红药|治疗药|止血|注射|针剂|强心针|肾上腺|血清|医疗包/.test(ee) ? "heal_holy" : "heal_bandage" : W === "召唤" ? se ? "barrage_spell" : "barrage_arrows" : W === "控制" ? pe || Ie ? "ctrl_tether" : se || /冰封|冰牢|冻结|藤蔓|荆棘|缠绕|封印|锁扣|定格|禁锢/.test(ee) ? "ctrl_rune" : "ctrl_tether" : W === "异变" ? se ? "warp_rift" : "pierce_rapier" : re ? "shot_crossbow" : we ? "shot_bow" : fe ? "shot_firearm" : Re ? "barrage_thrown" : Le ? "shot_staff" : pe || Ie ? "ctrl_tether" : ie ? "pierce_spear" : Ke ? "blade_axe" : X ? "blade_saber" : x ? "blade_sword" : be ? "blunt_hammer" : ke ? "blunt_fist" : null;
+    ), Ke = /斧|镰/.test(ee), X = /刀|匕首|弯刀|短刃|爪|咬|抓/.test(ee), x = /剑|大剑|长剑|重剑/.test(ee), ye = /细剑|刺剑|短刺|匕首|双匕|苦无|袖剑|破甲刺|三棱刺|穿甲剑|锥剑/.test(ee), ie = tl.test(ee) || /矛|戟|标枪/.test(ee), be = /锤|槌|棒|棍|砸|碾|崩|踏/.test(ee), pe = /链锤|流星锤|铁链|锁链|鞭索/.test(ee), ke = /拳|掌|肘|膝|踢|摔|盾击|搏|指虎|爪套|钢爪|寸劲/.test(ee), Re = /手雷|炸弹|爆弹|手榴弹|燃烧瓶|燃烧油瓶|火油瓶|油瓶|火焰瓶|烟雾弹|飞刀|投斧|毒瓶|酸液瓶|炼金瓶|腐蚀瓶|毒气弹|投掷|抛投|抛射|陷阱|绊雷/.test(
+      ee
+    ), Ie = /锁链|铁链|长鞭|甩鞭|绳索|捕网|铁网|渔网|束缚网|套索|网索|锁镰|钩链|链镰|飞镰|钩索|锁钩/.test(
+      ee
+    );
+    return W === "射击" ? re ? "shot_crossbow" : Le && !/弓/.test(ee) ? "shot_staff" : we ? "shot_bow" : fe ? "shot_firearm" : Le ? "shot_staff" : se ? "shot_bow" : "shot_firearm" : W === "弹幕" ? we || re ? "barrage_arrows" : Re ? "barrage_thrown" : fe ? "barrage_gunfire" : se ? "barrage_spell" : "barrage_arrows" : W === "斩击" ? Ke ? "blade_axe" : X && !x ? "blade_saber" : "blade_sword" : W === "穿刺" ? ye && !ie ? "pierce_rapier" : "pierce_spear" : W === "钝击" ? pe ? "ctrl_tether" : ke && !be ? "blunt_fist" : "blunt_hammer" : W === "护盾" ? se && (/秘银盾|菱盾|穹盾|法盾|护罩|结界|奥术盾|六角盾|符文盾|魔导屏障|圣光盾|翼盾|圣盾|天使盾|神圣屏障/.test(
+      ee
+    ) || !/铁壁|塔盾|方盾|重盾|防爆盾|圆盾|鸢盾|盾牌/.test(ee)) ? "shield_ward" : "shield_tower" : W === "治疗" ? se && !/绷带|急救|包扎|药剂|药水|生命药|红药|治疗药|止血|注射|针剂|强心针|肾上腺|血清|医疗包/.test(
+      ee
+    ) ? "heal_holy" : "heal_bandage" : W === "召唤" ? se ? "barrage_spell" : "barrage_arrows" : W === "控制" ? pe || Ie ? "ctrl_tether" : se || /冰封|冰牢|冻结|藤蔓|荆棘|缠绕|封印|锁扣|定格|禁锢/.test(ee) ? "ctrl_rune" : "ctrl_tether" : W === "异变" ? se ? "warp_rift" : "pierce_rapier" : re ? "shot_crossbow" : we ? "shot_bow" : fe ? "shot_firearm" : Re ? "barrage_thrown" : Le ? "shot_staff" : pe || Ie ? "ctrl_tether" : ie ? "pierce_spear" : Ke ? "blade_axe" : X ? "blade_saber" : x ? "blade_sword" : be ? "blunt_hammer" : ke ? "blunt_fist" : null;
   }
   function Q(W, C) {
     const ae = String(W).trim(), ee = String(C || "").trim(), se = `${ae} ${ee}`.trim(), fe = ae.match(/R\s*0*(\d+)|第\s*(\d+)\s*回合/i), re = fe ? He(fe[1] || fe[2], 1) : 1;
@@ -2587,7 +3492,11 @@ function dn(g, a, w) {
             weaponVariant: t.weaponVariant ?? null,
             customVfxId: t.customVfxId ?? null,
             trajectory: t.trajectory || "close_slash",
-            material: de(t.material || "steel", ee, re),
+            material: de(
+              t.material || "steel",
+              ee,
+              re
+            ),
             cadence: t.cadence || "standard",
             toneKey: t.toneKey || "GOLD",
             explicitOrtho: !1,
@@ -2706,7 +3615,9 @@ function dn(g, a, w) {
     const ae = String(W || "").replace(/<\/?fight>/gi, "").trim().split(/\r?\n/).map((fe) => fe.trim()).filter(Boolean), ee = { type: "combat", round: "R01", init: "", actions: [], statuses: [], rawLines: ae }, se = (fe, re) => {
       const we = fe.split(/[|｜]/).map((Le) => Le.trim()).filter(Boolean);
       for (const Le of we) {
-        const Ke = Le.match(/^(.+?)\s+HP\s*[:：]?\s*(-?\d+)\s*\/\s*(\d+)(?:\s*[\[【(（]([^\]】)）]+)[\]】)）])?/i);
+        const Ke = Le.match(
+          /^(.+?)\s+HP\s*[:：]?\s*(-?\d+)\s*\/\s*(\d+)(?:\s*[\[【(（]([^\]】)）]+)[\]】)）])?/i
+        );
         Ke && Ke[1] && ee.statuses.push({
           side: re,
           actorName: Ke[1].trim(),
@@ -2816,7 +3727,9 @@ function dn(g, a, w) {
         H.side === "ally" && _.length < 3 ? _.push(ne) : H.side === "foe" && S.length < 3 && S.push(ne);
       }
     else {
-      const H = d[0], te = String(fe.姓名 || (H == null ? void 0 : H.actorName) || (H == null ? void 0 : H.name) || "主角").trim();
+      const H = d[0], te = String(
+        fe.姓名 || (H == null ? void 0 : H.actorName) || (H == null ? void 0 : H.name) || "主角"
+      ).trim();
       k.add(te), k.add("主角");
       const ne = Object.entries(fe).some(([me, Oe]) => {
         if (!/底线/.test(me)) return !1;
@@ -2886,7 +3799,9 @@ function dn(g, a, w) {
         ));
       }
     }
-    _.length || _.push(_e("主角", "", "ally", { id: "hero", isHero: !0, seedSalt: s })), S.length || S.push(_e("敌影", "", "foe", { id: "foe_0", seedSalt: s }));
+    _.length || _.push(
+      _e("主角", "", "ally", { id: "hero", isHero: !0, seedSalt: s })
+    ), S.length || S.push(_e("敌影", "", "foe", { id: "foe_0", seedSalt: s }));
     const D = Math.max(ye.length, ie.length, 1), p = ae.allowUnboundedBeats ? D : Math.min(6, D), E = (H, te, ne = -1) => {
       for (let oe = 0; oe < H.length; oe++) {
         if (oe === ne) continue;
@@ -2931,10 +3846,16 @@ function dn(g, a, w) {
           const qe = me || Oe, Te = E(_, qe), De = E(S, qe);
           if (Te >= 0 && De < 0) {
             const $e = _[Te];
-            !Y[Te] && $e && (c[Te] = Math.min($e.maxHp, (c[Te] ?? 0) + oe.total));
+            !Y[Te] && $e && (c[Te] = Math.min(
+              $e.maxHp,
+              (c[Te] ?? 0) + oe.total
+            ));
           } else if (De >= 0 && Te < 0) {
             const $e = S[De];
-            !G[De] && $e && (K[De] = Math.min($e.maxHp, (K[De] ?? 0) + oe.total));
+            !G[De] && $e && (K[De] = Math.min(
+              $e.maxHp,
+              (K[De] ?? 0) + oe.total
+            ));
           } else if (te.side === "foe") {
             const $e = _[0];
             !Y[0] && $e && (c[0] = Math.min($e.maxHp, (c[0] ?? 0) + oe.total));
@@ -2984,7 +3905,14 @@ function dn(g, a, w) {
         const Qe = E(qe, Oe || Je);
         Qe >= 0 ? De = Qe : oe === "ally" && ge && _.length > 1 ? De = 1 + H % (_.length - 1) : oe === "foe" && (De = H % S.length);
       }
-      const $e = qe[De] ?? qe[0] ?? _[0], Ne = fi(Ze, te.result), Ge = Ei(je ?? ne.dmgNum), Ye = ne.artifact !== void 0 ? ne.artifact : N($e.isHero ? fe : null, ee, ze, !!(oe === "ally" && $e.isHero)), xe = Object.entries(Ke).find(([Qe]) => Qe && (ze.includes(Qe) || Qe.includes(ze))), it = [xe ? String(xe[1] ?? "") : "", $e.actionPipe || "", $e.weaponText || ""].filter(Boolean).join(" "), ve = Me(
+      const $e = qe[De] ?? qe[0] ?? _[0], Ne = fi(Ze, te.result), Ge = Ei(je ?? ne.dmgNum), Ye = ne.artifact !== void 0 ? ne.artifact : N(
+        $e.isHero ? fe : null,
+        ee,
+        ze,
+        !!(oe === "ally" && $e.isHero)
+      ), xe = Object.entries(Ke).find(
+        ([Qe]) => Qe && (ze.includes(Qe) || Qe.includes(ze))
+      ), it = [xe ? String(xe[1] ?? "") : "", $e.actionPipe || "", $e.weaponText || ""].filter(Boolean).join(" "), ve = Me(
         ze,
         te.result || "",
         `${ze}|${$e.name}`,
@@ -3006,7 +3934,9 @@ function dn(g, a, w) {
         if (Mt = st ? "foe" : Rt ? "ally" : oe, _t = Mt === "foe" ? S : _, Mt === oe)
           lt = De;
         else if (lt < 0 && (lt = E(_t, Je)), lt < 0) {
-          const Ht = _t.findIndex((vt, Wt) => (Mt === "foe" ? K[Wt] ?? 0 : c[Wt] ?? 0) > 0);
+          const Ht = _t.findIndex(
+            (vt, Wt) => (Mt === "foe" ? K[Wt] ?? 0 : c[Wt] ?? 0) > 0
+          );
           lt = Ht >= 0 ? Ht : 0;
         }
         wt = "foe_single";
@@ -3018,12 +3948,18 @@ function dn(g, a, w) {
           Qe >= 0 && (lt = Qe);
         }
         if (lt < 0) {
-          const Qe = _t.findIndex((st, Rt) => (Mt === "foe" ? K[Rt] ?? 0 : c[Rt] ?? 0) > 0);
+          const Qe = _t.findIndex(
+            (st, Rt) => (Mt === "foe" ? K[Rt] ?? 0 : c[Rt] ?? 0) > 0
+          );
           lt = Qe >= 0 ? Qe : 0;
         }
         ne.actionTopology === "status_control" ? wt = "status_control" : Ye != null && Ye.fieldHazard ? wt = "field_deploy" : ve.topology === "status_control" && Ge.total === 0 || /眩晕|束缚|缴械|破甲|嘲讽|威慑|定身|封锁/.test(`${ze} ${te.result || ""}`) && Ge.total === 0 ? wt = "status_control" : Dt ? wt = "foe_aoe" : wt = "foe_single";
       }
-      const Bt = _t[lt] ?? _t[0] ?? S[0], ti = Ne.vsType === "AC" && Ne.targetVal !== null ? Ne.targetVal : Bt.ac, It = Ze || te.result ? Ne.outcome : ne.outcome || "hit", gt = wt === "self", jt = wt === "ally_assist", Vt = wt === "status_control", ii = Vt ? ((Z = `${ze} ${te.result || ""}`.match(/眩晕|束缚|缴械|破甲|嘲讽|威慑|定身|压制|封锁|驱散/)) == null ? void 0 : Z[0]) ?? "控制" : "", Pt = typeof ne.dmgNum == "number" ? Math.max(0, ne.dmgNum) : Ge.total, Yt = !!(ne.trueDmg || ve.mech === "穿盾真伤" || /穿盾真伤|穿盾|真伤|无视护盾/.test(Je)), zt = $t ? ne.hitCount || 3 : 1, xt = wt === "foe_aoe" ? _t.map((Qe, st) => st).filter((Qe) => (Mt === "foe" ? K[Qe] ?? 0 : c[Qe] ?? 0) > 0 || Qe === lt) : [lt], li = {
+      const Bt = _t[lt] ?? _t[0] ?? S[0], ti = Ne.vsType === "AC" && Ne.targetVal !== null ? Ne.targetVal : Bt.ac, It = Ze || te.result ? Ne.outcome : ne.outcome || "hit", gt = wt === "self", jt = wt === "ally_assist", Vt = wt === "status_control", ii = Vt ? ((Z = `${ze} ${te.result || ""}`.match(
+        /眩晕|束缚|缴械|破甲|嘲讽|威慑|定身|压制|封锁|驱散/
+      )) == null ? void 0 : Z[0]) ?? "控制" : "", Pt = typeof ne.dmgNum == "number" ? Math.max(0, ne.dmgNum) : Ge.total, Yt = !!(ne.trueDmg || ve.mech === "穿盾真伤" || /穿盾真伤|穿盾|真伤|无视护盾/.test(Je)), zt = $t ? ne.hitCount || 3 : 1, xt = wt === "foe_aoe" ? _t.map((Qe, st) => st).filter(
+        (Qe) => (Mt === "foe" ? K[Qe] ?? 0 : c[Qe] ?? 0) > 0 || Qe === lt
+      ) : [lt], li = {
         allyHp: [...c],
         allySh: [...f],
         allyVh: [...b],
@@ -3092,7 +4028,9 @@ function dn(g, a, w) {
         mech: Hi,
         explicit: ve.explicitOrtho,
         rawTag: `[${ve.form}/${ve.elem}/${Hi}]`
-      }, Ri = ze.match(/(?:MP|魔力|精力)\s*[-－]\s*(\d+)|耗蓝\s*(\d+)/i), $i = Ri ? He(Ri[1] || Ri[2], 0) : 0, _l = Object.keys(Ke).find((Qe) => Qe && ze.includes(At(Qe))), wl = $i > 0 || !!_l || /主动技|奥义|战技|法术/.test(ze), Vi = (h ^ Math.imul(H + 1, 2654435761) ^ Math.imul(o, 2246822519)) >>> 0, Kl = Ye ? `${Ye.rawName || ""} ${Ye.name || ""} ${Ye.desc || ""}` : "", El = `${ze} ${te.result || ""} ${it} ${Kl}`, Yi = ne.weaponVariant || ve.weaponVariant || "", qt = Yi ? le(Yi) : null, ni = qt ? {
+      }, Ri = ze.match(/(?:MP|魔力|精力)\s*[-－]\s*(\d+)|耗蓝\s*(\d+)/i), $i = Ri ? He(Ri[1] || Ri[2], 0) : 0, _l = Object.keys(Ke).find(
+        (Qe) => Qe && ze.includes(At(Qe))
+      ), wl = $i > 0 || !!_l || /主动技|奥义|战技|法术/.test(ze), Vi = (h ^ Math.imul(H + 1, 2654435761) ^ Math.imul(o, 2246822519)) >>> 0, Kl = Ye ? `${Ye.rawName || ""} ${Ye.name || ""} ${Ye.desc || ""}` : "", El = `${ze} ${te.result || ""} ${it} ${Kl}`, Yi = ne.weaponVariant || ve.weaponVariant || "", qt = Yi ? le(Yi) : null, ni = qt ? {
         id: qt.id,
         label: qt.label,
         explicit: !0,
@@ -3168,7 +4106,9 @@ function dn(g, a, w) {
         beatSeed: Vi
       });
     }
-    const V = String(se.地点 || ae.loc || "").trim(), q = String(se.地点简记 || se.场景简记 || ae.locSummary || "").trim(), J = String(se.时间 || ae.time || "").trim(), j = Bi(V, q, J, ae);
+    const V = String(se.地点 || ae.loc || "").trim(), q = String(
+      se.地点简记 || se.场景简记 || ae.locSummary || ""
+    ).trim(), J = String(se.时间 || ae.time || "").trim(), j = Bi(V, q, J, ae);
     return {
       context: {
         floorId: typeof W.floorId == "number" ? W.floorId : -1,
@@ -3207,7 +4147,9 @@ function dn(g, a, w) {
         totalFoeDmg: u.filter((H) => H.side === "foe" && !H.isSelf && !H.isAssist).reduce((H, te) => H + te.dmg, 0),
         kills: u.filter((H) => H.killed).map((H) => `${H.defName}(B${H.bIdx + 1})`),
         breaks: u.filter((H) => H.shieldBroken || H.vehicleBroken).map((H) => `${H.defName}:${H.vehicleBroken ? "爆甲" : "破盾"}`),
-        hazardsDeployed: u.filter((H) => H.spawnedHazard !== null).map((H) => `${H.spawnedHazard.label}(B${H.bIdx + 1})`)
+        hazardsDeployed: u.filter(
+          (H) => H.spawnedHazard !== null
+        ).map((H) => `${H.spawnedHazard.label}(B${H.bIdx + 1})`)
       },
       control: {
         parserVersion: Zi,
@@ -3382,7 +4324,14 @@ function ai(g, a, w) {
   return A.length > 0 ? A : [...w];
 }
 function bn(g) {
-  const { kernel: a, vfxExt: w, parser: A, worldAdapters: F, spriteBank: v = null, stageHooks: le = null } = g;
+  const {
+    kernel: a,
+    vfxExt: w,
+    parser: A,
+    worldAdapters: F,
+    spriteBank: v = null,
+    stageHooks: le = null
+  } = g;
   let he = null, z = null, Q = null, N = 0, de = 0;
   function Me(t, B, O, e, r, h, s = {}) {
     if (!B || !t) return !1;
@@ -3565,7 +4514,13 @@ function bn(g) {
           holy_light: ["crystal_shards", "sparks_chips"],
           shadow_void: ["shock_motes", "embers_smoke"]
         };
-        p = ai(qe[je] ?? al, R == null ? void 0 : R.allowedWindups, ["converge", "stance_brace"]), E = ai(yn[je] ?? [je], R == null ? void 0 : R.allowedTrajectories, [je]), c = [Je], f = m.baseCadence ? [m.baseCadence, ...m.baseCadence === "snap" ? ["standard"] : ["snap"]] : ["standard", "snap"], b = ai(Te[Je] ?? rl, R == null ? void 0 : R.allowedImpacts, ["cross_star", "shock_ring"]), K = ai(De[Je] ?? cl, R == null ? void 0 : R.allowedAftermaths, [
+        p = ai(qe[je] ?? al, R == null ? void 0 : R.allowedWindups, [
+          "converge",
+          "stance_brace"
+        ]), E = ai(yn[je] ?? [je], R == null ? void 0 : R.allowedTrajectories, [je]), c = [Je], f = m.baseCadence ? [m.baseCadence, ...m.baseCadence === "snap" ? ["standard"] : ["snap"]] : ["standard", "snap"], b = ai(Te[Je] ?? rl, R == null ? void 0 : R.allowedImpacts, [
+          "cross_star",
+          "shock_ring"
+        ]), K = ai(De[Je] ?? cl, R == null ? void 0 : R.allowedAftermaths, [
           "sparks_chips",
           "dust_debris"
         ]), y = ((me = m.orthoTags) == null ? void 0 : me.mech) === "连击" ? ["double_echo", "std", "low_sweep", "high_drop"] : [...fl];
@@ -3734,7 +4689,9 @@ function bn(g) {
   function ae(t, B) {
     var s, o, l;
     const O = t.timeline.events, e = t.timeline.beatMs;
-    let r = O.findIndex((n) => n.intensityTier >= 2 || n.killed || n.shieldBroken || n.isAssist);
+    let r = O.findIndex(
+      (n) => n.intensityTier >= 2 || n.killed || n.shieldBroken || n.isAssist
+    );
     r < 0 && (r = 0);
     const h = ((l = (o = (s = O[r]) == null ? void 0 : s.recipe) == null ? void 0 : o.cadence) == null ? void 0 : l.hitCut) ?? 0.4;
     return Math.min(r * e + Math.round(e * Math.min(0.85, h + 0.12)), B - 40);
@@ -3829,7 +4786,11 @@ function bn(g) {
     t.save();
     const d = [
       [s, o, `rgba(20,14,34,${(0.28 * l).toFixed(2)})`],
-      [Math.max(5, Math.round(s * 0.72)), Math.max(1, o - 1), `rgba(18,12,30,${(0.46 * l).toFixed(2)})`]
+      [
+        Math.max(5, Math.round(s * 0.72)),
+        Math.max(1, o - 1),
+        `rgba(18,12,30,${(0.46 * l).toFixed(2)})`
+      ]
     ];
     for (const [M, m, _] of d) {
       t.fillStyle = _;
@@ -3874,7 +4835,29 @@ function bn(g) {
           f,
           { ditherLv: 7, hitFlash: !1, glintPulse: !1, isFoe: y },
           B.archetype
-        ), a.drawJaggedLine(t, Te - 1, Je - 2, Te + M, Je - 5, 5, 2, B.seed ^ 57005, Y, 3), a.drawJaggedLine(t, Te, Je - 3, Te + M - 1, Je - 6, 5, 2, B.seed ^ 57005, o.RED.mid, 1);
+        ), a.drawJaggedLine(
+          t,
+          Te - 1,
+          Je - 2,
+          Te + M,
+          Je - 5,
+          5,
+          2,
+          B.seed ^ 57005,
+          Y,
+          3
+        ), a.drawJaggedLine(
+          t,
+          Te,
+          Je - 3,
+          Te + M - 1,
+          Je - 6,
+          5,
+          2,
+          B.seed ^ 57005,
+          o.RED.mid,
+          1
+        );
         const Ge = [
           [-12, -2],
           [11, -1],
@@ -3888,7 +4871,15 @@ function bn(g) {
         return;
       }
       const ge = D / 16, me = Math.max(2, Math.round((m + _) * ge)), Oe = u + m + _ - me;
-      a.fillBayer(t, L, Oe, M, me, D, P.body), a.fillBayer(t, L + 1, Oe, M - 2, Math.min(3, me), Math.min(14, D + 3), P.trimHi);
+      a.fillBayer(t, L, Oe, M, me, D, P.body), a.fillBayer(
+        t,
+        L + 1,
+        Oe,
+        M - 2,
+        Math.min(3, me),
+        Math.min(14, D + 3),
+        P.trimHi
+      );
       const ze = a.makeRng((B.seed ^ 20250) >>> 0);
       for (let Ze = 0; Ze < 8; Ze++) {
         const je = (1 - ge) * (10 + ze() * 14), Je = Math.round(L + 2 + ze() * (M - 4) + (ze() - 0.5) * (1 - ge) * 14), qe = Math.round(Oe - je + (Ze % 2 === 0 ? 4 : -2));
@@ -3984,7 +4975,18 @@ function bn(g) {
         for (let De = 0; De < Te; De++)
           t.fillStyle = o.GOLD.hi, t.fillRect(ge + 1 + De * 4, me + 2, 3, 1);
       }
-      if (r > 0 && b <= 0.55 && (a.drawJaggedLine(t, L + 3, u + 4, L + 16, u + 19, 4, 2, B.seed ^ 785, Y, 1), a.drawJaggedLine(t, L + 4, u + 4, L + 17, u + 19, 4, 2, B.seed ^ 785, P.trimHi, 1)), r > 0) {
+      if (r > 0 && b <= 0.55 && (a.drawJaggedLine(t, L + 3, u + 4, L + 16, u + 19, 4, 2, B.seed ^ 785, Y, 1), a.drawJaggedLine(
+        t,
+        L + 4,
+        u + 4,
+        L + 17,
+        u + 19,
+        4,
+        2,
+        B.seed ^ 785,
+        P.trimHi,
+        1
+      )), r > 0) {
         const Te = Array.isArray(B.statuses) ? B.statuses : [], De = Te.find((Ye) => Ye.kind === "dot"), $e = Te.find((Ye) => Ye.kind === "cc"), Ne = Te.find((Ye) => Ye.kind === "buff"), Ge = Math.floor((l.tSec ?? 0) * 5) % 2;
         if (De) {
           const Ye = a.getTone(o, De.toneKey || "RED");
@@ -4254,7 +5256,15 @@ function bn(g) {
               [4, 10]
             ];
             for (const [q, J] of V)
-              a.drawSolidDiamond(t, K + q, $ + J + Math.round(P * 4), 1, l, l.K3, l.GOLD.hi);
+              a.drawSolidDiamond(
+                t,
+                K + q,
+                $ + J + Math.round(P * 4),
+                1,
+                l,
+                l.K3,
+                l.GOLD.hi
+              );
           } else if (f === "holy_hymn") {
             const $ = [
               [0, 13],
@@ -4273,7 +5283,16 @@ function bn(g) {
               [0, -10]
             ];
             for (const [q, J] of V)
-              a.drawSolidDiamond(t, K + q, u + J, 2, l, l.GOLD.hi, l.GOLD.mid, l.K3);
+              a.drawSolidDiamond(
+                t,
+                K + q,
+                u + J,
+                2,
+                l,
+                l.GOLD.hi,
+                l.GOLD.mid,
+                l.K3
+              );
           } else {
             t.fillStyle = l.K0, t.fillRect(K - 5, u - 2, 11, 5), t.fillRect(K - 2, u - 5, 5, 11), t.fillStyle = b.dark, t.fillRect(K - 4, u - 1, 9, 3), t.fillRect(K - 1, u - 4, 3, 9), t.fillStyle = b.mid, t.fillRect(K - 4, u - 1, 8, 2), t.fillRect(K - 1, u - 4, 2, 8), t.fillStyle = b.hi, t.fillRect(K - 4, u - 1, 8, 1), t.fillRect(K - 1, u - 4, 1, 8), t.fillStyle = l.K3, t.fillRect(K - 1, u - 1, 3, 3);
             const $ = [
@@ -4337,7 +5356,15 @@ function bn(g) {
         l,
         p,
         s.recipe.weaponVariant || s.weaponVariant || ""
-      ), r >= 0 && (e === "thermal_smoke" ? w.drawSmokeBlast(t, o.targetX, o.targetY, Math.round(10 * i), r, s.beatSeed, l) : e === "thermal_flame" ? w.drawFlamePillar(
+      ), r >= 0 && (e === "thermal_smoke" ? w.drawSmokeBlast(
+        t,
+        o.targetX,
+        o.targetY,
+        Math.round(10 * i),
+        r,
+        s.beatSeed,
+        l
+      ) : e === "thermal_flame" ? w.drawFlamePillar(
         t,
         o.targetX,
         o.targetY,
@@ -4348,14 +5375,44 @@ function bn(g) {
         l,
         p,
         l.GOLD
-      ) : e === "caustic_mist" ? w.drawCqToxicSplash(t, o.targetX, o.targetY, r, i * 1.05, s.beatSeed ^ 2209, l) : a.drawShockRing(t, o.targetX, o.targetY - 2, Math.round(22 * i), 6, r, l, p));
+      ) : e === "caustic_mist" ? w.drawCqToxicSplash(
+        t,
+        o.targetX,
+        o.targetY,
+        r,
+        i * 1.05,
+        s.beatSeed ^ 2209,
+        l
+      ) : a.drawShockRing(
+        t,
+        o.targetX,
+        o.targetY - 2,
+        Math.round(22 * i),
+        6,
+        r,
+        l,
+        p
+      ));
       return;
     }
     if (r < 0 || s.isDotTick) return;
     const E = F.getCustomTrajectory(O);
     if (E)
       try {
-        E.draw(t, { vw: B, fx: o, actP: r, preP: h, beat: s, pal: l, tone: p, sc: i, isHeavy: d, isMiss: M, K: a, vfxOverlays: m });
+        E.draw(t, {
+          vw: B,
+          fx: o,
+          actP: r,
+          preP: h,
+          beat: s,
+          pal: l,
+          tone: p,
+          sc: i,
+          isHeavy: d,
+          isMiss: M,
+          K: a,
+          vfxOverlays: m
+        });
       } catch {
       }
     else if (s.customWeaponVariant && s.customWeaponVariant.rig)
@@ -4395,7 +5452,19 @@ function bn(g) {
       ), a.drawWith1pxRim(
         t,
         p.hi,
-        (K) => w.drawMeleeWeaponSweep(K, o.targetX - _ * 2, D, _, r, i, f, l, p, d, b)
+        (K) => w.drawMeleeWeaponSweep(
+          K,
+          o.targetX - _ * 2,
+          D,
+          _,
+          r,
+          i,
+          f,
+          l,
+          p,
+          d,
+          b
+        )
       );
     } else if (O === "cross_slash") {
       const f = s.recipe.weaponKeyOverride || s.weaponKey || "blade_saber", b = s.recipe.weaponVariant || s.weaponVariant || "";
@@ -4411,7 +5480,19 @@ function bn(g) {
         p,
         d
       ), a.drawWith1pxRim(t, p.hi, (K) => {
-        w.drawMeleeWeaponSweep(K, o.targetX - _ * 2, D - 2, _, r, i * 0.92, f, l, p, d, b), r > 0.14 && w.drawMeleeWeaponSweep(
+        w.drawMeleeWeaponSweep(
+          K,
+          o.targetX - _ * 2,
+          D - 2,
+          _,
+          r,
+          i * 0.92,
+          f,
+          l,
+          p,
+          d,
+          b
+        ), r > 0.14 && w.drawMeleeWeaponSweep(
           K,
           o.targetX + _ * 2,
           D + 3,
@@ -4441,14 +5522,40 @@ function bn(g) {
       a.drawWith1pxRim(
         t,
         p.hi,
-        (b) => w.drawThrustCone(b, o.fromX, R, o.targetX, D, r, _, i, l, p, !1, f)
+        (b) => w.drawThrustCone(
+          b,
+          o.fromX,
+          R,
+          o.targetX,
+          D,
+          r,
+          _,
+          i,
+          l,
+          p,
+          !1,
+          f
+        )
       );
     } else if (O === "rapier_thrust") {
       const f = s.recipe.weaponVariant || s.weaponVariant || "";
       a.drawWith1pxRim(
         t,
         p.hi,
-        (b) => w.drawThrustCone(b, o.fromX, R - 1, o.targetX, D - 1, r, _, i * 0.94, l, p, !0, f)
+        (b) => w.drawThrustCone(
+          b,
+          o.fromX,
+          R - 1,
+          o.targetX,
+          D - 1,
+          r,
+          _,
+          i * 0.94,
+          l,
+          p,
+          !0,
+          f
+        )
       );
     } else if (O === "point_burst") {
       const f = s.recipe.weaponVariant || s.weaponVariant || "";
@@ -4462,14 +5569,42 @@ function bn(g) {
       a.drawWith1pxRim(
         t,
         l.K3,
-        (b) => w.drawArrowProjectile(b, o.fromX, R, o.targetX, D, _, r, i, l, p, 0, 6, !0, f)
+        (b) => w.drawArrowProjectile(
+          b,
+          o.fromX,
+          R,
+          o.targetX,
+          D,
+          _,
+          r,
+          i,
+          l,
+          p,
+          0,
+          6,
+          !0,
+          f
+        )
       );
     } else if (O === "crossbow_bolt") {
       const f = s.recipe.weaponVariant || s.weaponVariant || "";
       a.drawWith1pxRim(
         t,
         l.K3,
-        (b) => w.drawCrossbowBolt(b, o.fromX, R, o.targetX, D, _, r, i, l, p, 0, f)
+        (b) => w.drawCrossbowBolt(
+          b,
+          o.fromX,
+          R,
+          o.targetX,
+          D,
+          _,
+          r,
+          i,
+          l,
+          p,
+          0,
+          f
+        )
       );
     } else if (O === "ballistic_scatter") {
       const f = s.recipe.weaponVariant || s.weaponVariant || "";
@@ -4491,7 +5626,20 @@ function bn(g) {
     } else if (O === "arcane_bolt") {
       const f = s.recipe.weaponVariant || s.weaponVariant || "";
       a.drawWith1pxRim(t, l.K3, (b) => {
-        r < 0.6 && w.drawMaterializedStaff(b, o.fromX, R, _, 1 - r, l, p, f), w.drawArcaneBolt(b, o.fromX, R, o.targetX, D, _, r, i, s.beatSeed, l, p, e);
+        r < 0.6 && w.drawMaterializedStaff(b, o.fromX, R, _, 1 - r, l, p, f), w.drawArcaneBolt(
+          b,
+          o.fromX,
+          R,
+          o.targetX,
+          D,
+          _,
+          r,
+          i,
+          s.beatSeed,
+          l,
+          p,
+          e
+        );
       });
     } else if (O === "arrow_volley") {
       const f = s.recipe.weaponVariant || s.weaponVariant || "", b = [
@@ -4500,10 +5648,35 @@ function bn(g) {
         { dy: 5, d: 0.2, arc: 8 }
       ];
       a.drawWith1pxRim(t, l.K3, (K) => {
-        r < 0.65 && w.drawMaterializedBow(K, o.fromX, R - 2, _, 0, r < 0.24 ? 1 - r / 0.24 : 0, l, p, f);
+        r < 0.65 && w.drawMaterializedBow(
+          K,
+          o.fromX,
+          R - 2,
+          _,
+          0,
+          r < 0.24 ? 1 - r / 0.24 : 0,
+          l,
+          p,
+          f
+        );
         for (const y of b) {
           const P = a.clamp((r - y.d) / 0.72, 0, 1);
-          P > 0 && P < 1 && w.drawArrowProjectile(K, o.fromX, R, o.targetX, D, _, P, i * 0.9, l, p, y.dy, y.arc, !1, f);
+          P > 0 && P < 1 && w.drawArrowProjectile(
+            K,
+            o.fromX,
+            R,
+            o.targetX,
+            D,
+            _,
+            P,
+            i * 0.9,
+            l,
+            p,
+            y.dy,
+            y.arc,
+            !1,
+            f
+          );
         }
       });
     } else if (O === "multi_beam") {
@@ -4546,7 +5719,19 @@ function bn(g) {
       a.drawWith1pxRim(
         t,
         l.K3,
-        (f) => w.drawSkyDropWeapon(f, o.targetX, o.targetY, _, r, i, e, s.beatSeed, l, p, d)
+        (f) => w.drawSkyDropWeapon(
+          f,
+          o.targetX,
+          o.targetY,
+          _,
+          r,
+          i,
+          e,
+          s.beatSeed,
+          l,
+          p,
+          d
+        )
       );
     else if (O === "chain_zigzag") {
       const f = Math.floor(r * 10), b = s.beatSeed + f * 29 >>> 0, K = o.fromX + _ * 8, y = R - 2;
@@ -4570,21 +5755,44 @@ function bn(g) {
       }
       if (r >= 0.18 && r < 0.8) {
         const P = a.clamp((r - 0.18) / 0.62, 0, 1);
-        P < 0.55 && a.drawShockRing(t, o.targetX, o.targetY - 2, Math.round(14 * i), 4, P / 0.55, l, l.CYAN);
+        P < 0.55 && a.drawShockRing(
+          t,
+          o.targetX,
+          o.targetY - 2,
+          Math.round(14 * i),
+          4,
+          P / 0.55,
+          l,
+          l.CYAN
+        );
       }
     } else if (O === "tether_lash") {
       const f = s.recipe.weaponVariant || s.weaponVariant || "";
       a.drawWith1pxRim(
         t,
         p.hi,
-        (b) => w.drawTetherLash(b, o.fromX, o.fromY, o.targetX, o.targetY, _, r, l, p, f)
+        (b) => w.drawTetherLash(
+          b,
+          o.fromX,
+          o.fromY,
+          o.targetX,
+          o.targetY,
+          _,
+          r,
+          l,
+          p,
+          f
+        )
       );
     } else if (O === "shadow_rend") {
       const f = s.recipe.weaponVariant || s.weaponVariant || "warp_claws";
       if (f === "warp_eye") {
         const b = Math.sin(a.clamp(r, 0, 1) * Math.PI), K = Math.round(o.targetX), y = Math.round(D), P = Math.max(3, Math.round(13 * i * b)), Y = Math.max(2, Math.round(7 * i * b));
         for (let G = -P; G <= P; G++) {
-          const L = Math.max(0, Math.round(Y * Math.cos(G / Math.max(1, P) * Math.PI * 0.5)));
+          const L = Math.max(
+            0,
+            Math.round(Y * Math.cos(G / Math.max(1, P) * Math.PI * 0.5))
+          );
           t.fillStyle = l.K0, t.fillRect(K + G, y - L - 2, 1, L * 2 + 5), t.fillStyle = l.VIOLET.mid, t.fillRect(K + G, y - L - 1, 1, L * 2 + 3), t.fillStyle = l.K0, t.fillRect(K + G, y - L, 1, L * 2 + 1);
         }
         b > 0.35 && (t.fillStyle = l.RED.mid, t.fillRect(K - 3, y - 3, 7, 7), t.fillStyle = l.RED.hi, t.fillRect(K - 2, y - 2, 5, 5), t.fillStyle = l.K0, t.fillRect(K, y - 3, 1, 7), t.fillStyle = l.K3, t.fillRect(K - 1, y - 1, 1, 2));
@@ -4613,7 +5821,9 @@ function bn(g) {
           if (y <= 0.02) continue;
           const P = a.easeOutExpo(Math.min(1, y * 2.4)), Y = y > 0.62 ? 1 - (y - 0.62) / 0.38 : 1, G = Math.max(6, Math.round(21 * P * i));
           for (let L = 0; L <= G; L++) {
-            const u = L / G * 2 - 1, $ = (1 - u * u) * 3.2 * _, V = Math.round(o.targetX + u * 11.5 * i * _ * K.tilt + $ + K.off * 0.55), q = Math.round(D + u * 13.5 * i + K.off * 0.4), J = Math.max(1, Math.round((1 - u * u) * K.thick * Y));
+            const u = L / G * 2 - 1, $ = (1 - u * u) * 3.2 * _, V = Math.round(
+              o.targetX + u * 11.5 * i * _ * K.tilt + $ + K.off * 0.55
+            ), q = Math.round(D + u * 13.5 * i + K.off * 0.4), J = Math.max(1, Math.round((1 - u * u) * K.thick * Y));
             t.fillStyle = L % 2 === 0 ? p.hi : p.mid, t.fillRect(V - J - 1, q, J * 2 + 2, 1), J >= 2 && (t.fillStyle = l.K0, t.fillRect(V - J + 1, q, J * 2 - 1, 1));
           }
         }
@@ -4621,12 +5831,24 @@ function bn(g) {
     }
     if (e === "voltaic_arc" && r < 0.76) {
       const f = a.clamp(r / 0.76, 0, 1), b = s.beatSeed + Math.floor(f * 8) * 19 >>> 0;
-      w.drawAngularLightning(t, o.targetX - 13, D - 11, o.targetX + 13, D + 11, b, l, l.CYAN, !1, f, {
-        segs: 4,
-        amp: 4.5,
-        branches: 1,
-        noEndSpark: !0
-      }), f > 0.14 && f < 0.82 && w.drawAngularLightning(
+      w.drawAngularLightning(
+        t,
+        o.targetX - 13,
+        D - 11,
+        o.targetX + 13,
+        D + 11,
+        b,
+        l,
+        l.CYAN,
+        !1,
+        f,
+        {
+          segs: 4,
+          amp: 4.5,
+          branches: 1,
+          noEndSpark: !0
+        }
+      ), f > 0.14 && f < 0.82 && w.drawAngularLightning(
         t,
         o.targetX + 11,
         D - 9,
@@ -4640,7 +5862,16 @@ function bn(g) {
         { segs: 4, amp: 3.5, branches: 0, noEndSpark: !0 }
       );
     } else if (e === "cryo_shard" && r < 0.7)
-      w.drawFrostSpike(t, o.targetX, o.targetY, Math.round(18 * i * Math.sin(r * Math.PI)), 3, 2, l, l.CYAN);
+      w.drawFrostSpike(
+        t,
+        o.targetX,
+        o.targetY,
+        Math.round(18 * i * Math.sin(r * Math.PI)),
+        3,
+        2,
+        l,
+        l.CYAN
+      );
     else if (e === "caustic_mist" && O !== "arc_lob" && s.recipe.impact !== "toxic_bloom")
       w.drawCqToxicSplash(t, o.targetX, o.targetY, r, i * 0.9, s.beatSeed ^ 3153, l);
     else if (e === "holy_light" && r < 0.74) {
@@ -4653,7 +5884,15 @@ function bn(g) {
         [1, 1]
       ];
       for (const [G, L] of Y)
-        a.drawPxLine(t, y + G * 2, P + L * 2, y + G * K, P + L * K, l.GOLD.hi, 1);
+        a.drawPxLine(
+          t,
+          y + G * 2,
+          P + L * 2,
+          y + G * K,
+          P + L * K,
+          l.GOLD.hi,
+          1
+        );
       t.fillStyle = l.K3, t.fillRect(y, P - b, 1, b * 2 + 1), t.fillRect(y - b, P, b * 2 + 1, 1), t.fillRect(y - 1, P - 1, 3, 3);
     } else e === "thermal_flame" && O !== "arc_lob" && r < 0.65 ? w.drawFlamePillar(
       t,
@@ -4666,7 +5905,15 @@ function bn(g) {
       l,
       l.RED,
       l.GOLD
-    ) : e === "thermal_smoke" && O !== "arc_lob" && r < 0.65 && a.drawDitheredCloud(t, o.targetX, D - 4, Math.round(8 * i), (1 - r) * 0.85, l.K2, l.K0);
+    ) : e === "thermal_smoke" && O !== "arc_lob" && r < 0.65 && a.drawDitheredCloud(
+      t,
+      o.targetX,
+      D - 4,
+      Math.round(8 * i),
+      (1 - r) * 0.85,
+      l.K2,
+      l.K0
+    );
     const c = F.getCustomMaterial(e);
     if (c && c.overlay)
       try {
@@ -4689,7 +5936,15 @@ function bn(g) {
         s,
         d,
         s.GOLD
-      ) : w.drawSmokeBlast(t, h.targetX, h.targetY, Math.round(8 * l), e, r.beatSeed ^ 1041, s);
+      ) : w.drawSmokeBlast(
+        t,
+        h.targetX,
+        h.targetY,
+        Math.round(8 * l),
+        e,
+        r.beatSeed ^ 1041,
+        s
+      );
     else if (B === "shock_ring")
       a.drawShockRing(
         t,
@@ -4731,12 +5986,24 @@ function bn(g) {
     } else if (B === "arc_web") {
       if (e < 0.78) {
         const M = a.clamp(e / 0.78, 0, 1), m = r.beatSeed + Math.floor(M * 9) * 17 >>> 0;
-        M < 0.36 && a.drawPixelSpark(t, h.targetX, i, n ? 6 : 4, s.K3, s.K0), w.drawAngularLightning(t, h.targetX - 15, i - 12, h.targetX + 15, i + 12, m, s, d, n, M, {
-          segs: 5,
-          amp: 4.5,
-          branches: 2,
-          noEndSpark: !0
-        }), w.drawAngularLightning(
+        M < 0.36 && a.drawPixelSpark(t, h.targetX, i, n ? 6 : 4, s.K3, s.K0), w.drawAngularLightning(
+          t,
+          h.targetX - 15,
+          i - 12,
+          h.targetX + 15,
+          i + 12,
+          m,
+          s,
+          d,
+          n,
+          M,
+          {
+            segs: 5,
+            amp: 4.5,
+            branches: 2,
+            noEndSpark: !0
+          }
+        ), w.drawAngularLightning(
           t,
           h.targetX + 14,
           i - 11,
@@ -4758,7 +6025,12 @@ function bn(g) {
         const D = 1 - Math.abs(R) / m, p = Math.max(0, Math.round(_ * D * D)), E = k + R;
         t.fillStyle = s.K0, t.fillRect(S - p - 3, E, p * 2 + 7, 1), t.fillStyle = s.VIOLET.dark, t.fillRect(S - p - 2, E, p * 2 + 5, 1), t.fillStyle = Math.abs(R) < m * 0.45 ? s.RED.mid : s.VIOLET.hi, t.fillRect(S - p - 1, E, p * 2 + 3, 1), p >= 1 && (t.fillStyle = s.K0, t.fillRect(S - p + 1, E, Math.max(1, p * 2 - 1), 1));
       }
-      t.fillStyle = s.K3, t.fillRect(S, k - Math.max(1, Math.round(m * 0.38)), 1, Math.max(3, Math.round(m * 0.76)));
+      t.fillStyle = s.K3, t.fillRect(
+        S,
+        k - Math.max(1, Math.round(m * 0.38)),
+        1,
+        Math.max(3, Math.round(m * 0.76))
+      );
       const T = Math.round(m + 2 + e * 4);
       for (const R of [-T, T])
         t.fillStyle = s.K0, t.fillRect(S - 2, k + R - 1, 5, 3), t.fillStyle = s.VIOLET.hi, t.fillRect(S - 1, k + R, 3, 1);
@@ -4781,15 +6053,37 @@ function bn(g) {
   function Re(t, B, O, e, r, h, s, o) {
     if (O <= 0 || o <= 0) return;
     const l = r.targetX >= r.fromX ? 1 : -1, n = e.isSelf ? r.fromX : r.targetX, i = e.isSelf ? r.fromY : r.targetY;
-    B === "embers_smoke" ? Ke(t, n, i - 20, i, O, o, e.beatSeed ^ 771, h, h.GOLD, {
-      speed: 65,
-      biasY: -40,
-      gravity: 110
-    }) : B === "sparks_chips" ? Ke(t, n, i - 20, i, O, o, e.beatSeed ^ 769, h, s, {
-      speed: 75,
-      biasX: l * 12,
-      gravity: 175
-    }) : B === "crystal_shards" ? Ke(
+    B === "embers_smoke" ? Ke(
+      t,
+      n,
+      i - 20,
+      i,
+      O,
+      o,
+      e.beatSeed ^ 771,
+      h,
+      h.GOLD,
+      {
+        speed: 65,
+        biasY: -40,
+        gravity: 110
+      }
+    ) : B === "sparks_chips" ? Ke(
+      t,
+      n,
+      i - 20,
+      i,
+      O,
+      o,
+      e.beatSeed ^ 769,
+      h,
+      s,
+      {
+        speed: 75,
+        biasX: l * 12,
+        gravity: 175
+      }
+    ) : B === "crystal_shards" ? Ke(
       t,
       n,
       i - 20,
@@ -4800,16 +6094,38 @@ function bn(g) {
       h,
       s,
       { speed: 54, biasY: -32, gravity: 65 }
-    ) : B === "acid_drip" ? Ke(t, n, i - 16, i, O, o, e.beatSeed ^ 774, h, h.GREEN, {
-      speed: 38,
-      biasY: 14,
-      gravity: 160
-    }) : Ke(t, n, i - 6, i, O, o, e.beatSeed ^ 776, h, s, {
-      speed: 68,
-      biasY: -44,
-      gravity: 210,
-      withSmoke: e.intensityTier >= 2
-    });
+    ) : B === "acid_drip" ? Ke(
+      t,
+      n,
+      i - 16,
+      i,
+      O,
+      o,
+      e.beatSeed ^ 774,
+      h,
+      h.GREEN,
+      {
+        speed: 38,
+        biasY: 14,
+        gravity: 160
+      }
+    ) : Ke(
+      t,
+      n,
+      i - 6,
+      i,
+      O,
+      o,
+      e.beatSeed ^ 776,
+      h,
+      s,
+      {
+        speed: 68,
+        biasY: -44,
+        gravity: 210,
+        withSmoke: e.intensityTier >= 2
+      }
+    );
   }
   function Ie(t, B, O, e, r, h) {
     if (O < e - 0.02 || O > e + 0.5) return;
@@ -4817,11 +6133,29 @@ function bn(g) {
     if (B.outcome === "miss" && B.missKind === "deflect") {
       const i = a.clamp(s / 0.78, 0, 1);
       if (i < 1) {
-        w.drawWrapShield(t, "bulwark", r.targetX, r.targetY, o, 0.35 + i * 0.65, i, h, h.GOLD, {
-          fade: i > 0.72 ? 1 - (i - 0.72) / 0.28 : 1
-        });
+        w.drawWrapShield(
+          t,
+          "bulwark",
+          r.targetX,
+          r.targetY,
+          o,
+          0.35 + i * 0.65,
+          i,
+          h,
+          h.GOLD,
+          {
+            fade: i > 0.72 ? 1 - (i - 0.72) / 0.28 : 1
+          }
+        );
         const d = l + o * 5, M = n - 1;
-        i < 0.4 && a.drawPixelSpark(t, d, M, Math.round(5 * (1 - i / 0.4) + 2), h.K3, h.K0);
+        i < 0.4 && a.drawPixelSpark(
+          t,
+          d,
+          M,
+          Math.round(5 * (1 - i / 0.4) + 2),
+          h.K3,
+          h.K0
+        );
         const m = [
           [-0.95, 14],
           [0.85, 12],
@@ -4837,7 +6171,14 @@ function bn(g) {
       return;
     }
     if (B.outcome === "miss" && B.missKind === "resist") {
-      a.drawShockRing(t, r.targetX, r.targetY - 2, 18, 5, s, h, h.CYAN), s < 0.55 && a.drawPixelSpark(t, r.targetX, n, Math.max(2, Math.round(5 * (1 - s / 0.55))), h.CYAN.hi, h.K0);
+      a.drawShockRing(t, r.targetX, r.targetY - 2, 18, 5, s, h, h.CYAN), s < 0.55 && a.drawPixelSpark(
+        t,
+        r.targetX,
+        n,
+        Math.max(2, Math.round(5 * (1 - s / 0.55))),
+        h.CYAN.hi,
+        h.K0
+      );
       return;
     }
     if (B.fullAbsorb) {
@@ -4857,10 +6198,21 @@ function bn(g) {
     }
     if (B.shieldBroken || B.vehicleBroken) {
       const i = B.vehicleBroken ? h.GOLD : h.CYAN;
-      s < 0.36 && w.drawWrapShield(t, "bulwark", r.targetX, r.targetY, o, 0.5, s * 2, h, i, {
-        fade: 1 - s / 0.36,
-        cracking: !0
-      }), Ke(
+      s < 0.36 && w.drawWrapShield(
+        t,
+        "bulwark",
+        r.targetX,
+        r.targetY,
+        o,
+        0.5,
+        s * 2,
+        h,
+        i,
+        {
+          fade: 1 - s / 0.36,
+          cracking: !0
+        }
+      ), Ke(
         t,
         l,
         n,
@@ -4897,11 +6249,29 @@ function bn(g) {
       };
       if (i < 0.58) {
         const T = a.easeOutExpo(Math.min(1, i / 0.3));
-        k(l, m, Math.round(2 + T * 2), Math.round(5 + T * 7), 1 - i / 0.58, h.K3, h.VIOLET.hi);
+        k(
+          l,
+          m,
+          Math.round(2 + T * 2),
+          Math.round(5 + T * 7),
+          1 - i / 0.58,
+          h.K3,
+          h.VIOLET.hi
+        );
       }
       if (i >= 0.08 && i < 0.84) {
-        const T = a.clamp((i - 0.08) / 0.76, 0, 1), R = a.easeOutExpo(Math.min(1, T * 1.9)), D = Math.round(a.lerp(l + d * 4, M + d * 4, a.easeOutCubic(Math.min(1, T * 2.2))));
-        k(D, m, Math.round(3 + R * 4), Math.round(7 + R * 9), 1 - T, S, h.VIOLET.mid);
+        const T = a.clamp((i - 0.08) / 0.76, 0, 1), R = a.easeOutExpo(Math.min(1, T * 1.9)), D = Math.round(
+          a.lerp(l + d * 4, M + d * 4, a.easeOutCubic(Math.min(1, T * 2.2)))
+        );
+        k(
+          D,
+          m,
+          Math.round(3 + R * 4),
+          Math.round(7 + R * 9),
+          1 - T,
+          S,
+          h.VIOLET.mid
+        );
       }
       if (i < 0.76) {
         const T = a.easeOutExpo(Math.min(1, i * 3.4)), R = Math.round(a.lerp(13, 4, T));
@@ -4928,7 +6298,10 @@ function bn(g) {
     if (M <= 0.05) return;
     const m = [s.K2, s.GREEN.mid, s.CYAN.mid, s.VIOLET.mid, s.GOLD.mid], _ = [s.K3, s.GREEN.hi, s.CYAN.hi, s.VIOLET.hi, s.GOLD.hi], S = m[n.qualityTier] ?? s.K2, k = _[n.qualityTier] ?? s.K3, T = a.getTone(s, B.toneKey);
     t.save(), t.globalAlpha = M, t.font = '900 8.5px "JetBrains Mono","PingFang SC",monospace';
-    const D = `${n.name.length > 9 ? `${n.name.slice(0, 9)}…` : n.name}${n.charges ? ` [${n.charges}]` : ""}`, p = Math.ceil(t.measureText(D).width), E = n.fieldHazard ? `${n.modeLabel}·${n.fieldHazard.label}` : B.weaponLabel || n.modeLabel, c = Math.min(Math.max(88, h - 12), 26 + Math.max(p, Math.ceil(t.measureText(E).width)) + 10), f = 22, b = a.clamp(Math.round(e - c / 2), 6, Math.max(6, h - c - 6)), K = Math.max(o, l - f - 4), y = a.clamp(Math.round(r - 102 - (1 - i) * 6), o, K), P = Math.max(32, c - 28);
+    const D = `${n.name.length > 9 ? `${n.name.slice(0, 9)}…` : n.name}${n.charges ? ` [${n.charges}]` : ""}`, p = Math.ceil(t.measureText(D).width), E = n.fieldHazard ? `${n.modeLabel}·${n.fieldHazard.label}` : B.weaponLabel || n.modeLabel, c = Math.min(
+      Math.max(88, h - 12),
+      26 + Math.max(p, Math.ceil(t.measureText(E).width)) + 10
+    ), f = 22, b = a.clamp(Math.round(e - c / 2), 6, Math.max(6, h - c - 6)), K = Math.max(o, l - f - 4), y = a.clamp(Math.round(r - 102 - (1 - i) * 6), o, K), P = Math.max(32, c - 28);
     t.fillStyle = s.K0, t.fillRect(b, y, c, f), t.strokeStyle = S, t.lineWidth = 1.5, t.strokeRect(b + 0.5, y + 0.5, c - 1, f - 1), t.fillStyle = s.K1, t.fillRect(b + 2, y + 2, 18, 18), t.imageSmoothingEnabled = !1, n.customIconRig && Me(t, n.customIconRig, b + 11, y + 11, 16, 16) || a.drawMatrix16(t, n.iconKey, b + 3, y + 3, s, T, 1), t.fillStyle = k, t.textAlign = "left", t.textBaseline = "middle", t.fillText(D, b + 24, y + 7.5, P), t.font = '800 7.5px "JetBrains Mono","PingFang SC",monospace', t.fillStyle = s.K2, t.fillText(E, b + 24, y + 16, P), t.restore();
   }
   function Be(t, B, O, e, r, h, s, o, l, n, i, d) {
@@ -5010,7 +6383,11 @@ function bn(g) {
       let Ue = J.shake;
       if (oe ? Ue = ne && y.missKind === "deflect" ? 1 : 0 : y.fullAbsorb && (Ue = 1), y.killed ? Ue = Math.max(Ue, 4) : (ge || y.shieldBroken || y.vehicleBroken) && (Ue = Math.max(Ue, 3)), Ue > 0) {
         const tt = !!(d.isNarrow || m), nt = tt ? y.killed ? 4 : ge || y.shieldBroken ? 3 : 2 : y.killed ? 6 : ge || y.shieldBroken ? 5 : 4, We = tt ? 1 : 2;
-        Je = a.clamp(Math.round(Math.sin(e * 0.46) * Ue * _ * ue), -nt, nt), qe = Ue >= 3 ? a.clamp(Math.round(-Math.min(2, Ue * 0.5) * _ * ue), -We, We) : 0;
+        Je = a.clamp(
+          Math.round(Math.sin(e * 0.46) * Ue * _ * ue),
+          -nt,
+          nt
+        ), qe = Ue >= 3 ? a.clamp(Math.round(-Math.min(2, Ue * 0.5) * _ * ue), -We, We) : 0;
       }
     }
     const Te = a.getBakedBg(
@@ -5036,7 +6413,11 @@ function bn(g) {
           focusY: Ze.y,
           windP: a.clamp(P / Math.max(0.1, u), 0, 1),
           intensity: 0.65,
-          ramp: ue ? x("cryo_shard", o, o.CYAN) : x(G.material === "holy_light" ? "holy_light" : "caustic_mist", o, o.GREEN)
+          ramp: ue ? x("cryo_shard", o, o.CYAN) : x(
+            G.material === "holy_light" ? "holy_light" : "caustic_mist",
+            o,
+            o.GREEN
+          )
         };
       } else P < u ? $e = {
         active: !0,
@@ -5182,7 +6563,10 @@ function bn(g) {
         casualtyAnimP: dt,
         casualtyCount: y.swarmLoss
       }), ue.pose.isActive && Ue >= 16 && !tt) {
-        const Ce = Math.floor(E * 7) % 2, St = We, ut = Math.max(6, Math.round(ue.pos.y - (m ? 44 : 49) + ue.pose.liftY + Ce)), mt = ue.u.side === "foe" ? o.RED : Y;
+        const Ce = Math.floor(E * 7) % 2, St = We, ut = Math.max(
+          6,
+          Math.round(ue.pos.y - (m ? 44 : 49) + ue.pose.liftY + Ce)
+        ), mt = ue.u.side === "foe" ? o.RED : Y;
         i.fillStyle = o.K0, i.fillRect(St - 3, ut - 1, 7, 3), i.fillRect(St - 2, ut + 2, 5, 2), i.fillRect(St - 1, ut + 4, 3, 1), i.fillStyle = mt.hi, i.fillRect(St - 2, ut, 5, 1), i.fillRect(St - 1, ut + 1, 3, 1), i.fillStyle = o.K3, i.fillRect(St, ut + 2, 1, 1), a.fillBayer(i, Math.max(2, St - 14), Math.round(ue.pos.y) - 1, 28, 2, 10, mt.mid);
       }
       Ue >= 16 && ((ii = le == null ? void 0 : le.drawUnitOverlay) == null || ii.call(le, i, {
@@ -5205,7 +6589,17 @@ function bn(g) {
         targetX: Ze.x,
         targetY: Ze.y
       };
-      if (!(((Pt = le == null ? void 0 : le.drawCustomFx) == null ? void 0 : Pt.call(le, i, { vw: l, vh: n, beat: y, beatT: P, fx: ue, pal: o, tone: Y, tSec: E, K: a })) === !0)) {
+      if (!(((Pt = le == null ? void 0 : le.drawCustomFx) == null ? void 0 : Pt.call(le, i, {
+        vw: l,
+        vh: n,
+        beat: y,
+        beatT: P,
+        fx: ue,
+        pal: o,
+        tone: Y,
+        tSec: E,
+        K: a
+      })) === !0)) {
         const tt = ((Yt = y.artifact) == null ? void 0 : Yt.weaponWeight) === "heavy" ? 1.12 : ((zt = y.artifact) == null ? void 0 : zt.weaponWeight) === "light" ? 0.9 : 1, nt = a.clamp(0.72 + 0.28 * _, 0.72, 1), We = (oe || y.fullAbsorb ? 0.8 : J.scale) * tt * nt, ot = !oe && !y.fullAbsorb && J.tier >= 2, dt = P < L.windEnd ? a.clamp(P / Math.max(0.05, L.windEnd), 0, 1) : -1, ct = P < u ? a.clamp((P - 0.08) / Math.max(0.08, u - 0.08), 0, 1) : 1;
         if (ie(i, l, G.windup, dt, y, ue, o, Y, We), y.isActiveSkill && dt > 0.05 && dt < 1 && X(
           i,
@@ -5218,7 +6612,9 @@ function bn(g) {
           S.worldDomain === "fantasy" ? De : o.GOLD,
           Math.round(14 * We)
         ), y.isMultiHit && !oe && !y.fullAbsorb && !y.isSelf && !y.isAssist) {
-          const at = [u - 0.08, u + 0.08, u + 0.24].map((yt) => a.clamp(yt, 0.16, 0.78));
+          const at = [u - 0.08, u + 0.08, u + 0.24].map(
+            (yt) => a.clamp(yt, 0.16, 0.78)
+          );
           at.forEach((yt, pt) => {
             const ft = P >= yt && P <= yt + 0.24 ? a.clamp((P - yt) / 0.24, 0, 1) : -1;
             if (ft >= 0) {
@@ -5348,7 +6744,10 @@ function bn(g) {
     a.drawWeather(i, l, n, S.weather, E, R.seed, o, R.perfTier);
     for (const ue of Ye) {
       if (!ue.u.isSwarm || ue.hp <= 0) continue;
-      const Ue = Math.max(1, Math.ceil(ue.hp / Math.max(1, ue.u.maxHp) * Math.max(3, ue.u.countMax))), tt = ue.u.swarmState === "collapsed" || ue.hp / Math.max(1, ue.u.maxHp) <= 0.35, nt = `X${Ue}`, We = a.measurePixelText(nt, 1) + 4, ot = ue.pos.halfW || Ae(ue.u, m), dt = Ge(ue.pos.x + ue.pose.dx, ot), ct = a.clamp(Math.round(dt + (ue.u.side === "foe" ? 6 : -14)), 2, l - We - 2), Ce = Math.max(6, Math.round(ue.pos.y - (m ? 42 : 47) + ue.pose.liftY));
+      const Ue = Math.max(
+        1,
+        Math.ceil(ue.hp / Math.max(1, ue.u.maxHp) * Math.max(3, ue.u.countMax))
+      ), tt = ue.u.swarmState === "collapsed" || ue.hp / Math.max(1, ue.u.maxHp) <= 0.35, nt = `X${Ue}`, We = a.measurePixelText(nt, 1) + 4, ot = ue.pos.halfW || Ae(ue.u, m), dt = Ge(ue.pos.x + ue.pose.dx, ot), ct = a.clamp(Math.round(dt + (ue.u.side === "foe" ? 6 : -14)), 2, l - We - 2), Ce = Math.max(6, Math.round(ue.pos.y - (m ? 42 : 47) + ue.pose.liftY));
       i.fillStyle = o.K0, i.fillRect(ct - 1, Ce - 1, We + 2, 9), i.fillStyle = tt ? o.RED.mid : o.GOLD.mid, i.fillRect(ct, Ce, We, 1), i.fillRect(ct, Ce + 6, We, 1), i.fillStyle = o.K0, i.fillRect(ct, Ce + 1, We, 5), a.drawPixelText(
         i,
         nt,
@@ -5364,12 +6763,26 @@ function bn(g) {
     if (b && P >= u && P <= 0.94) {
       const ue = a.clamp((P - u) / 0.48, 0, 1), Ue = Math.round(
         ue < 0.24 ? a.easeOutExpo(ue / 0.24) * 10 : 10 - a.easeInQuad((ue - 0.24) / 0.76) * 3
-      ), tt = a.clamp(Math.round(Ze.x), Math.min(22, M.x0 + 12), Math.max(22, l - 22)), nt = a.clamp(Math.round(Ze.y - (m ? 38 : 44) - Ue), 12, n - 14);
+      ), tt = a.clamp(
+        Math.round(Ze.x),
+        Math.min(22, M.x0 + 12),
+        Math.max(22, l - 22)
+      ), nt = a.clamp(Math.round(Ze.y - (m ? 38 : 44) - Ue), 12, n - 14);
       if (y.isMultiHit && !oe && !y.fullAbsorb && !y.isSelf && !y.isAssist && y.multiParts.length > 1) {
-        const We = [u - 0.08, u + 0.08, u + 0.24].map((ot) => a.clamp(ot, 0.16, 0.78));
+        const We = [u - 0.08, u + 0.08, u + 0.24].map(
+          (ot) => a.clamp(ot, 0.16, 0.78)
+        );
         We.forEach((ot, dt) => {
           if (P < ot || P > ot + 0.34) return;
-          const ct = a.clamp((P - ot) / 0.34, 0, 1), Ce = a.clamp(Math.round(Ze.x + (dt - 1) * Math.round(10 * _)), 16, l - 16), St = a.clamp(Math.round(Ze.y - 36 - dt * 4 - Math.sin(ct * Math.PI) * 5), 12, n - 12), ut = y.multiParts[dt] ?? 1;
+          const ct = a.clamp((P - ot) / 0.34, 0, 1), Ce = a.clamp(
+            Math.round(Ze.x + (dt - 1) * Math.round(10 * _)),
+            16,
+            l - 16
+          ), St = a.clamp(
+            Math.round(Ze.y - 36 - dt * 4 - Math.sin(ct * Math.PI) * 5),
+            12,
+            n - 12
+          ), ut = y.multiParts[dt] ?? 1;
           a.drawPixelText(
             i,
             `-${ut}`,
@@ -5391,7 +6804,17 @@ function bn(g) {
       else if (y.defenseEvent === "support_shield")
         a.drawPixelIcon5(i, "shield", tt - 13, nt - 2, o.K3, o.CYAN.hi, o.K0), a.drawPixelText(i, `+${y.dmg}`, tt + 4, nt, o.K3, o.CYAN.hi, o.K0, 1, "center");
       else if (y.defenseEvent === "support_heal")
-        a.drawPixelIcon5(i, "heal", tt - 13, nt - 2, o.K3, o.GREEN.hi, o.K0), a.drawPixelText(i, `+${y.dmg}`, tt + 4, nt, o.K3, o.GREEN.hi, o.K0, 1, "center");
+        a.drawPixelIcon5(i, "heal", tt - 13, nt - 2, o.K3, o.GREEN.hi, o.K0), a.drawPixelText(
+          i,
+          `+${y.dmg}`,
+          tt + 4,
+          nt,
+          o.K3,
+          o.GREEN.hi,
+          o.K0,
+          1,
+          "center"
+        );
       else if (ne) {
         const We = y.missKind === "deflect" ? "GUARD" : y.missKind === "resist" ? "RESIST" : "MISS", ot = y.missKind === "deflect" ? o.GOLD.hi : y.missKind === "resist" ? o.CYAN.hi : o.K2;
         a.drawPixelText(i, We, tt, nt, o.K3, ot, o.K0, 1, "center");
@@ -5410,8 +6833,27 @@ function bn(g) {
           "center"
         );
       else if (y.dmg > 0) {
-        const We = `-${y.dmg}`, ot = !m && (ge || J.tier >= 3) ? 2 : 1, dt = a.measurePixelText(We, ot), ct = Math.ceil(dt / 2), Ce = ct + (y.trueDmg || ge ? 9 : 2), St = ct + 2, ut = Math.ceil(5 * ot / 2) + 2, mt = M.x0 + Ce, Kt = M.x1 - St, Tt = mt <= Kt ? a.clamp(Math.round(Ze.x), mt, Kt) : Math.round((M.x0 + M.x1) * 0.5), at = a.clamp(nt, Math.max(12, M.y0 + ut), Math.max(12, M.y1 - ut));
-        ge && ue < 0.45 && a.drawPixelSpark(i, Tt, at, Math.round(9 * _ * (1 - ue)), o.GOLD.hi, o.K0), y.trueDmg ? a.drawPixelIcon5(i, "true_d", Tt - ct - 8, at - 2, o.K3, o.VIOLET.hi, o.K0) : ge && a.drawPixelIcon5(i, "crit", Tt - ct - 8, at - 2, o.K3, Y.hi, o.K0), a.drawPixelText(
+        const We = `-${y.dmg}`, ot = !m && (ge || J.tier >= 3) ? 2 : 1, dt = a.measurePixelText(We, ot), ct = Math.ceil(dt / 2), Ce = ct + (y.trueDmg || ge ? 9 : 2), St = ct + 2, ut = Math.ceil(5 * ot / 2) + 2, mt = M.x0 + Ce, Kt = M.x1 - St, Tt = mt <= Kt ? a.clamp(Math.round(Ze.x), mt, Kt) : Math.round((M.x0 + M.x1) * 0.5), at = a.clamp(
+          nt,
+          Math.max(12, M.y0 + ut),
+          Math.max(12, M.y1 - ut)
+        );
+        ge && ue < 0.45 && a.drawPixelSpark(
+          i,
+          Tt,
+          at,
+          Math.round(9 * _ * (1 - ue)),
+          o.GOLD.hi,
+          o.K0
+        ), y.trueDmg ? a.drawPixelIcon5(
+          i,
+          "true_d",
+          Tt - ct - 8,
+          at - 2,
+          o.K3,
+          o.VIOLET.hi,
+          o.K0
+        ) : ge && a.drawPixelIcon5(i, "crit", Tt - ct - 8, at - 2, o.K3, Y.hi, o.K0), a.drawPixelText(
           i,
           We,
           Tt,
@@ -5426,7 +6868,23 @@ function bn(g) {
         a.drawPixelText(i, "FX", tt, nt, o.K3, Y.hi, o.K0, 1, "center");
       if (P >= u + 0.16) {
         const We = a.clamp((P - (u + 0.16)) / 0.24, 0, 1), ot = Math.round(n * 0.5);
-        y.killed ? a.drawPixelSeal(i, y.zeroHpBehavior === "downed" ? "DOWN" : "KO", l * 0.5, ot, We, o, Y) : y.vehicleBroken ? a.drawPixelSeal(i, "ARMOR", l * 0.5, ot, We, o, o.GOLD) : y.shieldBroken ? a.drawPixelSeal(i, "BREAK", l * 0.5, ot, We, o, o.CYAN) : y.trueDmg ? a.drawPixelSeal(i, ge ? "TRUE CRIT" : "TRUE", l * 0.5, ot, We, o, o.VIOLET) : ge && a.drawPixelSeal(i, "CRIT", l * 0.5, ot, We, o, Y);
+        y.killed ? a.drawPixelSeal(
+          i,
+          y.zeroHpBehavior === "downed" ? "DOWN" : "KO",
+          l * 0.5,
+          ot,
+          We,
+          o,
+          Y
+        ) : y.vehicleBroken ? a.drawPixelSeal(i, "ARMOR", l * 0.5, ot, We, o, o.GOLD) : y.shieldBroken ? a.drawPixelSeal(i, "BREAK", l * 0.5, ot, We, o, o.CYAN) : y.trueDmg ? a.drawPixelSeal(
+          i,
+          ge ? "TRUE CRIT" : "TRUE",
+          l * 0.5,
+          ot,
+          We,
+          o,
+          o.VIOLET
+        ) : ge && a.drawPixelSeal(i, "CRIT", l * 0.5, ot, We, o, Y);
       }
     }
     const { w: et, h: it } = O, ve = l * 2, rt = n * 2, Lt = Math.floor((et - ve) / 2), Dt = Math.floor((it - rt) / 2), $t = { x0: Lt + 2, y0: Dt + 2, x1: Lt + ve - 2, y1: Dt + rt - 2 };
@@ -5510,9 +6968,26 @@ function bn(g) {
     y.killed ? gt = y.zeroHpBehavior === "downed" ? "DOWN" : "KO" : y.isAssist ? gt = "ASSIST" : y.isControl ? gt = "CC" : y.defenseEvent === "warp_apply" ? gt = "WARP" : y.spawnedHazard ? gt = "FIELD" : y.outcome === "crit" ? gt = "CRIT" : y.outcome === "miss" ? gt = y.missKind === "deflect" ? "GUARD" : y.missKind === "resist" ? "RESIST" : "MISS" : y.trueDmg ? gt = "TRUE" : y.isAoe && (gt = "AOE");
     const jt = ((li = y.roll) == null ? void 0 : li.advantageDelta) ?? 0;
     if (jt > 0 ? gt = gt ? `ADV·${gt}` : "ADV+" : jt < 0 && (gt = gt ? `DIS·${gt}` : "DIS-"), Bt === "tactical")
-      Be(t, et, y, K, c, P, b, o, Y, ti, It, gt);
+      Be(
+        t,
+        et,
+        y,
+        K,
+        c,
+        P,
+        b,
+        o,
+        Y,
+        ti,
+        It,
+        gt
+      );
     else if (Bt === "float" && b && P >= 0.06 && P <= 0.78) {
-      const ue = Math.min(84, et - 12), Ue = a.clamp(Math.round(Lt + Oe.x * 2 - ue * 0.5), 6, Math.max(6, et - ue - 6)), tt = Math.max(24, Dt + Oe.y * 2 - 96);
+      const ue = Math.min(84, et - 12), Ue = a.clamp(
+        Math.round(Lt + Oe.x * 2 - ue * 0.5),
+        6,
+        Math.max(6, et - ue - 6)
+      ), tt = Math.max(24, Dt + Oe.y * 2 - 96);
       t.fillStyle = o.K0, t.fillRect(Ue, tt - 8, ue, 15), t.strokeStyle = Y.mid, t.lineWidth = 1, t.strokeRect(Ue + 0.5, tt - 7.5, ue - 1, 14), a.drawComicText(
         t,
         It,
@@ -5800,7 +7275,12 @@ function En(g = {}, a, w) {
     ce,
     Ke ^ 20899,
     a
-  ), ke = dl(X.prevProfile, X.prevMetrics, ce, null));
+  ), ke = dl(
+    X.prevProfile,
+    X.prevMetrics,
+    ce,
+    null
+  ));
   const Re = dl(N, de, ce, X), Ie = Q.layoutLock && Q.layoutLock !== "auto" ? Q.layoutLock : _n(N, de, X), Ee = Q.waveLock && Q.waveLock !== "auto" ? Q.waveLock : wn(Ie, de, X), Be = X.mode === "debut" && (Ie === "boss_rift" || de.threat >= 82) || X.mode === "change" && (X.primaryKind === "camp_flip" || X.primaryKind === "role_evolve"), Ae = {
     debut: N.isEnemy ? de.threat >= 82 ? "BOSS" : "HOSTILE" : /友方|同伴|盟友/.test(N.camp) ? "ALLY" : "RECORD",
     camp_flip: N.isEnemy ? "BETRAY" : "ALLIED",
@@ -5986,18 +7466,28 @@ function Mi(g, a, w, A) {
           landSquash: 0,
           animPreset: ce === "victory" ? "float" : "idle"
         };
-        return A.drawRigOnMainCtx(he, t, N + x, de + X, Pe, Ve, Fe, B, {
-          customRig: be && be.rig ? be.rig : null,
-          maxDrawW: ee,
-          maxDrawH: se,
-          renderP: re,
-          integerSnap: we,
-          safeRect: Le,
-          flipX: Se === -1,
-          outlineMode: "cq02",
-          cqColorMode: z.cqColorMode || (fe ? "cq_orig" : "mvu"),
-          hitFlash: ce === "hurt" && Math.sin(_e * 24) > 0.4
-        }), { used: be && be.rig ? "sprite_bank_rig" : "cq_proc_rig", scopeId: ae };
+        return A.drawRigOnMainCtx(
+          he,
+          t,
+          N + x,
+          de + X,
+          Pe,
+          Ve,
+          Fe,
+          B,
+          {
+            customRig: be && be.rig ? be.rig : null,
+            maxDrawW: ee,
+            maxDrawH: se,
+            renderP: re,
+            integerSnap: we,
+            safeRect: Le,
+            flipX: Se === -1,
+            outlineMode: "cq02",
+            cqColorMode: z.cqColorMode || (fe ? "cq_orig" : "mvu"),
+            hitFlash: ce === "hurt" && Math.sin(_e * 24) > 0.4
+          }
+        ), { used: be && be.rig ? "sprite_bank_rig" : "cq_proc_rig", scopeId: ae };
       } catch {
       }
     const pe = fe ? Math.max(1, Math.min(3, Math.floor(Math.min(ee, se) / 26) || 2)) : 1, ke = 20, Re = (ke + 6) * pe, Ie = (ke + 8) * pe;
@@ -6133,13 +7623,27 @@ function Si(g, a, w) {
   }
   function _e(X, x, ye, ie, be, pe, ke = {}) {
     const Re = Number.isFinite(Number(ke.maxW)) ? Number(ke.maxW) : 42, Ie = Number.isFinite(Number(ke.maxH)) ? Number(ke.maxH) : 46, Ee = g.clamp(Math.round(Re), 28, 42), Be = g.clamp(Math.round(Ie), 32, 46), Ae = pe ? Ee < 36 ? 2 : 3 : 0, Xe = pe ? 2 : 0, I = X.canvas && X.canvas.width ? X.canvas.width : 240, U = g.clamp(Math.round(x - Ee / 2) + Ae, 2, Math.max(2, I - Ee - 2)), t = Math.max(2, Math.round(ye - Be) + Xe);
-    g.drawBeveledCard(X, U, t, Ee, Be, ie, be, { active: !!ke.active, hatch: !0 }), X.fillStyle = be.mid, X.fillRect(U + 2, t + 2, Ee - 4, 2);
+    g.drawBeveledCard(X, U, t, Ee, Be, ie, be, {
+      active: !!ke.active,
+      hatch: !0
+    }), X.fillStyle = be.mid, X.fillRect(U + 2, t + 2, Ee - 4, 2);
     const B = typeof ke.hpPct == "number" ? ke.hpPct : pe ? 0.14 : 0.88;
     return g.drawSegmentedBar(X, U + 3, t + Be - 6, Ee - 6, 4, B, ie, {
       segs: 6,
       hiCol: be.hi,
       midCol: be.mid
-    }), pe && g.drawJaggedLine(X, U + 5, t + 7, U + Ee - 5, t + Be - 9, 4, 2, 77, ie.RED.mid, 1), { px: U, py: t, pw: Ee, ph: Be };
+    }), pe && g.drawJaggedLine(
+      X,
+      U + 5,
+      t + 7,
+      U + Ee - 5,
+      t + Be - 9,
+      4,
+      2,
+      77,
+      ie.RED.mid,
+      1
+    ), { px: U, py: t, pw: Ee, ph: Be };
   }
   function Pe(X, x, ye, ie, be, pe, ke, Re, Ie, Ee, Be, Ae = {}) {
     const Xe = (be == null ? void 0 : be.poseState) === "downed", I = _e(x, pe, ke, Re, Ie, Xe, Ae);
@@ -6234,7 +7738,15 @@ function Si(g, a, w) {
   }
   function ae(X, x, ye, ie, be, pe, ke, Re, Ie = 1) {
     if (pe <= 0 || pe >= 1) return;
-    const Ee = g.makeRng(ke ^ 7805354), Be = g.clamp(Number(Ie) || 1, 0.56, 1), Ae = g.clamp(Math.round(ie), Math.min(18, Math.round(x * 0.2)), Math.max(18, x - 18)), Xe = g.clamp(Math.round(be), Math.min(14, Math.round(ye * 0.28)), Math.max(14, ye - 14)), I = 13, U = g.clamp(Math.round(Math.min(x * 0.12, ye * 0.28)), 9, 17), t = Math.hypot(x, ye);
+    const Ee = g.makeRng(ke ^ 7805354), Be = g.clamp(Number(Ie) || 1, 0.56, 1), Ae = g.clamp(
+      Math.round(ie),
+      Math.min(18, Math.round(x * 0.2)),
+      Math.max(18, x - 18)
+    ), Xe = g.clamp(
+      Math.round(be),
+      Math.min(14, Math.round(ye * 0.28)),
+      Math.max(14, ye - 14)
+    ), I = 13, U = g.clamp(Math.round(Math.min(x * 0.12, ye * 0.28)), 9, 17), t = Math.hypot(x, ye);
     for (let O = 0; O < I; O++) {
       const e = 0.55 + O % 4 * 0.11;
       if (pe > e) continue;
@@ -6326,7 +7838,10 @@ function Si(g, a, w) {
       (ke == null ? void 0 : ke.paletteId) || g.prefs.paletteId
     );
     M ? O.drawImage(M, 0, 0) : (O.fillStyle = Ee.K0, O.fillRect(0, 0, t, B));
-    const m = Math.round(B * 0.44), _ = Math.max(r.x0 + 14, Math.round(t * (e.isCompact ? 0.21 : 0.23))), S = Math.min(B - 5, r.y1);
+    const m = Math.round(B * 0.44), _ = Math.max(
+      r.x0 + 14,
+      Math.round(t * (e.isCompact ? 0.21 : 0.23))
+    ), S = Math.min(B - 5, r.y1);
     C(
       O,
       t,
@@ -6372,12 +7887,18 @@ function Si(g, a, w) {
         ), (Ae.primaryKind === "camp_flip" || Ae.primaryKind === "role_evolve") && (k = Math.round(Math.sin(ie * 0.6) * 2.2 * e.scale * (1 - Te)));
       } else ie > 780 && (Ae.primaryKind === "role_evolve" || Ae.primaryKind === "camp_flip") && (c = d.mid);
     else {
-      const Te = g.clamp(ie / 280, 0, 1), De = g.easeOutCubic(Te), $e = Math.min(Math.round(22 * e.scale), Math.max(5, _ - r.x0 - 4)), Ne = Math.round(10 * e.scale);
+      const Te = g.clamp(ie / 280, 0, 1), De = g.easeOutCubic(Te), $e = Math.min(
+        Math.round(22 * e.scale),
+        Math.max(5, _ - r.x0 - 4)
+      ), Ne = Math.round(10 * e.scale);
       if (R = g.clamp(
         Math.round(_ - (1 - De) * $e),
         r.x0 + 6,
         r.x1 - 6
-      ), D = Math.max(r.y0 + 12, Math.round(S - Math.sin(Te * Math.PI) * Ne)), ie >= 260 && ie <= 370 ? (E = Math.sin((ie - 260) / 110 * Math.PI), ee(O, _, S, (ie - 260) / 260, Ee)) : ie > 370 && ie < 540 && ee(O, _, S, (ie - 260) / 280, Ee), ie >= 340 && ie <= 760) {
+      ), D = Math.max(
+        r.y0 + 12,
+        Math.round(S - Math.sin(Te * Math.PI) * Ne)
+      ), ie >= 260 && ie <= 370 ? (E = Math.sin((ie - 260) / 110 * Math.PI), ee(O, _, S, (ie - 260) / 260, Ee)) : ie > 370 && ie < 540 && ee(O, _, S, (ie - 260) / 280, Ee), ie >= 340 && ie <= 760) {
         const Ge = (ie - 340) / 420;
         p = Math.sin(Math.min(1, Ge) * Math.PI), (Be.stageVariant === "boss_rift" || Be.metrics.threat >= 78) && (c = d.hi);
       }
@@ -6395,7 +7916,12 @@ function Si(g, a, w) {
       animPreset: I.animPreset || "theater"
     };
     O.fillStyle = Ee.K0, O.fillRect(Math.max(1, R - 12), S - 1, 24, 3), O.fillStyle = Ee.K1, O.fillRect(Math.max(2, R - 9), S, 18, 1), se(O, R, D - 16, n.auraSlot, h, Ee, d);
-    const K = t * 2, y = B * 2, P = Math.floor((Re - K) / 2), Y = Math.floor((Ie - y) / 2), G = { x0: P + 2, y0: Y + 2, x1: P + K - 2, y1: Y + y - 2 }, L = {
+    const K = t * 2, y = B * 2, P = Math.floor((Re - K) / 2), Y = Math.floor((Ie - y) / 2), G = {
+      x0: P + 2,
+      y0: Y + 2,
+      x1: P + K - 2,
+      y1: Y + y - 2
+    }, L = {
       cqColorMode: I.cqColorMode,
       outlineMode: I.outlineMode,
       outlineRatio: I.outlineRatio,
@@ -6437,7 +7963,15 @@ function Si(g, a, w) {
     g.drawBeveledCard(O, H, q, V, J, Ee, d, {
       active: U && ie >= o || Be.stageVariant === "boss_rift",
       hatch: !0
-    }), O.fillStyle = d.mid, O.fillRect(H + 2, q + 2, V - 4, te), O.fillStyle = d.hi, O.fillRect(H + 2, q + 2 + te, V - 4, 1), me && g.drawMatrix16(O, Be.spriteDna.iconKey, H + V - 18, q + te + 4, Ee, d, 1);
+    }), O.fillStyle = d.mid, O.fillRect(H + 2, q + 2, V - 4, te), O.fillStyle = d.hi, O.fillRect(H + 2, q + 2 + te, V - 4, 1), me && g.drawMatrix16(
+      O,
+      Be.spriteDna.iconKey,
+      H + V - 18,
+      q + te + 4,
+      Ee,
+      d,
+      1
+    );
     const Oe = Math.max(24, V - (me ? 24 : 10)), ze = Be.metrics.isCivilian ? 0.35 : g.clamp(Be.metrics.threat / 100, 0.2, 1);
     g.drawSegmentedBar(O, H + 4, ge, Oe, 5, ze * j, Ee, {
       segs: e.isCompact ? 6 : 8,
@@ -6497,7 +8031,13 @@ function Si(g, a, w) {
     }
     X.restore(), X.save(), X.translate(k, T);
     const qe = Math.max(76, Math.floor(Re * (e.isCompact ? 0.44 : 0.52)));
-    if (g.drawCornerBadge(X, I.plaquePreview ? "TOKEN // CQ2.1" : Be.badgeText, Ee, d, qe), j > 0.35) {
+    if (g.drawCornerBadge(
+      X,
+      I.plaquePreview ? "TOKEN // CQ2.1" : Be.badgeText,
+      Ee,
+      d,
+      qe
+    ), j > 0.35) {
       const Te = P + (H + 4) * 2, De = Math.max(44, (V - 8) * 2), $e = Be.coreName || Be.target, Ne = l && Ae.prevRole || Be.role, Ge = Y + (q + 2 + te * 0.5) * 2, Ye = Y + (q + te + Math.max(6, Math.round((ge - (q + te)) * 0.52))) * 2;
       X.fillStyle = Ee.K0, X.font = (e.isCompact ? "900 10.5px" : "900 12px") + ' "JetBrains Mono","PingFang SC",monospace', X.textAlign = "left", X.textBaseline = "middle", X.fillText($e.slice(0, 8), Te, Ge, Math.max(44, De * 0.56)), X.font = (e.isCompact ? "800 8px" : "800 9px") + ' "JetBrains Mono","PingFang SC",monospace', X.textAlign = "right", X.fillText(Ne.slice(0, 8), Te + De, Ge + 0.5, Math.max(36, De * 0.42));
       const xe = Be.metrics.statPills.length > 0 ? `[${l ? Ae.prevCamp : Be.camp}] ${Be.metrics.statPills.join(" · ")}` : `[${l ? Ae.prevCamp : Be.camp}] ${Be.traits.personality || Be.panel || "档案记录"}`;
@@ -6693,7 +8233,11 @@ function Bn(g) {
   return /潜行|匿踪|隐蔽|偷窃|开锁|渗透|暗杀|窃听/.test(a) ? { cat: "stealth", pose: "walk", toneKey: "VIOLET", badge: "STEALTH" } : /交涉|说服|威吓|欺骗|魅惑|谈判|议价|演讲|安抚/.test(a) ? { cat: "social", pose: "cast", toneKey: "GOLD", badge: "SOCIAL" } : /奥术|魔法|仪式|祈祷|解析|符文|感知|灵视|通灵/.test(a) ? { cat: "arcane", pose: "cast", toneKey: "CYAN", badge: "ARCANA" } : /锻造|炼金|修理|拆弹|医疗|包扎|骇入|破解|工程/.test(a) ? { cat: "craft", pose: "cast", toneKey: "GREEN", badge: "CRAFT" } : /察觉|侦查|搜索|追踪|调查|观察|鉴定|聆听/.test(a) ? { cat: "observe", pose: "idle", toneKey: "CYAN", badge: "INVESTIGATE" } : { cat: "athletic", pose: "walk", toneKey: "GOLD", badge: "CHECK" };
 }
 function Ni(g, a, w, A, F, v) {
-  const le = F.isObj(A == null ? void 0 : A.statData) ? A.statData : F.isObj(A == null ? void 0 : A.rawStat) ? A.rawStat : F.isObj(w == null ? void 0 : w.statData) ? w.statData : {}, he = F.isObj(le.环境) ? le.环境 : {}, z = String(he.地点 || (A == null ? void 0 : A.loc) || (w == null ? void 0 : w.loc) || "").trim(), Q = String(he.地点简记 || he.场景简记 || (A == null ? void 0 : A.locSummary) || "").trim(), N = String(he.时间 || (A == null ? void 0 : A.time) || "").trim(), de = Bi(z, Q, N, w || {}), Me = de.biome === "auto" ? "town" : de.biome, Se = de.atmo === "auto" ? "day" : de.atmo, ce = String((w == null ? void 0 : w.weather) || (A == null ? void 0 : A.weather) || de.weather).trim(), _e = !ce || ce === "auto" ? "dust" : ce, Pe = (w == null ? void 0 : w.seed) !== void 0 && Number.isFinite(Number(w.seed)) ? Number(w.seed) >>> 0 : F.hash32(`${g}|${z}|${String((a == null ? void 0 : a.topic) || (a == null ? void 0 : a.title) || "")}`), Fe = v.composeEnvelope().hasFantasy ? "arcane" : "grounded", Ve = vl((w == null ? void 0 : w.worldDomain) || Fe);
+  const le = F.isObj(A == null ? void 0 : A.statData) ? A.statData : F.isObj(A == null ? void 0 : A.rawStat) ? A.rawStat : F.isObj(w == null ? void 0 : w.statData) ? w.statData : {}, he = F.isObj(le.环境) ? le.环境 : {}, z = String(he.地点 || (A == null ? void 0 : A.loc) || (w == null ? void 0 : w.loc) || "").trim(), Q = String(
+    he.地点简记 || he.场景简记 || (A == null ? void 0 : A.locSummary) || ""
+  ).trim(), N = String(he.时间 || (A == null ? void 0 : A.time) || "").trim(), de = Bi(z, Q, N, w || {}), Me = de.biome === "auto" ? "town" : de.biome, Se = de.atmo === "auto" ? "day" : de.atmo, ce = String(
+    (w == null ? void 0 : w.weather) || (A == null ? void 0 : A.weather) || de.weather
+  ).trim(), _e = !ce || ce === "auto" ? "dust" : ce, Pe = (w == null ? void 0 : w.seed) !== void 0 && Number.isFinite(Number(w.seed)) ? Number(w.seed) >>> 0 : F.hash32(`${g}|${z}|${String((a == null ? void 0 : a.topic) || (a == null ? void 0 : a.title) || "")}`), Fe = v.composeEnvelope().hasFantasy ? "arcane" : "grounded", Ve = vl((w == null ? void 0 : w.worldDomain) || Fe);
   return {
     floorId: (A == null ? void 0 : A.floorId) !== void 0 && Number.isFinite(Number(A.floorId)) ? Number(A.floorId) : -1,
     kind: g,
@@ -6761,7 +8305,14 @@ function Pn(g, a = {}, w = {}, A = {}, F, v) {
 }
 function Nn(g, a = {}, w = {}, A = {}, F, v) {
   var ae, ee, se;
-  const le = F.isObj(A == null ? void 0 : A.statData) ? A.statData : F.isObj(A == null ? void 0 : A.rawStat) ? A.rawStat : F.isObj(w == null ? void 0 : w.statData) ? w.statData : {}, he = Gi(le, w, F), z = A.floorVars ?? null, Q = On(a, z), N = !!(a.isSettlement || (ae = w.meta) != null && ae.isSettlement || Q != null && Q.isSettlement || Array.isArray(a.changes) && a.changes.length > 0 && !a.expDelta && !a.goldDelta && !a.levelUp), de = !!(z != null && z.__mvu_turn_delta || Q != null && Q.hasTurnDelta), Me = An(a, z), Se = !!(g === "lvup" || Me.mode === "lvup" || Me.levelUp || (ee = w.meta) != null && ee.isLvUp), ce = Se ? "lvup" : N ? "settlement" : "loot", _e = Ni(Se ? "lvup" : "loot", a, w, A, F, v), Pe = v.getActiveItems() || [], Fe = (Me.itemsGained || []).map((fe) => {
+  const le = F.isObj(A == null ? void 0 : A.statData) ? A.statData : F.isObj(A == null ? void 0 : A.rawStat) ? A.rawStat : F.isObj(w == null ? void 0 : w.statData) ? w.statData : {}, he = Gi(le, w, F), z = A.floorVars ?? null, Q = On(a, z), N = !!(a.isSettlement || (ae = w.meta) != null && ae.isSettlement || Q != null && Q.isSettlement || Array.isArray(a.changes) && a.changes.length > 0 && !a.expDelta && !a.goldDelta && !a.levelUp), de = !!(z != null && z.__mvu_turn_delta || Q != null && Q.hasTurnDelta), Me = An(a, z), Se = !!(g === "lvup" || Me.mode === "lvup" || Me.levelUp || (ee = w.meta) != null && ee.isLvUp), ce = Se ? "lvup" : N ? "settlement" : "loot", _e = Ni(
+    Se ? "lvup" : "loot",
+    a,
+    w,
+    A,
+    F,
+    v
+  ), Pe = v.getActiveItems() || [], Fe = (Me.itemsGained || []).map((fe) => {
     const re = String(fe.name || "").trim(), we = Li(re), Le = Pe.find((Ke) => !Ke || !Ke.rig ? !1 : !!(Ke.matchRegex && en(Ke.matchRegex).test(re) || Ke.name && re.includes(Ke.name) || Ke.label && re.includes(Ke.label)));
     return {
       name: At(re) || re,
@@ -7051,11 +8602,19 @@ function Xn(g, a, w, A) {
       role: X.roleText,
       cx: Math.round(B * D),
       cy: Math.round(O * p),
-      maxDrawW: Math.min(Math.round(_e.w * 0.24), Math.max(40, Math.round((r - e - 6) * D))),
+      maxDrawW: Math.min(
+        Math.round(_e.w * 0.24),
+        Math.max(40, Math.round((r - e - 6) * D))
+      ),
       maxDrawH: Math.max(44, Math.round(E * 0.86)),
       hdMain: !0,
       integerSnap: !0,
-      safeRect: { x0: 4, y0: 4, x1: Math.max(48, Math.round((r - e - 4) * D)), y1: E },
+      safeRect: {
+        x0: 4,
+        y0: 4,
+        x1: Math.max(48, Math.round((r - e - 4) * D)),
+        y1: E
+      },
       facing: 1,
       pose: Re ? be.endPose : be.actPose,
       tSec: Ie,
@@ -7063,7 +8622,12 @@ function Xn(g, a, w, A) {
       toneKey: Re ? be.toneKey : "CYAN"
     }), g.drawCornerBadge(Se, be.catBadge || "CHECK", C, Be, Math.floor(_e.w * 0.42)), Se.fillStyle = C.K3, Se.font = (x.isCompact ? "bold 10px" : "bold 11px") + ' "JetBrains Mono", "PingFang SC", sans-serif', Se.textBaseline = "middle";
     const c = Re && be.effect ? `${be.topic} · ${be.effect}` : be.topic;
-    return Se.fillText(String(c || ""), 8, _e.h - Math.round(Ae * p * 0.48), Math.max(60, _e.w - 16)), Se.restore(), { active: Pe < (Fe || z(Ve)), beatIdx: ie, landed: Re };
+    return Se.fillText(
+      String(c || ""),
+      8,
+      _e.h - Math.round(Ae * p * 0.48),
+      Math.max(60, _e.w - 16)
+    ), Se.restore(), { active: Pe < (Fe || z(Ve)), beatIdx: ie, landed: Re };
   }
   function Me() {
     v == null || v.clearCache();
@@ -7188,7 +8752,13 @@ function jn(g, a, w, A) {
         we.K0,
         1,
         "center"
-      ), r = { vx: m, vy: Xe, maxVxRight: S - 4, pose: "victory", toneKey: "GOLD" };
+      ), r = {
+        vx: m,
+        vy: Xe,
+        maxVxRight: S - 4,
+        pose: "victory",
+        toneKey: "GOLD"
+      };
     } else if (be === "settlement") {
       for (let _ = 0; _ < X; _ += 4)
         x.fillStyle = _ % 8 === 0 ? we.K1 : we.K0, x.fillRect(0, _, Ke, 1);
@@ -7206,12 +8776,39 @@ function jn(g, a, w, A) {
       const m = Math.max(Ee.x0 + 10, Math.round(Ke * 0.16)), _ = Math.max(m + 18, Math.round(Ke * 0.32)), S = Math.max(52, Ke - _ - 4), k = g.easeOutCubic(Math.min(1, ke * 1.4)), T = Ae + 4;
       let R = _;
       const D = ie.expDelta ? `EXP+${Math.round(ie.expDelta * k)}` : "", p = ie.goldDelta ? `GOLD${ie.goldDelta > 0 ? "+" : ""}${Math.round(ie.goldDelta * k)}` : "", E = !!(D && p) && g.measurePixelText(D, 1) + g.measurePixelText(p, 1) + 8 > S, c = E ? ie.expDelta ? `XP+${Math.round(ie.expDelta * k)}` : "" : D, f = E ? ie.goldDelta ? `G${ie.goldDelta > 0 ? "+" : ""}${Math.round(ie.goldDelta * k)}` : "" : p;
-      c && (g.drawPixelText(x, c, R, T, e.hi, e.mid, we.K0, 1, "left"), R += g.measurePixelText(c, 1) + (E ? 6 : 10)), f && R + 16 < Ke - 2 && g.drawPixelText(x, f, R, T, O.hi, O.mid, we.K0, 1, "left");
-      const b = ie.itemsGained || [], K = c || f ? Ae + 10 : Ae + 3, y = Math.max(16, Xe - K), P = b.length ? Math.min(b.length, S < 72 ? 2 : S < 104 ? 3 : 4) : 0, Y = Ie.isCompact ? 3 : 5, G = P > 0 ? g.clamp(Math.min(y, Math.floor((S - Y * (P - 1)) / P)), 16, 28) : 20, L = Math.round(K + Math.max(0, (y - G) * 0.5));
+      c && (g.drawPixelText(
+        x,
+        c,
+        R,
+        T,
+        e.hi,
+        e.mid,
+        we.K0,
+        1,
+        "left"
+      ), R += g.measurePixelText(c, 1) + (E ? 6 : 10)), f && R + 16 < Ke - 2 && g.drawPixelText(
+        x,
+        f,
+        R,
+        T,
+        O.hi,
+        O.mid,
+        we.K0,
+        1,
+        "left"
+      );
+      const b = ie.itemsGained || [], K = c || f ? Ae + 10 : Ae + 3, y = Math.max(16, Xe - K), P = b.length ? Math.min(b.length, S < 72 ? 2 : S < 104 ? 3 : 4) : 0, Y = Ie.isCompact ? 3 : 5, G = P > 0 ? g.clamp(
+        Math.min(y, Math.floor((S - Y * (P - 1)) / P)),
+        16,
+        28
+      ) : 20, L = Math.round(K + Math.max(0, (y - G) * 0.5));
       b.slice(0, P).forEach((u, $) => {
         const V = _ + $ * (G + Y);
         if (V + G > Ke - 2) return;
-        const q = g.getTone(we, u.qualityTier >= 3 ? "VIOLET" : u.qualityTier === 2 ? "GOLD" : "CYAN");
+        const q = g.getTone(
+          we,
+          u.qualityTier >= 3 ? "VIOLET" : u.qualityTier === 2 ? "GOLD" : "CYAN"
+        );
         if (g.drawBeveledCard(x, V, L, G, G, we, q, {}), u.customIconRig)
           h.push({
             rig: u.customIconRig,
@@ -7223,7 +8820,15 @@ function jn(g, a, w, A) {
           });
         else {
           const J = Math.floor((G - 16) * 0.5);
-          g.drawMatrix16(x, u.iconKey || "sword", V + Math.max(0, J), L + Math.max(0, J), we, q, 1);
+          g.drawMatrix16(
+            x,
+            u.iconKey || "sword",
+            V + Math.max(0, J),
+            L + Math.max(0, J),
+            we,
+            q,
+            1
+          );
         }
       }), r = {
         vx: m,
@@ -7242,11 +8847,19 @@ function jn(g, a, w, A) {
       role: pe.roleText,
       cx: Math.round(r.vx * s),
       cy: Math.round(r.vy * o),
-      maxDrawW: Math.min(Math.round(ae.w * 0.26), Math.max(40, Math.round(r.maxVxRight * s))),
+      maxDrawW: Math.min(
+        Math.round(ae.w * 0.26),
+        Math.max(40, Math.round(r.maxVxRight * s))
+      ),
       maxDrawH: Math.max(44, Math.round(l * 0.86)),
       hdMain: !0,
       integerSnap: !0,
-      safeRect: { x0: 4, y0: 4, x1: Math.max(48, Math.round(r.maxVxRight * s)), y1: l },
+      safeRect: {
+        x0: 4,
+        y0: 4,
+        x1: Math.max(48, Math.round(r.maxVxRight * s)),
+        y1: l
+      },
       facing: 1,
       pose: r.pose,
       tSec: Re,
@@ -7284,7 +8897,12 @@ function jn(g, a, w, A) {
       ), W.fillStyle = B.hi, W.font = (Ie.isCompact ? "9.5px" : "10px") + ' "JetBrains Mono", "PingFang SC", sans-serif', W.fillText(String(m || ""), 8, i, Math.max(60, ae.w - 16));
     } else {
       const m = (ie.itemsGained || []).map((_) => `${_.name}×${_.delta}`).join(" · ");
-      W.fillText(String(m || ie.topic || "REWARD"), 8, i, Math.max(60, ae.w - 16));
+      W.fillText(
+        String(m || ie.topic || "REWARD"),
+        8,
+        i,
+        Math.max(60, ae.w - 16)
+      );
     }
     return W.restore(), { active: ee < (se || ce(fe)), mode: be };
   }
@@ -7331,7 +8949,15 @@ function Un(g, a, w, A) {
   function N(Se) {
     var _e;
     const ce = ((_e = Se == null ? void 0 : Se.delta) == null ? void 0 : _e.vignetteType) || "location";
-    return [{ id: `vig_${ce}`, atMs: 420, stopMs: ce === "crisis" ? 48 : 0, invMs: 0, type: `vignette_${ce}` }];
+    return [
+      {
+        id: `vig_${ce}`,
+        atMs: 420,
+        stopMs: ce === "crisis" ? 48 : 0,
+        invMs: 0,
+        type: `vignette_${ce}`
+      }
+    ];
   }
   function de(Se, ce, _e, Pe, Fe, Ve, W) {
     const C = a.getEffectivePalette((W == null ? void 0 : W.pal) || g.getPal()), ae = (W == null ? void 0 : W.paletteId) || g.prefs.paletteId || "octopath_hd2d", ee = (W == null ? void 0 : W.perfTier) || g.prefs.perfTier || "high", se = ce.width || 160, fe = ce.height || 48, re = ce.getContext("2d"), we = Ve.context, Le = Ve.delta, Ke = Le.vignetteType || "location";
@@ -7431,7 +9057,14 @@ function Un(g, a, w, A) {
     } else {
       g.drawWeather(re, se, fe, we.weather || "dust", ie, we.seed || 1, C, ee);
       const r = Math.max(pe.x0 + 12, Math.round(se * 0.16)), h = Math.min(40, Math.max(16, Math.round(se * 0.26))), s = Math.round(r + g.easeOutQuad(ye) * h);
-      U.push({ unit: x, vx: s, vy: Ie, facing: 1, pose: "walk", toneKey: "CYAN" });
+      U.push({
+        unit: x,
+        vx: s,
+        vy: Ie,
+        facing: 1,
+        pose: "walk",
+        toneKey: "CYAN"
+      });
     }
     re.fillStyle = C.K0, re.fillRect(0, fe - ke, se, ke), re.fillStyle = Ae.mid, re.fillRect(0, fe - ke, se, 1);
     const t = _e.w / se, B = _e.h / fe, O = Math.round(Ie * B);
@@ -7465,7 +9098,12 @@ function Un(g, a, w, A) {
       Math.floor(_e.w * 0.48)
     ), Se.fillStyle = C.K3, Se.font = (be.isCompact ? "bold 10px" : "bold 11px") + ' "JetBrains Mono", "PingFang SC", sans-serif', Se.textBaseline = "middle";
     const e = Le.subtitle ? `${Le.title} · ${Le.subtitle}` : Le.title;
-    return Se.fillText(String(e || ""), 8, _e.h - Math.round(ke * B * 0.48), Math.max(60, _e.w - 16)), Se.restore(), { active: Pe < (Fe || z(Ve)), vignetteType: Ke };
+    return Se.fillText(
+      String(e || ""),
+      8,
+      _e.h - Math.round(ke * B * 0.48),
+      Math.max(60, _e.w - 16)
+    ), Se.restore(), { active: Pe < (Fe || z(Ve)), vignetteType: Ke };
   }
   function Me() {
     v == null || v.clearCache();

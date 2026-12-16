@@ -78,31 +78,195 @@ function Ae(e) {
     ELEM_RAMPS: t.ELEM_RAMPS || {
       fire: { core: "#fff7d6", hi: "#ffb347", mid: "#e64935", dark: "#7a1f32", outline: "#381220" },
       ice: { core: "#f0fcff", hi: "#9cebff", mid: "#48a4db", dark: "#234a80", outline: "#162344" },
-      lightning: { core: "#f7fbff", hi: "#ffe96b", mid: "#569ef2", dark: "#30438a", outline: "#1a204a" },
-      poison: { core: "#f0ffba", hi: "#8be04e", mid: "#38995a", dark: "#254a42", outline: "#172928" },
+      lightning: {
+        core: "#f7fbff",
+        hi: "#ffe96b",
+        mid: "#569ef2",
+        dark: "#30438a",
+        outline: "#1a204a"
+      },
+      poison: {
+        core: "#f0ffba",
+        hi: "#8be04e",
+        mid: "#38995a",
+        dark: "#254a42",
+        outline: "#172928"
+      },
       holy: { core: "#fffdf2", hi: "#ffe57f", mid: "#e0a238", dark: "#8a5223", outline: "#3d2415" },
       void: { core: "#f7deff", hi: "#d678f2", mid: "#8638ba", dark: "#3f1c66", outline: "#1e1036" },
-      steel: { core: "#f5f8ff", hi: "#c9d7e8", mid: "#7d8fa8", dark: "#414b66", outline: "#1f2336" }
+      steel: {
+        core: "#f5f8ff",
+        hi: "#c9d7e8",
+        mid: "#7d8fa8",
+        dark: "#414b66",
+        outline: "#1f2336"
+      }
     },
     STAND_MATS: t.STAND_MATS || {
-      hero_walnut: { body: "#4a2e23", shade: "#2f1c18", bevel: "#7a4f38", trim: "#c99342", trimHi: "#ffe599", slot: "#21151c", outline: "#241418" },
-      ally_ivory: { body: "#5a5669", shade: "#393647", bevel: "#8b879e", trim: "#b8cde0", trimHi: "#eff7ff", slot: "#242233", outline: "#1e1b2e" },
-      foe_obsidian: { body: "#2e2b3d", shade: "#1c1a29", bevel: "#4b4761", trim: "#787b94", trimHi: "#b4bad4", slot: "#161421", outline: "#151221" },
-      boss_crimson: { body: "#36202c", shade: "#20131d", bevel: "#5c3142", trim: "#b83d4b", trimHi: "#ff969e", slot: "#1a1019", outline: "#1f101a" }
+      hero_walnut: {
+        body: "#4a2e23",
+        shade: "#2f1c18",
+        bevel: "#7a4f38",
+        trim: "#c99342",
+        trimHi: "#ffe599",
+        slot: "#21151c",
+        outline: "#241418"
+      },
+      ally_ivory: {
+        body: "#5a5669",
+        shade: "#393647",
+        bevel: "#8b879e",
+        trim: "#b8cde0",
+        trimHi: "#eff7ff",
+        slot: "#242233",
+        outline: "#1e1b2e"
+      },
+      foe_obsidian: {
+        body: "#2e2b3d",
+        shade: "#1c1a29",
+        bevel: "#4b4761",
+        trim: "#787b94",
+        trimHi: "#b4bad4",
+        slot: "#161421",
+        outline: "#151221"
+      },
+      boss_crimson: {
+        body: "#36202c",
+        shade: "#20131d",
+        bevel: "#5c3142",
+        trim: "#b83d4b",
+        trimHi: "#ff969e",
+        slot: "#1a1019",
+        outline: "#1f101a"
+      }
     },
     DIORAMA: t.DIORAMA || {
       atmo: {
-        day: { skyTop: "#3e6d9c", skyMid: "#689bc2", skyLow: "#b5cfe0", skyGlow: "#f2e4c2", cloudHi: "#f7f1e3", cloudLo: "#b9c9db", far1: "#6e87a8", far2: "#506788", farRim: "#c9dae6", haze: "#c4d6e0", beam: "rgba(255,244,205,0.13)", light: "#ffda78", lightCore: "#fff6d1", groundTint: "#3e5446", vigTint: "#253147" },
-        dusk: { skyTop: "#302b54", skyMid: "#6b4768", skyLow: "#c2705d", skyGlow: "#f0b26c", cloudHi: "#f5cfa0", cloudLo: "#8c5368", far1: "#594263", far2: "#3f2e4d", farRim: "#d99873", haze: "#b8766c", beam: "rgba(255,196,120,0.14)", light: "#ffbd59", lightCore: "#fff0bd", groundTint: "#3d333b", vigTint: "#24182e" },
-        night: { skyTop: "#121830", skyMid: "#1d284a", skyLow: "#2d3b61", skyGlow: "#43537d", cloudHi: "#5b6c94", cloudLo: "#222d4d", far1: "#263254", far2: "#1b2440", farRim: "#6276a6", haze: "#2f3e66", beam: "rgba(154,196,255,0.11)", light: "#ffaa44", lightCore: "#fff0b8", groundTint: "#1f283b", vigTint: "#101426" },
-        war: { skyTop: "#241a26", skyMid: "#4a262f", skyLow: "#8a3936", skyGlow: "#d16b43", cloudHi: "#b56352", cloudLo: "#3d222b", far1: "#422630", far2: "#2e1b24", farRim: "#c46a4d", haze: "#6e3636", beam: "rgba(255,134,76,0.13)", light: "#ff8a3d", lightCore: "#ffe29e", groundTint: "#2e2226", vigTint: "#1d1218" }
+        day: {
+          skyTop: "#3e6d9c",
+          skyMid: "#689bc2",
+          skyLow: "#b5cfe0",
+          skyGlow: "#f2e4c2",
+          cloudHi: "#f7f1e3",
+          cloudLo: "#b9c9db",
+          far1: "#6e87a8",
+          far2: "#506788",
+          farRim: "#c9dae6",
+          haze: "#c4d6e0",
+          beam: "rgba(255,244,205,0.13)",
+          light: "#ffda78",
+          lightCore: "#fff6d1",
+          groundTint: "#3e5446",
+          vigTint: "#253147"
+        },
+        dusk: {
+          skyTop: "#302b54",
+          skyMid: "#6b4768",
+          skyLow: "#c2705d",
+          skyGlow: "#f0b26c",
+          cloudHi: "#f5cfa0",
+          cloudLo: "#8c5368",
+          far1: "#594263",
+          far2: "#3f2e4d",
+          farRim: "#d99873",
+          haze: "#b8766c",
+          beam: "rgba(255,196,120,0.14)",
+          light: "#ffbd59",
+          lightCore: "#fff0bd",
+          groundTint: "#3d333b",
+          vigTint: "#24182e"
+        },
+        night: {
+          skyTop: "#121830",
+          skyMid: "#1d284a",
+          skyLow: "#2d3b61",
+          skyGlow: "#43537d",
+          cloudHi: "#5b6c94",
+          cloudLo: "#222d4d",
+          far1: "#263254",
+          far2: "#1b2440",
+          farRim: "#6276a6",
+          haze: "#2f3e66",
+          beam: "rgba(154,196,255,0.11)",
+          light: "#ffaa44",
+          lightCore: "#fff0b8",
+          groundTint: "#1f283b",
+          vigTint: "#101426"
+        },
+        war: {
+          skyTop: "#241a26",
+          skyMid: "#4a262f",
+          skyLow: "#8a3936",
+          skyGlow: "#d16b43",
+          cloudHi: "#b56352",
+          cloudLo: "#3d222b",
+          far1: "#422630",
+          far2: "#2e1b24",
+          farRim: "#c46a4d",
+          haze: "#6e3636",
+          beam: "rgba(255,134,76,0.13)",
+          light: "#ff8a3d",
+          lightCore: "#ffe29e",
+          groundTint: "#2e2226",
+          vigTint: "#1d1218"
+        }
       },
       biomes: {
-        ruins: { midDark: "#363b4d", midBase: "#565d70", midHi: "#8a91a3", accent: "#4d7a5c", accentHi: "#7da87e", groundA: "#4a4d5c", groundB: "#3a3d4d", groundLine: "#292b3b", groundHi: "#6b7082" },
-        forest: { midDark: "#1f3636", midBase: "#2f544a", midHi: "#537d62", accent: "#614334", accentHi: "#8f674b", groundA: "#3b4f41", groundB: "#4d4137", groundLine: "#27362e", groundHi: "#647858" },
-        town: { midDark: "#3d3442", midBase: "#695b66", midHi: "#9e8f94", accent: "#8f4641", accentHi: "#bd6c5e", groundA: "#54505e", groundB: "#444150", groundLine: "#2f2c3b", groundHi: "#787385" },
-        mountain: { midDark: "#333d54", midBase: "#52617d", midHi: "#889bb5", accent: "#d2e0eb", accentHi: "#f2f7fa", groundA: "#556075", groundB: "#434d63", groundLine: "#2c3447", groundHi: "#b8c9db" },
-        castle: { midDark: "#262436", midBase: "#3f3d54", midHi: "#6c6a85", accent: "#8f2c3c", accentHi: "#c44b57", groundA: "#3d3c4f", groundB: "#2f2e40", groundLine: "#201f2e", groundHi: "#5c5b73" }
+        ruins: {
+          midDark: "#363b4d",
+          midBase: "#565d70",
+          midHi: "#8a91a3",
+          accent: "#4d7a5c",
+          accentHi: "#7da87e",
+          groundA: "#4a4d5c",
+          groundB: "#3a3d4d",
+          groundLine: "#292b3b",
+          groundHi: "#6b7082"
+        },
+        forest: {
+          midDark: "#1f3636",
+          midBase: "#2f544a",
+          midHi: "#537d62",
+          accent: "#614334",
+          accentHi: "#8f674b",
+          groundA: "#3b4f41",
+          groundB: "#4d4137",
+          groundLine: "#27362e",
+          groundHi: "#647858"
+        },
+        town: {
+          midDark: "#3d3442",
+          midBase: "#695b66",
+          midHi: "#9e8f94",
+          accent: "#8f4641",
+          accentHi: "#bd6c5e",
+          groundA: "#54505e",
+          groundB: "#444150",
+          groundLine: "#2f2c3b",
+          groundHi: "#787385"
+        },
+        mountain: {
+          midDark: "#333d54",
+          midBase: "#52617d",
+          midHi: "#889bb5",
+          accent: "#d2e0eb",
+          accentHi: "#f2f7fa",
+          groundA: "#556075",
+          groundB: "#434d63",
+          groundLine: "#2c3447",
+          groundHi: "#b8c9db"
+        },
+        castle: {
+          midDark: "#262436",
+          midBase: "#3f3d54",
+          midHi: "#6c6a85",
+          accent: "#8f2c3c",
+          accentHi: "#c44b57",
+          groundA: "#3d3c4f",
+          groundB: "#2f2e40",
+          groundLine: "#201f2e",
+          groundHi: "#5c5b73"
+        }
       },
       toneShift: t.toneShift ?? 0
     }
@@ -118,17 +282,131 @@ const se = Object.freeze({
     K3: "#f5ecd9",
     DIORAMA: {
       atmo: {
-        day: { skyTop: "#315882", skyMid: "#5582ab", skyLow: "#9bb6cc", skyGlow: "#e6d3ad", cloudHi: "#ebe2cf", cloudLo: "#9eb0c4", far1: "#5a7291", far2: "#3f5473", farRim: "#b0c4d4", haze: "#a6bac9", beam: "rgba(255,236,184,0.14)", light: "#ffd066", lightCore: "#fff2c4", groundTint: "#33453b", vigTint: "#1a2336" },
-        dusk: { skyTop: "#241f42", skyMid: "#593757", skyLow: "#a85a4c", skyGlow: "#e09d58", cloudHi: "#e8bd8e", cloudLo: "#734154", far1: "#483354", far2: "#31223d", farRim: "#c78361", haze: "#9c5f58", beam: "rgba(255,184,105,0.15)", light: "#ffb347", lightCore: "#ffebb3", groundTint: "#302730", vigTint: "#1a1124" },
-        night: { skyTop: "#0d1226", skyMid: "#17203d", skyLow: "#253152", skyGlow: "#394870", cloudHi: "#4d5d85", cloudLo: "#1b2440", far1: "#1e2847", far2: "#151c36", farRim: "#546896", haze: "#263357", beam: "rgba(140,185,255,0.12)", light: "#ff9f38", lightCore: "#ffebad", groundTint: "#181f30", vigTint: "#0b0e1c" },
-        war: { skyTop: "#1c141f", skyMid: "#3d1e26", skyLow: "#782e2c", skyGlow: "#bd5a35", cloudHi: "#a15343", cloudLo: "#301a22", far1: "#361e26", far2: "#24141c", farRim: "#b35b40", haze: "#5c2b2b", beam: "rgba(255,120,66,0.14)", light: "#ff7d30", lightCore: "#ffd98c", groundTint: "#241a1e", vigTint: "#140c12" }
+        day: {
+          skyTop: "#315882",
+          skyMid: "#5582ab",
+          skyLow: "#9bb6cc",
+          skyGlow: "#e6d3ad",
+          cloudHi: "#ebe2cf",
+          cloudLo: "#9eb0c4",
+          far1: "#5a7291",
+          far2: "#3f5473",
+          farRim: "#b0c4d4",
+          haze: "#a6bac9",
+          beam: "rgba(255,236,184,0.14)",
+          light: "#ffd066",
+          lightCore: "#fff2c4",
+          groundTint: "#33453b",
+          vigTint: "#1a2336"
+        },
+        dusk: {
+          skyTop: "#241f42",
+          skyMid: "#593757",
+          skyLow: "#a85a4c",
+          skyGlow: "#e09d58",
+          cloudHi: "#e8bd8e",
+          cloudLo: "#734154",
+          far1: "#483354",
+          far2: "#31223d",
+          farRim: "#c78361",
+          haze: "#9c5f58",
+          beam: "rgba(255,184,105,0.15)",
+          light: "#ffb347",
+          lightCore: "#ffebb3",
+          groundTint: "#302730",
+          vigTint: "#1a1124"
+        },
+        night: {
+          skyTop: "#0d1226",
+          skyMid: "#17203d",
+          skyLow: "#253152",
+          skyGlow: "#394870",
+          cloudHi: "#4d5d85",
+          cloudLo: "#1b2440",
+          far1: "#1e2847",
+          far2: "#151c36",
+          farRim: "#546896",
+          haze: "#263357",
+          beam: "rgba(140,185,255,0.12)",
+          light: "#ff9f38",
+          lightCore: "#ffebad",
+          groundTint: "#181f30",
+          vigTint: "#0b0e1c"
+        },
+        war: {
+          skyTop: "#1c141f",
+          skyMid: "#3d1e26",
+          skyLow: "#782e2c",
+          skyGlow: "#bd5a35",
+          cloudHi: "#a15343",
+          cloudLo: "#301a22",
+          far1: "#361e26",
+          far2: "#24141c",
+          farRim: "#b35b40",
+          haze: "#5c2b2b",
+          beam: "rgba(255,120,66,0.14)",
+          light: "#ff7d30",
+          lightCore: "#ffd98c",
+          groundTint: "#241a1e",
+          vigTint: "#140c12"
+        }
       },
       biomes: {
-        ruins: { midDark: "#2c3040", midBase: "#495063", midHi: "#7b8294", accent: "#40694f", accentHi: "#6b946c", groundA: "#3e414f", groundB: "#303342", groundLine: "#212330", groundHi: "#5d6275" },
-        forest: { midDark: "#182b2c", midBase: "#26453e", midHi: "#446b54", accent: "#52372a", accentHi: "#7d5940", groundA: "#304237", groundB: "#40362e", groundLine: "#1f2b25", groundHi: "#54664a" },
-        town: { midDark: "#332b38", midBase: "#594d57", midHi: "#8c7e84", accent: "#7d3b37", accentHi: "#ab5e52", groundA: "#474352", groundB: "#383545", groundLine: "#262330", groundHi: "#696475" },
-        mountain: { midDark: "#293247", midBase: "#45536e", midHi: "#788ba6", accent: "#c0d0de", accentHi: "#e6eff5", groundA: "#485266", groundB: "#374054", groundLine: "#232a3b", groundHi: "#a4b7cc" },
-        castle: { midDark: "#1e1c2c", midBase: "#343247", midHi: "#5c5a75", accent: "#7d2433", accentHi: "#b3404c", groundA: "#323142", groundB: "#262536", groundLine: "#191826", groundHi: "#4e4d63" }
+        ruins: {
+          midDark: "#2c3040",
+          midBase: "#495063",
+          midHi: "#7b8294",
+          accent: "#40694f",
+          accentHi: "#6b946c",
+          groundA: "#3e414f",
+          groundB: "#303342",
+          groundLine: "#212330",
+          groundHi: "#5d6275"
+        },
+        forest: {
+          midDark: "#182b2c",
+          midBase: "#26453e",
+          midHi: "#446b54",
+          accent: "#52372a",
+          accentHi: "#7d5940",
+          groundA: "#304237",
+          groundB: "#40362e",
+          groundLine: "#1f2b25",
+          groundHi: "#54664a"
+        },
+        town: {
+          midDark: "#332b38",
+          midBase: "#594d57",
+          midHi: "#8c7e84",
+          accent: "#7d3b37",
+          accentHi: "#ab5e52",
+          groundA: "#474352",
+          groundB: "#383545",
+          groundLine: "#262330",
+          groundHi: "#696475"
+        },
+        mountain: {
+          midDark: "#293247",
+          midBase: "#45536e",
+          midHi: "#788ba6",
+          accent: "#c0d0de",
+          accentHi: "#e6eff5",
+          groundA: "#485266",
+          groundB: "#374054",
+          groundLine: "#232a3b",
+          groundHi: "#a4b7cc"
+        },
+        castle: {
+          midDark: "#1e1c2c",
+          midBase: "#343247",
+          midHi: "#5c5a75",
+          accent: "#7d2433",
+          accentHi: "#b3404c",
+          groundA: "#323142",
+          groundB: "#262536",
+          groundLine: "#191826",
+          groundHi: "#4e4d63"
+        }
       },
       toneShift: -0.08
     }
@@ -141,17 +419,131 @@ const se = Object.freeze({
     K3: "#faf5e8",
     DIORAMA: {
       atmo: {
-        day: { skyTop: "#4c80b0", skyMid: "#7cb0d4", skyLow: "#c6dfeb", skyGlow: "#faf0d2", cloudHi: "#fffaf0", cloudLo: "#c7d7e6", far1: "#7e99b8", far2: "#607a9c", farRim: "#dbe8f2", haze: "#d5e4eb", beam: "rgba(255,248,214,0.15)", light: "#ffe182", lightCore: "#fff9de", groundTint: "#4b6352", vigTint: "#2f3d54" },
-        dusk: { skyTop: "#3c3666", skyMid: "#7d567a", skyLow: "#d4846e", skyGlow: "#fac282", cloudHi: "#fce0b8", cloudLo: "#9e6478", far1: "#6a5275", far2: "#4e3c5e", farRim: "#ebac88", haze: "#c98b81", beam: "rgba(255,210,140,0.15)", light: "#ffc86e", lightCore: "#fff4c9", groundTint: "#4a3f48", vigTint: "#2e203b" },
-        night: { skyTop: "#182140", skyMid: "#26355e", skyLow: "#3a4c78", skyGlow: "#526594", cloudHi: "#6c7fab", cloudLo: "#2d3b61", far1: "#324169", far2: "#243052", farRim: "#758bbf", haze: "#3b4e7d", beam: "rgba(170,210,255,0.12)", light: "#ffb857", lightCore: "#fff3c4", groundTint: "#27324a", vigTint: "#161c33" },
-        war: { skyTop: "#302333", skyMid: "#5c323d", skyLow: "#9e4744", skyGlow: "#e37e54", cloudHi: "#c77563", cloudLo: "#4d2d38", far1: "#52323e", far2: "#3b2430", farRim: "#d67d60", haze: "#804444", beam: "rgba(255,148,92,0.14)", light: "#ff994d", lightCore: "#ffe8ad", groundTint: "#3b2d32", vigTint: "#261820" }
+        day: {
+          skyTop: "#4c80b0",
+          skyMid: "#7cb0d4",
+          skyLow: "#c6dfeb",
+          skyGlow: "#faf0d2",
+          cloudHi: "#fffaf0",
+          cloudLo: "#c7d7e6",
+          far1: "#7e99b8",
+          far2: "#607a9c",
+          farRim: "#dbe8f2",
+          haze: "#d5e4eb",
+          beam: "rgba(255,248,214,0.15)",
+          light: "#ffe182",
+          lightCore: "#fff9de",
+          groundTint: "#4b6352",
+          vigTint: "#2f3d54"
+        },
+        dusk: {
+          skyTop: "#3c3666",
+          skyMid: "#7d567a",
+          skyLow: "#d4846e",
+          skyGlow: "#fac282",
+          cloudHi: "#fce0b8",
+          cloudLo: "#9e6478",
+          far1: "#6a5275",
+          far2: "#4e3c5e",
+          farRim: "#ebac88",
+          haze: "#c98b81",
+          beam: "rgba(255,210,140,0.15)",
+          light: "#ffc86e",
+          lightCore: "#fff4c9",
+          groundTint: "#4a3f48",
+          vigTint: "#2e203b"
+        },
+        night: {
+          skyTop: "#182140",
+          skyMid: "#26355e",
+          skyLow: "#3a4c78",
+          skyGlow: "#526594",
+          cloudHi: "#6c7fab",
+          cloudLo: "#2d3b61",
+          far1: "#324169",
+          far2: "#243052",
+          farRim: "#758bbf",
+          haze: "#3b4e7d",
+          beam: "rgba(170,210,255,0.12)",
+          light: "#ffb857",
+          lightCore: "#fff3c4",
+          groundTint: "#27324a",
+          vigTint: "#161c33"
+        },
+        war: {
+          skyTop: "#302333",
+          skyMid: "#5c323d",
+          skyLow: "#9e4744",
+          skyGlow: "#e37e54",
+          cloudHi: "#c77563",
+          cloudLo: "#4d2d38",
+          far1: "#52323e",
+          far2: "#3b2430",
+          farRim: "#d67d60",
+          haze: "#804444",
+          beam: "rgba(255,148,92,0.14)",
+          light: "#ff994d",
+          lightCore: "#ffe8ad",
+          groundTint: "#3b2d32",
+          vigTint: "#261820"
+        }
       },
       biomes: {
-        ruins: { midDark: "#42485c", midBase: "#666e82", midHi: "#9ba2b5", accent: "#5c8c6c", accentHi: "#8fba90", groundA: "#575b6b", groundB: "#464a5c", groundLine: "#343747", groundHi: "#7c8194" },
-        forest: { midDark: "#284544", midBase: "#3b665a", midHi: "#649174", accent: "#735140", accentHi: "#a3785b", groundA: "#485e4e", groundB: "#5c4e43", groundLine: "#32453b", groundHi: "#758c68" },
-        town: { midDark: "#4b4152", midBase: "#7a6b78", midHi: "#b0a0a6", accent: "#a3544e", accentHi: "#d17e70", groundA: "#635f6e", groundB: "#524f61", groundLine: "#3c394a", groundHi: "#8a8599" },
-        mountain: { midDark: "#3f4b66", midBase: "#627391", midHi: "#9badc7", accent: "#e0ecf5", accentHi: "#f7fbff", groundA: "#647187", groundB: "#505c75", groundLine: "#384259", groundHi: "#c9d9eb" },
-        castle: { midDark: "#312f45", midBase: "#4d4b66", midHi: "#7c7a96", accent: "#a33748", accentHi: "#d65a66", groundA: "#4b4a5e", groundB: "#3b3a4f", groundLine: "#2a293b", groundHi: "#6c6b85" }
+        ruins: {
+          midDark: "#42485c",
+          midBase: "#666e82",
+          midHi: "#9ba2b5",
+          accent: "#5c8c6c",
+          accentHi: "#8fba90",
+          groundA: "#575b6b",
+          groundB: "#464a5c",
+          groundLine: "#343747",
+          groundHi: "#7c8194"
+        },
+        forest: {
+          midDark: "#284544",
+          midBase: "#3b665a",
+          midHi: "#649174",
+          accent: "#735140",
+          accentHi: "#a3785b",
+          groundA: "#485e4e",
+          groundB: "#5c4e43",
+          groundLine: "#32453b",
+          groundHi: "#758c68"
+        },
+        town: {
+          midDark: "#4b4152",
+          midBase: "#7a6b78",
+          midHi: "#b0a0a6",
+          accent: "#a3544e",
+          accentHi: "#d17e70",
+          groundA: "#635f6e",
+          groundB: "#524f61",
+          groundLine: "#3c394a",
+          groundHi: "#8a8599"
+        },
+        mountain: {
+          midDark: "#3f4b66",
+          midBase: "#627391",
+          midHi: "#9badc7",
+          accent: "#e0ecf5",
+          accentHi: "#f7fbff",
+          groundA: "#647187",
+          groundB: "#505c75",
+          groundLine: "#384259",
+          groundHi: "#c9d9eb"
+        },
+        castle: {
+          midDark: "#312f45",
+          midBase: "#4d4b66",
+          midHi: "#7c7a96",
+          accent: "#a33748",
+          accentHi: "#d65a66",
+          groundA: "#4b4a5e",
+          groundB: "#3b3a4f",
+          groundLine: "#2a293b",
+          groundHi: "#6c6b85"
+        }
       },
       toneShift: 0.08
     }
@@ -528,7 +920,23 @@ function vn(e, t, n, a) {
     w: Math.max(16, o - p * 2),
     h: Math.max(16, i - K - k)
   };
-  return { w: r, h: s, vw: o, vh: i, scaleX: f, scaleY: c, scale: l, pxScale: m, tier: u, isNarrow: d, isCompact: g, padX: p, padTop: K, padBot: k, safeBox: W };
+  return {
+    w: r,
+    h: s,
+    vw: o,
+    vh: i,
+    scaleX: f,
+    scaleY: c,
+    scale: l,
+    pxScale: m,
+    tier: u,
+    isNarrow: d,
+    isCompact: g,
+    padX: p,
+    padTop: K,
+    padBot: k,
+    safeBox: W
+  };
 }
 function Hn(e, t, n, a, r) {
   if (!r) return { x: e, y: t, fitScale: 1, clampedX: !1, clampedY: !1 };
@@ -606,7 +1014,14 @@ const nt = /* @__PURE__ */ new Set([
       "shadow_rift",
       "none"
     ],
-    allowedAftermaths: ["sparks_chips", "dust_debris", "embers_smoke", "crystal_shards", "acid_drip", "shock_motes"],
+    allowedAftermaths: [
+      "sparks_chips",
+      "dust_debris",
+      "embers_smoke",
+      "crystal_shards",
+      "acid_drip",
+      "shock_motes"
+    ],
     semanticRules: [],
     palettePatch: null
   },
@@ -614,7 +1029,13 @@ const nt = /* @__PURE__ */ new Set([
     id: "alchemy_ext",
     label: "炼金火器",
     allowedWindups: ["reticle_lock", "converge", "pulse_charge"],
-    allowedTrajectories: ["arc_lob", "ballistic_scatter", "tether_lash", "hammer_smash", "wrap_shield"],
+    allowedTrajectories: [
+      "arc_lob",
+      "ballistic_scatter",
+      "tether_lash",
+      "hammer_smash",
+      "wrap_shield"
+    ],
     allowedMaterials: ["steel", "thermal_smoke", "caustic_mist", "thermal_flame"],
     allowedImpacts: ["flame_spire", "toxic_bloom", "shock_ring"],
     allowedAftermaths: ["embers_smoke", "acid_drip", "sparks_chips"],
@@ -873,7 +1294,13 @@ const In = "2.8.1", ot = ["none", "cq02", "px1", "selout", "rim"], it = [
   "hair",
   "accessory",
   "static"
-], be = new Set(it), at = new Set(ot), st = /* @__PURE__ */ new Set(["sheen_sweep", "flicker", "pulse_expand", "jitter_arc", "spin_slash"]), ct = /* @__PURE__ */ new Set(["normal", "add", "screen"]);
+], be = new Set(it), at = new Set(ot), st = /* @__PURE__ */ new Set([
+  "sheen_sweep",
+  "flicker",
+  "pulse_expand",
+  "jitter_arc",
+  "spin_slash"
+]), ct = /* @__PURE__ */ new Set(["normal", "add", "screen"]);
 function _(e, t) {
   const n = Number(e);
   return Number.isFinite(n) ? n : t;
@@ -985,7 +1412,11 @@ function re(e, t) {
   const [n, a, r, s] = Z(e || "#888888"), [o, i, f] = ft(n, a, r), c = _(t == null ? void 0 : t.hueShiftHi, 14), l = _(t == null ? void 0 : t.hueShiftLo, 18), m = _(t == null ? void 0 : t.warmHue, 52), u = _(t == null ? void 0 : t.coolHue, 265), d = (R, y, A) => {
     const [H, O, v] = dt(R, G(y, 0, 1), G(A, 0.05, 0.97));
     return Ye(H, O, v, s);
-  }, g = f >= 0.72 && i <= 0.32, p = i > 0.06 ? xe(o, m, c) : o, K = g ? 238 : i > 0.06 ? xe(o, u, l) : 246, k = g ? 245 : i > 0.06 ? xe(o, u, l * 1.4) : 252, W = d(p, g ? i * 0.55 : i * 0.88, Math.min(0.96, f + 0.15 + (1 - f) * 0.14)), h = Ye(n, a, r, s), x = d(
+  }, g = f >= 0.72 && i <= 0.32, p = i > 0.06 ? xe(o, m, c) : o, K = g ? 238 : i > 0.06 ? xe(o, u, l) : 246, k = g ? 245 : i > 0.06 ? xe(o, u, l * 1.4) : 252, W = d(
+    p,
+    g ? i * 0.55 : i * 0.88,
+    Math.min(0.96, f + 0.15 + (1 - f) * 0.14)
+  ), h = Ye(n, a, r, s), x = d(
     K,
     g ? G(i * 0.45 + 0.07, 0.07, 0.22) : G(i * 1.02, 0, Math.min(0.85, i + 0.06)),
     g ? G(f - 0.16, 0.46, 0.78) : Math.max(0.15, f - 0.14)
@@ -1083,7 +1514,10 @@ function mt(e, t = "flicker", n) {
           g[b][K] = d % 2 === 1 && W && f && (K + d) % 4 === 0 ? f : k;
         }
     else if (t === "pulse_expand") {
-      const K = (i === 4 ? [1, 1.08, 1.15, 1.05] : Array.from({ length: i }, (h, x) => 1 + 0.16 * Math.sin(x / Math.max(1, i - 1) * Math.PI)))[d] ?? 1, k = (r - 1) * 0.5, W = (s - 1) * 0.5;
+      const K = (i === 4 ? [1, 1.08, 1.15, 1.05] : Array.from(
+        { length: i },
+        (h, x) => 1 + 0.16 * Math.sin(x / Math.max(1, i - 1) * Math.PI)
+      ))[d] ?? 1, k = (r - 1) * 0.5, W = (s - 1) * 0.5;
       for (let h = 0; h < s; h++)
         for (let x = 0; x < r; x++) {
           const b = Math.round(W + (h - W) / K), M = Math.round(k + (x - k) / K), R = m(b, M);
@@ -1162,7 +1596,9 @@ function je(e) {
         continue;
       }
       const i = r.get(s.parentId);
-      typeof s.attachSocket == "string" && s.attachSocket && (!X(i.sockets) || !i.sockets[s.attachSocket]) && n.push(`layer ${o} references missing socket "${s.attachSocket}" on parent ${s.parentId}`);
+      typeof s.attachSocket == "string" && s.attachSocket && (!X(i.sockets) || !i.sockets[s.attachSocket]) && n.push(
+        `layer ${o} references missing socket "${s.attachSocket}" on parent ${s.parentId}`
+      );
       const f = /* @__PURE__ */ new Set([o]);
       let c = i;
       for (; c && typeof c.parentId == "string" && c.parentId; ) {
@@ -1321,7 +1757,11 @@ function bt(e, t) {
       a = !0;
       break;
     }
-  return a ? n.map((r, s) => ({ l: r, idx: s, z: typeof r.zIndex == "number" && Number.isFinite(r.zIndex) ? r.zIndex : s })).sort((r, s) => r.z !== s.z ? r.z - s.z : r.idx - s.idx).map((r) => r.l) : n;
+  return a ? n.map((r, s) => ({
+    l: r,
+    idx: s,
+    z: typeof r.zIndex == "number" && Number.isFinite(r.zIndex) ? r.zIndex : s
+  })).sort((r, s) => r.z !== s.z ? r.z - s.z : r.idx - s.idx).map((r) => r.l) : n;
 }
 function Le(e, t, n, a, r, s, o) {
   if (s <= 0) return;
@@ -1617,7 +2057,11 @@ function Nn(e) {
         const S = l.layers.find((w) => w.id === u.isolatedLayerId), I = S ? ye(S, u) : [], { gw: T, gh: N } = q(I);
         if (W = Math.max(1, (T + 2) * d + g * 2), h = Math.max(1, (N + 2) * d + g * 2), x = S ? [S] : [], b = /* @__PURE__ */ new Map(), S) {
           const w = [1, 0, 0, 1, 1, 1];
-          b.set(S.id, { mat: w, inv: [1, 0, 0, 1, -1, -1], opacity: G(S.opacity, 0, 1) });
+          b.set(S.id, {
+            mat: w,
+            inv: [1, 0, 0, 1, -1, -1],
+            opacity: G(S.opacity, 0, 1)
+          });
         }
       } else
         W = Math.max(1, Math.round(l.stageW * d) + g * 2), h = Math.max(1, Math.round(l.stageH * d) + g * 2), x = bt(l.layers), b = Re(l, {
@@ -1708,7 +2152,14 @@ function St(e, t) {
     for (let p = 0; p < r; p++)
       J(V(a, g, p)) || (p < i && (i = p), p > c && (c = p), g < f && (f = g), g > l && (l = g));
   if (c < i || l < f)
-    return { grid: o ? [["."]] : ["."], offsetX: 0, offsetY: 0, width: 1, height: 1, empty: !0 };
+    return {
+      grid: o ? [["."]] : ["."],
+      offsetX: 0,
+      offsetY: 0,
+      width: 1,
+      height: 1,
+      empty: !0
+    };
   const m = c - i + 1 + n * 2, u = l - f + 1 + n * 2;
   if (o) {
     const g = [];
@@ -1720,7 +2171,14 @@ function St(e, t) {
       }
       g.push(k);
     }
-    return { grid: g, offsetX: i - n, offsetY: f - n, width: m, height: u, empty: !1 };
+    return {
+      grid: g,
+      offsetX: i - n,
+      offsetY: f - n,
+      width: m,
+      height: u,
+      empty: !1
+    };
   }
   const d = [];
   for (let g = 0; g < u; g++) {
@@ -1732,7 +2190,14 @@ function St(e, t) {
     }
     d.push(K);
   }
-  return { grid: d, offsetX: i - n, offsetY: f - n, width: m, height: u, empty: !1 };
+  return {
+    grid: d,
+    offsetX: i - n,
+    offsetY: f - n,
+    width: m,
+    height: u,
+    empty: !1
+  };
 }
 function _t(e, t, n, a) {
   const r = (a == null ? void 0 : a.frameIndex) !== void 0 && Array.isArray(e.frames) && e.frames[a.frameIndex] ? e.frames[a.frameIndex] : e.grid, { gw: s, gh: o } = q(r), i = new Uint8Array(s * o), f = [], c = { minX: s, minY: o, maxX: -1, maxY: -1 };
@@ -1740,7 +2205,16 @@ function _t(e, t, n, a) {
     return { coords: f, mask: i, width: s, height: o, bounds: c };
   const l = V(r, n, t);
   if (J(l)) return { coords: f, mask: i, width: s, height: o, bounds: c };
-  const m = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]], u = [[t, n]];
+  const m = [
+    [-1, 0],
+    [1, 0],
+    [0, -1],
+    [0, 1],
+    [-1, -1],
+    [1, -1],
+    [-1, 1],
+    [1, 1]
+  ], u = [[t, n]];
   for (; u.length > 0; ) {
     const d = u.pop(), g = d[0], p = d[1];
     if (g < 0 || g >= s || p < 0 || p >= o) continue;
@@ -2041,14 +2515,25 @@ function Ht(e, t, n, a) {
         );
         for (let w = 0; w <= N; w++) {
           const Y = w / N, L = 1 - Y;
-          A.push([L * L * H + 2 * L * Y * v + Y * Y * I, L * L * O + 2 * L * Y * S + Y * Y * T]);
+          A.push([
+            L * L * H + 2 * L * Y * v + Y * Y * I,
+            L * L * O + 2 * L * Y * S + Y * Y * T
+          ]);
         }
       }
       if (h.filled === !0 && A.length >= 3)
         k(A, !0, b, M);
       else
         for (let H = 0; H + 1 < A.length; H++)
-          d(A[H][0], A[H][1], A[H + 1][0], A[H + 1][1], R, b, M);
+          d(
+            A[H][0],
+            A[H][1],
+            A[H + 1][0],
+            A[H + 1][1],
+            R,
+            b,
+            M
+          );
     } else if (x === "diamond") {
       const y = Math.round(_(h.cx ?? h.x, r * 0.5)), A = Math.round(_(h.cy ?? h.y, s * 0.5)), H = G(Math.round(_(h.r, 2)), 1, 64), O = h.filled !== !1;
       for (let v = -H; v <= H; v++) {
@@ -2141,7 +2626,13 @@ function Xn(e, t) {
   }
   return s ? o : o.map((f) => f.join(""));
 }
-const Rt = "2.1.0-socket-contract", Me = "MVU_CUSTOM_PROC_PARTS_V2", ke = "MVU_CUSTOM_PROC_DISABLE_BUILTIN_V2", Ot = Object.freeze(["head", "torso", "legs", "hand", "back"]), ge = Object.freeze({
+const Rt = "2.1.0-socket-contract", Me = "MVU_CUSTOM_PROC_PARTS_V2", ke = "MVU_CUSTOM_PROC_DISABLE_BUILTIN_V2", Ot = Object.freeze([
+  "head",
+  "torso",
+  "legs",
+  "hand",
+  "back"
+]), ge = Object.freeze({
   head: "头部/头饰",
   torso: "躯干/服饰",
   legs: "下肢/战靴",
@@ -2196,7 +2687,9 @@ function pe(e, t) {
 }
 function Je(e) {
   const t = `${String(e && e.id || "")} ${String(e && e.name || "")}`.toLowerCase();
-  return /back|cloak|wing|tail|cape|scarf|banner|披风|后摆|翼|背|旗|披巾/.test(t) ? "back" : /torso|body|outfit|躯干|服饰|礼服|甲|袍|衣/.test(t) ? "torso" : /leg|boot|thigh|下肢|腿|靴/.test(t) ? "legs" : /weapon|blade|sword|staff|gun|bow|axe|spear|gauntlet|arm|gear_|武器|主手|剑|刀|杖|弓|拳套/.test(t) ? "hand" : "head";
+  return /back|cloak|wing|tail|cape|scarf|banner|披风|后摆|翼|背|旗|披巾/.test(t) ? "back" : /torso|body|outfit|躯干|服饰|礼服|甲|袍|衣/.test(t) ? "torso" : /leg|boot|thigh|下肢|腿|靴/.test(t) ? "legs" : /weapon|blade|sword|staff|gun|bow|axe|spear|gauntlet|arm|gear_|武器|主手|剑|刀|杖|弓|拳套/.test(
+    t
+  ) ? "hand" : "head";
 }
 function Ee(e) {
   if (!Array.isArray(e) || !e.length) return [];
@@ -2384,15 +2877,32 @@ function Gt(e, t = "", n) {
       const g = d.baked.length, p = ((m = d.baked[0]) == null ? void 0 : m.length) ?? 1, K = d.origWorldX, k = d.origWorldY;
       if (d.slot === "torso") {
         d.sockets = {
-          neck: { x: Number((u.neckX - K).toFixed(3)), y: Number((u.neckY - k).toFixed(3)) },
-          back: { x: Number((u.backX - K).toFixed(3)), y: Number((u.backY - k).toFixed(3)) },
-          hand: { x: Number((u.handX - K).toFixed(3)), y: Number((u.handY - k).toFixed(3)) }
+          neck: {
+            x: Number((u.neckX - K).toFixed(3)),
+            y: Number((u.neckY - k).toFixed(3))
+          },
+          back: {
+            x: Number((u.backX - K).toFixed(3)),
+            y: Number((u.backY - k).toFixed(3))
+          },
+          hand: {
+            x: Number((u.handX - K).toFixed(3)),
+            y: Number((u.handY - k).toFixed(3))
+          }
         }, d.hasIntegratedLegs = !u.hasLegsLayer;
-        const W = u.hasLegsLayer ? ie(u.waistX - K, u.waistY - k, p, g) : { pivotX: ee((u.neckX - K) / p), pivotY: 0.9, attachOffsetX: 0, attachOffsetY: 0 };
+        const W = u.hasLegsLayer ? ie(u.waistX - K, u.waistY - k, p, g) : {
+          pivotX: ee((u.neckX - K) / p),
+          pivotY: 0.9,
+          attachOffsetX: 0,
+          attachOffsetY: 0
+        };
         d.pivotX = W.pivotX, d.pivotY = W.pivotY, d.attachOffsetX = W.attachOffsetX, d.attachOffsetY = W.attachOffsetY;
       } else if (d.slot === "legs")
         d.sockets = {
-          waist: { x: Number((u.waistX - K).toFixed(3)), y: Number((u.waistY - k).toFixed(3)) }
+          waist: {
+            x: Number((u.waistX - K).toFixed(3)),
+            y: Number((u.waistY - k).toFixed(3))
+          }
         }, d.pivotX = ee((u.waistX - K) / p), d.pivotY = 0.9, d.attachOffsetX = 0, d.attachOffsetY = 0, d.hasIntegratedLegs = !1;
       else if (d.slot === "head") {
         const W = ie(u.neckX - K, u.neckY - k, p, g);
@@ -3056,7 +3566,14 @@ function Et(e, t, n, a, r = {}) {
   var $;
   const s = e || {}, o = s.headBase || (s.blushMode === "none" ? "male" : "female"), i = s.faceSlot || "smile", f = s.garbSlot || "neutral", c = s.headSlot || "none", l = s.backSlot || "none", u = (s.poseState || "stand") === "downed", d = Number(s.seed || r.seed || 0) >>> 0, g = String(s.arch || s.archetype || "human"), p = a ? String(a).toUpperCase() : "", K = s.colorTheme ? String(s.colorTheme).toUpperCase() : "", k = He(p) ? p : He(K) ? K : "NEUTRAL", W = Object.assign({}, r.customColors || {});
   (o === "male" || s.blushMode === "none") && (W.blush = "none");
-  const { cqPalette: h, mvuPalette: x } = Yt(t, n, k, u, W, d), b = r.partLib ?? null, M = b !== null && b.isBuiltinDisabled(), R = (F, D) => {
+  const { cqPalette: h, mvuPalette: x } = Yt(
+    t,
+    n,
+    k,
+    u,
+    W,
+    d
+  ), b = r.partLib ?? null, M = b !== null && b.isBuiltinDisabled(), R = (F, D) => {
     if (!b) return null;
     if (D && String(D).startsWith("cpart:")) return b.getPart(D);
     if (M && D !== "none") {
@@ -3064,7 +3581,11 @@ function Et(e, t, n, a, r = {}) {
       if (B.length > 0) return B[0] ?? null;
     }
     return null;
-  }, y = R("torso", f), A = R("head", c), H = R("back", l), v = r.fallbackSilhouette !== !1 && !M ? Ft(o, d || et(`${o}|${i}|${k}|${g}`), g) : null, S = !M && !y ? Lt(u, v ? v.bodyVariant : -1) : null, I = S ? S.ox : 31, T = S ? S.oy : 42, N = y ? y.grid : S ? S.grid : [["."]], w = [], Y = (($ = N[0]) == null ? void 0 : $.length) || 12, L = N.length || 10, z = y && y.sockets ? {
+  }, y = R("torso", f), A = R("head", c), H = R("back", l), v = r.fallbackSilhouette !== !1 && !M ? Ft(
+    o,
+    d || et(`${o}|${i}|${k}|${g}`),
+    g
+  ) : null, S = !M && !y ? Lt(u, v ? v.bodyVariant : -1) : null, I = S ? S.ox : 31, T = S ? S.oy : 42, N = y ? y.grid : S ? S.grid : [["."]], w = [], Y = (($ = N[0]) == null ? void 0 : $.length) || 12, L = N.length || 10, z = y && y.sockets ? {
     origin70: {
       x: (y.sockets.neck ? y.sockets.neck.x : Y * 0.5) - 38,
       y: (y.sockets.neck ? y.sockets.neck.y : 0) - 42
@@ -3167,7 +3688,12 @@ function Et(e, t, n, a, r = {}) {
       grid: A.grid
     });
   else if (!M) {
-    const F = Xt(o, i, !!r.blinking, r.scanStep || 0);
+    const F = Xt(
+      o,
+      i,
+      !!r.blinking,
+      r.scanStep || 0
+    );
     w.push({
       id: "head_base",
       name: `中性裸脸底模·${o}`,
@@ -3539,7 +4065,10 @@ function Cn(e) {
         panel: "HP:64 | AC:16 | DC:14",
         keywords: ["自定义Rig", `${r.stageW}x${r.stageH}`],
         details: [
-          { k: "外观武装", v: `来自 CQPixelEngine v2.1 工坊导入，共 ${r.layers.length} 个骨骼部件层` },
+          {
+            k: "外观武装",
+            v: `来自 CQPixelEngine v2.1 工坊导入，共 ${r.layers.length} 个骨骼部件层`
+          },
           { k: "典型台词", v: "已自动适配 02_character 剧场骨骼管线。" }
         ]
       },
@@ -3780,7 +4309,9 @@ function _e(e, t = 24, n = 24, a) {
   else if (Array.isArray(e.grid) && e.grid.length > 0) {
     const s = Math.max(
       1,
-      ...e.grid.map((o) => typeof o == "string" || Array.isArray(o) ? o.length : 0)
+      ...e.grid.map(
+        (o) => typeof o == "string" || Array.isArray(o) ? o.length : 0
+      )
     );
     e.grid = e.grid.map(
       (o) => typeof o == "string" ? o.length >= s ? o.slice(0, s) : o + ".".repeat(s - o.length) : o
@@ -3862,7 +4393,12 @@ function Bn(e, t = {}) {
     if (!c) throw new Error("世界观资产 JSON 缺少 rig 对象");
     if (c.stageW = Number(c.stageW) || (f === "items" ? 20 : 24), c.stageH = Number(c.stageH) || (f === "items" ? 20 : 24), Array.isArray(c.layers))
       for (const p of c.layers)
-        X(p) && _e(p, Number(c.stageW), Number(c.stageH), t.semanticCodec);
+        X(p) && _e(
+          p,
+          Number(c.stageW),
+          Number(c.stageH),
+          t.semanticCodec
+        );
     const l = le(c);
     if (!l.layers.length) throw new Error("世界观资产 Rig 不包含任何图层");
     l.mvuPalette = we(l.palette);

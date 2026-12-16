@@ -1,13 +1,49 @@
-import { E as Ge, F as et, G as fn, H as rt, i as ze, I as An, J as Ft, K as yt, L as tt, M as En, N as Rn, O as hn, Q as ut, R as Tn, S as Ln, B as Ot, q as Ke, T as In, U as Bt, V as Nt, D as $n, X as Pn, Y as On, Z as Nn, _ as Yt, $ as Yn, a0 as Dn, a1 as jt, x as Hn, a2 as Xn, a3 as Vt, a4 as Bn, a5 as Gt } from "./subapiPainter-IhO6JaCV.js";
-import { C as Wn } from "./index-BYDnKNwn.js";
+import { E as Ge, F as et, G as fn, H as rt, i as ze, I as An, J as Ft, K as yt, L as tt, M as En, N as Rn, O as hn, Q as ut, R as Tn, S as Ln, B as Ot, q as Ke, T as In, U as Bt, V as Nt, D as $n, X as Pn, Y as On, Z as Nn, _ as Yt, $ as Yn, a0 as Dn, a1 as jt, x as Hn, a2 as Xn, a3 as Vt, a4 as Bn, a5 as Gt } from "./subapiPainter-CV-SB0mD.js";
+import { C as Wn } from "./index-CcXYOcmt.js";
 const Wt = /<(think|thinking|thought|reasoning|analysis)[^>]*>[\s\S]*?<\/\1\s*>/gi, gt = Object.freeze({ ox: 22, oy: 20, w: 32, h: 32 }), Ut = Object.freeze({
-  head_top: { x: 38, y: 29, alignX: "center", alignY: "bottom", desc: "头顶最高点（默认底边对齐）" },
-  head_upper: { x: 38, y: 35, alignX: "center", alignY: "bottom", desc: "帽檐额线基准（底边紧贴额头覆盖发际线，不悬浮）" },
-  head_brow: { x: 38, y: 33, alignX: "center", alignY: "top", desc: "眉额/护目镜横带基准（默认顶边对齐）" },
+  head_top: {
+    x: 38,
+    y: 29,
+    alignX: "center",
+    alignY: "bottom",
+    desc: "头顶最高点（默认底边对齐）"
+  },
+  head_upper: {
+    x: 38,
+    y: 35,
+    alignX: "center",
+    alignY: "bottom",
+    desc: "帽檐额线基准（底边紧贴额头覆盖发际线，不悬浮）"
+  },
+  head_brow: {
+    x: 38,
+    y: 33,
+    alignX: "center",
+    alignY: "top",
+    desc: "眉额/护目镜横带基准（默认顶边对齐）"
+  },
   head_center: { x: 38, y: 36, alignX: "center", alignY: "center", desc: "头部几何中心" },
-  head_full: { x: 38, y: 42, alignX: "center", alignY: "bottom", desc: "全覆头盔/骑士面甲基准（底边对齐下巴，完整包裹头与脸）" },
-  face_mask: { x: 38, y: 42, alignX: "center", alignY: "bottom", desc: "面具/呼吸阀/下半脸面罩基准（底边对齐下巴，自动豁免挖眼）" },
-  hair_crown: { x: 38, y: 27, alignX: "center", alignY: "top", desc: "头部前上覆层起点（顺颊包裹）" },
+  head_full: {
+    x: 38,
+    y: 42,
+    alignX: "center",
+    alignY: "bottom",
+    desc: "全覆头盔/骑士面甲基准（底边对齐下巴，完整包裹头与脸）"
+  },
+  face_mask: {
+    x: 38,
+    y: 42,
+    alignX: "center",
+    alignY: "bottom",
+    desc: "面具/呼吸阀/下半脸面罩基准（底边对齐下巴，自动豁免挖眼）"
+  },
+  hair_crown: {
+    x: 38,
+    y: 27,
+    alignX: "center",
+    alignY: "top",
+    desc: "头部前上覆层起点（顺颊包裹）"
+  },
   hair_nape: { x: 38, y: 28, alignX: "center", alignY: "top", desc: "头部后下覆层起点" },
   neck_top: { x: 38, y: 42, alignX: "center", alignY: "top", desc: "颈部衔接点（躯干起点）" },
   back_center: { x: 36, y: 38, alignX: "center", alignY: "center", desc: "背部居中基准" },
@@ -125,7 +161,11 @@ function Un(e, o, t, n, r, a = null, i = ".") {
       }
       h >= v && (u = (v + h + 1) * 0.5);
     }
-    const d = Math.round(x === "left" ? b.x : x === "right" ? b.x - t : b.x - u) + k, f = Math.round(M === "top" ? b.y : M === "bottom" ? b.y - n : b.y - n / 2) + w;
+    const d = Math.round(
+      x === "left" ? b.x : x === "right" ? b.x - t : b.x - u
+    ) + k, f = Math.round(
+      M === "top" ? b.y : M === "bottom" ? b.y - n : b.y - n / 2
+    ) + w;
     return { oxVal: d, oyVal: f, anchorUsed: l };
   }
   return {
@@ -172,17 +212,127 @@ const Jn = Object.freeze({
     eye: ["e", "q", "E"]
   },
   slots: {
-    head_base: { label: "基础面容底模", socket: "torso.origin70", zIndex: 30, mode: "frozen_chassis", maxW: 12, maxH: 8, ox: 32, oy: 34, defaultAnchor: "head_center" },
-    hair_back: { label: "头部后层", socket: "head_base.origin70", zIndex: 15, mode: "semantic_grid", maxW: 28, maxH: 25, ox: 20, oy: 26, defaultAnchor: "hair_nape" },
-    hair_front: { label: "头部前层", socket: "head_base.origin70", zIndex: 40, mode: "semantic_grid", maxW: 22, maxH: 16, ox: 28, oy: 27, defaultAnchor: "hair_crown" },
-    face_mask: { label: "面罩/护目层", socket: "head_base.origin70", zIndex: 44, mode: "semantic_grid", maxW: 16, maxH: 10, ox: 30, oy: 34, defaultAnchor: "face_mask" },
-    headwear: { label: "头部外覆层", socket: "head_base.origin70", zIndex: 45, mode: "semantic_grid", maxW: 28, maxH: 22, ox: 23, oy: 22, defaultAnchor: "head_upper" },
-    torso: { label: "躯干主体层", socket: "root", zIndex: 20, mode: "semantic_grid", maxW: 20, maxH: 13, ox: 30, oy: 42, defaultAnchor: "neck_top" },
-    acc_back: { label: "后景附属层", socket: "torso.origin70", zIndex: 10, mode: "primitives_preferred", maxW: 36, maxH: 44, ox: 20, oy: 12, defaultAnchor: "back_center" },
-    prop_front: { label: "前景手持层", socket: "torso.origin70", zIndex: 43, mode: "semantic_grid", maxW: 24, maxH: 28, ox: 42, oy: 30, defaultAnchor: "hand_right" },
-    companion: { label: "侧向独立层", socket: "torso.origin70", zIndex: 42, mode: "semantic_grid", maxW: 20, maxH: 22, ox: 50, oy: 24, defaultAnchor: "side_right" },
-    legs: { label: "下肢层", socket: "root", zIndex: 20, mode: "semantic_grid", maxW: 16, maxH: 8, ox: 30, oy: 46, defaultAnchor: "neck_top" },
-    accessory: { label: "附加饰物层", socket: "torso.origin70", zIndex: 42, mode: "semantic_grid", maxW: 16, maxH: 16, ox: 28, oy: 28, defaultAnchor: "head_center" }
+    head_base: {
+      label: "基础面容底模",
+      socket: "torso.origin70",
+      zIndex: 30,
+      mode: "frozen_chassis",
+      maxW: 12,
+      maxH: 8,
+      ox: 32,
+      oy: 34,
+      defaultAnchor: "head_center"
+    },
+    hair_back: {
+      label: "头部后层",
+      socket: "head_base.origin70",
+      zIndex: 15,
+      mode: "semantic_grid",
+      maxW: 28,
+      maxH: 25,
+      ox: 20,
+      oy: 26,
+      defaultAnchor: "hair_nape"
+    },
+    hair_front: {
+      label: "头部前层",
+      socket: "head_base.origin70",
+      zIndex: 40,
+      mode: "semantic_grid",
+      maxW: 22,
+      maxH: 16,
+      ox: 28,
+      oy: 27,
+      defaultAnchor: "hair_crown"
+    },
+    face_mask: {
+      label: "面罩/护目层",
+      socket: "head_base.origin70",
+      zIndex: 44,
+      mode: "semantic_grid",
+      maxW: 16,
+      maxH: 10,
+      ox: 30,
+      oy: 34,
+      defaultAnchor: "face_mask"
+    },
+    headwear: {
+      label: "头部外覆层",
+      socket: "head_base.origin70",
+      zIndex: 45,
+      mode: "semantic_grid",
+      maxW: 28,
+      maxH: 22,
+      ox: 23,
+      oy: 22,
+      defaultAnchor: "head_upper"
+    },
+    torso: {
+      label: "躯干主体层",
+      socket: "root",
+      zIndex: 20,
+      mode: "semantic_grid",
+      maxW: 20,
+      maxH: 13,
+      ox: 30,
+      oy: 42,
+      defaultAnchor: "neck_top"
+    },
+    acc_back: {
+      label: "后景附属层",
+      socket: "torso.origin70",
+      zIndex: 10,
+      mode: "primitives_preferred",
+      maxW: 36,
+      maxH: 44,
+      ox: 20,
+      oy: 12,
+      defaultAnchor: "back_center"
+    },
+    prop_front: {
+      label: "前景手持层",
+      socket: "torso.origin70",
+      zIndex: 43,
+      mode: "semantic_grid",
+      maxW: 24,
+      maxH: 28,
+      ox: 42,
+      oy: 30,
+      defaultAnchor: "hand_right"
+    },
+    companion: {
+      label: "侧向独立层",
+      socket: "torso.origin70",
+      zIndex: 42,
+      mode: "semantic_grid",
+      maxW: 20,
+      maxH: 22,
+      ox: 50,
+      oy: 24,
+      defaultAnchor: "side_right"
+    },
+    legs: {
+      label: "下肢层",
+      socket: "root",
+      zIndex: 20,
+      mode: "semantic_grid",
+      maxW: 16,
+      maxH: 8,
+      ox: 30,
+      oy: 46,
+      defaultAnchor: "neck_top"
+    },
+    accessory: {
+      label: "附加饰物层",
+      socket: "torso.origin70",
+      zIndex: 42,
+      mode: "semantic_grid",
+      maxW: 16,
+      maxH: 16,
+      ox: 28,
+      oy: 28,
+      defaultAnchor: "head_center"
+    }
   },
   aesthetics: [
     "CQ 二头身灵魂与 3/4 非对称张力：底模为 3/4 朝右视角，头发/帽冠可向左侧后方饱满鼓起，帽檐/刘海/领口中心略向右偏，严禁画成扁平死板的正面左右对称方块。",
@@ -234,7 +384,9 @@ function Qn(e, o = {}) {
   ];
   for (const [a, i] of Object.entries(t.slots)) {
     const m = i.defaultAnchor || Mt[a] || "head_center";
-    r.push(`- ${a} (${i.label}): z=${i.zIndex}, 默认anchor="${m}", 建议规模约 ${i.maxW}×${i.maxH} 以内`);
+    r.push(
+      `- ${a} (${i.label}): z=${i.zIndex}, 默认anchor="${m}", 建议规模约 ${i.maxW}×${i.maxH} 以内`
+    );
   }
   return n && (r.push("## 美学硬约束"), t.aesthetics.forEach((a, i) => r.push(`${i + 1}. ${a}`))), r.join(`
 `);
@@ -367,7 +519,9 @@ function oo(e) {
     (g, S) => S.crown * 3 + S.nearFace * 1.5 + S.total * 0.2 - (g.crown * 3 + g.nearFace * 1.5 + g.total * 0.2)
   )[0]) == null ? void 0 : v.meanHue) ?? null);
   let b = null;
-  const x = p.filter((s) => l === null || lt(s.meanHue, l) >= 36);
+  const x = p.filter(
+    (s) => l === null || lt(s.meanHue, l) >= 36
+  );
   x.length && (b = ((h = x.slice().sort((g, S) => S.torso * 2 + S.total - (g.torso * 2 + g.total))[0]) == null ? void 0 : h.meanHue) ?? null);
   let M = null;
   const k = x.filter((s) => b === null || lt(s.meanHue, b) >= 34);
@@ -484,7 +638,16 @@ function ro(e, o, t = {}) {
 }
 function ao(e, o, t = {}) {
   if (!e || !Array.isArray(e.layers)) throw new Error("无效的 Rig 对象，无法转译");
-  const n = mt(o), r = et(e), a = ["head_base", "headwear", "hair_front", "hair_back", "torso", "legs", "acc_back", "accessory"], i = oo(r), m = [];
+  const n = mt(o), r = et(e), a = [
+    "head_base",
+    "headwear",
+    "hair_front",
+    "hair_back",
+    "torso",
+    "legs",
+    "acc_back",
+    "accessory"
+  ], i = oo(r), m = [];
   let y = 0;
   for (let d = 0; d < r.layers.length; d++) {
     const f = r.layers[d];
@@ -555,7 +718,10 @@ function ao(e, o, t = {}) {
     }
     const S = qn(d.slot, d.width, d.height ?? 0, d.x, d.y);
     if ((t && t.format ? t.format : "y_delta") === "y_delta") {
-      const c = io(d.grid, { emptyChar: n.alphabet.empty, keyframeInterval: 6 });
+      const c = io(d.grid, {
+        emptyChar: n.alphabet.empty,
+        keyframeInterval: 6
+      });
       x.push(
         `=== [SLOT: ${d.slot} | id: ${d.id} | size: ${d.width}x${d.height ?? 0} | anchor: ${S} | format: y_delta | socket: ${f} | parent: ${v} | pos: (${d.x},${d.y})${g} | pivot: (${d.pivot[0]},${d.pivot[1]}) | z: ${d.zIndex}${s}${h}] ===`
       );
@@ -748,7 +914,9 @@ function vt(e, o = ".", t = 0) {
       }
       continue;
     }
-    const M = l.match(/^~step\(\s*(\d+)\s*,\s*([+-]?\d+)\s*(?:,\s*['"]?([^'")]+?)['"]?\s*)?\)$/i);
+    const M = l.match(
+      /^~step\(\s*(\d+)\s*,\s*([+-]?\d+)\s*(?:,\s*['"]?([^'")]+?)['"]?\s*)?\)$/i
+    );
     if (M) {
       const w = Math.min(32, Math.max(1, Number(M[1]) || 1)), u = Math.max(-4, Math.min(4, Number(M[2]) || 0)), d = (M[3] || "").trim();
       if (!d && r.length > 0) {
@@ -1034,7 +1202,9 @@ const lo = [
   P: "f"
 });
 function Kt(e, o = ".") {
-  return Array.isArray(e) ? e.map((t) => String(t || "").replace(/m/g, "M").replace(/ /g, o)) : [];
+  return Array.isArray(e) ? e.map(
+    (t) => String(t || "").replace(/m/g, "M").replace(/ /g, o)
+  ) : [];
 }
 const uo = Object.freeze({
   empty: ".",
@@ -1111,7 +1281,9 @@ function mo(e, o, t) {
 function go(e, o, t = ".", n = {}) {
   const r = Number(n.defaultW) || o.maxW || 24, a = Number(n.defaultH) || o.maxH || 24, i = n.palette ?? null, m = n.slotKey || "", y = (b, x) => {
     var _;
-    const M = b.filter((s) => s.grid && s.grid.length && s.grid[0] && s.grid[0].length);
+    const M = b.filter(
+      (s) => s.grid && s.grid.length && s.grid[0] && s.grid[0].length
+    );
     if (!M.length) return { grid: [], offX: 0, offY: 0 };
     if (M.length === 1) {
       const s = M[0];
@@ -1138,7 +1310,12 @@ function go(e, o, t = ".", n = {}) {
     let x = [];
     if (Array.isArray(b.primitives) && b.primitives.length) {
       const w = Number(b.w) || Number(e.w) || r, u = Number(b.h) || Number(e.h) || a, d = mo(b.primitives, i, m);
-      x = wt(Tn(w, u, d, { matrix: !1, mirrorX: !!b.mirrorX }));
+      x = wt(
+        Tn(w, u, d, {
+          matrix: !1,
+          mirrorX: !!b.mirrorX
+        })
+      );
       const f = d.some(
         (_) => _ && (_.color === "." || _.erase === !0 || _.op === "cut" || _.op === "carve")
       ), v = d.some(
@@ -1173,7 +1350,11 @@ function go(e, o, t = ".", n = {}) {
       });
     }
     const M = y(b, t);
-    return { grid: Kt(M.grid, t), offX: M.offX, offY: M.offY };
+    return {
+      grid: Kt(M.grid, t),
+      offX: M.offX,
+      offY: M.offY
+    };
   }
   const l = p(e);
   return { grid: Kt(l.grid, t), offX: l.offX, offY: l.offY };
@@ -1221,7 +1402,8 @@ function bo(e, o, t, n = ".") {
   let i = r;
   if (!i)
     if (a === !0) i = "cq_selout";
-    else if (typeof a == "string" && a.length === 1 && a !== n) i = "fixed:" + a;
+    else if (typeof a == "string" && a.length === 1 && a !== n)
+      i = "fixed:" + a;
     else return { grid: e, padShift: 0, style: "none" };
   if (i === "none" || i === "off") return { grid: e, padShift: 0, style: "none" };
   const m = e.length, y = e[0] ? e[0].length : 0, p = m + 2, l = y + 2, b = Array.from({ length: p }, () => new Array(l).fill(n));
@@ -1356,7 +1538,10 @@ function yo(e, o = ".") {
           grid: h.map((_) => _.join(""))
         });
       } else {
-        const h = Math.round(Number(l.x) || 0), _ = Math.round(Number(l.y) || 0), s = ((M = l.grid[0]) == null ? void 0 : M.length) || 0, g = l.grid.length, S = Math.min(h, 31), R = Math.min(_, 34), c = Math.max(h + s - 1, 44), C = Math.max(_ + g - 1, 39), A = Array.from({ length: C - R + 1 }, () => new Array(c - S + 1).fill(o));
+        const h = Math.round(Number(l.x) || 0), _ = Math.round(Number(l.y) || 0), s = ((M = l.grid[0]) == null ? void 0 : M.length) || 0, g = l.grid.length, S = Math.min(h, 31), R = Math.min(_, 34), c = Math.max(h + s - 1, 44), C = Math.max(_ + g - 1, 39), A = Array.from(
+          { length: C - R + 1 },
+          () => new Array(c - S + 1).fill(o)
+        );
         for (let P = 0; P < g; P++) {
           const L = l.grid[P], I = A[_ - R + P];
           if (!(!L || !I))
@@ -1405,7 +1590,9 @@ function wo(e, o = ".") {
         if (!h || !Array.isArray(h.grid) || !h.grid.length) continue;
         const _ = t.get(h.id);
         if (!_) continue;
-        const s = Math.round(_.mat[4]), g = Math.round(_.mat[5]), S = un(h.grid), R = h.grid.map((C) => typeof C == "string" ? C.split("") : C.slice());
+        const s = Math.round(_.mat[4]), g = Math.round(_.mat[5]), S = un(h.grid), R = h.grid.map(
+          (C) => typeof C == "string" ? C.split("") : C.slice()
+        );
         let c = !1;
         for (const [C, A] of f) {
           if (v === "head_base" && y(C, A)) continue;
@@ -1586,7 +1773,11 @@ function Et(e, o, t = {}) {
       const v = ko(i[f], f);
       v && m.push(v);
     }
-    const { palette: y, mvuPalette: p } = ro(kt(a.colors), n, t), l = new Set(m.map((f) => f.id)), b = {
+    const { palette: y, mvuPalette: p } = ro(
+      kt(a.colors),
+      n,
+      t
+    ), l = new Set(m.map((f) => f.id)), b = {
       head_base: "head",
       headwear: "accessory",
       hair_front: "hair",
@@ -1629,7 +1820,13 @@ function Et(e, o, t = {}) {
       palette: y,
       mvuPalette: p || void 0,
       layers: x
-    }, k = An(M), w = !k.empty && (k.minX < 0 || k.minY < 0 || k.maxX > M.stageW || k.maxY > M.stageH), u = t.autoFit === !0 || w ? Ft(M, { minW: M.stageW, minH: M.stageH, padX: 2, padTop: 2, padBottom: 1 }) : M, d = et(u);
+    }, k = An(M), w = !k.empty && (k.minX < 0 || k.minY < 0 || k.maxX > M.stageW || k.maxY > M.stageH), u = t.autoFit === !0 || w ? Ft(M, {
+      minW: M.stageW,
+      minH: M.stageH,
+      padX: 2,
+      padTop: 2,
+      padBottom: 1
+    }) : M, d = et(u);
     return {
       rig: d,
       schema: "MVU_ISOLATED_REF_V1",
@@ -1682,7 +1879,8 @@ function Et(e, o, t = {}) {
       legs: "leg"
     };
     for (const [f, v] of Object.entries(w)) {
-      if (!f || f.startsWith("_") || M.has(f) || !ze(v)) continue;
+      if (!f || f.startsWith("_") || M.has(f) || !ze(v))
+        continue;
       const h = xn(v), _ = Dt(n, f), s = !!(Array.isArray(h.primitives) && h.primitives.length || Array.isArray(h.subShapes) && h.subShapes.some((ee) => Array.isArray(ee == null ? void 0 : ee.primitives) && ee.primitives.length)), g = bt(h).length > 0 || !!(Array.isArray(h.subShapes) && h.subShapes.some((ee) => bt(ee).length > 0));
       if (!s && !g) continue;
       const S = bt(h), R = !h.anchor && !s && S.length >= 20, c = String(h.coordSpace || "").toLowerCase() === "unified32" || k && (s || R), C = go(h, _, n.alphabet.empty, {
@@ -1713,7 +1911,15 @@ function Et(e, o, t = {}) {
       if (c && !I)
         j = gt.ox + C.offX + P + (Number(h.dx) || 0), O = gt.oy + C.offY + L + (Number(h.dy) || 0), K = String(h.anchor || "").trim().toLowerCase() || "unified32";
       else {
-        const ee = Un(f, h, T, $, _, A, n.alphabet.empty);
+        const ee = Un(
+          f,
+          h,
+          T,
+          $,
+          _,
+          A,
+          n.alphabet.empty
+        );
         j = ee.oxVal, O = ee.oyVal, K = ee.anchorUsed;
       }
       const Z = h.coverFace === !0 || h.eyeSafe === !1 || f === "face_mask" || K === "head_full" || K === "face_mask", X = bo(A, f, h, n.alphabet.empty);
@@ -1811,7 +2017,9 @@ function Et(e, o, t = {}) {
       x.layers.push(Ce);
     }
     x.name = typeof a.name == "string" && a.name ? a.name : x.name, x.id = "v6h_" + Date.now().toString(36), x.layers.sort((f, v) => (f.zIndex || 0) - (v.zIndex || 0)), yo(x, n.alphabet.empty), x.layers.sort((f, v) => (f.zIndex || 0) - (v.zIndex || 0)), a.enableAO !== !1 && wo(x, n.alphabet.empty);
-    const d = et(Ft(x, { minW: 32, minH: 32, padX: 2, padTop: 2, padBottom: 2 }));
+    const d = et(
+      Ft(x, { minW: 32, minH: 32, padX: 2, padTop: 2, padBottom: 2 })
+    );
     return {
       rig: d,
       schema: "MVU_CHAR_BLUEPRINT_V6_HYBRID",
@@ -1825,7 +2033,14 @@ function Jt(e, o = {}) {
   var R;
   const t = o && typeof o == "object" ? o : {}, n = t.autoFix !== !1, r = mt(t.ruleProfile), a = [], i = [], m = [];
   if (!e || !Array.isArray(e.layers))
-    return { ok: !1, score: 0, errors: ["无效的 Rig 对象"], warnings: i, fixes: m, summary: "校验失败" };
+    return {
+      ok: !1,
+      score: 0,
+      errors: ["无效的 Rig 对象"],
+      warnings: i,
+      fixes: m,
+      summary: "校验失败"
+    };
   const y = (c) => {
     if (typeof c != "string" || !c.startsWith("#")) return !1;
     const [C, A, P] = tt(c);
@@ -1849,7 +2064,11 @@ function Jt(e, o = {}) {
       continue;
     }
     const C = zt(c), A = r.slots[C], P = c.grid.length, L = c.grid[0] ? c.grid[0].length : 0;
-    if (A && (L > A.maxW + 6 || P > A.maxH + 6) && i.push(`槽位 ${C} (${L}×${P}) 超出协议建议红线 (${A.maxW}×${A.maxH})`), !(p.has(c.id) || c.blendMode === "add" || c.rimStyle === "none" || /bubble|spark|halo|mote|star|banner|flag|wing|星|旗|光|焰/i.test(String(c.name || c.id || ""))) && L >= 3 && P >= 3) {
+    if (A && (L > A.maxW + 6 || P > A.maxH + 6) && i.push(
+      `槽位 ${C} (${L}×${P}) 超出协议建议红线 (${A.maxW}×${A.maxH})`
+    ), !(p.has(c.id) || c.blendMode === "add" || c.rimStyle === "none" || /bubble|spark|halo|mote|star|banner|flag|wing|星|旗|光|焰/i.test(
+      String(c.name || c.id || "")
+    )) && L >= 3 && P >= 3) {
       const T = (K, Z) => {
         if (K < 0 || K >= P || Z < 0 || Z >= L) return !1;
         const X = c.grid[K], J = X ? X[Z] : void 0;
@@ -1982,7 +2201,12 @@ function Jt(e, o = {}) {
     const A = C.get(c.id);
     if (!A || !Array.isArray(c.grid) || !c.grid.length) return null;
     const P = Math.round(A.mat[4]), L = Math.round(A.mat[5]);
-    return { minX: P, maxX: P + (((I = c.grid[0]) == null ? void 0 : I.length) || 0) - 1, minY: L, maxY: L + c.grid.length - 1 };
+    return {
+      minX: P,
+      maxX: P + (((I = c.grid[0]) == null ? void 0 : I.length) || 0) - 1,
+      minY: L,
+      maxY: L + c.grid.length - 1
+    };
   }, u = e.layers.find((c) => c && c.id === "head_base" && c.visible !== !1), d = e.layers.find((c) => c && c.id === "hair_front" && c.visible !== !1), f = e.layers.find((c) => c && c.id === "hair_back" && c.visible !== !1), v = e.layers.find((c) => c && c.id === "torso" && c.visible !== !1), h = e.layers.find((c) => c && c.id === "headwear" && c.visible !== !1);
   if (u) {
     const c = w(u, k);
@@ -2013,7 +2237,9 @@ function Jt(e, o = {}) {
           }
       }
       return $;
-    }, A = new Map(c.map((I) => [I.L.id, C(I.L)]));
+    }, A = new Map(
+      c.map((I) => [I.L.id, C(I.L)])
+    );
     ((I, T) => {
       const $ = c.find((Z) => Z.L.id === I);
       if (!$) return;
@@ -2032,26 +2258,34 @@ function Jt(e, o = {}) {
         X || O++;
       }
       const K = O / j.size;
-      K < T && i.push(`槽位 ${I} 被上层遮挡过多（可见率 ${Math.round(K * 100)}%），建议调整位置或拆分至 companion 槽`);
+      K < T && i.push(
+        `槽位 ${I} 被上层遮挡过多（可见率 ${Math.round(K * 100)}%），建议调整位置或拆分至 companion 槽`
+      );
     })("acc_back", 0.35);
     const L = A.get("companion");
     if (L && L.size >= 8) {
       const I = A.get("head_base") || /* @__PURE__ */ new Set(), T = A.get("headwear") || /* @__PURE__ */ new Set();
       let $ = 0;
       for (const j of L) (I.has(j) || T.has(j)) && $++;
-      $ / L.size > 0.35 && i.push(`槽位 companion 与头部/头饰重叠过多（重叠率 ${Math.round($ / L.size * 100)}%），建议向侧边挪开`);
+      $ / L.size > 0.35 && i.push(
+        `槽位 companion 与头部/头饰重叠过多（重叠率 ${Math.round($ / L.size * 100)}%），建议向侧边挪开`
+      );
     }
     if (u && h) {
       const I = w(u, k), T = w(h, k);
       if (I && T) {
         const $ = (I.minX + I.maxX) * 0.5, j = (T.minX + T.maxX) * 0.5;
-        Math.abs(j - $) > 7 && i.push(`槽位 headwear 质心偏离角色中轴 ${Math.round(Math.abs(j - $))}px，建议微调 dx 贴合 3/4 头顶重心`);
+        Math.abs(j - $) > 7 && i.push(
+          `槽位 headwear 质心偏离角色中轴 ${Math.round(Math.abs(j - $))}px，建议微调 dx 贴合 3/4 头顶重心`
+        );
       }
     }
   }
   const _ = [];
   for (const c of i) {
-    const C = c.match(/槽位\s+([a-z_]+)/) || c.match(/^(headwear|face_mask|hair_front|hair_back|torso|acc_back|prop_front|companion|accessory)/);
+    const C = c.match(/槽位\s+([a-z_]+)/) || c.match(
+      /^(headwear|face_mask|hair_front|hair_back|torso|acc_back|prop_front|companion|accessory)/
+    );
     C && C[1] && !_.includes(C[1]) && _.push(C[1]), c.includes("对比度偏低") && !_.includes("colors") && _.push("colors");
   }
   const s = hn(e);
@@ -2106,9 +2340,13 @@ function _o(e, o = {}) {
     "}"
   ].join(`
 `), y = [];
-  return a && y.push(`【参考图风格与配色线索（仅参考比例层次与色阶密度）】
-` + Kn(a).slice(0, 4200)), y.push(`【本次角色创作需求】
-` + (String(e || "").trim() || "创作一位具有鲜明发型、服饰层次与辨识度配饰的二头身像素角色。")), i && y.push(`【额外画风/配色补充】
+  return a && y.push(
+    `【参考图风格与配色线索（仅参考比例层次与色阶密度）】
+` + Kn(a).slice(0, 4200)
+  ), y.push(
+    `【本次角色创作需求】
+` + (String(e || "").trim() || "创作一位具有鲜明发型、服饰层次与辨识度配饰的二头身像素角色。")
+  ), i && y.push(`【额外画风/配色补充】
 ` + i), y.push("请在 unified32 坐标系内一次性输出完整的单个合法 MVU_UNIVERSAL_1D_V3 JSON 对象。"), [
     { role: "system", content: m },
     { role: "user", content: y.join(`
@@ -2150,7 +2388,16 @@ function Mo(e, o = "") {
         autoShade: "auto",
         rimStyle: "cq_selout",
         primitives: [
-          { op: "poly", pts: [[11, 22], [21, 22], [22, 29], [10, 29]], color: "g" },
+          {
+            op: "poly",
+            pts: [
+              [11, 22],
+              [21, 22],
+              [22, 29],
+              [10, 29]
+            ],
+            color: "g"
+          },
           { op: "rect", x: 14, y: 22, w: 4, h: 2, color: "I" },
           { op: "line", x0: 16, y0: 24, x1: 16, y1: 28, width: 2, color: "t" },
           { op: "rect", x: 12, y: 29, w: 2, h: 1, color: "F" },
@@ -2163,9 +2410,7 @@ function Mo(e, o = "") {
         _plan: "unified32 3/4后发饱满体积 | 发色暗块 | cq_selout",
         autoShade: "auto",
         rimStyle: "cq_selout",
-        primitives: [
-          { op: "rotEllipse", cx: 14, cy: 17, rx: 8, ry: 6, angle: -6, color: "h" }
-        ]
+        primitives: [{ op: "rotEllipse", cx: 14, cy: 17, rx: 8, ry: 6, angle: -6, color: "h" }]
       },
       hair_front: {
         _plan: "unified32 3/4发冠+偏分刘海+护颊鬓角 | 顶光弧H手点 | cq_selout",
@@ -2173,8 +2418,26 @@ function Mo(e, o = "") {
         rimStyle: "cq_selout",
         primitives: [
           { op: "rotEllipse", cx: 15, cy: 13, rx: 7, ry: 4, angle: -10, color: "h" },
-          { op: "poly", pts: [[8, 13], [11, 13], [10, 20], [8, 19]], color: "h" },
-          { op: "poly", pts: [[20, 13], [23, 14], [22, 19], [21, 18]], color: "h" },
+          {
+            op: "poly",
+            pts: [
+              [8, 13],
+              [11, 13],
+              [10, 20],
+              [8, 19]
+            ],
+            color: "h"
+          },
+          {
+            op: "poly",
+            pts: [
+              [20, 13],
+              [23, 14],
+              [22, 19],
+              [21, 18]
+            ],
+            color: "h"
+          },
           { op: "rect", x: 11, y: 15, w: 10, h: 4, color: "." },
           { op: "curve", x0: 11, y0: 11, cx: 15, cy: 10, x1: 19, y1: 12, width: 1, color: "H" }
         ]
@@ -2182,7 +2445,14 @@ function Mo(e, o = "") {
     }
   });
 }
-const Ht = ["female", "universal", "male"], Xt = ["smile", "determined", "cold", "glow", "scarred", "visor_scan"], Qt = ["neutral"], So = ["none"], Zt = ["none"], Co = ["none"], en = ["stand", "float", "downed"];
+const Ht = ["female", "universal", "male"], Xt = [
+  "smile",
+  "determined",
+  "cold",
+  "glow",
+  "scarred",
+  "visor_scan"
+], Qt = ["neutral"], So = ["none"], Zt = ["none"], Co = ["none"], en = ["stand", "float", "downed"];
 function bn(e) {
   let o = 2166136261;
   const t = String(e || "");
@@ -2353,7 +2623,9 @@ function Lo(e, o = 16) {
     return r.map((m) => [Math.round(m[0]), Math.round(m[1]), Math.round(m[2])]);
   const a = r[0];
   if (!a) return [];
-  const i = [[a[0], a[1], a[2]]];
+  const i = [
+    [a[0], a[1], a[2]]
+  ];
   for (; i.length < t; ) {
     let m = -1, y = -1;
     for (let l = 0; l < r.length; l++) {
@@ -2539,7 +2811,10 @@ function Po(e, o, t, n, r, a) {
     p = Math.max(p, B - 5), l = Math.min(l, B + 5), b = Math.max(b, G - 4), x = Math.min(x, G + 3);
   }
   x - b > 9 && (b = x - 8);
-  const M = Math.max(6, l - p + 1), k = Math.max(5, x - b + 1), w = Ke(Math.round(x) + 1, n + 6, n + r - 3), u = Math.round(p) - 2, d = Math.round(l) + 2, f = Array.from({ length: t }, () => new Array(t).fill("")), v = Array.from({ length: t }, () => new Uint8Array(t)), h = (z, N) => {
+  const M = Math.max(6, l - p + 1), k = Math.max(5, x - b + 1), w = Ke(Math.round(x) + 1, n + 6, n + r - 3), u = Math.round(p) - 2, d = Math.round(l) + 2, f = Array.from(
+    { length: t },
+    () => new Array(t).fill("")
+  ), v = Array.from({ length: t }, () => new Uint8Array(t)), h = (z, N) => {
     var U, se;
     const B = (U = e[N]) == null ? void 0 : U[z];
     if (!B || B === ".") return null;
@@ -2982,9 +3257,14 @@ function Oo(e, o, t, n = {}) {
     let te = j;
     const ae = [];
     if (J.length > 1) {
-      const N = (G) => G.map((U) => typeof U == "string" ? U : U.map((se) => se && se !== "." ? se : ".").join("")), B = J[0];
+      const N = (G) => G.map(
+        (U) => typeof U == "string" ? U : U.map((se) => se && se !== "." ? se : ".").join("")
+      ), B = J[0];
       if (B) {
-        const G = Array.from({ length: s }, () => new Array(s).fill(".")), U = N(B.grid);
+        const G = Array.from(
+          { length: s },
+          () => new Array(s).fill(".")
+        ), U = N(B.grid);
         for (let se = 0; se < U.length; se++) {
           const D = U[se] ?? "", H = Math.round(B.y) + se, W = G[H];
           if (W)
@@ -3048,7 +3328,11 @@ function Oo(e, o, t, n = {}) {
         ie && D.grid.push(F.join(""));
       }
       return D;
-    }, Ie = Ke(Math.ceil((Number.isFinite(pe) ? pe : 4) * 0.45), 1, 3), ke = Tt(te, we, s), De = ve(te, ee, we, we, Ie + 1), z = ve(te, 0, ee, ee, Ie);
+    }, Ie = Ke(
+      Math.ceil((Number.isFinite(pe) ? pe : 4) * 0.45),
+      1,
+      3
+    ), ke = Tt(te, we, s), De = ve(te, ee, we, we, Ie + 1), z = ve(te, 0, ee, ee, Ie);
     ke && De && z && (O.push({
       id: "legs",
       name: "下肢·自动拆分",
@@ -4139,7 +4423,13 @@ function Vo(e = {}) {
       }
     }
     if (C && L && I && (y === "line" || y === "rect")) {
-      const F = y === "line" ? $t(L.x, L.y, I.x, I.y) : rn(L.x, L.y, I.x, I.y, !1), ie = i[m] ?? "#f5d466";
+      const F = y === "line" ? $t(L.x, L.y, I.x, I.y) : rn(
+        L.x,
+        L.y,
+        I.x,
+        I.y,
+        !1
+      ), ie = i[m] ?? "#f5d466";
       d.save(), d.globalAlpha = 0.6, d.fillStyle = ie;
       for (const oe of F)
         for (const ne of O(oe.x, oe.y))
@@ -4381,7 +4671,13 @@ const sr = "2.0.0-studio-paint-ts", sn = Object.freeze([
   { id: "img2rig", label: "参考图转Rig" },
   { id: "subapi", label: "AI画师" },
   { id: "stage", label: "舞台预览" }
-]), Go = Object.freeze(["none", "cq02", "px1", "selout", "rim"]), Uo = Object.freeze(["GOLD", "RED", "CYAN", "GREEN", "VIOLET"]), _n = Object.freeze({
+]), Go = Object.freeze([
+  "none",
+  "cq02",
+  "px1",
+  "selout",
+  "rim"
+]), Uo = Object.freeze(["GOLD", "RED", "CYAN", "GREEN", "VIOLET"]), _n = Object.freeze({
   k: "#1d1a27",
   s: "#f3c7a4",
   h: "#4e62a8",
@@ -4516,14 +4812,7 @@ function ln(e = "中性素体") {
           locked: !1,
           blendMode: "normal",
           skipOutline: !1,
-          grid: [
-            "..ssss..",
-            ".ssssss.",
-            ".gggggg.",
-            ".gggggg.",
-            "..gggg..",
-            "..h..h.."
-          ]
+          grid: ["..ssss..", ".ssssss.", ".gggggg.", ".gggggg.", "..gggg..", "..h..h.."]
         }
       ]
     });
@@ -5123,15 +5412,23 @@ function Zo(e = {}, o = {}) {
       };
       return $e.addEventListener("change", Pe), O.push(() => $e.removeEventListener("change", Pe)), $e;
     };
-    re.appendChild(Re(Ht, s, (le) => {
-      s = le;
-    })), re.appendChild(Re(Xt, g, (le) => {
-      g = le;
-    })), re.appendChild(Re(en, S, (le) => {
-      S = le;
-    })), re.appendChild(Re(Uo, R, (le) => {
-      R = le;
-    })), re.appendChild(
+    re.appendChild(
+      Re(Ht, s, (le) => {
+        s = le;
+      })
+    ), re.appendChild(
+      Re(Xt, g, (le) => {
+        g = le;
+      })
+    ), re.appendChild(
+      Re(en, S, (le) => {
+        S = le;
+      })
+    ), re.appendChild(
+      Re(Uo, R, (le) => {
+        R = le;
+      })
+    ), re.appendChild(
       Se(
         E,
         "编译角色素体",
@@ -5500,7 +5797,10 @@ function Zo(e = {}, o = {}) {
         async () => {
           if (!L) {
             if (!e.painterFetcher) {
-              N("未注入 painterFetcher，请使用「离线 Mock 验算」或在宿主层配置副通道", "warn");
+              N(
+                "未注入 painterFetcher，请使用「离线 Mock 验算」或在宿主层配置副通道",
+                "warn"
+              );
               return;
             }
             L = !0, N("正在请求 AI 画师生成像素结构...", "info");

@@ -836,7 +836,9 @@ function o1(n) {
       }
     const ee = [
       ...ne.map((ie) => ({ ...ie, raw: !0 })),
-      ...n.activeModulePrompts.filter((ie) => !V.has(ie.pluginId) && ie.gmPrompt.trim().length > 0).map((ie) => ({
+      ...n.activeModulePrompts.filter(
+        (ie) => !V.has(ie.pluginId) && ie.gmPrompt.trim().length > 0
+      ).map((ie) => ({
         order: ie.order,
         id: ie.pluginId,
         content: ie.gmPrompt.trim(),
@@ -959,7 +961,9 @@ function s1(n) {
     throw new Error("RealmStateSlot.realmId must be a non-empty string");
   const i = Ot(n);
   if (!i.ok)
-    throw new TypeError(`RealmStateSlot is not JSON-serializable at ${i.path}: ${i.detail}`);
+    throw new TypeError(
+      `RealmStateSlot is not JSON-serializable at ${i.path}: ${i.detail}`
+    );
   const o = Pe(n);
   return Ce(o);
 }
@@ -992,7 +996,10 @@ function u1() {
     },
     setModuleEnabled(d, m) {
       const g = n.get(d);
-      return g ? !m && !g.toggleable ? { ok: !1, reason: `Module '${d}' is non-toggleable and cannot be disabled` } : (i.set(d, m), { ok: !0 }) : { ok: !1, reason: `Module '${d}' is not registered` };
+      return g ? !m && !g.toggleable ? {
+        ok: !1,
+        reason: `Module '${d}' is non-toggleable and cannot be disabled`
+      } : (i.set(d, m), { ok: !0 }) : { ok: !1, reason: `Module '${d}' is not registered` };
     },
     isModuleEnabledFlag(d) {
       const m = n.get(d);
@@ -1138,7 +1145,9 @@ function h1(n) {
 function p1(n) {
   const i = Ot(n);
   if (!i.ok)
-    throw new TypeError(`WorldDomainSnapshot is not JSON-serializable at ${i.path}: ${i.detail}`);
+    throw new TypeError(
+      `WorldDomainSnapshot is not JSON-serializable at ${i.path}: ${i.detail}`
+    );
   const o = n.metadata !== void 0 ? Pe(n.metadata) : void 0, r = {
     worldId: n.worldId,
     characterId: n.characterId,
@@ -1428,7 +1437,11 @@ function b1(n) {
         const de = m.get(ae);
         if (!de || !de.handleEvent)
           continue;
-        const T = Object.prototype.hasOwnProperty.call(C, ae) ? Ce(Pe(C[ae])) : Ce(Pe(de.resolveBaseState(null).ok ? de.resolveBaseState(null).state : {})), I = N(
+        const T = Object.prototype.hasOwnProperty.call(C, ae) ? Ce(Pe(C[ae])) : Ce(
+          Pe(
+            de.resolveBaseState(null).ok ? de.resolveBaseState(null).state : {}
+          )
+        ), I = N(
           C,
           se,
           k,
@@ -1534,7 +1547,9 @@ function b1(n) {
       E.baseEnvelope,
       E.baseTurnUid,
       E.baseSwipeUid
-    ), D = Ce(Pe(C.namespaces)), k = Ce({ ...C.logicalClock }), j = (((ae = C.compatibleDraft) == null ? void 0 : ae.actionSeq) ?? 0) + 1, w = (T, I) => ({
+    ), D = Ce(
+      Pe(C.namespaces)
+    ), k = Ce({ ...C.logicalClock }), j = (((ae = C.compatibleDraft) == null ? void 0 : ae.actionSeq) ?? 0) + 1, w = (T, I) => ({
       ok: !1,
       failureCode: T,
       reason: I,
@@ -1550,7 +1565,9 @@ function b1(n) {
         "NON_SERIALIZABLE_STATE",
         `Action params not serializable at ${re.path}: ${re.detail}`
       );
-    const Z = Ce(Pe(X)), se = Pe(C.namespaces);
+    const Z = Ce(Pe(X)), se = Pe(
+      C.namespaces
+    );
     let le = { ...C.logicalClock };
     const ue = [], ge = [], W = [];
     if (E.pluginId === "kernel" && E.actionType === Io)
@@ -1862,10 +1879,7 @@ function b1(n) {
           j && Object.prototype.hasOwnProperty.call(j.draftNamespaces, z.id) ? (le[z.id] = Pe(j.draftNamespaces[z.id]), ue[z.id] = z.schemaVersion) : C && Object.prototype.hasOwnProperty.call(C.namespaces, z.id) && (le[z.id] = Pe(C.namespaces[z.id]), ue[z.id] = C.meta.schemaVersions[z.id] ?? z.schemaVersion);
           continue;
         }
-        const fe = z.resolveBaseState(
-          C,
-          j == null ? void 0 : j.draftNamespaces
-        );
+        const fe = z.resolveBaseState(C, j == null ? void 0 : j.draftNamespaces);
         if (!fe.ok) {
           X.push({
             pluginId: z.id,
@@ -1977,11 +1991,7 @@ function b1(n) {
               E.turnUid,
               E.swipeUid,
               0
-            ), Ne = z.entry.reduceV2(
-              z.frozenBaseState,
-              z.validatedDelta,
-              ve
-            );
+            ), Ne = z.entry.reduceV2(z.frozenBaseState, z.validatedDelta, ve);
             if (h1(Ne)) {
               if (Ne.rejected === !0) {
                 if (X.push({
@@ -2126,10 +2136,7 @@ function b1(n) {
             continue;
           }
           try {
-            const he = z.entry.postCommit(
-              oe.namespaces,
-              i
-            ), fe = Hs(he);
+            const he = z.entry.postCommit(oe.namespaces, i), fe = Hs(he);
             if (!fe.ok) {
               X.push({
                 pluginId: ye,
@@ -3033,10 +3040,7 @@ function J1(n) {
   return i;
 }
 const W1 = /* @__PURE__ */ Wv({
-  deltas: /* @__PURE__ */ e0(
-    /* @__PURE__ */ I1(/* @__PURE__ */ t0(), /* @__PURE__ */ Jv(1), /* @__PURE__ */ Zv(64)),
-    /* @__PURE__ */ n0()
-  )
+  deltas: /* @__PURE__ */ e0(/* @__PURE__ */ I1(/* @__PURE__ */ t0(), /* @__PURE__ */ Jv(1), /* @__PURE__ */ Zv(64)), /* @__PURE__ */ n0())
 });
 function eS(n) {
   const i = /* @__PURE__ */ P1(W1, n);
@@ -3226,11 +3230,34 @@ function qs(n, i, o, r) {
 }
 function lS(n) {
   var se, le, ue, ge, W, V, ne;
-  const i = Math.max(128, n.maxAncestorSummaryChars ?? nS), o = Math.max(256, n.maxStoryChars ?? aS), r = lv(n.ancestorSummary, i, !1), c = lv(n.latestStory, o, !0), { extractable: f, skippedIds: d } = a0(n.plugins), m = f.map((ee) => ee.id), g = new Set(m), h = f.map((ee) => {
+  const i = Math.max(
+    128,
+    n.maxAncestorSummaryChars ?? nS
+  ), o = Math.max(256, n.maxStoryChars ?? aS), r = lv(n.ancestorSummary, i, !1), c = lv(n.latestStory, o, !0), { extractable: f, skippedIds: d } = a0(n.plugins), m = f.map((ee) => ee.id), g = new Set(m), h = f.map((ee) => {
     var ae;
     const ie = Object.entries(ee.extractionSpec.collectionCaps).map(([de, T]) => `${de}<=${T}`).join(", "), G = ie.length > 0 ? ` [caps: ${ie}]` : "", R = ((ae = ee.manifest) == null ? void 0 : ae.criticality) === "optional" ? " (optional)" : "";
     return `- "${ee.id}"${R}: ${ee.extractionSpec.promptHint}${G}`;
-  }), v = qs(n.promptPacks, n.promptOverrides, g, "slot1_head"), y = qs(n.promptPacks, n.promptOverrides, g, "slot2_after_dsl"), b = qs(n.promptPacks, n.promptOverrides, g, "slot3_before_scene"), S = qs(n.promptPacks, n.promptOverrides, g, "slot4_tail"), N = [];
+  }), v = qs(
+    n.promptPacks,
+    n.promptOverrides,
+    g,
+    "slot1_head"
+  ), y = qs(
+    n.promptPacks,
+    n.promptOverrides,
+    g,
+    "slot2_after_dsl"
+  ), b = qs(
+    n.promptPacks,
+    n.promptOverrides,
+    g,
+    "slot3_before_scene"
+  ), S = qs(
+    n.promptPacks,
+    n.promptOverrides,
+    g,
+    "slot4_tail"
+  ), N = [];
   N.push(...Ps(n.customPrompts, "slot1_head"));
   const _ = ((se = n.charterPrompt) == null ? void 0 : se.trim()) ?? "";
   _.length > 0 && N.push(_), N.push(...v.texts), _.length === 0 && !v.hasCharter ? N.push(
@@ -3255,10 +3282,7 @@ ${F}
 
 `), C = [];
   C.push(...b.texts), C.push(...Ps(n.customPrompts, "slot3_before_scene"));
-  const D = [
-    "[ANCESTOR_STATE_SUMMARY]",
-    r.value || "(initial state)"
-  ], k = ((ge = n.userInput) == null ? void 0 : ge.trim()) ?? "";
+  const D = ["[ANCESTOR_STATE_SUMMARY]", r.value || "(initial state)"], k = ((ge = n.userInput) == null ? void 0 : ge.trim()) ?? "";
   k.length > 0 && D.push("", "[USER_INPUT]", k), D.push("", "[LATEST_STORY_FLOOR]", c.value || "(empty story)"), C.push(D.join(`
 `));
   const j = ((W = n.overrideHint) == null ? void 0 : W.trim()) ?? "";
@@ -3346,7 +3370,10 @@ function mS(n, i, o) {
   });
 }
 function gS(n) {
-  const { scheduler: i } = n, o = n.createAbortController ?? yd, r = n.timeoutMs ?? sS, c = n.debounceMs ?? ru, f = Math.max(0, n.maxRetries ?? uS), d = Math.max(10, n.retryBaseDelayMs ?? cS), m = Math.max(0, Math.min(2, n.maxRepairAttempts ?? 0)), g = n.diagnostics ?? l0(), h = n.validateToken;
+  const { scheduler: i } = n, o = n.createAbortController ?? yd, r = n.timeoutMs ?? sS, c = n.debounceMs ?? ru, f = Math.max(0, n.maxRetries ?? uS), d = Math.max(
+    10,
+    n.retryBaseDelayMs ?? cS
+  ), m = Math.max(0, Math.min(2, n.maxRepairAttempts ?? 0)), g = n.diagnostics ?? l0(), h = n.validateToken;
   let v = !1, y = null, b = null, S = null;
   function N(C) {
     if (v)
@@ -3549,7 +3576,11 @@ function gS(n) {
               repairAttemptsUsed: ne,
               elapsedMs: i.now() - k
             };
-          const de = tS(R.response.rawText, j, C.dslRoutes), T = i.now() - k;
+          const de = tS(
+            R.response.rawText,
+            j,
+            C.dslRoutes
+          ), T = i.now() - k;
           if (!de.ok) {
             if (ne < le) {
               ne++, ge = ue(de.reason);
@@ -3963,7 +3994,10 @@ function _S() {
         for (const S of i.relationshipDeltas) {
           const N = v.get(S.actorId);
           if (N) {
-            const _ = Math.max(-100, Math.min(100, Math.round(N.affinity + S.affinityDelta)));
+            const _ = Math.max(
+              -100,
+              Math.min(100, Math.round(N.affinity + S.affinityDelta))
+            );
             v.set(S.actorId, {
               actorId: N.actorId,
               name: S.name ?? N.name,
@@ -4126,9 +4160,7 @@ function zS(n, i, o) {
   return n.replace(c, (f, d) => `${d}${String(r)}`);
 }
 function eu(n) {
-  const i = n.trim(), o = i.match(/^(?:【([^】]+)】|\[([^\]]+)\])\s*/), r = o ? (o[1] ?? o[2] ?? "").trim() : "", c = o ? i.slice(o[0].length) : i, f = c.match(
-    /(?:\s*(?:[（(][^）)]*[）)]|[\[【][^\]】]*[\]】]))+\s*$/
-  ), d = f ? c.slice(0, f.index).trim() : c.trim(), m = d || c.trim(), g = d && f ? f[0].replace(/[（(【\[\]】）)\s]+/g, "").toLowerCase() : "";
+  const i = n.trim(), o = i.match(/^(?:【([^】]+)】|\[([^\]]+)\])\s*/), r = o ? (o[1] ?? o[2] ?? "").trim() : "", c = o ? i.slice(o[0].length) : i, f = c.match(/(?:\s*(?:[（(][^）)]*[）)]|[\[【][^\]】]*[\]】]))+\s*$/), d = f ? c.slice(0, f.index).trim() : c.trim(), m = d || c.trim(), g = d && f ? f[0].replace(/[（(【\[\]】）)\s]+/g, "").toLowerCase() : "";
   return { raw: i, quality: r, core: m, note: g };
 }
 function Bn(n, i, o = !1) {
@@ -4782,7 +4814,10 @@ function GS(n, i, o, r) {
       return { rejected: !0, reason: "adjust_gold requires a finite numeric delta" };
     const f = Math.round(n.gold + c);
     if (f < 0)
-      return { rejected: !0, reason: `Insufficient gold: have ${n.gold}, need ${Math.abs(Math.round(c))}` };
+      return {
+        rejected: !0,
+        reason: `Insufficient gold: have ${n.gold}, need ${Math.abs(Math.round(c))}`
+      };
     const d = typeof o.reason == "string" ? o.reason.trim() : "", m = {
       summary: `Gold ${c >= 0 ? "+" : ""}${String(Math.round(c))} -> ${String(f)}${d ? ` (${d})` : ""}`,
       tags: ["gold"]
@@ -4982,9 +5017,7 @@ function XS(n) {
     `目标:${n.env.currentGoal}`,
     `金钱:${n.gold}`
   ], o = Object.values(n.baselineMeters);
-  o.length > 0 && i.push(
-    `底线:${o.map((f) => `${f.displayName}${f.current}/${f.max}`).join(",")}`
-  );
+  o.length > 0 && i.push(`底线:${o.map((f) => `${f.displayName}${f.current}/${f.max}`).join(",")}`);
   const r = Object.keys(n.buffs);
   r.length > 0 && i.push(`Buff:${r.slice(0, 6).join(",")}`);
   const c = Object.entries(n.tasks);
@@ -5061,11 +5094,7 @@ function JS(n, i) {
     }
   ];
 }
-const _d = 2, Ad = 12, b0 = "无(徒手1d4钝击|力或敏)", tu = "无(基础AC10+敏调)", WS = /* @__PURE__ */ new Set([
-  "__proto__",
-  "prototype",
-  "constructor"
-]);
+const _d = 2, Ad = 12, b0 = "无(徒手1d4钝击|力或敏)", tu = "无(基础AC10+敏调)", WS = /* @__PURE__ */ new Set(["__proto__", "prototype", "constructor"]);
 function Li(n) {
   return typeof n == "object" && n !== null && !Array.isArray(n);
 }
@@ -5887,11 +5916,7 @@ function p_(n, i, o, r) {
     };
   }
   if (i === "short_rest") {
-    const c = typeof o.explicitRoll == "number" && Number.isFinite(o.explicitRoll) && o.explicitRoll >= 1 && o.explicitRoll <= 6 ? Math.floor(o.explicitRoll) : r.rng.rollDice(1, 6)[0] ?? 4, f = Hn(
-      n,
-      { rest: { mode: "short", explicitRoll: c } },
-      r
-    );
+    const c = typeof o.explicitRoll == "number" && Number.isFinite(o.explicitRoll) && o.explicitRoll >= 1 && o.explicitRoll <= 6 ? Math.floor(o.explicitRoll) : r.rng.rollDice(1, 6)[0] ?? 4, f = Hn(n, { rest: { mode: "short", explicitRoll: c } }, r);
     return f.rejected ? f : {
       ...f,
       actionFacts: [
@@ -6157,9 +6182,7 @@ function M_(n) {
   return !Number.isFinite(n) || n <= 0 ? 0 : Math.max(1, Math.floor(n * 0.5));
 }
 function Yl(n) {
-  const i = n.trim(), o = i.match(/^(?:【([^】]+)】|\[([^\]]+)\])\s*/), r = o ? (o[1] ?? o[2] ?? "").trim() : "", c = o ? i.slice(o[0].length) : i, f = c.match(
-    /(?:\s*(?:[（(][^）)]*[）)]|[\[【][^\]】]*[\]】]))+\s*$/
-  ), d = f ? c.slice(0, f.index).trim() : c.trim(), m = d || c.trim(), g = d && f ? f[0].replace(/[（(【\[\]】）)\s]+/g, "").toLowerCase() : "";
+  const i = n.trim(), o = i.match(/^(?:【([^】]+)】|\[([^\]]+)\])\s*/), r = o ? (o[1] ?? o[2] ?? "").trim() : "", c = o ? i.slice(o[0].length) : i, f = c.match(/(?:\s*(?:[（(][^）)]*[）)]|[\[【][^\]】]*[\]】]))+\s*$/), d = f ? c.slice(0, f.index).trim() : c.trim(), m = d || c.trim(), g = d && f ? f[0].replace(/[（(【\[\]】）)\s]+/g, "").toLowerCase() : "";
   return { raw: i, quality: r, core: m, note: g };
 }
 function mv(n) {
@@ -6222,11 +6245,7 @@ const Na = 64, nr = 24, E0 = "无(徒手1d4钝击|力或敏)", N0 = "无(基础A
   "史诗",
   "传说",
   "唯一"
-]), Kf = /* @__PURE__ */ new Set([
-  "__proto__",
-  "prototype",
-  "constructor"
-]);
+]), Kf = /* @__PURE__ */ new Set(["__proto__", "prototype", "constructor"]);
 function Vo(n) {
   return typeof n == "object" && n !== null && !Array.isArray(n);
 }
@@ -6558,7 +6577,10 @@ function L_(n, i, o, r) {
   if (i === "buy_item") {
     const c = typeof o.itemName == "string" ? o.itemName.trim() : "", f = o.unitPrice, d = typeof o.qty == "number" && Number.isFinite(o.qty) ? Math.floor(o.qty) : 1;
     if (!c || typeof f != "number" || !Number.isFinite(f) || f <= 0 || d <= 0)
-      return { rejected: !0, reason: "buy_item requires valid itemName, positive unitPrice, and qty" };
+      return {
+        rejected: !0,
+        reason: "buy_item requires valid itemName, positive unitPrice, and qty"
+      };
     const m = Math.round(f) * d, g = gv(n, r);
     if (g.gold < m)
       return {
@@ -6567,7 +6589,12 @@ function L_(n, i, o, r) {
       };
     const h = { ...n.inventory }, v = It(h, c, !0) ?? c;
     h[v] = (h[v] ?? 0) + d;
-    const y = g.hasMvuBase ? [{ type: "mvu.gold.delta", payload: { delta: -m, reason: `购买 ${c}×${d}` } }] : [], b = {
+    const y = g.hasMvuBase ? [
+      {
+        type: "mvu.gold.delta",
+        payload: { delta: -m, reason: `购买 ${c}×${d}` }
+      }
+    ] : [], b = {
       summary: `购入 ${c}×${d}，花费 ${m} 金币`,
       tags: ["economy", "buy"]
     };
@@ -6584,7 +6611,10 @@ function L_(n, i, o, r) {
   if (i === "sell_item") {
     const c = typeof o.itemName == "string" ? o.itemName.trim() : "", f = o.basePrice, d = typeof o.qty == "number" && Number.isFinite(o.qty) ? Math.floor(o.qty) : 1;
     if (!c || typeof f != "number" || !Number.isFinite(f) || f <= 0 || d <= 0)
-      return { rejected: !0, reason: "sell_item requires valid itemName, positive basePrice, and qty" };
+      return {
+        rejected: !0,
+        reason: "sell_item requires valid itemName, positive basePrice, and qty"
+      };
     const m = It(n.inventory, c, !1), g = m ? n.inventory[m] ?? 0 : 0;
     if (!m || g < d)
       return { rejected: !0, reason: `Cannot sell ${c}×${d}: only hold ${g}` };
@@ -6599,7 +6629,12 @@ function L_(n, i, o, r) {
       /* @__PURE__ */ new Set()
     ), b = gv(n, r), S = [
       ...y.events,
-      ...b.hasMvuBase ? [{ type: "mvu.gold.delta", payload: { delta: h, reason: `出售 ${m}×${d}` } }] : []
+      ...b.hasMvuBase ? [
+        {
+          type: "mvu.gold.delta",
+          payload: { delta: h, reason: `出售 ${m}×${d}` }
+        }
+      ] : []
     ];
     return {
       nextState: {
@@ -6630,7 +6665,9 @@ function L_(n, i, o, r) {
     return {
       nextState: { ...n, equippedWeapon: m, equippedArmor: g },
       events: [{ type: "items.equip.changed", payload: { slot: c, itemName: d } }],
-      actionFacts: [{ summary: `装备${c === "weapon" ? "武器" : "防具"}：${d}`, tags: ["equip"] }]
+      actionFacts: [
+        { summary: `装备${c === "weapon" ? "武器" : "防具"}：${d}`, tags: ["equip"] }
+      ]
     };
   }
   if (i === "unequip_item") {
@@ -6645,7 +6682,9 @@ function L_(n, i, o, r) {
         equippedArmor: c === "armor" ? f : n.equippedArmor
       },
       events: [{ type: "items.equip.changed", payload: { slot: c, itemName: f } }],
-      actionFacts: [{ summary: `卸下${c === "weapon" ? "武器" : "防具"}，恢复默认`, tags: ["equip"] }]
+      actionFacts: [
+        { summary: `卸下${c === "weapon" ? "武器" : "防具"}，恢复默认`, tags: ["equip"] }
+      ]
     };
   }
   if (i === "consume_item") {
@@ -6654,7 +6693,10 @@ function L_(n, i, o, r) {
       return { rejected: !0, reason: "consume_item requires valid itemName and positive qty" };
     const d = It(n.inventory, c, !1), m = d ? n.inventory[d] ?? 0 : 0;
     if (!d || m < f)
-      return { rejected: !0, reason: `Insufficient quantity for ${c}: have ${m}, need ${f}` };
+      return {
+        rejected: !0,
+        reason: `Insufficient quantity for ${c}: have ${m}, need ${f}`
+      };
     const g = Ed(n, { inventoryAdd: { [d]: -f } });
     return g.rejected ? g : {
       ...g,
@@ -6664,7 +6706,10 @@ function L_(n, i, o, r) {
   if (i === "use_artifact_charge") {
     const c = typeof o.artifactName == "string" ? o.artifactName.trim() : "", f = typeof o.cost == "number" && Number.isFinite(o.cost) ? Math.floor(o.cost) : 1;
     if (!c || f <= 0)
-      return { rejected: !0, reason: "use_artifact_charge requires artifactName and positive cost" };
+      return {
+        rejected: !0,
+        reason: "use_artifact_charge requires artifactName and positive cost"
+      };
     const d = It(n.artifactCodex, c, !1), m = d ? n.artifactCodex[d] : void 0;
     if (!d || !m)
       return { rejected: !0, reason: `Artifact not found in codex: ${c}` };
@@ -6690,10 +6735,16 @@ function L_(n, i, o, r) {
   if (i === "craft_item") {
     const c = typeof o.materialKey == "string" ? o.materialKey.trim() : "", f = typeof o.materialQty == "number" && Number.isFinite(o.materialQty) ? Math.floor(o.materialQty) : 1, d = typeof o.outputItemName == "string" ? o.outputItemName.trim() : "", m = Cd(o.quality) ? o.quality : "普通", g = typeof o.modifier == "number" && Number.isFinite(o.modifier) ? Math.round(o.modifier) : 0;
     if (!c || f <= 0 || !d)
-      return { rejected: !0, reason: "craft_item requires materialKey, positive materialQty, and outputItemName" };
+      return {
+        rejected: !0,
+        reason: "craft_item requires materialKey, positive materialQty, and outputItemName"
+      };
     const h = It(n.inventory, c, !1), v = h ? n.inventory[h] ?? 0 : 0;
     if (!h || v < f)
-      return { rejected: !0, reason: `Insufficient material ${c}: have ${v}, need ${f}` };
+      return {
+        rejected: !0,
+        reason: `Insufficient material ${c}: have ${v}, need ${f}`
+      };
     const y = typeof o.explicitRoll == "number" && Number.isFinite(o.explicitRoll) && o.explicitRoll >= 1 && o.explicitRoll <= 20 ? Math.floor(o.explicitRoll) : r.rng.rollDice(1, 20)[0] ?? 10, b = k_(m, y, g, f), S = { ...n.inventory }, N = v - b.materialsConsumed;
     if (N <= 0 ? delete S[h] : S[h] = N, b.craftedQty > 0) {
       const O = It(S, d, !0) ?? d;
@@ -7030,9 +7081,7 @@ const Gs = [
   [-1, 1]
 ];
 function J_(n, i, o) {
-  const r = n ? Math.round(n.x) : 0, c = n ? Math.round(n.y) : 0, f = new Set(
-    Object.values(o).map((g) => `${Math.round(g.x)},${Math.round(g.y)}`)
-  );
+  const r = n ? Math.round(n.x) : 0, c = n ? Math.round(n.y) : 0, f = new Set(Object.values(o).map((g) => `${Math.round(g.x)},${Math.round(g.y)}`));
   if (!n && !f.has("0,0"))
     return { x: 0, y: 0 };
   const d = i ? parseInt(k0(i), 36) % Gs.length : 0, m = d > 0 ? [...Gs.slice(d), ...Gs.slice(0, d)] : Gs;
@@ -7090,11 +7139,7 @@ function eA(n, i = "") {
       const g = d.match(/^目标[:：]\s*(.+)$/);
       if (g && g[1]) {
         const h = g[1].replace(/\*\*|__|`/g, "").trim(), v = h.replace(/\s*[\[【（(][^\]】）)]*[\]】）)]\s*/g, "").trim();
-        v ? r = v : r = [
-          ...h.matchAll(/[\[【（(]([^\]】）)]+)[\]】）)]/g)
-        ].map((b) => (b[1] ?? "").trim()).filter(
-          (b) => b.length > 0 && !/^(?:友方|敌方|敌对|中立|阵营|NPC|平民)$/i.test(b)
-        )[0] ?? h.replace(/[\[【（(\]】）)]/g, "").trim();
+        v ? r = v : r = [...h.matchAll(/[\[【（(]([^\]】）)]+)[\]】）)]/g)].map((b) => (b[1] ?? "").trim()).filter((b) => b.length > 0 && !/^(?:友方|敌方|敌对|中立|阵营|NPC|平民)$/i.test(b))[0] ?? h.replace(/[\[【（(\]】）)]/g, "").trim();
         continue;
       }
     }
@@ -7268,9 +7313,7 @@ function pu(n) {
   return i.length === 0 || i === "无" || i === "未知";
 }
 function O0(n, i, o) {
-  return n.some(
-    (r) => r.from === i && r.to === o || r.from === o && r.to === i
-  );
+  return n.some((r) => r.from === i && r.to === o || r.from === o && r.to === i);
 }
 function w0(n) {
   var o;
@@ -7338,14 +7381,8 @@ function R0(n, i) {
   let b = [];
   const S = Object.keys(n.roster).filter((O) => O !== d).map((O) => cl(O).core);
   for (const O of Object.keys(y)) {
-    const F = O === c || O === d, E = !F && c.length >= 2 && O.length >= 2 && (c.includes(O) || O.includes(c)) && !S.some(
-      (C) => C.length > 0 && (C === O || C.includes(O) || O.includes(C))
-    );
-    (F || E) && (b = Vi(
-      b,
-      y[O],
-      Xl
-    ), delete y[O]);
+    const F = O === c || O === d, E = !F && c.length >= 2 && O.length >= 2 && (c.includes(O) || O.includes(c)) && !S.some((C) => C.length > 0 && (C === O || C.includes(O) || O.includes(C)));
+    (F || E) && (b = Vi(b, y[O], Xl), delete y[O]);
   }
   const N = Vi(
     m == null ? void 0 : m.chronicle,
@@ -7467,10 +7504,7 @@ function iA(n) {
     }
   const c = {};
   if (Aa(n.pendingLore))
-    for (const [m, g] of Object.entries(n.pendingLore).slice(
-      0,
-      kd
-    )) {
+    for (const [m, g] of Object.entries(n.pendingLore).slice(0, kd)) {
       if (!Array.isArray(g)) continue;
       const h = g.filter(Aa).map((v) => ({
         time: typeof v.time == "string" ? v.time : "近期",
@@ -7566,9 +7600,7 @@ function rA(n, i, o, r) {
         return { rejected: !0, reason: `地标「${c}」已锁定，请先解锁再移除。` };
       const d = { ...n.nodes };
       delete d[c];
-      const m = n.edges.filter(
-        (h) => h.from !== c && h.to !== c
-      ), g = n.currentLocation === c ? w0(d) : n.currentLocation;
+      const m = n.edges.filter((h) => h.from !== c && h.to !== c), g = n.currentLocation === c ? w0(d) : n.currentLocation;
       return {
         nextState: {
           ...n,
@@ -7773,16 +7805,12 @@ function gA(n, i) {
 }
 function hA(n, i) {
   var m;
-  const o = ((m = i.activeRealm) == null ? void 0 : m.realmId) ?? null, r = n.records.filter(
-    (g) => gA(g, o)
-  );
+  const o = ((m = i.activeRealm) == null ? void 0 : m.realmId) ?? null, r = n.records.filter((g) => gA(g, o));
   if (r.length === 0)
     return [];
   const c = [], f = r.slice(-n.recentWindow), d = new Set(f.map((g) => g.id));
   if (f.length > 0) {
-    const g = f.map(
-      (h) => `- [${h.time}] ${h.title}：${h.summary}`
-    );
+    const g = f.map((h) => `- [${h.time}] ${h.title}：${h.summary}`);
     c.push({
       id: `${Hi}:recent-window`,
       pluginId: Hi,
@@ -7818,10 +7846,7 @@ function sr(n) {
   return n === 1 || n === 2 || n === 3;
 }
 function vu(n) {
-  return Number.isFinite(n) ? Math.max(
-    ar,
-    Math.min(lr, Math.floor(n))
-  ) : jd;
+  return Number.isFinite(n) ? Math.max(ar, Math.min(lr, Math.floor(n))) : jd;
 }
 function gd(n, i) {
   const o = [], r = /* @__PURE__ */ new Set(), c = (d) => {
@@ -8082,12 +8107,7 @@ function AA(n, i, o) {
   }), i.entries) {
     const f = ((c = o.activeRealm) == null ? void 0 : c.realmId) ?? null;
     for (const d of i.entries)
-      r = ir(
-        r,
-        d,
-        o.logicalClock.turn,
-        f
-      ).state;
+      r = ir(r, d, o.logicalClock.turn, f).state;
   }
   return { nextState: r };
 }
@@ -8780,19 +8800,13 @@ function eC(n) {
     const f = r.name.trim().split(/[·•]+/).map((m) => m.trim()).filter(Boolean), d = f[0];
     if (f.length >= 2 && d) {
       const g = `${d.slice(0, 2)}·${c}`;
-      i.set(
-        r.name,
-        g.length > 10 ? `${g.slice(0, 9)}…` : g
-      );
+      i.set(r.name, g.length > 10 ? `${g.slice(0, 9)}…` : g);
     }
   }
   return i;
 }
 function Xs(n) {
-  return Number.isFinite(n) ? Math.min(
-    QA,
-    Math.max(KA, Number(n.toFixed(2)))
-  ) : 1;
+  return Number.isFinite(n) ? Math.min(QA, Math.max(KA, Number(n.toFixed(2)))) : 1;
 }
 function Js(n, i, o, r, c) {
   const f = r / 2, d = c / 2;
@@ -8804,13 +8818,7 @@ function Js(n, i, o, r, c) {
 function tC(n, i, o, r, c, f, d = ZA) {
   let m = null, g = d;
   for (const h of o) {
-    const [v, y] = Js(
-      h.x,
-      h.y,
-      r,
-      c,
-      f
-    ), b = Math.hypot(n - v, i - y);
+    const [v, y] = Js(h.x, h.y, r, c, f), b = Math.hypot(n - v, i - y);
     b < g && (g = b, m = h);
   }
   return m;
@@ -9020,9 +9028,7 @@ function iC(n = {}) {
             if (Ne.has(_e.pointerId)) {
               if (Ne.set(_e.pointerId, { x: _e.clientX, y: _e.clientY }), Ne.size >= 2) {
                 const Ye = Ae();
-                Pn > 0 && Ye > 0 && (v.zoom = Xs(
-                  ia * (Ye / Pn)
-                ), R(), ue());
+                Pn > 0 && Ye > 0 && (v.zoom = Xs(ia * (Ye / Pn)), R(), ue());
                 return;
               }
               !We || _e.pointerId !== He || (!ct && (Math.abs(_e.clientX - Te) > 6 || Math.abs(_e.clientY - pt) > 6) && (ct = !0), ct && (v.hasUserPanned = !0, v.camX -= (_e.clientX - Pt) / v.zoom, v.camY -= (_e.clientY - Ft) / v.zoom, Pt = _e.clientX, Ft = _e.clientY, ue()));
@@ -9055,9 +9061,7 @@ function iC(n = {}) {
           I.addEventListener("pointerup", nn), I.addEventListener("pointercancel", nn), I.addEventListener(
             "wheel",
             (_e) => {
-              _e.preventDefault(), v.zoom = Xs(
-                v.zoom * (_e.deltaY < 0 ? 1.1 : 0.9)
-              ), R(), ue();
+              _e.preventDefault(), v.zoom = Xs(v.zoom * (_e.deltaY < 0 ? 1.1 : 0.9)), R(), ue();
             },
             { passive: !1 }
           ), h && typeof h.ResizeObserver == "function" && (N = new h.ResizeObserver(() => {
@@ -9078,10 +9082,7 @@ function iC(n = {}) {
               de.style.color = "var(--mvu-gold-hi,#ffe97d)", de.textContent = `【${G.name}】触发词: ${G.keywords.join(", ")}${G.locked ? " · 📌永久保留" : ""}`;
               const T = g.createElement("div");
               T.style.cssText = "display:flex;gap:5px;";
-              const I = ge(
-                G.locked ? "🔓 取消保留" : "📌 永久保留",
-                "cyan"
-              );
+              const I = ge(G.locked ? "🔓 取消保留" : "📌 永久保留", "cyan");
               I.addEventListener("click", () => {
                 m.dispatchAction("toggle_character_lock", {
                   name: G.name
@@ -9916,9 +9917,7 @@ function bC(n) {
     if (v = h.match(/^目标[:：]\s*(.+)$/)) {
       o = (v[1] ?? "").replace(/\*\*|__|`/g, "").trim() || "未知角色";
       const y = [...o.matchAll(/[\[【（(]([^\]】）)]+)[\]】）)]/g)].map((N) => (N[1] ?? "").trim()).filter(Boolean), b = pC(o);
-      b ? r = b : r = y.filter(
-        (_) => !/^(?:友方|敌方|敌对|中立|阵营|NPC|平民)$/i.test(_)
-      )[0] ?? (o.replace(/[\[【（(\]】）)]/g, "").trim() || o);
+      b ? r = b : r = y.filter((_) => !/^(?:友方|敌方|敌对|中立|阵营|NPC|平民)$/i.test(_))[0] ?? (o.replace(/[\[【（(\]】）)]/g, "").trim() || o);
       const S = y.find((N) => /友方|敌方|敌对|中立|首领|反派|BOSS/i.test(N)) ?? (y.length > 0 ? y[y.length - 1] ?? "" : "");
       S && (c = S);
     } else (v = h.match(/^职业[:：]\s*(.+)$/)) ? f = At(v[1] ?? "") : (v = h.match(/^面板[:：]\s*(.+)$/)) ? d = At(v[1] ?? "") : (v = h.match(/^触发词[:：]\s*(.+)$/)) ? m = (v[1] ?? "").replace(/\*\*|__|`/g, "").split(/[,，、/|;；]+/).map((y) => y.trim()).filter(Boolean) : (v = h.match(/^([^:：]{2,8})[:：]\s*(.+)$/)) ? g.push({
@@ -9993,7 +9992,10 @@ function MC(n, i, o) {
   const r = n.replace(/\r\n?/g, `
 `);
   if (!r) return [];
-  const c = EC(i), f = new Set(c), d = c.length > 0 ? new RegExp(`<((?:fight|character|time|director_notes|${c.join("|")}))(?:\\s[^>]*)?>`, "gi") : TC, m = _C(r), g = [];
+  const c = EC(i), f = new Set(c), d = c.length > 0 ? new RegExp(
+    `<((?:fight|character|time|director_notes|${c.join("|")}))(?:\\s[^>]*)?>`,
+    "gi"
+  ) : TC, m = _C(r), g = [];
   let h = 0;
   d.lastIndex = 0;
   let v;
@@ -10092,7 +10094,15 @@ function OC(n) {
         ]
       }
     );
-  const f = r.mode === "settlement" ? "SETTLEMENT" : r.init ? r.init : r.mode === "check" ? "CHECK" : "COMBAT", d = r.mode === "settlement" || r.init ? "mvu-tag-pill mvu-tag-pill-gold" : r.mode === "check" ? "mvu-tag-pill mvu-tag-pill-accent" : "mvu-tag-pill mvu-tag-pill-crimson", m = r.mode === "settlement" ? r.changes.length > 0 || r.rules.length > 0 || !!r.effect || !!r.settlement : r.mode === "check" ? r.checks.length > 0 || r.rules.length > 0 || !!r.formula || !!r.result || !!r.effect : r.actions.length > 0 || r.statuses.length > 0 || !!r.effect || !!r.settlement || !!r.baseline, g = r.checks.length > 0 ? r.checks : r.formula || r.result || r.effect ? [{ topic: r.topic, formula: r.formula, result: r.result, effect: r.effect, outcome: "hit" }] : [];
+  const f = r.mode === "settlement" ? "SETTLEMENT" : r.init ? r.init : r.mode === "check" ? "CHECK" : "COMBAT", d = r.mode === "settlement" || r.init ? "mvu-tag-pill mvu-tag-pill-gold" : r.mode === "check" ? "mvu-tag-pill mvu-tag-pill-accent" : "mvu-tag-pill mvu-tag-pill-crimson", m = r.mode === "settlement" ? r.changes.length > 0 || r.rules.length > 0 || !!r.effect || !!r.settlement : r.mode === "check" ? r.checks.length > 0 || r.rules.length > 0 || !!r.formula || !!r.result || !!r.effect : r.actions.length > 0 || r.statuses.length > 0 || !!r.effect || !!r.settlement || !!r.baseline, g = r.checks.length > 0 ? r.checks : r.formula || r.result || r.effect ? [
+    {
+      topic: r.topic,
+      formula: r.formula,
+      result: r.result,
+      effect: r.effect,
+      outcome: "hit"
+    }
+  ] : [];
   return /* @__PURE__ */ A.jsx(
     "div",
     {
@@ -10377,13 +10387,7 @@ function LC(n) {
               b
             ] })
           ] }),
-          /* @__PURE__ */ A.jsx("div", { className: "mvu-dpanel-track", children: /* @__PURE__ */ A.jsx(
-            "div",
-            {
-              className: $C(m.tone, y),
-              style: { width: `${y}%` }
-            }
-          ) })
+          /* @__PURE__ */ A.jsx("div", { className: "mvu-dpanel-track", children: /* @__PURE__ */ A.jsx("div", { className: $C(m.tone, y), style: { width: `${y}%` } }) })
         ] }, v);
       }
       case "key_value":
@@ -10790,7 +10794,8 @@ function FC(n) {
           /* @__PURE__ */ A.jsxs("summary", { className: "mvu-drawer-item-title", children: [
             "实时状态变量树 / JSON 检视器（",
             Object.keys(n.stateSnapshot).length,
-            " 个命名空间）"
+            " ",
+            "个命名空间）"
           ] }),
           /* @__PURE__ */ A.jsx("pre", { className: "mvu-drawer-item-text", children: JSON.stringify(n.stateSnapshot, null, 2) })
         ] }) : null
@@ -10978,34 +10983,42 @@ function FC(n) {
             )
           ] }) : null,
           n.onChangeSubApiCustomPrompts ? /* @__PURE__ */ A.jsxs(A.Fragment, { children: [
-            X.map((R) => /* @__PURE__ */ A.jsxs("div", { className: "mvu-drawer-item", "data-mvu-custom-slot-item": R.id, children: [
-              /* @__PURE__ */ A.jsxs("div", { className: "mvu-drawer-row", children: [
-                /* @__PURE__ */ A.jsx("span", { className: "mvu-pill mvu-pill-info", children: Wf[R.slot] }),
-                /* @__PURE__ */ A.jsxs("div", { className: "mvu-stage-chips", children: [
-                  /* @__PURE__ */ A.jsxs("label", { className: "mvu-switch-label", children: [
-                    /* @__PURE__ */ A.jsx(
-                      "input",
-                      {
-                        type: "checkbox",
-                        checked: R.enabled,
-                        onChange: (ae) => ge(R.id, ae.target.checked)
-                      }
-                    ),
-                    /* @__PURE__ */ A.jsx("span", { children: R.enabled ? "启用" : "停用" })
+            X.map((R) => /* @__PURE__ */ A.jsxs(
+              "div",
+              {
+                className: "mvu-drawer-item",
+                "data-mvu-custom-slot-item": R.id,
+                children: [
+                  /* @__PURE__ */ A.jsxs("div", { className: "mvu-drawer-row", children: [
+                    /* @__PURE__ */ A.jsx("span", { className: "mvu-pill mvu-pill-info", children: Wf[R.slot] }),
+                    /* @__PURE__ */ A.jsxs("div", { className: "mvu-stage-chips", children: [
+                      /* @__PURE__ */ A.jsxs("label", { className: "mvu-switch-label", children: [
+                        /* @__PURE__ */ A.jsx(
+                          "input",
+                          {
+                            type: "checkbox",
+                            checked: R.enabled,
+                            onChange: (ae) => ge(R.id, ae.target.checked)
+                          }
+                        ),
+                        /* @__PURE__ */ A.jsx("span", { children: R.enabled ? "启用" : "停用" })
+                      ] }),
+                      /* @__PURE__ */ A.jsx(
+                        "button",
+                        {
+                          type: "button",
+                          className: "mvu-btn mvu-touch-btn mvu-btn-compact",
+                          onClick: () => W(R.id),
+                          children: "删除"
+                        }
+                      )
+                    ] })
                   ] }),
-                  /* @__PURE__ */ A.jsx(
-                    "button",
-                    {
-                      type: "button",
-                      className: "mvu-btn mvu-touch-btn mvu-btn-compact",
-                      onClick: () => W(R.id),
-                      children: "删除"
-                    }
-                  )
-                ] })
-              ] }),
-              /* @__PURE__ */ A.jsx("div", { className: "mvu-drawer-item-text", children: R.content })
-            ] }, R.id)),
+                  /* @__PURE__ */ A.jsx("div", { className: "mvu-drawer-item-text", children: R.content })
+                ]
+              },
+              R.id
+            )),
             /* @__PURE__ */ A.jsxs("div", { className: "mvu-drawer-item", children: [
               /* @__PURE__ */ A.jsx(
                 "select",
@@ -11014,7 +11027,9 @@ function FC(n) {
                   "aria-label": "选择注入槽位",
                   value: _,
                   onChange: (R) => O(R.target.value),
-                  children: Object.keys(Wf).map((R) => /* @__PURE__ */ A.jsx("option", { value: R, children: Wf[R] }, R))
+                  children: Object.keys(Wf).map(
+                    (R) => /* @__PURE__ */ A.jsx("option", { value: R, children: Wf[R] }, R)
+                  )
                 }
               ),
               /* @__PURE__ */ A.jsxs("div", { className: "mvu-realm-create", children: [
@@ -11330,7 +11345,15 @@ function FC(n) {
       ] }) : null
     ] })
   ] });
-  return n.inline ? /* @__PURE__ */ A.jsx("div", { className: "mvu-drawer mvu-drawer-inline", "data-mvu-drawer": "true", "aria-label": "MVU 集合控制台", children: V }) : /* @__PURE__ */ A.jsx("div", { className: "mvu-drawer-backdrop", "data-mvu-drawer": "true", onClick: n.onClose, children: /* @__PURE__ */ A.jsx(
+  return n.inline ? /* @__PURE__ */ A.jsx(
+    "div",
+    {
+      className: "mvu-drawer mvu-drawer-inline",
+      "data-mvu-drawer": "true",
+      "aria-label": "MVU 集合控制台",
+      children: V
+    }
+  ) : /* @__PURE__ */ A.jsx("div", { className: "mvu-drawer-backdrop", "data-mvu-drawer": "true", onClick: n.onClose, children: /* @__PURE__ */ A.jsx(
     "aside",
     {
       className: "mvu-drawer",
@@ -23949,7 +23972,9 @@ ${i.userPrompt}`,
         channel: "quiet_fallback"
       };
     }
-    throw new Error("No SillyTavern sub-API transport available (ConnectionManagerRequestService / generateQuietPrompt missing)");
+    throw new Error(
+      "No SillyTavern sub-API transport available (ConnectionManagerRequestService / generateQuietPrompt missing)"
+    );
   };
 }
 function EE(n) {
@@ -24076,7 +24101,13 @@ function kE(n = () => typeof document < "u" ? document.getElementById("chat") : 
       const k = N.querySelector(".mes_text");
       k && k.parentNode ? k.parentNode.insertBefore(F, k.nextSibling) : N.appendChild(F);
       const j = q0.createRoot(D);
-      j.render(lt.createElement(ME, { segments: S, theme: y, ...i ? { tagRegistry: i } : {} })), o.set(b.messageIndex, { hostEl: F, root: j, fingerprint: _ }), v++;
+      j.render(
+        lt.createElement(ME, {
+          segments: S,
+          theme: y,
+          ...i ? { tagRegistry: i } : {}
+        })
+      ), o.set(b.messageIndex, { hostEl: F, root: j, fingerprint: _ }), v++;
     }
     for (const b of [...o.keys()])
       h.has(b) || r(b);
@@ -24455,7 +24486,12 @@ function LE(n, i) {
       token: Ie
     });
     if (Le.status !== "committed" || !Le.envelope) return !1;
-    const yt = Po(te, $e, "committed", Le.envelope);
+    const yt = Po(
+      te,
+      $e,
+      "committed",
+      Le.envelope
+    );
     w[K] = yt, le = "committed";
     const Sn = X.get(te.turnUid);
     if (Sn !== void 0) {
@@ -24681,7 +24717,7 @@ function LE(n, i) {
     Ye(), ue = `切聊已清空注入 (${O.getBackend()})`, Ae(), te.length > 0 && hl(K, te);
   }, mr = () => ct || (ve = "loading", We = "正在按需加载 HD-2D 像素剧场…", Ae(), ct = (async () => {
     try {
-      const L = await import("./src-DnR7m7vD.js"), K = L.createHd2dStageRenderer(
+      const L = await import("./src-BQaOpvXu.js"), K = L.createHd2dStageRenderer(
         Pt ? { worldAdapters: Pt } : {}
       );
       Pt = K.suite.worldAdapters, He = (xe) => K.enqueueFromText(xe), Te = "";
@@ -24694,7 +24730,7 @@ function LE(n, i) {
     }
   })(), ct), Fi = () => it || (Ne = "loading", We = "正在按需加载 1D 像素工坊…", Ae(), it = (async () => {
     try {
-      const L = await import("./src-CenYNr4c.js"), K = EE({
+      const L = await import("./src-DFyS2VKm.js"), K = EE({
         getFreshContext: o,
         getSettings: W,
         runWithQuietReentrancyGuard: ge
@@ -24794,7 +24830,9 @@ function LE(n, i) {
         gl(L);
         return;
       }
-      const K = [...w].reverse().find((te) => te.role === "assistant" && (te.status === "sync_failed" || te.status === "stale"));
+      const K = [...w].reverse().find(
+        (te) => te.role === "assistant" && (te.status === "sync_failed" || te.status === "stale")
+      );
       K && gl(K.turnUid);
     },
     onResetCircuit: (L) => {
@@ -24912,13 +24950,13 @@ function BE() {
   if (typeof window > "u" || typeof document > "u")
     return null;
   const n = window.SillyTavern;
-  return !n || typeof n.getContext != "function" ? null : (Qs && Qs.dispose(), Qs = LE(
-    () => {
-      var i, o;
-      return ((o = (i = window.SillyTavern) == null ? void 0 : i.getContext) == null ? void 0 : o.call(i)) ?? {};
-    },
-    { mountTarget: document.body, registerV2DefaultPack: !0 }
-  ), Qs);
+  return !n || typeof n.getContext != "function" ? null : (Qs && Qs.dispose(), Qs = LE(() => {
+    var i, o;
+    return ((o = (i = window.SillyTavern) == null ? void 0 : i.getContext) == null ? void 0 : o.call(i)) ?? {};
+  }, {
+    mountTarget: document.body,
+    registerV2DefaultPack: !0
+  }), Qs);
 }
 if (typeof window < "u" && typeof document < "u") {
   const n = () => {
