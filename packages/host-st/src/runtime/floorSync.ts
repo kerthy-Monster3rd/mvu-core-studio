@@ -123,12 +123,17 @@ export function createFloorSyncController(deps: FloorSyncDeps): FloorSyncControl
       characterName: charName,
       chatId,
       entries,
-    }).then((res) => {
-      if (res.ok) {
-        state.worldbookStatus = `已同步 ${res.bookName}（+${res.upsertedCount} 条绿灯条目${res.forkedFrom ? ` · 分叉自 ${res.forkedFrom}` : ""}）`;
-        state.shell?.update({ worldbookStatus: state.worldbookStatus });
-      }
-    });
+    })
+      .then((res) => {
+        if (state.disposed) return;
+        if (res.ok) {
+          state.worldbookStatus = `已同步 ${res.bookName}（+${res.upsertedCount} 条绿灯条目${res.forkedFrom ? ` · 分叉自 ${res.forkedFrom}` : ""}）`;
+          state.shell?.update({ worldbookStatus: state.worldbookStatus });
+        }
+      })
+      .catch(() => {
+        // worldbook sync best-effort
+      });
   };
 
   const seedInitVarIfNeeded = (): boolean => {
@@ -334,6 +339,17 @@ export function createFloorSyncController(deps: FloorSyncDeps): FloorSyncControl
       const persisted = persistFloorToStMessage(freshMsg, updatedFloor, codec);
       if (persisted.ok) {
         await saveStChat();
+        if (state.disposed || !tokens.validate(token).valid) {
+          return {
+            turnUid: targetFloor.turnUid,
+            swipeUid,
+            status: "stale",
+            summary: getActiveSummary(),
+            cues: state.lastCues,
+            budgetWarning: state.lastBudgetWarning,
+            subApiResult,
+          };
+        }
       }
     }
 
@@ -346,6 +362,17 @@ export function createFloorSyncController(deps: FloorSyncDeps): FloorSyncControl
       scheduler.now(),
     );
     await walStore.append(walEntry);
+    if (state.disposed || !tokens.validate(token).valid) {
+      return {
+        turnUid: targetFloor.turnUid,
+        swipeUid,
+        status: "stale",
+        summary: getActiveSummary(),
+        cues: state.lastCues,
+        budgetWarning: state.lastBudgetWarning,
+        subApiResult,
+      };
+    }
     state.walNotice = `WAL 已写入 (${walStore.getBackend()})`;
     syncPresetWorldbookIfAvailable(hydrated.chatId, commitRes.envelope);
 
@@ -387,9 +414,22 @@ export function createFloorSyncController(deps: FloorSyncDeps): FloorSyncControl
     chatId: string,
     hostMessages: readonly HostMessageSnapshot[],
   ): Promise<WalRecoveryPlan> => {
+    if (state.disposed) {
+      return { recoveries: [], discards: [] };
+    }
+    const capturedEpoch = tokens.getChatEpoch();
+    const initialChatId = getFreshContext().chatId;
     const plan = await walStore.recoverForChat(chatId, hostMessages);
+    const freshCtx = getFreshContext();
+    if (
+      state.disposed ||
+      tokens.getChatEpoch() !== capturedEpoch ||
+      freshCtx.chatId !== initialChatId ||
+      (freshCtx.chatId !== undefined && freshCtx.chatId !== chatId)
+    ) {
+      return { recoveries: [], discards: [] };
+    }
     if (plan.recoveries.length > 0) {
-      const freshCtx = getFreshContext();
       const rawChat = Array.isArray(freshCtx.chat) ? freshCtx.chat : [];
       let patchedAny = false;
       for (const rec of plan.recoveries) {
@@ -411,6 +451,15 @@ export function createFloorSyncController(deps: FloorSyncDeps): FloorSyncControl
       }
       if (patchedAny) {
         await saveStChat();
+        const postSaveCtx = getFreshContext();
+        if (
+          state.disposed ||
+          tokens.getChatEpoch() !== capturedEpoch ||
+          postSaveCtx.chatId !== initialChatId ||
+          (postSaveCtx.chatId !== undefined && postSaveCtx.chatId !== chatId)
+        ) {
+          return { recoveries: [], discards: [] };
+        }
         hydrateFromFreshChat();
       }
       state.walNotice = `WAL 已补写恢复 ${plan.recoveries.length} 条状态`;

@@ -11,6 +11,7 @@ import {
 } from "@mvu/kernel";
 import type {
   BeforeGenerateEvent,
+  FloorRecord,
   GenerateMode,
   HostMessageSnapshot,
   SchedulerLike,
@@ -159,6 +160,8 @@ export function createStEventHandlers(deps: StEventHandlersDeps): StEventBinding
     if (floor?.role !== "assistant") return;
 
     if (floor.status === "committed" && floor.state) {
+      orchestrator.cancelPending("swipe_to_committed");
+      tokens.invalidateFloor(floor.turnUid, "swipe_to_committed");
       state.syncStatus = "committed";
       rebuildShellMessagesFromFloors();
       refreshShellAndStage();
@@ -170,18 +173,33 @@ export function createStEventHandlers(deps: StEventHandlersDeps): StEventBinding
 
   const onMessageDeleted = (...args: unknown[]): void => {
     const deletedIdx = parseNumericMessageIndex(args[0]);
-    if (deletedIdx !== null && deletedIdx < state.floors.length) {
-      const target = state.floors[deletedIdx];
+    const staleFloorsByTurnUid = new Map<string, FloorRecord>();
+    let markedNewStale = false;
+    if (deletedIdx !== null) {
+      const target = state.floors.find((f) => state.floorToMsgIdx.get(f.turnUid) === deletedIdx);
       if (target) {
         const res = deleteFloorAndMarkDownstreamStale(
           state.floors,
           target.turnUid,
           scheduler.now(),
         );
-        state.floors = [...res.floors];
+        const newlyStale = new Set(res.staleTurnUids);
+        markedNewStale = newlyStale.size > 0;
+        for (const floor of res.floors) {
+          if (newlyStale.has(floor.turnUid) || floor.status === "stale") {
+            staleFloorsByTurnUid.set(floor.turnUid, floor);
+          }
+        }
       }
     }
     hydrateFromFreshChat();
+    if (staleFloorsByTurnUid.size > 0) {
+      state.floors = state.floors.map((floor) => staleFloorsByTurnUid.get(floor.turnUid) ?? floor);
+      if (markedNewStale) {
+        state.syncStatus = "stale";
+      }
+      rebuildShellMessagesFromFloors();
+    }
     refreshShellAndStage();
   };
 
@@ -189,8 +207,8 @@ export function createStEventHandlers(deps: StEventHandlersDeps): StEventBinding
     const editedIdx = parseNumericMessageIndex(args[0]);
     const freshCtx = getFreshContext();
     const rawChat = Array.isArray(freshCtx.chat) ? freshCtx.chat : [];
-    if (editedIdx !== null && editedIdx < state.floors.length && rawChat[editedIdx]) {
-      const target = state.floors[editedIdx];
+    if (editedIdx !== null && rawChat[editedIdx]) {
+      const target = state.floors.find((f) => state.floorToMsgIdx.get(f.turnUid) === editedIdx);
       const nextText = typeof rawChat[editedIdx]?.mes === "string" ? rawChat[editedIdx].mes : "";
       if (target) {
         const res = editFloorContent(state.floors, target.turnUid, nextText, scheduler.now());

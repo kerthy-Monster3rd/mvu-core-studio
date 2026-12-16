@@ -307,6 +307,7 @@ export function createHostStRuntime(
   const unregisterPlugin = (pluginId: string): boolean => {
     const removed = kernel.unregisterPlugin(pluginId);
     state.pluginTargets.delete(pluginId);
+    presetRegistry.untrackMountedPlugin(pluginId);
     if (removed) {
       refreshShellAndStage();
     }

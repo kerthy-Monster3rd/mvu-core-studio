@@ -672,20 +672,55 @@ export function computeCharacterDiff(
     kinds.add("role_evolve");
     changes.push({ field: "职阶", prev: prevProfile.role, cur: curProfile.role, toneKey: "GOLD" });
   }
+  const prevPills = prevMetrics.metricPills ?? [];
+  const curPills = curMetrics.metricPills ?? [];
+  let metricPillChanged = false;
+  let metricPillDrop = false;
+  let metricPillSevereDrop = false;
+  if (prevPills.length > 0 || curPills.length > 0) {
+    const prevById = new Map<string, StageMetricPill>();
+    for (const p of prevPills) prevById.set(p.id || p.label, p);
+    const curById = new Map<string, StageMetricPill>();
+    for (const p of curPills) curById.set(p.id || p.label, p);
+    const keys = new Set<string>([...prevById.keys(), ...curById.keys()]);
+    for (const key of keys) {
+      const prevP = prevById.get(key);
+      const curP = curById.get(key);
+      if (!prevP || !curP) {
+        metricPillChanged = true;
+      } else if (
+        prevP.value !== curP.value ||
+        prevP.max !== curP.max ||
+        prevP.displayText !== curP.displayText
+      ) {
+        metricPillChanged = true;
+        if (prevP.value > 0 && curP.value < prevP.value) {
+          metricPillDrop = true;
+          if (curP.value <= Math.max(4, Math.round(prevP.value * 0.35))) {
+            metricPillSevereDrop = true;
+          }
+        }
+      }
+    }
+  }
   if (
     prevMetrics.hp !== curMetrics.hp ||
     prevMetrics.ac !== curMetrics.ac ||
-    prevMetrics.dc !== curMetrics.dc
+    prevMetrics.dc !== curMetrics.dc ||
+    metricPillChanged
   ) {
     const hpDrop = prevMetrics.hp > 0 && curMetrics.hp < prevMetrics.hp;
-    if (hpDrop && curMetrics.hp <= Math.max(4, Math.round(prevMetrics.hp * 0.35)))
+    if (
+      (hpDrop && curMetrics.hp <= Math.max(4, Math.round(prevMetrics.hp * 0.35))) ||
+      metricPillSevereDrop
+    )
       kinds.add("status_shift");
     else kinds.add("panel_upgrade");
     changes.push({
       field: "面板",
-      prev: prevProfile.panel || "平民",
-      cur: curProfile.panel || "平民",
-      toneKey: hpDrop ? "RED" : "GOLD",
+      prev: prevProfile.panel || prevPills.map(formatActorMetricPill).join(" · ") || "平民",
+      cur: curProfile.panel || curPills.map(formatActorMetricPill).join(" · ") || "平民",
+      toneKey: hpDrop || metricPillDrop ? "RED" : "GOLD",
     });
   }
   if (prevTraits.relation !== curTraits.relation && (prevTraits.relation || curTraits.relation)) {
@@ -700,7 +735,12 @@ export function computeCharacterDiff(
   if (prevTraits.status !== curTraits.status && (prevTraits.status || curTraits.status)) {
     kinds.add("status_shift");
     isRecovery =
-      /恢复|痊愈|振作|站起|苏醒/.test(curTraits.status) && !/重伤|濒死|倒地/.test(curTraits.status);
+      /恢复|痊愈|振作|站起|苏醒|\b(?:recov\w*|heal\w*|lucid|calm|stable|reviv\w*|restor\w*)\b/i.test(
+        curTraits.status,
+      ) &&
+      !/重伤|濒死|倒地|\b(?:critical|dying|downed|unconscious|incapacitated)\b/i.test(
+        curTraits.status,
+      );
     changes.push({
       field: "状态",
       prev: prevTraits.status || "正常",

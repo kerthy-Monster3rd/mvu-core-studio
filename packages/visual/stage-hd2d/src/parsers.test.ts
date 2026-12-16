@@ -1372,4 +1372,112 @@ describe("StageDomainProjectionAdapter (domain-neutral English CoC SAN projector
     expect(suiteChar.roster.character.sealText).toBe("ALLY");
     suite.dispose();
   });
+
+  it("detects metricPills-only changes as change mode and recognizes English recovery transitions", () => {
+    const { kernel, worldAdapters } = createTestDeps(["realistic"]);
+    const adapter = createMockCocSanAdapter();
+    const charParser = createCharacterParser(kernel, worldAdapters, adapter);
+
+    // 1. metricPills-only change (SAN 70 -> 40, while HP/AC/DC/status stay identical)
+    const prevSanNs = {
+      world: { location: "Miskatonic Library", time: "21:00", biome: "indoor", weather: "dust" },
+      investigator: {
+        name: "Dr. Henry Armitage",
+        role: "Occult Librarian",
+        hp: 12,
+        maxHp: 12,
+        san: 70,
+        maxSan: 80,
+        mythos: 8,
+        status: "Focused",
+      },
+    };
+    const curSanNs = {
+      ...prevSanNs,
+      investigator: {
+        ...prevSanNs.investigator,
+        san: 40,
+      },
+    };
+    const metricOnlyScene = charParser.normalizeCharacterScene({
+      statData: curSanNs,
+      prevStat: prevSanNs,
+    });
+    expect(metricOnlyScene.timeline.mode).toBe("change");
+    expect(metricOnlyScene.delta.characterDiff.mode).toBe("change");
+    expect(metricOnlyScene.delta.characterDiff.changes.length).toBeGreaterThan(0);
+    expect(metricOnlyScene.delta.characterDiff.changes[0]?.toneKey).toBe("RED");
+
+    // 2. English recovery transition (e.g. Shaken -> Lucid and Recovered)
+    const prevShakenNs = {
+      ...prevSanNs,
+      investigator: {
+        ...prevSanNs.investigator,
+        san: 40,
+        status: "Shaken",
+      },
+    };
+    const curRecoveredNs = {
+      ...prevSanNs,
+      investigator: {
+        ...prevSanNs.investigator,
+        san: 40,
+        status: "Lucid and Recovered",
+      },
+    };
+    const recoveryScene = charParser.normalizeCharacterScene({
+      statData: curRecoveredNs,
+      prevStat: prevShakenNs,
+    });
+    expect(recoveryScene.timeline.mode).toBe("change");
+    expect(recoveryScene.delta.characterDiff.primaryKind).toBe("status_shift");
+    expect(recoveryScene.delta.characterDiff.isRecovery).toBe(true);
+    expect(recoveryScene.delta.characterDiff.changes[0]?.toneKey).toBe("GREEN");
+  });
+
+  it("uses Unknown Area fallback with projectionAdapter, preserves 未知区域 without adapter, and skips progDelta headlineMetrics when explicit parsed deltas exist", () => {
+    const { kernel, worldAdapters } = createTestDeps(["realistic"]);
+    const adapter = createMockCocSanAdapter();
+    const adaptedParser = createNoncombatParser(kernel, worldAdapters, adapter);
+    const legacyParser = createNoncombatParser(kernel, worldAdapters);
+
+    const emptyLocSceneWithAdapter = adaptedParser.normalizeCheckScene(
+      "check",
+      { topic: "Spot Hidden", formula: "1d100<=50", result: "32" },
+      { statData: { world: { location: "" } } },
+    );
+    expect(emptyLocSceneWithAdapter.context.loc).toBe("Unknown Area");
+
+    const emptyLocSceneLegacy = legacyParser.normalizeCheckScene(
+      "check",
+      { topic: "察觉检定", formula: "1d20+2=15" },
+      { statData: {} },
+    );
+    expect(emptyLocSceneLegacy.context.loc).toBe("未知区域");
+
+    // Explicit parsed deltas suppress progDelta.metricDeltas duplication
+    const prevNs = {
+      world: { location: "Arkham", time: "22:00", biome: "town", weather: "fog" },
+      investigator: {
+        name: "Dr. Armitage",
+        role: "Librarian",
+        hp: 12,
+        maxHp: 12,
+        san: 60,
+        maxSan: 80,
+        mythos: 8,
+      },
+    };
+    const curNs = {
+      ...prevNs,
+      investigator: { ...prevNs.investigator, san: 40, mythos: 10 },
+    };
+    const explicitLoot = adaptedParser.normalizeLootScene(
+      "loot",
+      { goldDelta: 25, topic: "Found Coin Purse" },
+      { statData: curNs, prevStat: prevNs },
+    );
+    expect(explicitLoot.delta.goldDelta).toBe(25);
+    expect(explicitLoot.delta.headlineMetrics).toBeUndefined();
+  });
 });

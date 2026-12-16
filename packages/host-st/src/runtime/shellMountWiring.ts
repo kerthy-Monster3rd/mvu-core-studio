@@ -240,10 +240,14 @@ export function createShellMountWiring(deps: ShellMountWiringDeps): ShellMountWi
       studioPaintStatus: visualState.studioPaintStatus,
       visualNotice: visualState.visualNotice,
       onLoadHd2dStage: () => {
-        void visualLoaders.loadHd2dStage();
+        void visualLoaders.loadHd2dStage().catch(() => {
+          // handled by loader state
+        });
       },
       onLoadStudioPaint: () => {
-        void visualLoaders.loadStudioPaint();
+        void visualLoaders.loadStudioPaint().catch(() => {
+          // handled by loader state
+        });
       },
       enableStructuredCards: true,
       declarativePanels: buildDeclarativePanels(),

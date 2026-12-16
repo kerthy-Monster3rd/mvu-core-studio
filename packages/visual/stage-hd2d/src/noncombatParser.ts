@@ -688,7 +688,7 @@ function buildBaseContext(
         ? Number(scene.geneSeed) >>> 0
         : seed,
     worldDomain,
-    loc: loc || "未知区域",
+    loc: loc || (adapter ? "Unknown Area" : "未知区域"),
     locSummary,
     time,
     weather,
@@ -1010,7 +1010,9 @@ export function normalizeLootScene(
       itemsGained: itemsGained.slice(0, 6),
       itemsLost: itemsLost.slice(0, 4),
       levelUp,
-      ...(progDelta?.metricDeltas?.length ? { headlineMetrics: progDelta.metricDeltas } : {}),
+      ...(useProgDelta && progDelta?.metricDeltas?.length
+        ? { headlineMetrics: progDelta.metricDeltas }
+        : {}),
     },
     control: { isStudio: Boolean(floorCtx?.isStudio) },
   };

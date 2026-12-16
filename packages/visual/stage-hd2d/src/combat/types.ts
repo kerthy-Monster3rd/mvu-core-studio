@@ -21,6 +21,7 @@ import type {
   SpriteTokenEntry,
   StageCanvasKernel,
 } from "../types.js";
+import type { COMBAT_LABELS } from "./constants.js";
 
 /* ==================== Structural Interfaces (DI Boundaries) ==================== */
 
@@ -895,7 +896,7 @@ export interface CombatRenderFrameResult {
 
 export interface CombatRendererModule {
   readonly BIOME_KEYS: readonly BiomeKey[];
-  readonly LABELS: Readonly<Record<string, Readonly<Record<string, string>>>>;
+  readonly LABELS: typeof COMBAT_LABELS;
   readonly CADENCE_PROFILES: Readonly<Record<string, CombatCadenceProfile>>;
   readonly createNonRepeatingDeck: (
     activePackIds: readonly string[],

@@ -1205,11 +1205,11 @@ export function createCombatHudAndLayout(deps: CombatHudAndLayoutDeps) {
     ctx.drawImage(vCanvas, 0, 0, vw, vh, ox, oy, dw, dh);
     if (bankOverlays.length > 0) {
       for (const ov of bankOverlays) {
+        ctx.save();
         try {
           const sx = ox + ov.slotX * 2;
           const sy = oy + ov.slotY * 2;
           const allowOverflow = Boolean(ov.entry.meta?.overflow);
-          ctx.save();
           if (!allowOverflow) {
             ctx.beginPath();
             ctx.rect(sx, sy, 40, 40);
@@ -1255,9 +1255,10 @@ export function createCombatHudAndLayout(deps: CombatHudAndLayoutDeps) {
               alpha: ov.downed ? 0.55 : 1,
             });
           }
-          ctx.restore();
         } catch {
           // Ignore individual sprite overlay errors
+        } finally {
+          ctx.restore();
         }
       }
     }
