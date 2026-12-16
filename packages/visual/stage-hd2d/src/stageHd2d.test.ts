@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CUSTOM_VIEW_SOCKET_VERSION, STAGE_RENDERER_SOCKET_VERSION } from "@mvu/protocol";
 import type { CustomViewBridge, StageRendererFrame } from "@mvu/protocol";
+import type { CombatSpriteBankLike } from "./combat/types.js";
 import {
   HD2D_STAGE_RENDERER_ID,
   HD2D_STAGE_VIEW_ID,
@@ -17,6 +18,8 @@ interface MockDrawStats {
   strokeRectCalls: number;
   fillTextCalls: number;
   drawImageCalls: number;
+  saveCalls: number;
+  restoreCalls: number;
   createdCanvases: number;
 }
 
@@ -36,6 +39,8 @@ function createMockDomEnv(): {
     strokeRectCalls: 0,
     fillTextCalls: 0,
     drawImageCalls: 0,
+    saveCalls: 0,
+    restoreCalls: 0,
     createdCanvases: 0,
   };
 
@@ -69,8 +74,12 @@ function createMockDomEnv(): {
       imageSmoothingEnabled: false,
       shadowColor: "transparent",
       shadowBlur: 0,
-      save: (): void => {},
-      restore: (): void => {},
+      save: (): void => {
+        stats.saveCalls += 1;
+      },
+      restore: (): void => {
+        stats.restoreCalls += 1;
+      },
       scale: (): void => {},
       translate: (): void => {},
       rotate: (): void => {},
@@ -394,5 +403,45 @@ describe("@mvu/stage-hd2d", () => {
     renderer.reset?.();
     expect(renderer.getQueue()).toHaveLength(0);
     renderer.dispose?.();
+  });
+
+  it("keeps Canvas save() and restore() strictly balanced when a bankOverlay drawSprite throws", () => {
+    const { doc, canvas, stats } = createMockDomEnv();
+    let drawSpriteAttempts = 0;
+    const throwingSpriteBank: CombatSpriteBankLike = {
+      listSpriteTokens: () => [],
+      resolve: () => ({
+        drawSprite: () => {
+          drawSpriteAttempts += 1;
+          throw new Error("simulated drawSprite failure");
+        },
+      }),
+    };
+    const suite = createHd2dTheaterSuite({ doc, spriteBank: throwingSpriteBank });
+
+    const fightText = [
+      "第1回合｜先攻：主角方",
+      "【行动】林枫 对 暗影狼 施放 炎刃连斩 [斩击/火/连击]｜投掷 1d20+5=19 命中｜伤害 28",
+      "【状态】林枫 HP 85/100 护盾 10；暗影狼 HP 12/40",
+    ].join("\n");
+
+    const parsed = suite.combatParser.parseRawFightBlock(fightText);
+    const normalized = suite.combatRenderer.normalizeData("fight", parsed, {
+      location: "幽暗森林",
+    });
+    const durMs = suite.combatRenderer.getDurationMs(normalized);
+
+    const ok = renderCompiledSceneToCanvas(
+      suite,
+      { kind: "fight", title: "COMBAT", durationMs: durMs, data: normalized },
+      canvas,
+      Math.round(durMs * 0.4),
+    );
+    expect(ok).toBe(true);
+    expect(drawSpriteAttempts).toBeGreaterThan(0);
+    expect(stats.saveCalls).toBeGreaterThan(0);
+    expect(stats.saveCalls).toBe(stats.restoreCalls);
+
+    suite.dispose();
   });
 });

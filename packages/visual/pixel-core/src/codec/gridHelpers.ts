@@ -477,15 +477,15 @@ export function encodeGridToYDelta(
     const core = s.slice(l, r + 1);
     let best = rawRle;
     if (padL + padR >= 2 && padL === Math.floor((gw - core.length) / 2)) {
-      const centered = "^" + compressRowRle(core);
+      const centered = `^${compressRowRle(core)}`;
       if (centered.length < best.length) best = centered;
       // 检测严格左右对称，输出 |half 或 ||half
       const rev = core.split("").reverse().join("");
       if (core === rev && core.length >= 4) {
         const mir =
           core.length % 2 === 0
-            ? "|" + compressRowRle(core.slice(0, core.length / 2))
-            : "||" + compressRowRle(core.slice(0, (core.length + 1) / 2));
+            ? `|${compressRowRle(core.slice(0, core.length / 2))}`
+            : `||${compressRowRle(core.slice(0, (core.length + 1) / 2))}`;
         if (mir.length < best.length) best = mir;
       }
     }
@@ -522,16 +522,15 @@ export function encodeGridToYDelta(
     if (ovR - ovL >= 2 && prev.slice(ovL + 1, ovR) !== cur.slice(ovL + 1, ovR)) return null;
     if (ovR - ovL < 2 && prev.slice(ovL, ovR + 1) !== cur.slice(ovL, ovR + 1)) return null;
     const ops: string[] = [];
-    if (cb.l < pb.l) ops.push("+L(" + compressRowRle(cur.slice(cb.l, pb.l)) + ")");
-    else if (cb.l > pb.l) ops.push("-L" + (cb.l - pb.l));
-    if (cb.r > pb.r) ops.push("+R(" + compressRowRle(cur.slice(pb.r + 1, cb.r + 1)) + ")");
-    else if (cb.r < pb.r) ops.push("-R" + (pb.r - cb.r));
+    if (cb.l < pb.l) ops.push(`+L(${compressRowRle(cur.slice(cb.l, pb.l))})`);
+    else if (cb.l > pb.l) ops.push(`-L${cb.l - pb.l}`);
+    if (cb.r > pb.r) ops.push(`+R(${compressRowRle(cur.slice(pb.r + 1, cb.r + 1))})`);
+    else if (cb.r < pb.r) ops.push(`-R${pb.r - cb.r}`);
     if (!ops.length) return prev === cur ? "~=" : null;
     // 若原边界像素发生 1px 柔边->主色变化，顺带补齐局部覆写（严格保真）
-    if (prev[ovL] !== cur[ovL]) ops.push("L+" + (ovL - cb.l) + ":" + (cur[ovL] ?? emptyChar));
-    if (ovR !== ovL && prev[ovR] !== cur[ovR])
-      ops.push("R-" + (cb.r - ovR) + ":" + (cur[ovR] ?? emptyChar));
-    return "~" + ops.join(" ");
+    if (prev[ovL] !== cur[ovL]) ops.push(`L+${ovL - cb.l}:${cur[ovL] ?? emptyChar}`);
+    if (ovR !== ovL && prev[ovR] !== cur[ovR]) ops.push(`R-${cb.r - ovR}:${cur[ovR] ?? emptyChar}`);
+    return `~${ops.join(" ")}`;
   };
 
   for (let r = 0; r < grid.length; r++) {
@@ -577,7 +576,7 @@ export function encodeGridToYDelta(
       }
       if (edits.length > 3) continue;
       const head = dx === 0 ? (edits.length ? "" : "=") : dx > 0 ? `>${dx}` : `<${-dx}`;
-      const expr = "~" + [head, ...edits].filter(Boolean).join(" ");
+      const expr = `~${[head, ...edits].filter(Boolean).join(" ")}`;
       if (!bestP || expr.length < bestP.length) bestP = expr;
     }
     rawOut.push(bestP && bestP.length < iFrame.length ? bestP : iFrame);
@@ -591,7 +590,7 @@ export function encodeGridToYDelta(
       let j = i + 1;
       while (j < rawOut.length && rawOut[j] === "~=" && j - i < 32) j++;
       const run = j - i;
-      folded.push(run > 1 ? "~=" + run : "~=");
+      folded.push(run > 1 ? `~=${run}` : "~=");
       i = j - 1;
     } else {
       folded.push(item);
@@ -640,7 +639,7 @@ export function parseIsolatedText(rawText: string): IsolatedRefBundle {
     if (line.startsWith("=== [SLOT:")) {
       const inner = line.replace(/^===\s*\[/, "").replace(/\]\s*===$/, "");
       const getField = (k: string): string | null => {
-        const m = inner.match(new RegExp(k + ":\\s*([^|\\]]+)"));
+        const m = inner.match(new RegExp(`${k}:\\s*([^|\\]]+)`));
         return m?.[1] ? m[1].trim() : null;
       };
       const posM = (getField("pos") || "").match(/\(\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*\)/);
@@ -650,7 +649,7 @@ export function parseIsolatedText(rawText: string): IsolatedRefBundle {
       const sizeM = (getField("size") || "").match(/(\d+)x(\d+)/i);
       cur = {
         slot: getField("SLOT") || "accessory",
-        id: getField("id") || "slot_" + parts.length,
+        id: getField("id") || `slot_${parts.length}`,
         desc: getField("desc") || "",
         width: sizeM ? Number(sizeM[1]) : 0,
         parentId: !parentRaw || parentRaw === "null" ? null : parentRaw,

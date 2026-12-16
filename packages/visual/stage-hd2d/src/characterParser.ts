@@ -1,11 +1,3 @@
-import {
-  CQ_ENGINE_VERSION,
-  classifyArchetype,
-  inferBiomeAndAtmo,
-  normalizeCharacterProfile,
-  parseTimebarText,
-  safeInt,
-} from "@mvu/pixel-core";
 import type {
   CharacterRig,
   HumanRigDna,
@@ -15,6 +7,21 @@ import type {
   WorldAdapterRegistry,
   WorldEnvelope,
 } from "@mvu/pixel-core";
+import {
+  CQ_ENGINE_VERSION,
+  classifyArchetype,
+  inferBiomeAndAtmo,
+  isRecord,
+  normalizeCharacterProfile,
+  parseTimebarText,
+  safeInt,
+} from "@mvu/pixel-core";
+import type {
+  StageActorProjection,
+  StageDomainProjectionAdapter,
+  StageEnvironmentProjection,
+  StageMetricPill,
+} from "@mvu/protocol";
 import type { PerfTier, StageCanvasKernel } from "./types.js";
 
 /* ==================== L2a · 02_CHARACTER ATOMIC PARSER (v4.0.0-pure-universal-dna) ==================== */
@@ -28,6 +35,7 @@ export interface CharacterPanelMetrics {
   readonly isCivilian: boolean;
   readonly threat: number;
   readonly statPills: readonly string[];
+  readonly metricPills?: readonly StageMetricPill[];
 }
 
 export interface CharacterTraits {
@@ -147,6 +155,7 @@ export interface CharacterSceneHints {
   readonly prevStat?: Readonly<Record<string, unknown>> | null;
   readonly prevParsed?: unknown;
   readonly controlOverrides?: CharacterControlOverrides;
+  readonly projectionAdapter?: StageDomainProjectionAdapter;
 }
 
 export interface CharacterFloorCtx {
@@ -158,6 +167,7 @@ export interface CharacterFloorCtx {
   readonly prevStat?: Readonly<Record<string, unknown>> | null;
   readonly prevStatData?: Readonly<Record<string, unknown>> | null;
   readonly prevParsed?: unknown;
+  readonly projectionAdapter?: StageDomainProjectionAdapter;
 }
 
 export interface CharacterSceneInput {
@@ -168,6 +178,7 @@ export interface CharacterSceneInput {
   readonly prevStat?: Readonly<Record<string, unknown>> | null;
   readonly prevParsed?: unknown;
   readonly controlOverrides?: CharacterControlOverrides;
+  readonly projectionAdapter?: StageDomainProjectionAdapter;
 }
 
 export interface CharacterStageRosterEntry extends NormalizedCharacterProfile {
@@ -248,6 +259,7 @@ export interface CharacterDiffOptions {
   readonly isBaselineLost?: boolean;
   readonly modeOverride?: "auto" | "debut" | "change";
   readonly forceChangeKind?: "auto" | CharacterChangeKind;
+  readonly projectionAdapter?: StageDomainProjectionAdapter;
 }
 
 export interface CharacterParser {
@@ -396,7 +408,7 @@ function resolveToneKey(
       return "VIOLET";
     return "RED";
   }
-  if (/友方|同伴|盟友/.test(profile.camp)) {
+  if (/友方|同伴|盟友|\bally\b/i.test(profile.camp)) {
     if (/光明|圣焰|太阳|金/.test(full)) return "GOLD";
     if (/自然|药|医|游侠|森|治愈/.test(full)) return "GREEN";
     if (/骑士|剑|圣|先锋|卫|铁壁|翼装/.test(full)) return "CYAN";
@@ -454,6 +466,110 @@ function resolveWaveform(
   return "HEARTBEAT";
 }
 
+function formatActorMetricPill(pill: StageMetricPill): string {
+  const valTxt = pill.displayText ?? `${pill.value}${pill.unit ?? ""}`;
+  return `${pill.label} ${valTxt}`.trim();
+}
+
+function buildProfileFromActorProjection(
+  actor: StageActorProjection,
+  parsed: unknown,
+  scene: CharacterSceneHints,
+): NormalizedCharacterProfile {
+  const p = isRecord(parsed) ? parsed : {};
+  const panelParts: string[] = [];
+  if (typeof actor.hp === "number" && Number.isFinite(actor.hp)) {
+    panelParts.push(`HP ${actor.hp}`);
+  }
+  if (actor.metrics?.length) {
+    for (const m of actor.metrics) {
+      panelParts.push(formatActorMetricPill(m));
+    }
+  }
+  const statusList = [...(actor.statuses ?? []), ...(actor.debuffs ?? [])].filter(Boolean);
+  const camp = actor.side === "enemy" ? "enemy" : actor.side === "ally" ? "ally" : "neutral";
+  const profile = normalizeCharacterProfile(
+    {
+      ...p,
+      target: typeof p.target === "string" && p.target.trim() ? p.target : actor.name,
+      camp: typeof p.camp === "string" && p.camp.trim() ? p.camp : camp,
+      role: typeof p.role === "string" && p.role.trim() ? p.role : (actor.roleTitle ?? ""),
+      panel: typeof p.panel === "string" && p.panel.trim() ? p.panel : panelParts.join(" · "),
+      keywords: Array.isArray(p.keywords) && p.keywords.length > 0 ? p.keywords : statusList,
+    },
+    {
+      ...scene,
+      meta: {
+        ...scene.meta,
+        name: scene.meta?.name ?? actor.name,
+        camp: scene.meta?.camp ?? camp,
+        role: scene.meta?.role ?? actor.roleTitle,
+        isEnemy: scene.meta?.isEnemy ?? actor.side === "enemy",
+      },
+    },
+  );
+  return profile;
+}
+
+function buildMetricsFromActorProjection(
+  actor: StageActorProjection,
+  parsedMetrics: CharacterPanelMetrics,
+  clampFn: (v: number, lo: number, hi: number) => number,
+): CharacterPanelMetrics {
+  const hp =
+    typeof actor.hp === "number" && Number.isFinite(actor.hp) ? actor.hp : parsedMetrics.hp;
+  const maxHp = typeof actor.maxHp === "number" && Number.isFinite(actor.maxHp) ? actor.maxHp : hp;
+  const metricPills = actor.metrics ?? [];
+  const statPills: string[] = [];
+  if (hp > 0) {
+    statPills.push(maxHp > 0 && maxHp !== hp ? `HP ${hp}/${maxHp}` : `HP ${hp}`);
+  }
+  for (const m of metricPills) {
+    const labelLower = m.label.toLowerCase();
+    if (hp > 0 && (labelLower === "hp" || labelLower === "生命值")) continue;
+    statPills.push(formatActorMetricPill(m));
+  }
+  for (const p of parsedMetrics.statPills) {
+    if (!statPills.includes(p)) statPills.push(p);
+  }
+  const hasMetrics = hp > 0 || metricPills.length > 0 || !parsedMetrics.isCivilian;
+  const isCivilian = !hasMetrics;
+  const threat = isCivilian
+    ? 18
+    : Math.max(
+        parsedMetrics.threat,
+        clampFn(Math.round(hp * 0.62 + parsedMetrics.ac * 1.45 + parsedMetrics.dc * 1.25), 22, 100),
+      );
+  return {
+    hp,
+    ac: parsedMetrics.ac,
+    dc: parsedMetrics.dc,
+    isCivilian,
+    threat,
+    statPills,
+    ...(metricPills.length > 0 ? { metricPills } : {}),
+  };
+}
+
+function pickProjectedActor(
+  actors: readonly StageActorProjection[],
+  parsed: unknown,
+  scene: CharacterSceneHints,
+): StageActorProjection | null {
+  if (actors.length === 0) return null;
+  const p = isRecord(parsed) ? parsed : {};
+  const wanted = String(p.target || scene.meta?.name || "")
+    .trim()
+    .toLowerCase();
+  if (wanted) {
+    const exact = actors.find(
+      (a) => a.name.trim().toLowerCase() === wanted || a.id.trim().toLowerCase() === wanted,
+    );
+    if (exact) return exact;
+  }
+  return actors.find((a) => a.isHero) ?? actors[0] ?? null;
+}
+
 export function computeCharacterDiff(
   curProfile: NormalizedCharacterProfile,
   curMetrics: CharacterPanelMetrics,
@@ -476,9 +592,20 @@ export function computeCharacterDiff(
   }
 
   let prevProfile: NormalizedCharacterProfile | null = null;
-  const prevCharMap = opts.prevStat?.["角色"];
+  let prevProjectedActor: StageActorProjection | null = null;
+  const prevCharMap = !opts.projectionAdapter ? opts.prevStat?.角色 : undefined;
   if (kernel.isObj(opts.prevParsed)) {
     prevProfile = normalizeCharacterProfile(opts.prevParsed, opts.scene || {});
+  } else if (opts.projectionAdapter && kernel.isObj(opts.prevStat)) {
+    const prevActors = opts.projectionAdapter.projectActors(opts.prevStat);
+    prevProjectedActor = pickProjectedActor(
+      prevActors,
+      { target: curProfile.target },
+      opts.scene || {},
+    );
+    if (prevProjectedActor) {
+      prevProfile = buildProfileFromActorProjection(prevProjectedActor, {}, opts.scene || {});
+    }
   } else if (kernel.isObj(prevCharMap) && curProfile.coreName) {
     const prevEntry = prevCharMap[curProfile.target] ?? prevCharMap[curProfile.coreName];
     if (prevEntry !== undefined && prevEntry !== null) {
@@ -514,8 +641,20 @@ export function computeCharacterDiff(
     };
   }
 
-  const prevMetrics = parsePanelMetrics(prevProfile.panel, kernel.clamp);
+  const parsedPrevMetrics = parsePanelMetrics(prevProfile.panel, kernel.clamp);
+  const prevMetrics = prevProjectedActor
+    ? buildMetricsFromActorProjection(prevProjectedActor, parsedPrevMetrics, kernel.clamp)
+    : parsedPrevMetrics;
   const prevTraits = extractTraits(prevProfile.details);
+  if (prevProjectedActor && !prevTraits.status) {
+    const prevStatus = [
+      ...(prevProjectedActor.statuses ?? []),
+      ...(prevProjectedActor.debuffs ?? []),
+    ]
+      .filter(Boolean)
+      .join(" / ");
+    if (prevStatus) prevTraits.status = prevStatus;
+  }
   const changes: CharacterChangeItem[] = [];
   const kinds = new Set<CharacterChangeKind>();
   let isRecovery = false;
@@ -533,20 +672,55 @@ export function computeCharacterDiff(
     kinds.add("role_evolve");
     changes.push({ field: "职阶", prev: prevProfile.role, cur: curProfile.role, toneKey: "GOLD" });
   }
+  const prevPills = prevMetrics.metricPills ?? [];
+  const curPills = curMetrics.metricPills ?? [];
+  let metricPillChanged = false;
+  let metricPillDrop = false;
+  let metricPillSevereDrop = false;
+  if (prevPills.length > 0 || curPills.length > 0) {
+    const prevById = new Map<string, StageMetricPill>();
+    for (const p of prevPills) prevById.set(p.id || p.label, p);
+    const curById = new Map<string, StageMetricPill>();
+    for (const p of curPills) curById.set(p.id || p.label, p);
+    const keys = new Set<string>([...prevById.keys(), ...curById.keys()]);
+    for (const key of keys) {
+      const prevP = prevById.get(key);
+      const curP = curById.get(key);
+      if (!prevP || !curP) {
+        metricPillChanged = true;
+      } else if (
+        prevP.value !== curP.value ||
+        prevP.max !== curP.max ||
+        prevP.displayText !== curP.displayText
+      ) {
+        metricPillChanged = true;
+        if (prevP.value > 0 && curP.value < prevP.value) {
+          metricPillDrop = true;
+          if (curP.value <= Math.max(4, Math.round(prevP.value * 0.35))) {
+            metricPillSevereDrop = true;
+          }
+        }
+      }
+    }
+  }
   if (
     prevMetrics.hp !== curMetrics.hp ||
     prevMetrics.ac !== curMetrics.ac ||
-    prevMetrics.dc !== curMetrics.dc
+    prevMetrics.dc !== curMetrics.dc ||
+    metricPillChanged
   ) {
     const hpDrop = prevMetrics.hp > 0 && curMetrics.hp < prevMetrics.hp;
-    if (hpDrop && curMetrics.hp <= Math.max(4, Math.round(prevMetrics.hp * 0.35)))
+    if (
+      (hpDrop && curMetrics.hp <= Math.max(4, Math.round(prevMetrics.hp * 0.35))) ||
+      metricPillSevereDrop
+    )
       kinds.add("status_shift");
     else kinds.add("panel_upgrade");
     changes.push({
       field: "面板",
-      prev: prevProfile.panel || "平民",
-      cur: curProfile.panel || "平民",
-      toneKey: hpDrop ? "RED" : "GOLD",
+      prev: prevProfile.panel || prevPills.map(formatActorMetricPill).join(" · ") || "平民",
+      cur: curProfile.panel || curPills.map(formatActorMetricPill).join(" · ") || "平民",
+      toneKey: hpDrop || metricPillDrop ? "RED" : "GOLD",
     });
   }
   if (prevTraits.relation !== curTraits.relation && (prevTraits.relation || curTraits.relation)) {
@@ -561,7 +735,12 @@ export function computeCharacterDiff(
   if (prevTraits.status !== curTraits.status && (prevTraits.status || curTraits.status)) {
     kinds.add("status_shift");
     isRecovery =
-      /恢复|痊愈|振作|站起|苏醒/.test(curTraits.status) && !/重伤|濒死|倒地/.test(curTraits.status);
+      /恢复|痊愈|振作|站起|苏醒|\b(?:recov\w*|heal\w*|lucid|calm|stable|reviv\w*|restor\w*)\b/i.test(
+        curTraits.status,
+      ) &&
+      !/重伤|濒死|倒地|\b(?:critical|dying|downed|unconscious|incapacitated)\b/i.test(
+        curTraits.status,
+      );
     changes.push({
       field: "状态",
       prev: prevTraits.status || "正常",
@@ -618,6 +797,7 @@ export function normalizeCharacterScene(
   input: CharacterSceneInput = {},
   kernel: StageCanvasKernel,
   worldAdapters: WorldAdapterRegistry,
+  projectionAdapter?: StageDomainProjectionAdapter,
 ): CharacterStageData {
   const {
     parsed,
@@ -629,9 +809,29 @@ export function normalizeCharacterScene(
     controlOverrides = {},
   } = input;
 
-  const profile = normalizeCharacterProfile(parsed, scene);
-  const metrics = parsePanelMetrics(profile.panel, kernel.clamp);
+  const adapter =
+    projectionAdapter ??
+    input.projectionAdapter ??
+    scene.projectionAdapter ??
+    floorCtx.projectionAdapter;
+
+  const projectedActors = adapter && kernel.isObj(statData) ? adapter.projectActors(statData) : [];
+  const matchedActor = pickProjectedActor(projectedActors, parsed, scene);
+
+  const profile = matchedActor
+    ? buildProfileFromActorProjection(matchedActor, parsed, scene)
+    : normalizeCharacterProfile(parsed, scene);
+  const parsedMetrics = parsePanelMetrics(profile.panel, kernel.clamp);
+  const metrics = matchedActor
+    ? buildMetricsFromActorProjection(matchedActor, parsedMetrics, kernel.clamp)
+    : parsedMetrics;
   const traits = extractTraits(profile.details);
+  if (matchedActor && !traits.status) {
+    const actorStatus = [...(matchedActor.statuses ?? []), ...(matchedActor.debuffs ?? [])]
+      .filter(Boolean)
+      .join(" / ");
+    if (actorStatus) traits.status = actorStatus;
+  }
 
   const activePacks =
     Array.isArray(controlOverrides.worldPacks) && controlOverrides.worldPacks.length
@@ -645,11 +845,21 @@ export function normalizeCharacterScene(
   const worldDomain: "arcane" | "grounded" = envEnvelope.hasFantasy ? "arcane" : "grounded";
 
   const timebar = parseTimebarText(floorCtx.timebarText || "");
-  const envRaw = statData?.["环境"];
+  const envProj: StageEnvironmentProjection | null =
+    adapter && kernel.isObj(statData) ? adapter.projectEnvironment(statData) : null;
+  const envRaw = !adapter ? statData?.环境 : undefined;
   const envStat = kernel.isObj(envRaw) ? envRaw : {};
-  const loc = String(envStat["地点"] || timebar.loc || scene.loc || "旧城区石街").trim();
-  const locSummary = String(envStat["地点简记"] || envStat["场景简记"] || "").trim();
-  const time = String(envStat["时间"] || timebar.time || "").trim();
+  const loc = String(
+    envProj?.location ||
+      envStat.地点 ||
+      timebar.loc ||
+      scene.loc ||
+      (adapter ? "Unknown Area" : "旧城区石街"),
+  ).trim();
+  const locSummary = String(
+    envProj?.locationSummary || envStat.地点简记 || envStat.场景简记 || "",
+  ).trim();
+  const time = String(envProj?.time || envStat.时间 || timebar.time || "").trim();
   const bio = inferBiomeAndAtmo(loc, locSummary, time, scene);
   const seed =
     typeof scene.seed === "number"
@@ -669,6 +879,7 @@ export function normalizeCharacterScene(
       isBaselineLost: Boolean(floorCtx.isBaselineLost),
       modeOverride: controlOverrides.modeOverride || "auto",
       forceChangeKind: controlOverrides.changeKindOverride || "auto",
+      projectionAdapter: adapter,
     },
     kernel,
   );
@@ -743,7 +954,7 @@ export function normalizeCharacterScene(
       ? metrics.threat >= 82
         ? "BOSS"
         : "HOSTILE"
-      : /友方|同伴|盟友/.test(profile.camp)
+      : /友方|同伴|盟友|\bally\b/i.test(profile.camp)
         ? "ALLY"
         : "RECORD",
     camp_flip: profile.isEnemy ? "BETRAY" : "ALLIED",
@@ -803,20 +1014,27 @@ export function normalizeCharacterScene(
       worldPackLabels: packLabels,
       worldDomain,
       worldDomainLabel: labelText,
-      biome: bio.biome === "auto" ? "town" : bio.biome,
+      biome:
+        envProj?.biome && envProj.biome !== "auto"
+          ? envProj.biome
+          : bio.biome === "auto"
+            ? "town"
+            : bio.biome,
       indoor: bio.indoor,
       atmo:
         bio.atmo === "auto"
-          ? profile.isEnemy && metrics.threat >= 80
+          ? (profile.isEnemy && metrics.threat >= 80) || envProj?.dangerLevel === "danger"
             ? "war"
             : "night"
           : bio.atmo,
       weather:
-        bio.weather === "auto"
-          ? profile.isEnemy && metrics.threat >= 80
-            ? "embers"
-            : "dust"
-          : bio.weather,
+        envProj?.weather && envProj.weather !== "auto"
+          ? envProj.weather
+          : bio.weather === "auto"
+            ? profile.isEnemy && metrics.threat >= 80
+              ? "embers"
+              : "dust"
+            : bio.weather,
       loc,
       locSummary,
       time,
@@ -884,12 +1102,14 @@ export function normalizeCharacterScene(
 export function createCharacterParser(
   kernel: StageCanvasKernel,
   worldAdapters: WorldAdapterRegistry,
+  projectionAdapter?: StageDomainProjectionAdapter,
 ): CharacterParser {
   return {
     PARSER_VER: CHARACTER_PARSER_VER,
     parsePanelMetrics: (panelStr) => parsePanelMetrics(panelStr, kernel.clamp),
     decodeSpriteDna: (profile, metrics, traits, envEnvelope, seed) =>
       decodeSpriteDna(profile, metrics, traits, envEnvelope, seed, kernel),
-    normalizeCharacterScene: (input) => normalizeCharacterScene(input, kernel, worldAdapters),
+    normalizeCharacterScene: (input) =>
+      normalizeCharacterScene(input, kernel, worldAdapters, projectionAdapter),
   };
 }

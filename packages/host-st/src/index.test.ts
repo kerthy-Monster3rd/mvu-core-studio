@@ -1,9 +1,17 @@
-import { createStructuredTagRegistry } from "@mvu/ui";
+import { computeContentFingerprint, createWalEntry } from "@mvu/kernel";
 import { createCocRefRulepackPreset } from "@mvu/preset-coc-ref";
 import { createMasicRulepackPreset } from "@mvu/preset-masic";
-import { describe, it, expect } from "vitest";
-import type { MvuPlugin, SessionStateEnvelope, StageCue, StageRenderer } from "@mvu/protocol";
-import { computeContentFingerprint, createWalEntry } from "@mvu/kernel";
+import type {
+  CustomViewRenderer,
+  MvuPlugin,
+  MvuRulepackPreset,
+  SessionStateEnvelope,
+  StageCue,
+  StageRenderer,
+} from "@mvu/protocol";
+import { createStructuredTagRegistry } from "@mvu/ui";
+import { describe, expect, it } from "vitest";
+import type { StContext, StRawMessage, StWorldbookEntry } from "./index.js";
 import {
   createHostStRuntime,
   createNativeAbortControllerAdapter,
@@ -13,7 +21,6 @@ import {
   parseInitVarBlock,
   syncEntriesToStBranchWorldbook,
 } from "./index.js";
-import type { StContext, StRawMessage, StWorldbookEntry } from "./index.js";
 
 function createMockStHarness(initialChat: StRawMessage[] = []) {
   const handlers = new Map<string, Array<(...args: unknown[]) => void>>();
@@ -885,6 +892,687 @@ describe("Phase 6 · Custom Tag Registry on Native ST Floors & Preset Swapping",
     expect(runtime.getActiveSummary()).toContain("SAN:58");
     expect(runtime.getActiveSummary()).toContain("Mythos:7");
     expect(typeof chat[0]?.extra?.mvu_state_payload).toBe("string");
+    runtime.dispose();
+  });
+
+  it("cleanly unloads old preset plugins, custom views, and prompt packs on mountLazyRulepackPreset hot-swap", async () => {
+    const chat: StRawMessage[] = [
+      {
+        is_user: false,
+        mes: "你在星港观测站记录下异常脉冲。",
+        send_date: "2026-12-16T08:00:00Z",
+        extra: {},
+      },
+    ];
+    const harness = createMockStHarness(chat);
+    const runtime = createHostStRuntime(harness.getContext, {
+      debounceMs: 0,
+      registerV2DefaultPack: true,
+    });
+    runtime.updateSettings({
+      subApiProfileId: "prof-hotswap",
+      includePluginGmPrompts: true,
+    });
+
+    // Register a non-preset custom view to ensure hot-swap does not clobber external views
+    const externalView: CustomViewRenderer = {
+      id: "view-external-hud",
+      pluginId: "external-hud",
+      title: "External HUD",
+      slot: "drawer_tab",
+      mount: () => ({ update() {}, unmount() {} }),
+    };
+    runtime.registerCustomView(externalView);
+
+    // Confirm Masic default pack + Atlas view are mounted before hot-swap
+    expect(runtime.getRegisteredPluginIds()).toContain("mvu-base");
+    expect(runtime.getRegisteredPluginIds()).toContain("atlas");
+    expect(runtime.customViewRegistry.listAll().some((v) => v.pluginId === "atlas")).toBe(true);
+
+    // Seed staged draft, active realm, and prompt injection so we verify hot-swap clears all transient context
+    const draftAction = runtime.dispatchAction("items-economy", "buy_item", {
+      itemName: "旧预设罗盘",
+      unitPrice: 5,
+      qty: 1,
+    });
+    expect(draftAction.ok).toBe(true);
+    expect(runtime.getStagedDraft()).not.toBeNull();
+    runtime.createDynamicRealm("旧预设副本", "旧副本规则");
+    expect(runtime.getActiveRealm()).not.toBeNull();
+    runtime.setPromptContext("STALE_MASIC_PROMPT_CONTEXT");
+
+    const altPreset: MvuRulepackPreset = {
+      id: "sci-fi-pulse-preset",
+      name: "Sci-Fi Pulse Preset",
+      description: "Mock preset for verifying hot-swap unloading closure",
+      registerPackPlugins: (register) => {
+        register({
+          id: "pulse-telemetry",
+          version: "1.0.0",
+          schemaVersion: 1,
+          initialState: () => ({ energy: 50, alert: "green" }),
+          migrate: (s) => s,
+          extractionSpec: {
+            promptHint: "Return { energy?: number, alert?: string }",
+            collectionCaps: {},
+            validate: (raw: unknown) =>
+              typeof raw === "object" && raw !== null
+                ? { ok: true, value: raw }
+                : { ok: false, reason: "invalid" },
+          },
+          reduce: (prev, delta) => {
+            const p = prev as { energy: number; alert: string };
+            const d = delta as { energy?: number; alert?: string };
+            return {
+              energy: typeof d.energy === "number" ? d.energy : p.energy,
+              alert: typeof d.alert === "string" ? d.alert : p.alert,
+            };
+          },
+          formatSummary: (state) => {
+            const s = state as { energy: number; alert: string };
+            return `Energy:${s.energy} Alert:${s.alert}`;
+          },
+        });
+      },
+      createCustomViews: () => [
+        {
+          id: "view-pulse-radar",
+          pluginId: "pulse-telemetry",
+          title: "Pulse Radar",
+          slot: "drawer_tab",
+          mount: () => ({ update() {}, unmount() {} }),
+        },
+      ],
+      mainGmPromptPacks: [
+        {
+          packId: "pulse-main-pack",
+          version: "1.0.0",
+          displayName: "Pulse Main GM Pack",
+          sections: [
+            {
+              id: "pulse-main-sec",
+              target: "main_gm",
+              title: "Pulse Main Rule",
+              defaultEnabled: true,
+              order: 1,
+              content: "[PULSE_MAIN_GM_MARKER]",
+            },
+          ],
+        },
+      ],
+      subApiPromptPacks: [
+        {
+          packId: "pulse-subapi-pack",
+          version: "1.0.0",
+          displayName: "Pulse Sub-API Pack",
+          sections: [
+            {
+              id: "pulse-subapi-sec",
+              target: "sub_api",
+              title: "Pulse Sub-API Rule",
+              defaultEnabled: true,
+              order: 1,
+              slot: "slot1_head",
+              content: "[PULSE_SUBAPI_MARKER]",
+            },
+          ],
+        },
+      ],
+    };
+
+    const mountedId = await runtime.mountLazyRulepackPreset(async () => altPreset);
+    expect(mountedId).toBe("sci-fi-pulse-preset");
+
+    // Old prompt injection, staged draft, and active realm must all be cleared on preset switch
+    expect(harness.promptCalls.at(-1)).toEqual({ key: "mvu_core_studio", value: "" });
+    expect(runtime.getStagedDraft()).toBeNull();
+    expect(runtime.getActiveRealm()).toBeNull();
+
+    // Old Masic plugins & Atlas CustomView must be completely unloaded; new preset & external view remain
+    expect(runtime.getRegisteredPluginIds()).toEqual(["pulse-telemetry"]);
+    const viewIds = runtime.customViewRegistry.listAll().map((v) => v.id);
+    expect(viewIds).toContain("view-pulse-radar");
+    expect(viewIds).toContain("view-external-hud");
+    expect(runtime.customViewRegistry.listAll().some((v) => v.pluginId === "atlas")).toBe(false);
+
+    // Syncing a floor under the new preset must use only the new preset's Sub-API prompt pack & plugin
+    harness.setNextSubApiReply(
+      JSON.stringify({ deltas: { "pulse-telemetry": { energy: 88, alert: "amber" } } }),
+    );
+    const outcome = await runtime.syncAssistantFloor(0);
+    expect(outcome?.status).toBe("committed");
+    expect(runtime.getActiveSummary()).toContain("Energy:88 Alert:amber");
+
+    const lastCmPrompt = harness.cmRequests.at(-1)?.promptText ?? "";
+    expect(lastCmPrompt).toContain("[PULSE_SUBAPI_MARKER]");
+    expect(lastCmPrompt).not.toContain("mvu-base");
+    expect(lastCmPrompt).not.toContain("d20-combat");
+
+    // Assembled Main-GM prompt must contain only the new preset's prompt pack marker
+    const assembled = runtime.assemblePromptContext("normal");
+    expect(assembled?.combinedPrompt).toContain("[PULSE_MAIN_GM_MARKER]");
+    expect(assembled?.combinedPrompt).not.toContain("d20-combat");
+
+    runtime.dispose();
+  });
+
+  it("supports registerRulepackPreset, listRulepackPresets, and switchRulepackPreset with clean back-and-forth switching", () => {
+    const harness = createMockStHarness([]);
+    const runtime = createHostStRuntime(harness.getContext, {
+      debounceMs: 0,
+      registerV2DefaultPack: true,
+    });
+
+    const initialList = runtime.listRulepackPresets();
+    expect(initialList).toHaveLength(1);
+    expect(initialList[0]?.active).toBe(true);
+    const defaultPresetId = initialList[0]?.id ?? "";
+
+    const cocPreset = createCocRefRulepackPreset();
+    runtime.registerRulepackPreset(cocPreset);
+
+    const afterRegister = runtime.listRulepackPresets();
+    expect(afterRegister.map((p) => ({ id: p.id, active: p.active }))).toEqual([
+      { id: defaultPresetId, active: true },
+      { id: "coc-d100-ref", active: false },
+    ]);
+
+    expect(runtime.switchRulepackPreset("unknown-preset-id")).toBe(false);
+    expect(runtime.switchRulepackPreset("coc-d100-ref")).toBe(true);
+    expect(runtime.getRegisteredPluginIds()).toEqual(["coc-sanity"]);
+    expect(runtime.customViewRegistry.listAll().some((v) => v.pluginId === "atlas")).toBe(false);
+    expect(runtime.listRulepackPresets().find((p) => p.id === "coc-d100-ref")?.active).toBe(true);
+
+    // Switching back to the default Masic preset unloads CoC and restores Masic cleanly
+    expect(runtime.switchRulepackPreset(defaultPresetId)).toBe(true);
+    expect(runtime.getRegisteredPluginIds()).not.toContain("coc-sanity");
+    expect(runtime.getRegisteredPluginIds()).toContain("mvu-base");
+    expect(runtime.customViewRegistry.listAll().some((v) => v.pluginId === "atlas")).toBe(true);
+
+    runtime.dispose();
+  });
+
+  it("cancels in-flight Sub-API requests on preset hot-swap and does not hijack pre-registered external plugins", async () => {
+    const chat: StRawMessage[] = [
+      {
+        is_user: false,
+        mes: "旧预设回合剧情触发异步提取。",
+        send_date: "2026-12-16T08:10:00Z",
+        extra: {},
+      },
+    ];
+    const inflightRef: { resolve: ((res: { content: string }) => void) | null } = { resolve: null };
+    let abortedSignal = false;
+    const baseHarness = createMockStHarness(chat);
+    const getContext = (): StContext => {
+      const ctx = baseHarness.getContext();
+      return {
+        ...ctx,
+        ConnectionManagerRequestService: {
+          sendRequest(_profileId, _prompt, _maxTokens, custom) {
+            const signal =
+              custom && "signal" in custom ? (custom.signal as AbortSignal | undefined) : undefined;
+            if (signal) {
+              signal.addEventListener("abort", () => {
+                abortedSignal = true;
+              });
+            }
+            return new Promise<{ content: string }>((resolve) => {
+              inflightRef.resolve = resolve;
+            });
+          },
+        },
+      };
+    };
+
+    const runtime = createHostStRuntime(getContext, {
+      debounceMs: 0,
+      registerDefaultPlugin: false,
+      registerV2DefaultPack: false,
+    });
+    runtime.updateSettings({ subApiProfileId: "prof-inflight" });
+
+    // Externally register a plugin whose ID matches a plugin inside the incoming preset
+    const externalSharedPlugin: MvuPlugin<{ tag: string }, { tag?: string }> = {
+      id: "shared-plugin-id",
+      version: "1.0.0",
+      schemaVersion: 1,
+      initialState: () => ({ tag: "external-owner" }),
+      migrate: (s) =>
+        typeof s === "object" && s !== null && "tag" in s
+          ? (s as { tag: string })
+          : { tag: "external-owner" },
+      extractionSpec: {
+        promptHint: "Return { tag?: string }",
+        collectionCaps: {},
+        validate: (raw) =>
+          typeof raw === "object" && raw !== null
+            ? { ok: true, value: raw as { tag?: string } }
+            : { ok: false, reason: "invalid" },
+      },
+      reduce: (prev, delta) => ({ tag: delta.tag ?? prev.tag }),
+      formatSummary: (s) => `Tag:${s.tag}`,
+    };
+    runtime.registerPlugin(externalSharedPlugin);
+
+    const presetA: MvuRulepackPreset = {
+      id: "preset-a",
+      name: "Preset A",
+      registerPackPlugins: (register) => {
+        // Attempts to register same ID as externally owned plugin + its own plugin
+        register(externalSharedPlugin);
+        register({
+          id: "preset-a-only",
+          version: "1.0.0",
+          schemaVersion: 1,
+          initialState: () => ({ val: 1 }),
+          migrate: (s) => s,
+          extractionSpec: {
+            promptHint: "Return { val?: number }",
+            collectionCaps: {},
+            validate: (raw) =>
+              typeof raw === "object" && raw !== null
+                ? { ok: true, value: raw }
+                : { ok: false, reason: "invalid" },
+          },
+          reduce: (prev, delta) => {
+            const p = prev as { val: number };
+            const d = delta as { val?: number };
+            return { val: typeof d.val === "number" ? d.val : p.val };
+          },
+          formatSummary: (s) => `PresetA:${(s as { val: number }).val}`,
+        });
+      },
+    };
+
+    const presetB: MvuRulepackPreset = {
+      id: "preset-b",
+      name: "Preset B",
+      registerPackPlugins: (register) => {
+        register({
+          id: "preset-b-only",
+          version: "1.0.0",
+          schemaVersion: 1,
+          initialState: () => ({ score: 0 }),
+          migrate: (s) => s,
+          extractionSpec: {
+            promptHint: "Return { score?: number }",
+            collectionCaps: {},
+            validate: (raw) =>
+              typeof raw === "object" && raw !== null
+                ? { ok: true, value: raw }
+                : { ok: false, reason: "invalid" },
+          },
+          reduce: (prev, delta) => {
+            const p = prev as { score: number };
+            const d = delta as { score?: number };
+            return { score: typeof d.score === "number" ? d.score : p.score };
+          },
+          formatSummary: (s) => `PresetB:${(s as { score: number }).score}`,
+        });
+      },
+    };
+
+    runtime.registerRulepackPreset(presetA);
+    runtime.registerRulepackPreset(presetB);
+    expect(runtime.switchRulepackPreset("preset-a")).toBe(true);
+
+    // Start an in-flight Sub-API sync under Preset A
+    const inflightPromise = runtime.syncAssistantFloor(0);
+    // Allow microtasks so sendRequest is invoked
+    await Promise.resolve();
+    await Promise.resolve();
+
+    // Hot-swap to Preset B while Preset A's Sub-API call is still in-flight
+    expect(runtime.switchRulepackPreset("preset-b")).toBe(true);
+
+    // Resolve the stale in-flight response with Preset A's delta
+    inflightRef.resolve?.({
+      content: JSON.stringify({ deltas: { "preset-a-only": { val: 999 } } }),
+    });
+    const staleOutcome = await inflightPromise;
+
+    expect(abortedSignal).toBe(true);
+    expect(staleOutcome?.status).toBe("stale");
+    // Preset A's plugin was unloaded, Preset B's plugin is active, and externalSharedPlugin was NOT hijacked/unloaded
+    expect(runtime.getRegisteredPluginIds()).toContain("shared-plugin-id");
+    expect(runtime.getRegisteredPluginIds()).toContain("preset-b-only");
+    expect(runtime.getRegisteredPluginIds()).not.toContain("preset-a-only");
+    // Stale Preset A reply must not have committed into Preset B
+    expect(runtime.getActiveSummary()).not.toContain("PresetA:999");
+
+    runtime.dispose();
+  });
+
+  it("aborts cross-chat WAL recovery when chat switches while recoverForChat is pending", async () => {
+    const chatA: StRawMessage[] = [
+      {
+        is_user: false,
+        mes: "Chat A opening scene.",
+        send_date: "2026-12-16T10:00:00Z",
+        extra: {},
+      },
+    ];
+    const chatB: StRawMessage[] = [
+      {
+        is_user: false,
+        mes: "Chat B completely separate scene.",
+        send_date: "2026-12-16T10:05:00Z",
+        extra: {},
+      },
+    ];
+    const harness = createMockStHarness(chatA);
+    const runtime = createHostStRuntime(harness.getContext, { debounceMs: 0 });
+    harness.switchChat("chat-a", chatA);
+
+    const recoveredEnvelope: SessionStateEnvelope = {
+      meta: {
+        turnUid: "turn_chat_a_0",
+        swipeUid: "swipe_chat_a_0",
+        contentFingerprint: computeContentFingerprint("Chat A opening scene."),
+        status: "committed",
+        updatedAtMs: 1_765_879_200_000,
+        schemaVersions: { "core-stats-ref": 1 },
+      },
+      namespaces: {
+        "core-stats-ref": { hp: 42, maxHp: 100, gold: 777 },
+      },
+    };
+    const walEntry = createWalEntry(
+      "chat-a",
+      "2026-12-16T10:00:00Z",
+      "Chat A opening scene.",
+      recoveredEnvelope,
+      1_765_879_200_000,
+    );
+    await runtime.walStore.append(walEntry);
+
+    const realRecover = runtime.walStore.recoverForChat.bind(runtime.walStore);
+    const gate: { release?: () => void } = {};
+    const gatePromise = new Promise<void>((resolve) => {
+      gate.release = resolve;
+    });
+    const mutableWalStore = runtime.walStore as {
+      recoverForChat: typeof runtime.walStore.recoverForChat;
+    };
+    mutableWalStore.recoverForChat = async (cid, msgs) => {
+      const plan = await realRecover(cid, msgs);
+      await gatePromise;
+      return plan;
+    };
+
+    const saveCallsBefore = harness.getSaveChatCalls();
+    const recoveryPromise = runtime.recoverChatWal("chat-a", [
+      {
+        messageIndex: 0,
+        role: "assistant",
+        sendDate: "2026-12-16T10:00:00Z",
+        content: "Chat A opening scene.",
+        activeSwipeIndex: 0,
+        existingEnvelope: null,
+      },
+    ]);
+
+    // Switch to Chat B while Chat A's WAL recovery is still pending
+    harness.switchChat("chat-b", chatB);
+    gate.release?.();
+
+    const plan = await recoveryPromise;
+    expect(plan.recoveries).toHaveLength(0);
+    expect(plan.discards).toHaveLength(0);
+    expect(chatB[0]?.extra?.mvu_state_payload).toBeUndefined();
+    expect(chatB[0]?.extra?.mvu_turn_uid).toBeUndefined();
+    expect(harness.getSaveChatCalls()).toBe(saveCallsBefore);
+
+    runtime.dispose();
+  });
+
+  it("resets syncStatus and floor status from syncing_state on preset hot-swap", async () => {
+    const chat: StRawMessage[] = [
+      {
+        is_user: false,
+        mes: "The arcane crystal pulses softly.",
+        send_date: "2026-12-16T10:10:00Z",
+        extra: {},
+      },
+    ];
+    const inflightRef: { resolve?: (res: { content: string }) => void } = {};
+    const extensionSettings: Record<string, unknown> = {};
+    const getContext = (): StContext => ({
+      chatId: "chat-hotswap-status",
+      characterId: 0,
+      characters: [{ spec: "chara_card_v2", data: { name: "Lyra" } }],
+      chat,
+      extensionSettings,
+      setExtensionPrompt() {
+        // noop
+      },
+      saveSettingsDebounced() {
+        // noop
+      },
+      ConnectionManagerRequestService: {
+        sendRequest() {
+          return new Promise<{ content: string }>((resolve) => {
+            inflightRef.resolve = resolve;
+          });
+        },
+      },
+    });
+
+    const runtime = createHostStRuntime(getContext, { debounceMs: 0 });
+    runtime.updateSettings({ subApiProfileId: "prof-status" });
+    const cocPreset = createCocRefRulepackPreset();
+    runtime.registerRulepackPreset(cocPreset);
+
+    const inflightPromise = runtime.syncAssistantFloor(0);
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(runtime.getFloors()[0]?.status).toBe("syncing_state");
+
+    expect(runtime.switchRulepackPreset(cocPreset.id)).toBe(true);
+    expect(runtime.getFloors()[0]?.status).toBe("idle");
+    expect(runtime.getFloors()[0]?.swipes?.[0]?.status).toBe("idle");
+
+    inflightRef.resolve?.({
+      content: JSON.stringify({ deltas: { "core-stats-ref": { hpDelta: -50 } } }),
+    });
+    const outcome = await inflightPromise;
+    expect(outcome?.status).toBe("stale");
+    expect(runtime.getFloors()[0]?.status).toBe("idle");
+
+    runtime.dispose();
+  });
+
+  it("resolves onMessageEdited and onMessageDeleted via floorToMsgIdx and preserves downstream stale marks", async () => {
+    const chat: StRawMessage[] = new Array<StRawMessage>(1);
+    chat.push(
+      {
+        is_system: true,
+        mes: "System chronicle header.",
+        send_date: "2026-12-16T10:19:00Z",
+      },
+      {
+        is_user: true,
+        mes: "I open the iron gate.",
+        send_date: "2026-12-16T10:20:00Z",
+      },
+      {
+        is_user: false,
+        mes: "The gate creaks open to reveal 15 gold.",
+        send_date: "2026-12-16T10:20:05Z",
+        extra: {},
+      },
+      {
+        is_user: false,
+        mes: "A second chest yields 20 more gold.",
+        send_date: "2026-12-16T10:20:10Z",
+        extra: {},
+      },
+    );
+    const harness = createMockStHarness(chat);
+    const runtime = createHostStRuntime(harness.getContext, { debounceMs: 0 });
+    runtime.updateSettings({ subApiProfileId: "prof-idx" });
+
+    // Sync rawChat[3] and rawChat[4] (floors indices 2 and 3 because rawChat[0] is skipped)
+    const first = await runtime.syncAssistantFloor(3);
+    const second = await runtime.syncAssistantFloor(4);
+    expect(first?.status).toBe("committed");
+    expect(second?.status).toBe("committed");
+
+    // Edit rawChat[3] -> must target floor with turnUid === first.turnUid, not floors[3]
+    if (chat[3]) {
+      chat[3].mes = "The gate stays locked and empty.";
+    }
+    harness.emit("message_edited", 3);
+    const afterEdit = runtime.getFloors();
+    const editedFirst = afterEdit.find((f) => f.turnUid === first?.turnUid);
+    const editedSecond = afterEdit.find((f) => f.turnUid === second?.turnUid);
+    expect(editedFirst?.content).toBe("The gate stays locked and empty.");
+    expect(editedFirst?.status).toBe("stale");
+    expect(editedSecond?.status).toBe("stale");
+
+    // Re-sync both floors to committed before testing deletion
+    expect((await runtime.syncAssistantFloor(3))?.status).toBe("committed");
+    expect((await runtime.syncAssistantFloor(4))?.status).toBe("committed");
+
+    // Delete rawChat[3] and emit message_deleted(3) -> must remove first and keep second marked stale
+    chat.splice(3, 1);
+    harness.emit("message_deleted", 3);
+    const afterDelete = runtime.getFloors();
+    expect(afterDelete.find((f) => f.turnUid === first?.turnUid)).toBeUndefined();
+    const survivingSecond = afterDelete.find((f) => f.turnUid === second?.turnUid);
+    expect(survivingSecond).toBeDefined();
+    expect(survivingSecond?.status).toBe("stale");
+
+    runtime.dispose();
+  });
+
+  it("cancels in-flight sync from uncommitted swipe when swiping back to a committed swipe", async () => {
+    const chat: StRawMessage[] = [
+      {
+        is_user: false,
+        mes: "Swipe 0 committed branch.",
+        send_date: "2026-12-16T10:30:00Z",
+        swipe_id: 0,
+        swipes: ["Swipe 0 committed branch."],
+        swipe_info: [{ send_date: "2026-12-16T10:30:00Z", extra: {} }],
+        extra: {},
+      },
+    ];
+    let aborted = false;
+    let deferNext = false;
+    const inflightRef: { resolve?: (res: { content: string }) => void } = {};
+    const handlers = new Map<string, Array<(...args: unknown[]) => void>>();
+    const extensionSettings: Record<string, unknown> = {};
+
+    const emit = (event: string, ...args: unknown[]) => {
+      for (const fn of handlers.get(event) ?? []) {
+        fn(...args);
+      }
+    };
+
+    const getContext = (): StContext => ({
+      chatId: "chat-swipe-cancel",
+      characterId: 0,
+      characters: [{ spec: "chara_card_v2", data: { name: "Seraphina" } }],
+      chat,
+      extensionSettings,
+      eventTypes: {
+        GENERATION_STARTED: "generation_started",
+        MESSAGE_RECEIVED: "message_received",
+        MESSAGE_SWIPED: "message_swiped",
+        MESSAGE_DELETED: "message_deleted",
+        MESSAGE_EDITED: "message_edited",
+        CHAT_CHANGED: "chat_id_changed",
+      },
+      eventSource: {
+        on(event, listener) {
+          const list = handlers.get(event) ?? [];
+          list.push(listener);
+          handlers.set(event, list);
+        },
+        removeListener(event, listener) {
+          const list = handlers.get(event) ?? [];
+          handlers.set(
+            event,
+            list.filter((fn) => fn !== listener),
+          );
+        },
+      },
+      setExtensionPrompt() {
+        // noop
+      },
+      async saveChat() {
+        // noop
+      },
+      saveSettingsDebounced() {
+        // noop
+      },
+      ConnectionManagerRequestService: {
+        sendRequest(_profileId, _prompt, _maxTokens, custom) {
+          if (!deferNext) {
+            return Promise.resolve({
+              content: JSON.stringify({
+                deltas: { "core-stats-ref": { hpDelta: -20, goldDelta: 15 } },
+              }),
+            });
+          }
+          const sig = custom?.signal as AbortSignal | undefined;
+          sig?.addEventListener("abort", () => {
+            aborted = true;
+          });
+          return new Promise<{ content: string }>((resolve) => {
+            inflightRef.resolve = resolve;
+          });
+        },
+      },
+    });
+
+    const runtime = createHostStRuntime(getContext, { debounceMs: 0 });
+    runtime.updateSettings({ subApiProfileId: "prof-swipe" });
+
+    // Commit Swipe 0
+    const swipe0Outcome = await runtime.syncAssistantFloor(0);
+    expect(swipe0Outcome?.status).toBe("committed");
+    expect(runtime.getActiveSummary()).toContain("HP 80/100");
+    expect(runtime.getActiveSummary()).toContain("Gold 15");
+
+    // Switch to uncommitted Swipe 1 and trigger debounced sync via MESSAGE_SWIPED
+    deferNext = true;
+    const msg = chat[0];
+    if (msg) {
+      msg.swipes?.push("Swipe 1 uncommitted branch.");
+      msg.swipe_info?.push({ send_date: "2026-12-16T10:30:20Z", extra: {} });
+      msg.swipe_id = 1;
+      msg.mes = "Swipe 1 uncommitted branch.";
+    }
+    emit("message_swiped", 0);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+
+    // Swipe back to already-committed Swipe 0 while Swipe 1's Sub-API request is still in-flight
+    if (msg) {
+      msg.swipe_id = 0;
+      msg.mes = "Swipe 0 committed branch.";
+    }
+    emit("message_swiped", 0);
+
+    // Now resolve the stale Swipe 1 response with conflicting deltas
+    inflightRef.resolve?.({
+      content: JSON.stringify({
+        deltas: { "core-stats-ref": { hpDelta: -90, goldDelta: 999 } },
+      }),
+    });
+    await new Promise((resolve) => setTimeout(resolve, 10));
+
+    expect(aborted).toBe(true);
+    expect(runtime.getFloors()[0]?.status).toBe("committed");
+    expect(runtime.getActiveSummary()).toContain("HP 80/100");
+    expect(runtime.getActiveSummary()).toContain("Gold 15");
+    expect(runtime.getActiveSummary()).not.toContain("Gold 999");
+    expect(msg?.extra?.mvu_swipe_uid).toBe(swipe0Outcome?.swipeUid);
+    expect(msg?.swipe_info?.[1]?.extra?.mvu_state_payload).toBeUndefined();
+
     runtime.dispose();
   });
 });

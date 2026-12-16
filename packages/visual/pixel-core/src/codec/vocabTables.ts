@@ -208,7 +208,7 @@ export function formatIsolatedRefForPrompt(isolatedText: string): string {
       if (!t.startsWith("=== [SLOT:")) return line;
       const inner = t.replace(/^===\s*\[/, "").replace(/\]\s*===$/, "");
       const getF = (k: string): string => {
-        const m = inner.match(new RegExp(k + ":\\s*([^|\\]]+)"));
+        const m = inner.match(new RegExp(`${k}:\\s*([^|\\]]+)`));
         return m?.[1] ? m[1].trim() : "";
       };
       const slot = getF("SLOT") || "accessory";

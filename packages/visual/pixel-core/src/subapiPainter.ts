@@ -292,9 +292,9 @@ export function buildPaintMessages(opts: BuildPaintMessagesOptions = {}): ChatPr
     );
   }
   if (slots.aestheticRuleSlot?.trim()) {
-    ruleBlocks.push("【像素画美学硬约束】\n" + slots.aestheticRuleSlot.trim().slice(0, 700));
+    ruleBlocks.push(`【像素画美学硬约束】\n${slots.aestheticRuleSlot.trim().slice(0, 700)}`);
   }
-  const sysExtra = ruleBlocks.length ? "\n\n" + ruleBlocks.join("\n\n") : "";
+  const sysExtra = ruleBlocks.length ? `\n\n${ruleBlocks.join("\n\n")}` : "";
   const rawRef = (slots.isolatedRefSlot || "").trim();
   const cleanRef =
     rawRef &&
@@ -303,7 +303,7 @@ export function buildPaintMessages(opts: BuildPaintMessagesOptions = {}): ChatPr
       ? opts.semanticCodec.formatIsolatedRefForPrompt(rawRef)
       : rawRef;
   const refBlock = cleanRef
-    ? "\n\n【参考图 1D 风格范例（仅参考比例与配色层次，无需照抄坐标）】\n" + cleanRef.slice(0, 2400)
+    ? `\n\n【参考图 1D 风格范例（仅参考比例与配色层次，无需照抄坐标）】\n${cleanRef.slice(0, 2400)}`
     : "";
 
   if (subMode === "part_patch") {
@@ -363,7 +363,7 @@ export function extractJsonFromLlmText(
       return parsed2;
     } catch {
       const msg = e instanceof Error ? e.message : String(e);
-      throw new Error("模型 JSON 语法无法解析: " + msg);
+      throw new Error(`模型 JSON 语法无法解析: ${msg}`);
     }
   }
 }
@@ -623,7 +623,7 @@ export function parseAndRepairLlmOutput(
     normRig.mvuPalette = buildAutoMvuPalette(normRig.palette);
 
     const label = String(obj.label || obj.name || normRig.name || "自定义资产").trim();
-    const id = String(obj.id || assetType + "_" + nowFn())
+    const id = String(obj.id || `${assetType}_${nowFn()}`)
       .trim()
       .replace(/[^a-zA-Z0-9_-]/g, "_");
     const matchRegex = String(obj.matchRegex || label).trim();
@@ -701,7 +701,7 @@ export function parseAndRepairLlmOutput(
         ? partLayer.frames[0]
         : [];
     merged.layers.push({
-      id: typeof partLayer.id === "string" && partLayer.id ? partLayer.id : "ai_part_" + nowFn(),
+      id: typeof partLayer.id === "string" && partLayer.id ? partLayer.id : `ai_part_${nowFn()}`,
       name: typeof partLayer.name === "string" && partLayer.name ? partLayer.name : "副API增绘部件",
       parentId: typeof partLayer.parentId === "string" ? partLayer.parentId : "torso",
       x: Number(partLayer.x) || 0,
@@ -736,7 +736,7 @@ export function parseAndRepairLlmOutput(
     }
   }
   const chk = validateRig(obj);
-  if (!chk.ok) throw new Error("2.2 Rig 校验失败: " + chk.errors.join("; "));
+  if (!chk.ok) throw new Error(`2.2 Rig 校验失败: ${chk.errors.join("; ")}`);
   const norm = normalizeRig(obj);
   if (!norm.layers.length) throw new Error("生成的 Rig 不包含任何图层");
   norm.mvuPalette = buildAutoMvuPalette(norm.palette);
@@ -762,7 +762,7 @@ export function buildMockLlmResponse(
       const nm = title || "通用道具样本";
       return JSON.stringify({
         assetType: "items",
-        id: "item_neutral_" + stamp,
+        id: `item_neutral_${stamp}`,
         label: nm,
         matchRegex: nm,
         mode: "thrown_attack",
@@ -806,7 +806,7 @@ export function buildMockLlmResponse(
       const nm = title || "中空脉冲环样本";
       return JSON.stringify({
         assetType: "vfx",
-        id: "vfx_neutral_" + stamp,
+        id: `vfx_neutral_${stamp}`,
         label: nm,
         matchRegex: nm,
         role: "trajectory",
@@ -843,7 +843,7 @@ export function buildMockLlmResponse(
     const nm = title || "通用斜刃样本";
     return JSON.stringify({
       assetType: "weaponVariants",
-      id: "wep_neutral_" + stamp,
+      id: `wep_neutral_${stamp}`,
       label: nm,
       matchRegex: nm,
       parentWeaponKey: "blade_sword",
@@ -883,7 +883,7 @@ export function buildMockLlmResponse(
         O: { hex: "#4a5568", name: "暗边" },
       },
       layer: {
-        id: "part_hollow_ring_" + stamp,
+        id: `part_hollow_ring_${stamp}`,
         name: "1D·中空环饰样本",
         parentId: "torso",
         x: 12,
@@ -899,7 +899,7 @@ export function buildMockLlmResponse(
 
   const charName = title || "中性素体";
   return JSON.stringify({
-    id: "rig_neutral_" + stamp,
+    id: `rig_neutral_${stamp}`,
     name: charName,
     stageW: 32,
     stageH: 32,

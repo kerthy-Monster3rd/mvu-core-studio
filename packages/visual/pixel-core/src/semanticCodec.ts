@@ -624,7 +624,7 @@ export function decompileIsolatedTextToRig(
       return layerObj;
     });
     const draft: CqRig = {
-      id: "dec_" + Date.now().toString(36),
+      id: `dec_${Date.now().toString(36)}`,
       name: typeof parsed.name === "string" && parsed.name ? parsed.name : "反编译角色",
       stageW: Number(parsed.stageW) || 32,
       stageH: Number(parsed.stageH) || 32,
@@ -849,7 +849,7 @@ export function decompileIsolatedTextToRig(
           back: { x: 38 - oxVal, y: 46 - oyVal },
         };
         if (oldTorso) {
-          oldTorso.name = spec.name || slotCfg.label + "·1D";
+          oldTorso.name = spec.name || `${slotCfg.label}·1D`;
           oldTorso.grid = grid;
           oldTorso.sockets = torsoSocks;
           if (spec.blendMode) oldTorso.blendMode = spec.blendMode;
@@ -858,7 +858,7 @@ export function decompileIsolatedTextToRig(
         } else {
           baseRig.layers.push({
             id: "torso",
-            name: spec.name || slotCfg.label + "·1D",
+            name: spec.name || `${slotCfg.label}·1D`,
             boneRole: "body",
             parentId: null,
             x: 0,
@@ -908,7 +908,7 @@ export function decompileIsolatedTextToRig(
 
       const layerObj: CqLayer = {
         id: spec.id || slotKey,
-        name: spec.name || slotCfg.label + "·1D编译",
+        name: spec.name || `${slotCfg.label}·1D编译`,
         boneRole: roleMap[slotKey] || "accessory",
         parentId: hasParent ? parentId : null,
         x: oxVal,
@@ -967,7 +967,7 @@ export function decompileIsolatedTextToRig(
     }
 
     baseRig.name = typeof parsed.name === "string" && parsed.name ? parsed.name : baseRig.name;
-    baseRig.id = "v6h_" + Date.now().toString(36);
+    baseRig.id = `v6h_${Date.now().toString(36)}`;
     baseRig.layers.sort((a, b) => (a.zIndex || 0) - (b.zIndex || 0));
     autoFixCqAssembly(baseRig, rp.alphabet.empty);
     baseRig.layers.sort((a, b) => (a.zIndex || 0) - (b.zIndex || 0));

@@ -1,4 +1,4 @@
-import type { MvuPlugin, StageCue, WorldDomainSnapshot } from "./index.js";
+import type { LogicalClockState, MvuPlugin, StageCue, WorldDomainSnapshot } from "./v1.js";
 
 export const MAX_DOMAIN_EVENT_HOPS = 8 as const;
 export const CLOCK_TICK_EVENT_TYPE = "clock.tick" as const;
@@ -96,12 +96,6 @@ export interface ResolvedModuleManifest {
   readonly listens: readonly string[];
   readonly dicePoolSpec?: DicePoolSpec;
   readonly denoiseRules?: readonly HistoryDenoiseRule[];
-}
-
-export interface LogicalClockState {
-  readonly turn: number;
-  readonly elapsedHours: number;
-  readonly elapsedMinutes: number;
 }
 
 export interface ClockTickPayload {
@@ -437,6 +431,141 @@ export function resolvePromptSection(
 }
 
 /**
+ * Domain-neutral visual theater (Stage) projection contracts (O-05 Phase 1).
+ * Decouples visual stage renderers from concrete rulepack namespaces and
+ * genre-specific field names while preserving L0 zero-DOM / zero-Node purity.
+ */
+export type StageMetricTone = "default" | "primary" | "success" | "warning" | "danger" | "accent";
+
+export interface StageMetricPill {
+  readonly id: string;
+  readonly label: string;
+  readonly value: number;
+  readonly max?: number;
+  readonly displayText?: string;
+  readonly unit?: string;
+  readonly tone?: StageMetricTone;
+}
+
+export type StageActorSide = "ally" | "enemy" | "neutral";
+
+export interface StageActorProjection {
+  readonly id: string;
+  readonly name: string;
+  readonly side: StageActorSide;
+  readonly isHero?: boolean;
+  readonly roleTitle?: string;
+  readonly weaponText?: string;
+  readonly armorText?: string;
+  readonly hp?: number;
+  readonly maxHp?: number;
+  readonly metrics?: readonly StageMetricPill[];
+  readonly statuses?: readonly string[];
+  readonly debuffs?: readonly string[];
+}
+
+export interface StageEnvironmentProjection {
+  readonly location: string;
+  readonly locationSummary?: string;
+  readonly time?: string;
+  readonly currentGoal?: string;
+  readonly biome?: string;
+  readonly weather?: string;
+  readonly dangerLevel?: "normal" | "danger";
+  readonly inCombat?: boolean;
+  readonly combatRound?: number;
+  readonly metrics?: readonly StageMetricPill[];
+}
+
+export type StageVignetteKind = "crisis" | "rest" | "quest" | "location";
+
+export type StageVignetteSignal =
+  | {
+      readonly kind: "crisis";
+      readonly title: string;
+      readonly subtitle?: string;
+      readonly stamp?: string;
+      readonly metricLabel: string;
+      readonly current: number;
+      readonly max: number;
+      readonly previous: number;
+      readonly pct: number;
+    }
+  | {
+      readonly kind: "rest";
+      readonly title: string;
+      readonly subtitle?: string;
+      readonly stamp?: string;
+      readonly hpRecovered: number;
+      readonly mpRecovered: number;
+      readonly clearedDebuffs: number;
+      readonly allies: readonly string[];
+    }
+  | {
+      readonly kind: "quest";
+      readonly op: "add" | "done" | "fail" | "update";
+      readonly title: string;
+      readonly subtitle: string;
+      readonly stamp: string;
+    }
+  | {
+      readonly kind: "location";
+      readonly title: string;
+      readonly subtitle?: string;
+      readonly stamp?: string;
+      readonly currentLocation: string;
+      readonly previousLocation: string;
+      readonly locationSummary?: string;
+    };
+
+export interface StageItemChange {
+  readonly name: string;
+  readonly delta: number;
+}
+
+export interface StageLevelUpInfo {
+  readonly fromLevel: number;
+  readonly toLevel: number;
+  readonly hpGain?: number;
+  readonly mpGain?: number;
+  readonly notes?: readonly string[];
+}
+
+export interface StageProgressionDelta {
+  readonly mode: "level_up" | "loot" | "resource";
+  readonly title: string;
+  readonly expDelta?: number;
+  readonly currencyDelta?: number;
+  readonly currentExp?: number;
+  readonly currentCurrency?: number;
+  readonly level?: number;
+  readonly itemsGained: readonly StageItemChange[];
+  readonly itemsLost: readonly StageItemChange[];
+  readonly levelUp?: StageLevelUpInfo | null;
+  readonly metricDeltas?: readonly StageMetricPill[];
+}
+
+export interface StageVignetteDetectOptions {
+  readonly isBaselineLost?: boolean;
+  readonly hasMainTheater?: boolean;
+}
+
+export interface StageDomainProjectionAdapter {
+  readonly adapterId: string;
+  projectEnvironment(namespaces: Readonly<Record<string, unknown>>): StageEnvironmentProjection;
+  projectActors(namespaces: Readonly<Record<string, unknown>>): readonly StageActorProjection[];
+  detectVignetteSignal(
+    currentNamespaces: Readonly<Record<string, unknown>>,
+    previousNamespaces: Readonly<Record<string, unknown>> | null | undefined,
+    options?: StageVignetteDetectOptions,
+  ): StageVignetteSignal | null;
+  projectProgressionDelta?(
+    currentNamespaces: Readonly<Record<string, unknown>>,
+    previousNamespaces: Readonly<Record<string, unknown>> | null | undefined,
+  ): StageProgressionDelta | null;
+}
+
+/**
  * Declarative Rulepack Preset contract (Phase 6).
  * Decouples hosts (`@mvu/host-st`, `@mvu/host-mock`) from concrete business
  * plugins, prompt packs, DSL routes, and custom views.
@@ -474,4 +603,6 @@ export interface MvuRulepackPreset {
   readonly buildWorldbookSyncEntries?: (
     namespaces: Readonly<Record<string, unknown>>,
   ) => readonly WorldbookSyncEntry[];
+  /** Optional domain-neutral visual theater projection adapter. */
+  readonly createStageProjectionAdapter?: () => StageDomainProjectionAdapter;
 }

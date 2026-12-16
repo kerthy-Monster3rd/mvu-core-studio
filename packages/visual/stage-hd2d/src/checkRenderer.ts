@@ -1,8 +1,8 @@
 import type { Hd2dPalette, StageMetrics, WorldAdapterRegistry } from "@mvu/pixel-core";
+import type { StageDomainProjectionAdapter } from "@mvu/protocol";
 import { createCharacterRenderer } from "./characterRenderer.js";
-import { createNoncombatActorHelper } from "./noncombatActorHelper.js";
 import type { NoncombatActorHelper } from "./noncombatActorHelper.js";
-import { createNoncombatParser } from "./noncombatParser.js";
+import { createNoncombatActorHelper } from "./noncombatActorHelper.js";
 import type {
   CheckEvent,
   CheckStageData,
@@ -10,6 +10,7 @@ import type {
   NoncombatHeroUnit,
   NoncombatSceneInput,
 } from "./noncombatParser.js";
+import { createNoncombatParser } from "./noncombatParser.js";
 import type { PerfTier, SpriteBankAdapter, StageCanvasKernel } from "./types.js";
 
 /* ==================== L2b · CHECK_MODULE (v1.0.0-check-atomic) ==================== */
@@ -111,8 +112,9 @@ export function createCheckRenderer(
   worldAdapters: WorldAdapterRegistry,
   spriteBank?: SpriteBankAdapter | null,
   actorHelper?: NoncombatActorHelper | null,
+  projectionAdapter?: StageDomainProjectionAdapter,
 ): CheckRenderer {
-  const parser = createNoncombatParser(kernel, worldAdapters);
+  const parser = createNoncombatParser(kernel, worldAdapters, projectionAdapter);
   const ownedCharRenderer = actorHelper
     ? null
     : createCharacterRenderer(kernel, worldAdapters, spriteBank);
@@ -266,10 +268,16 @@ export function createCheckRenderer(
     const panelY = Math.round(bodyTop + (bodyH - panelH) * 0.5);
     kernel.drawBeveledCard(vCtx, panelX, panelY, panelW, panelH, pal, landed ? tone : cyanTone, {});
     const panelMidX = panelX + Math.round(panelW * 0.5);
+    const vsPrefix =
+      roll.vsType && roll.vsType !== "NONE"
+        ? roll.vsType === "SKILL" && ev.catBadge && ev.catBadge !== "CHECK"
+          ? ev.catBadge
+          : roll.vsType
+        : ev.catBadge || "CHECK";
     const vsLabel =
       roll.targetVal !== null && roll.targetVal !== undefined
-        ? `${roll.vsType || "DC"} ${roll.targetVal}`
-        : ev.catBadge;
+        ? `${vsPrefix} ${roll.targetVal}`
+        : ev.catBadge || "CHECK";
     const totalTxt =
       landed && roll.total !== null && roll.total !== undefined ? `TOT ${roll.total}` : "ROLL";
     const compactStamp =

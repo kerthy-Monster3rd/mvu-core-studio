@@ -159,7 +159,7 @@ export function lintCqRig(
             for (const [r, c] of toClear) {
               const row = L.grid[r];
               if (row !== undefined) {
-                L.grid[r] = row.slice(0, c) + "." + row.slice(c + 1);
+                L.grid[r] = `${row.slice(0, c)}.${row.slice(c + 1)}`;
                 removed++;
               }
             }
@@ -451,7 +451,7 @@ export function lintCqRig(
     ? `错误 ${errors.length} · 告警 ${warnings.length}`
     : warnings.length
       ? `评分 ${score} · 告警 ${warnings.length} · 自动修复 ${fixes.length}`
-      : `评分 ${score} · 美学校验通过${fixes.length ? " (自动修复 " + fixes.length + ")" : ""}`;
+      : `评分 ${score} · 美学校验通过${fixes.length ? ` (自动修复 ${fixes.length})` : ""}`;
   return { ok: errors.length === 0, score, errors, warnings, fixes, failedSlots, summary };
 }
 
@@ -532,7 +532,7 @@ export function buildHybridDecompilePrompt(
       (String(userPrompt || "").trim() ||
         "创作一位具有鲜明发型、服饰层次与辨识度配饰的二头身像素角色。"),
   );
-  if (extraBlock) userParts.push("【额外画风/配色补充】\n" + extraBlock);
+  if (extraBlock) userParts.push(`【额外画风/配色补充】\n${extraBlock}`);
   userParts.push("请在 unified32 坐标系内一次性输出完整的单个合法 MVU_UNIVERSAL_1D_V3 JSON 对象。");
 
   return [
@@ -699,7 +699,7 @@ export function renderRigToAsciiViewport(
   }
   const lines = [ruler];
   for (let r = 0; r < vh; r++) {
-    let rowStr = String(r).padStart(2, "0") + " |";
+    let rowStr = `${String(r).padStart(2, "0")} |`;
     for (let c = 0; c < vw; c++) {
       rowStr += cellMap.get(`${xLo + c},${yLo + r}`) || ".";
     }
@@ -719,7 +719,7 @@ export function renderRigToAsciiViewport(
   });
 
   return {
-    text: lines.join("\n") + "\n[层位透视摘要] " + summaryParts.join(" | "),
+    text: `${lines.join("\n")}\n[层位透视摘要] ${summaryParts.join(" | ")}`,
     width: vw,
     height: vh,
     layerStats,
