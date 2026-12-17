@@ -30,9 +30,12 @@ mvu-core-studio/
 ├── tsconfig.test.json               # 根级全仓测试类型校验配置（jsx: react-jsx, DOM + ES2022）
 ├── scripts/
 │   ├── check-boundaries.mjs         # TypeScript AST 静态边界与安全门禁（零新增依赖）
+│   ├── check-public-api.mjs         # 23 包公共导出与零 any 门禁
 │   ├── create-module.mjs            # V2 模块脚手架生成器（npm run create:module）
-│   └── verify-host-st.mjs           # host-st 单文件 ES 产物与零 process.env 门禁（PR 与发布共用）
+│   ├── verify-host-st.mjs           # host-st 单文件 ES 产物与零 process.env 门禁（PR 与发布共用）
+│   └── verify-visual.py             # 6 视口 2x HiDPI 无头 Chromium 视觉验收脚本
 ├── .github/workflows/
+│   ├── pr-check.yml                 # PR 必过门禁（npm run check）
 │   ├── sync-drive-audit.yml         # 云端盲审同步（ci 分支级并发，sync 补拉默认分支后全仓串行）
 │   ├── deploy-preview.yml           # 仅 main 触发：先跑 npm run check，再部署 Pages 预览
 │   └── publish-st-ext.yml           # 仅 main 触发：先跑 npm run check，串行清树线性追加至 st-release
@@ -47,7 +50,10 @@ mvu-core-studio/
     │   ├── items-economy/           # @mvu/plugin-items-economy 背包/装备/货币与交易插件
     │   ├── atlas/                   # @mvu/plugin-atlas         拓扑地图与角色微雕志状态插件
     │   ├── memory-codex/            # @mvu/plugin-memory-codex  记忆摘要与动态 Codex 召回插件
+    │   ├── masic-prompt-pack/       # @mvu/plugin-masic-prompt-pack 原生副 API 提示词与 DSL 路由包
     │   └── stress-{anomalies,crafting,pawnshop}/ # STEP-07 极限四合一与 300 轮耐力压测插件
+    ├── importers/st/                # @mvu/importer-st          ST 原生世界书/角色卡纯数据导入器
+    ├── presets/{masic,coc-ref}/     # @mvu/preset-*             可插拔规则包与阶段投影预设
     ├── views/
     │   └── atlas-canvas/            # @mvu/view-atlas           L3 拓扑地图 Canvas 重度自定义视图
     ├── visual/
@@ -93,7 +99,7 @@ mvu-core-studio/
 
 - **安装命令（`INSTALL_CMD`）**：`npm ci`
 - **唯一本地/CI 校验命令（`CI_CMD`）**：`npm run check`
-  - 串联执行：`tsc --build && tsc --noEmit -p tsconfig.test.json && vitest run && node scripts/check-boundaries.mjs && npm run build && node scripts/verify-host-st.mjs`
+  - 串联执行：`tsc --build && tsc --noEmit -p tsconfig.test.json && biome lint --error-on-warnings . && biome format . && vitest run --coverage && node scripts/check-boundaries.mjs && node scripts/check-public-api.mjs && npm run build && node scripts/verify-host-st.mjs`
   - `npm run build` 产出 `host-mock`（Pages 预览）与 `host-st`（ST 扩展）双宿主产物，紧接由 `verify-host-st.mjs` 在 PR 阶段即验证 `host-st` 单文件与零 `process.env` 契约。
 - **`packages/host-mock/vite.config.ts`**：归一化尾部斜杠，配置 `const raw = process.env.VITE_BASE_PATH || './'; base: raw.endsWith('/') ? raw : `${raw}/``（防止根域名部署出现 `//` 协议相对路径）。
 - **`packages/host-st/vite.config.ts` 四项硬契约**：
