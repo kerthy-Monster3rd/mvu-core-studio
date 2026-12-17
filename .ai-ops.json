@@ -11,8 +11,15 @@
     ]
   },
   "protectedPaths": [
-    "scripts/*",
-    ".agents/*",
+    ".github/workflows/**",
+    ".github/dependabot.yml",
+    ".ai-ops.json",
+    "package.json",
+    "package-lock.json",
+    "GEMINI.md",
+    "CONTRACTS.md",
+    "scripts/**",
+    ".agents/**",
     "tsconfig*.json",
     "vitest.config.ts",
     "packages/host-st/public/manifest.json"

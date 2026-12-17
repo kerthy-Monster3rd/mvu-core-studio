@@ -200,7 +200,7 @@ class QuietStaticHandler(http.server.SimpleHTTPRequestHandler):
                 return
         super().do_GET()
 
-    def log_message(self, format: str, *args: Any) -> None:
+    def log_message(self, fmt: str, *args: Any) -> None:
         return
 
 
@@ -744,7 +744,6 @@ async def run_verification(args: argparse.Namespace) -> dict[str, Any]:
         studio_load_click = await client.click_candidate(
             [
                 {"selector": '[data-mvu-load-studio="true"]'},
-                {"text": "打开 3D 像素工坊"},
                 {"text": "打开 1D 像素工坊"},
                 {"text": "像素工坊"},
             ]
@@ -762,7 +761,6 @@ async def run_verification(args: argparse.Namespace) -> dict[str, Any]:
             studio_load_click = await client.click_candidate(
                 [
                     {"selector": '[data-mvu-load-studio="true"]'},
-                    {"text": "打开 3D 像素工坊"},
                     {"text": "打开 1D 像素工坊"},
                     {"text": "像素工坊"},
                 ]

@@ -3,11 +3,9 @@
   "version": "0.0.1",
   "private": true,
   "type": "module",
-  "main": "./src/index.ts",
-  "types": "./src/index.ts",
   "exports": {
     ".": {
-      "types": "./src/index.ts",
+      "types": "./.tsc-out/index.d.ts",
       "default": "./src/index.ts"
     }
   },

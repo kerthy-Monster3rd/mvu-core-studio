@@ -25,7 +25,7 @@ Verify zero violations across all enforced rules:
   - `CORE_DOMAIN_LEAKAGE`: `@mvu/protocol`, `@mvu/kernel`, and `@mvu/subapi` must not reference domain or host tokens (`masic`, `d20-combat`, `items-economy`, `SillyTavern`).
   - `UI_DOMAIN_LEAKAGE`: `packages/ui/src` must remain domain- and host-agnostic (no `masic`, `SillyTavern`, or `TavernHelper`).
   - `HOST_ST_DIRECT_PLUGIN_IMPORT` & `HOST_ST_DOMAIN_LEAKAGE`: `packages/host-st/src` must delegate domain logic to `MvuRulepackPreset`.
-- **Constitution cap**: `GEMINI.md` must remain `<= 20 KB` (`GEMINI_SIZE_LIMIT`).
+- **Constitution cap**: `GEMINI.md` must remain `<= 15 KB (15,360 B)` (`GEMINI_SIZE_LIMIT`).
 
 ## 2. Public API & Workspace Manifest Audit
 

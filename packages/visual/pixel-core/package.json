@@ -8,8 +8,5 @@
       "types": "./.tsc-out/index.d.ts",
       "default": "./src/index.ts"
     }
-  },
-  "dependencies": {
-    "@mvu/protocol": "*"
   }
 }

@@ -45,14 +45,14 @@ npm run check:host-st
 
 ### Unified Release Command
 ```bash
-npm run check && node scripts/check-public-api.mjs
+npm run check
 ```
 
 ## 2. External Package Releases (`.changeset`)
 
 When publishing external or user-facing workspace packages:
 1. Check `.changeset/config.json` (`baseBranch: "main"`, `updateInternalDependencies: "patch"`).
-2. Create a changeset file in `.changeset/<slug>.md` (via `npm run changeset` or standard frontmatter listing bumped `@mvu/*` packages and semver bump type `patch`/`minor`/`major`, followed by a concise summary).
+2. Create a changeset file in `.changeset/<slug>.md` (using standard Changesets frontmatter listing bumped `@mvu/*` packages and semver bump type `patch`/`minor`/`major`, followed by a concise summary).
 3. Ensure `package.json` `exports["."]`, `version`, and barrels pass `node scripts/check-public-api.mjs`.
 
 ## 3. PR Merge & Release Branch Governance
