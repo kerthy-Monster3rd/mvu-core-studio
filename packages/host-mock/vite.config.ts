@@ -10,5 +10,21 @@ export default defineConfig({
   build: {
     outDir: "dist",
     emptyOutDir: true,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes("node_modules/react") || id.includes("node_modules/scheduler")) {
+            return "vendor-react";
+          }
+          if (id.includes("node_modules/valibot")) {
+            return "vendor-valibot";
+          }
+          if (id.includes("/packages/plugins/")) {
+            return "mvu-plugins";
+          }
+          return undefined;
+        },
+      },
+    },
   },
 });

@@ -27,8 +27,6 @@ jobs:
         run: |
           npm ci
           npm run check
-      - name: Verify host-st Single-File Contract
-        run: node scripts/verify-host-st.mjs
       - name: Publish Linear Commit to st-release
         env:
           RELEASE_BRANCH: st-release

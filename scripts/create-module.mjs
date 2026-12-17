@@ -103,7 +103,7 @@ export function generateModuleFiles(opts) {
 
   files.set(
     "package.json",
-    JSON.stringify(
+    `${JSON.stringify(
       {
         name: pkgName,
         version: "0.0.1",
@@ -121,12 +121,12 @@ export function generateModuleFiles(opts) {
       },
       null,
       2,
-    ) + "\n",
+    )}\n`,
   );
 
   files.set(
     "tsconfig.json",
-    JSON.stringify(
+    `${JSON.stringify(
       {
         extends: "../../../tsconfig.base.json",
         compilerOptions: {
@@ -140,7 +140,7 @@ export function generateModuleFiles(opts) {
       },
       null,
       2,
-    ) + "\n",
+    )}\n`,
   );
 
   const dicePoolBlock = diceD100 > 0 ? `,\n  dicePoolSpec: { d100Count: ${diceD100} }` : "";
@@ -513,7 +513,7 @@ function updateRootTsconfigReferences(moduleId) {
   }
   refs.push({ path: targetRef });
   raw.references = refs;
-  fs.writeFileSync(tsconfigPath, JSON.stringify(raw, null, 2) + "\n", "utf8");
+  fs.writeFileSync(tsconfigPath, `${JSON.stringify(raw, null, 2)}\n`, "utf8");
   return true;
 }
 
