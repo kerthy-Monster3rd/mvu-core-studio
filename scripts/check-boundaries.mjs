@@ -15,16 +15,16 @@ function getLine(sf, pos) {
   return sf.getLineAndCharacterOfPosition(pos).line + 1;
 }
 
-// 1. Check GEMINI.md hard size cap (<= 20 KB)
+// 1. Check GEMINI.md hard size cap (<= 15 KB, aligned with _ai-ops standard)
 const geminiPath = path.join(ROOT, "GEMINI.md");
 if (fs.existsSync(geminiPath)) {
   const bytes = fs.statSync(geminiPath).size;
-  if (bytes > 20 * 1024) {
+  if (bytes > 15 * 1024) {
     report(
       geminiPath,
       1,
       "GEMINI_SIZE_LIMIT",
-      `GEMINI.md is ${bytes} bytes (> 20480 bytes hard cap)`,
+      `GEMINI.md is ${bytes} bytes (> 15360 bytes hard cap)`,
     );
   }
 }
@@ -730,24 +730,27 @@ for (const filePath of walkFiles(uiSrcDir)) {
 
 // Phase 7 & Phase 9: Host-ST Preset Assembly & Zero-Domain-Leakage Gate
 const hostStDir = path.join(PACKAGES_DIR, "host-st", "src");
-const DIRECT_PLUGIN_IMPORT_RE = /from\s+["'](@mvu\/plugin-[^"']+)["']/;
+const DIRECT_PLUGIN_IMPORT_RE = /(?:from\s+|import\s*\(\s*)["'`](@mvu\/plugin-[^"'`]+)["'`]/g;
 const HOST_ST_DOMAIN_LEAKAGE_RE =
   /\b(mvu-base|d20-combat|items-economy|syncAtlasToStBranchWorldbook|convertInitVarToDeltas|LOC_DOSSIER|CHAR_DOSSIER)\b|namespaces\.atlas\b/;
 for (const filePath of walkFiles(hostStDir)) {
   if (!filePath.endsWith(".ts") && !filePath.endsWith(".tsx")) continue;
   if (filePath.includes(".test.")) continue;
   const content = fs.readFileSync(filePath, "utf8");
+  const stripped = content
+    .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, " "))
+    .replace(/\/\/[^\n]*/g, "");
+  for (const m of stripped.matchAll(DIRECT_PLUGIN_IMPORT_RE)) {
+    const lineNum = stripped.slice(0, m.index ?? 0).split("\n").length;
+    report(
+      filePath,
+      lineNum,
+      "HOST_ST_DIRECT_PLUGIN_IMPORT",
+      `host-st must assemble business plugins via @mvu/preset-* instead of directly importing '${m[1]}'`,
+    );
+  }
   const lines = content.split(/\r?\n/);
   for (let idx = 0; idx < lines.length; idx++) {
-    const m = DIRECT_PLUGIN_IMPORT_RE.exec(lines[idx]);
-    if (m) {
-      report(
-        filePath,
-        idx + 1,
-        "HOST_ST_DIRECT_PLUGIN_IMPORT",
-        `host-st must assemble business plugins via @mvu/preset-* instead of directly importing '${m[1]}'`,
-      );
-    }
     const leak = HOST_ST_DOMAIN_LEAKAGE_RE.exec(lines[idx]);
     if (leak) {
       report(

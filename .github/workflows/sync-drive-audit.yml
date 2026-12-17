@@ -19,8 +19,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -78,7 +78,7 @@ jobs:
           );
           process.exit(ciFail);
           EOF
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: ${{ !cancelled() }}
         with:
           name: ci-meta
@@ -93,9 +93,9 @@ jobs:
       group: sync-audit-drive
       cancel-in-progress: false
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
       - name: Fetch Base Branch Ref
@@ -103,7 +103,7 @@ jobs:
           BASE_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           git fetch --no-tags origin "+refs/heads/${BASE_BRANCH}:refs/remotes/origin/${BASE_BRANCH}"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         if: needs.ci.result != 'skipped'
         continue-on-error: true
         with:
@@ -131,7 +131,12 @@ jobs:
             try { return { text: git(a, o), err: false }; }
             catch (e) { return { text: `[DIFF_TRUNCATED: git ${a[0]} failed: ${e.message}]`, err: true }; }
           };
-          const esc = s => String(s || "(none)").replace(/(^|\n)( {0,3}~{5,})/g, "$1\\$2");
+          const redactSecrets = s => String(s || "")
+            .replace(/-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----/g, "[REDACTED_PRIVATE_KEY]")
+            .replace(/\b(ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{22,}|AIza[0-9A-Za-z_-]{35}|sk-(?:proj-)?[A-Za-z0-9_-]{24,}|xox[baprs]-[0-9A-Za-z-]{16,})\b/g, "[REDACTED_TOKEN]")
+            .replace(/\bBearer\s+[A-Za-z0-9._~+\/=-]{24,}\b/g, "Bearer [REDACTED_TOKEN]")
+            .replace(/\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g, "[REDACTED_JWT]");
+          const esc = s => redactSecrets(s || "(none)").replace(/(^|\n)( {0,3}~{5,})/g, "$1\\$2");
           const blk = (t, b, l = "text") => `## ${t}\n~~~~~${l}\n${esc(b)}\n~~~~~\n\n`;
           const capDiff = (s, limit = 307200) => s.length > limit
             ? { text: s.slice(0, limit) + "\n[DIFF_TRUNCATED]", truncated: true }
@@ -158,7 +163,7 @@ jobs:
             ":(exclude,icase).npmrc", ":(exclude,icase)*/.npmrc",
             ":(exclude,icase)*.min.*", ":(exclude,icase)*.map",
             ":(exclude,icase)*.pem", ":(exclude,icase)*.key",
-            ":(exclude,icase)*.p12", ":(exclude,icase)*.pfx"
+            ":(exclude,icase)*.p12", ":(exclude,icase)*.pfx", ":(exclude,icase)*.jks", ":(exclude,icase)id_rsa", ":(exclude,icase)id_ed25519"
           ];
           const EXCL_ENV_FALLBACK = [
             ":(exclude,icase).env", ":(exclude,icase)*/.env",
@@ -167,7 +172,7 @@ jobs:
 
           const ENV_FILE_RE = /(^|\/)\.env(\..+)?$/i;
           const ENV_EXAMPLE_RE = /(^|\/)\.env\.(example|sample|template)$/i;
-          const FORBIDDEN_RE = /(^|\/)(node_modules|dist|scratch)\/|\.min\.[^/]+$|\.map$|(^|\/)\.env(\..+)?$|\.(pem|key|p12|pfx)$/i;
+          const FORBIDDEN_RE = /(^|\/)(node_modules|dist|scratch)\/|\.min\.[^/]+$|\.map$|(^|\/)\.env(\..+)?$|\.(pem|key|p12|pfx|jks)$|(^|\/)id_(rsa|ed25519)$/i;
 
           const GOVERNANCE_RE = /(^|\/)(\.github\/(workflows\/|actions\/|CODEOWNERS$)|CODEOWNERS$|docs\/CODEOWNERS$|\.agents\/|scripts\/|tsconfig(\.[^/]+)?\.json$|package\.json$|vite\.config\.[^/]+$|vitest\.config\.[^/]+$|\.gitignore$|\.npmrc$|packages\/host-st\/public\/manifest\.json$|GEMINI\.md$|AGENTS\.md$|CONTRACTS\.md$)/i;
 
