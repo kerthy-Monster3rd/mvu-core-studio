@@ -565,75 +565,64 @@ export function createCharacterRenderer(
       }));
   }
 
-  function drawMoodHorizonOsc(
+  function drawHd2dMoodAtmosphere(
     vCtx: CanvasRenderingContext2D,
     vw: number,
-    vh: number,
+    _vh: number,
     horizonY: number,
+    groundY: number,
+    atmo: string,
     mode: CharacterWaveform,
     tSec: number,
-    pixStep: number,
     focusX: number,
     pal: Hd2dPalette,
     tone: ToneRamp,
     intensity = 0.85,
   ): void {
-    kernel.fillBayer(vCtx, 0, horizonY - 8, vw, 8, 3, tone.dark);
-    kernel.fillBayer(vCtx, 0, horizonY, vw, 9, 4, tone.dark);
-    kernel.fillBayer(vCtx, Math.max(0, focusX - 24), horizonY - 10, 48, 20, 6, tone.dark);
+    const atmoKey = atmo === "day" || atmo === "war" || atmo === "night" ? atmo : "night";
+    const dio = pal.DIORAMA?.atmo ? pal.DIORAMA.atmo[atmoKey] || pal.DIORAMA.atmo.night : null;
+    const hazeHex = dio?.haze || pal.K2;
+    const pow = kernel.clamp(intensity, 0.35, 1.35);
+    const breathSpeed =
+      mode === "MANIC_SPIKE" || mode === "GLITCH_NOISE" ? 4.2 : mode === "HEARTBEAT" ? 2.8 : 1.9;
+    const breath = 0.78 + 0.22 * Math.sin(tSec * breathSpeed);
 
-    const maxAmp = Math.max(3, Math.round(7 * kernel.clamp(intensity, 0.35, 1.35)));
-    let prevX = 2;
-    let prevY = horizonY;
-    for (let x = 5; x < vw - 2; x += 3) {
-      let dy = 0;
-      let isPeak = false;
-      const dist = Math.abs(x - focusX);
-      const focusBoost = dist < 24 ? 1 + (1 - dist / 24) * 0.55 : 0.72;
-      if (mode === "MANIC_SPIKE") {
-        const ph = (x + pixStep * 6) % 15;
-        if (ph === 0) {
-          dy = -maxAmp * focusBoost;
-          isPeak = true;
-        } else if (ph === 3) {
-          dy = maxAmp * 0.85 * focusBoost;
-          isPeak = true;
-        } else {
-          dy = Math.sin(x * 0.65 + tSec * 20) * (maxAmp * 0.45);
-        }
-      } else if (mode === "SQUARE_DATA") {
-        const b = Math.floor((x + pixStep * 4) / 9) % 4;
-        dy = (b === 0 ? -0.85 : b === 2 ? 0.7 : 0) * maxAmp * focusBoost;
-        isPeak = b === 0;
-      } else if (mode === "RESONANT_SINE") {
-        const s = Math.sin(x * 0.22 - tSec * 7.5) * 0.65 + Math.cos(x * 0.44 + tSec * 11) * 0.35;
-        dy = s * maxAmp * focusBoost;
-        isPeak = Math.abs(s) > 0.72;
-      } else if (mode === "GLITCH_NOISE") {
-        const hv = ((x * 19 + pixStep * 23) % 15) - 7;
-        dy = (hv / 7) * maxAmp * focusBoost;
-        isPeak = Math.abs(hv) > 5;
-      } else {
-        const ph = (x + pixStep * 3) % 24;
-        if (ph === 0) {
-          dy = -maxAmp * focusBoost;
-          isPeak = true;
-        } else if (ph === 3) {
-          dy = maxAmp * 0.68 * focusBoost;
-          isPeak = true;
-        } else {
-          dy = Math.sin(x * 0.3 + tSec * 8) * (maxAmp * 0.24);
-        }
-      }
-      const ny = kernel.clamp(Math.round(horizonY + dy), 6, vh - 6);
-      kernel.drawPxLine(vCtx, prevX, prevY + 1, x, ny + 1, tone.dark, 1);
-      kernel.drawPxLine(vCtx, prevX, prevY, x, ny, isPeak ? pal.K3 : tone.hi, 1);
-      prevX = x;
-      prevY = ny;
+    vCtx.save();
+    // 1) Natural HD-2D horizon mist bands separating diorama backdrop from CQ standee
+    vCtx.fillStyle = kernel.hexToRgbaString(hazeHex, 0.13 * breath);
+    vCtx.fillRect(0, Math.max(2, horizonY - 5), vw, 5);
+    vCtx.fillStyle = kernel.hexToRgbaString(hazeHex, 0.09 * breath);
+    vCtx.fillRect(0, horizonY, vw, 5);
+
+    // 2) Focal ground light pool beneath the character standee
+    const rx = Math.round(14 + pow * 11);
+    const ry = 4;
+    const al = 0.18 * kernel.clamp(pow, 0.4, 1.0) * (0.86 + 0.14 * Math.sin(tSec * 3.4));
+    vCtx.fillStyle = kernel.hexToRgbaString(tone.mid, al);
+    for (let dy = -ry; dy <= ry; dy++) {
+      const span = Math.round(
+        rx * Math.sqrt(Math.max(0, 1 - (dy * dy) / ((ry + 0.4) * (ry + 0.4)))),
+      );
+      if (span > 0) vCtx.fillRect(focusX - span, groundY - 2 + dy, span * 2, 1);
     }
+
+    // 3) Mood-tinted ambient dust motes around the character
+    const moteCount = mode === "MANIC_SPIKE" || mode === "GLITCH_NOISE" ? 6 : 4;
+    for (let i = 0; i < moteCount; i++) {
+      const drift = (tSec * (mode === "MANIC_SPIKE" ? 14 : 8) + i * 7.3) % 24;
+      const mx = kernel.clamp(
+        Math.round(focusX - 16 + ((i * 9 + Math.sin(tSec * 2.1 + i * 1.7) * 5) % 32)),
+        2,
+        vw - 3,
+      );
+      const my = kernel.clamp(Math.round(groundY - 4 - drift), 4, groundY);
+      vCtx.fillStyle = kernel.hexToRgbaString(i % 2 === 0 ? tone.hi : pal.K3, 0.55);
+      vCtx.fillRect(mx, my, 1, 1);
+    }
+    vCtx.restore();
   }
 
-  function drawClassicMonoShatter(
+  function drawHd2dCqShatter(
     vCtx: CanvasRenderingContext2D,
     vw: number,
     vh: number,
@@ -642,6 +631,7 @@ export function createCharacterRenderer(
     prog: number,
     seed: number,
     pal: Hd2dPalette,
+    tone: ToneRamp,
     scaleHint = 1,
   ): void {
     if (prog <= 0 || prog >= 1) return;
@@ -657,46 +647,49 @@ export function createCharacterRenderer(
       Math.min(14, Math.round(vh * 0.28)),
       Math.max(14, vh - 14),
     );
-    const shards = 13;
-    const holeR = kernel.clamp(Math.round(Math.min(vw * 0.12, vh * 0.28)), 9, 17);
-    const maxR = Math.hypot(vw, vh);
-    for (let i = 0; i < shards; i++) {
-      const fadeAt = 0.55 + (i % 4) * 0.11;
-      if (prog > fadeAt) continue;
-      const a0 = (i / shards) * Math.PI * 2 + (rng() - 0.5) * 0.14;
-      const a1 = ((i + 1) / shards) * Math.PI * 2 + (rng() - 0.5) * 0.1;
-      const rIn = holeR + (i % 3) * 2;
-      const p0x = kernel.clamp(Math.round(safeCx + Math.cos(a0) * rIn), 2, vw - 2);
-      const p0y = kernel.clamp(Math.round(safeCy + Math.sin(a0) * rIn), 2, vh - 2);
-      const p1x = kernel.clamp(Math.round(safeCx + Math.cos(a1) * rIn), 2, vw - 2);
-      const p1y = kernel.clamp(Math.round(safeCy + Math.sin(a1) * rIn), 2, vh - 2);
-      const o0x = Math.round(safeCx + Math.cos(a0) * maxR);
-      const o0y = Math.round(safeCy + Math.sin(a0) * maxR);
-      const o1x = Math.round(safeCx + Math.cos(a1) * maxR);
-      const o1y = Math.round(safeCy + Math.sin(a1) * maxR);
-      vCtx.save();
-      vCtx.beginPath();
-      vCtx.moveTo(p0x, p0y);
-      vCtx.lineTo(o0x, o0y);
-      vCtx.lineTo(o1x, o1y);
-      vCtx.lineTo(p1x, p1y);
-      vCtx.closePath();
-      vCtx.fillStyle = i % 3 === 0 ? pal.K1 : pal.K0;
-      vCtx.fill();
-      vCtx.restore();
-      kernel.drawPxLine(vCtx, p0x, p0y, o0x, o0y, i % 2 === 0 ? pal.K3 : pal.K2, 1);
-      kernel.drawPxLine(vCtx, p0x, p0y, p1x, p1y, pal.K3, 1);
+    const outCol = pal.OUTLINE?.ink || pal.K0;
+
+    // 1) Expanding CQ shock ring
+    const ringP = kernel.easeOutExpo(kernel.clamp(prog / 0.65, 0, 1));
+    if (prog < 0.72) {
+      kernel.drawShockRing(
+        vCtx,
+        safeCx,
+        safeCy,
+        Math.round((8 + ringP * 20) * sc),
+        Math.round((5 + ringP * 11) * sc),
+        prog / 0.72,
+        pal,
+        tone,
+      );
     }
-    const flyP = kernel.easeOutExpo(Math.min(1, prog * 1.4));
-    for (let k = 0; k < 14; k++) {
-      const ang = (k / 14) * Math.PI * 2 + 0.25;
-      const dist = (8 + flyP * (20 + (k % 4) * 9)) * sc;
+
+    // 2) Crisp central CQ impact spark
+    if (prog < 0.36) {
+      const sparkR = Math.max(2, Math.round(8 * sc * (1 - prog / 0.36)));
+      kernel.drawPixelSpark(vCtx, safeCx, safeCy, sparkR, pal.K3, outCol);
+    }
+
+    // 3) Radial 4-tier CQ crystal shards (hue-shifted tone ramp, zero classic_mono)
+    const flyP = kernel.easeOutExpo(Math.min(1, prog * 1.35));
+    const gravP = prog * prog;
+    const shardCount = 14;
+    for (let k = 0; k < shardCount; k++) {
+      const ang = (k / shardCount) * Math.PI * 2 + (rng() - 0.5) * 0.28;
+      const dist = (7 + flyP * (22 + (k % 4) * 8)) * sc;
       const sx = kernel.clamp(Math.round(safeCx + Math.cos(ang) * dist), 2, vw - 4);
-      const sy = kernel.clamp(Math.round(safeCy + Math.sin(ang) * dist * 0.72), 2, vh - 4);
-      vCtx.fillStyle = pal.K0;
-      vCtx.fillRect(sx - 1, sy - 1, 4, 3);
-      vCtx.fillStyle = k % 2 === 0 ? pal.K3 : pal.K2;
-      vCtx.fillRect(sx, sy, 2, 1);
+      const sy = kernel.clamp(
+        Math.round(safeCy + Math.sin(ang) * dist * 0.72 + gravP * 8 * sc),
+        2,
+        vh - 4,
+      );
+      const isBig = k % 3 === 0;
+      vCtx.fillStyle = outCol;
+      vCtx.fillRect(sx - 1, sy - 1, isBig ? 4 : 3, isBig ? 4 : 3);
+      vCtx.fillStyle = k % 2 === 0 ? tone.mid : tone.dark;
+      vCtx.fillRect(sx, sy, isBig ? 2 : 1, isBig ? 2 : 1);
+      vCtx.fillStyle = isBig ? pal.K3 : tone.hi;
+      vCtx.fillRect(sx, sy, 1, 1);
     }
   }
 
@@ -865,14 +858,15 @@ export function createCharacterRenderer(
     );
     const groundY = Math.min(vh - 5, safeBox.y1);
 
-    drawMoodHorizonOsc(
+    drawHd2dMoodAtmosphere(
       vCtx,
       vw,
       vh,
       horizonY,
+      groundY,
+      ctxData.atmo,
       ch.waveform,
       tSec,
-      pixStep,
       spriteAnchorX,
       pal,
       tone,
@@ -1148,7 +1142,7 @@ export function createCharacterRenderer(
         if (shCtx) {
           shCtx.clearRect(0, 0, vw, vh);
           shCtx.imageSmoothingEnabled = false;
-          drawClassicMonoShatter(
+          drawHd2dCqShatter(
             shCtx,
             vw,
             vh,
@@ -1157,6 +1151,7 @@ export function createCharacterRenderer(
             (simMs - breakEv.startMs) / 340,
             ctxData.seed,
             pal,
+            tone,
             metrics.scale,
           );
           ctx.drawImage(shatterCv, 0, 0, vw, vh, ox, oy, dw, dh);

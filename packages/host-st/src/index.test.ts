@@ -1,4 +1,4 @@
-import { computeContentFingerprint, createWalEntry } from "@mvu/kernel";
+import { computeContentFingerprint, createFullSnapshotCodec, createWalEntry } from "@mvu/kernel";
 import { createCocRefRulepackPreset } from "@mvu/preset-coc-ref";
 import { createMasicRulepackPreset } from "@mvu/preset-masic";
 import type {
@@ -19,6 +19,7 @@ import {
   extractNativeFloorCardSegments,
   listStConnectionProfiles,
   parseInitVarBlock,
+  persistFloorToStMessage,
   syncEntriesToStBranchWorldbook,
 } from "./index.js";
 
@@ -1574,5 +1575,393 @@ describe("Phase 6 · Custom Tag Registry on Native ST Floors & Preset Swapping",
     expect(msg?.swipe_info?.[1]?.extra?.mvu_state_payload).toBeUndefined();
 
     runtime.dispose();
+  });
+
+  it("P0-1: persists non-active swipe WAL recovery only to targetSwipeIndex without overwriting active swipe", async () => {
+    const codec = createFullSnapshotCodec();
+    const activeEnv: SessionStateEnvelope = {
+      meta: {
+        turnUid: "turn-nonactive-1",
+        swipeUid: "swipe-active-0",
+        contentFingerprint: computeContentFingerprint("Active swipe 0"),
+        status: "committed",
+        updatedAtMs: 2_000,
+        schemaVersions: { "core-stats-ref": 2 },
+      },
+      namespaces: { "core-stats-ref": { hp: 90, gold: 10 } },
+    };
+    const encodedActive = codec.encode(activeEnv);
+    expect(encodedActive.ok).toBe(true);
+    if (!encodedActive.ok) return;
+
+    const msg: StRawMessage = {
+      is_user: false,
+      mes: "Active swipe 0",
+      send_date: "2026-12-16T11:00:00Z",
+      swipe_id: 0,
+      swipes: ["Active swipe 0", "Background swipe 1"],
+      swipe_info: [
+        {
+          send_date: "2026-12-16T11:00:00Z",
+          extra: {
+            mvu_turn_uid: "turn-nonactive-1",
+            mvu_swipe_uid: "swipe-active-0",
+            mvu_state_payload: encodedActive.payload,
+          },
+        },
+        { send_date: "2026-12-16T11:00:05Z", extra: {} },
+      ],
+      extra: {
+        mvu_turn_uid: "turn-nonactive-1",
+        mvu_swipe_uid: "swipe-active-0",
+        mvu_state_payload: encodedActive.payload,
+      },
+    };
+
+    const recoveredEnv: SessionStateEnvelope = {
+      meta: {
+        turnUid: "turn-nonactive-1",
+        swipeUid: "swipe-bg-1",
+        contentFingerprint: computeContentFingerprint("Background swipe 1"),
+        status: "committed",
+        updatedAtMs: 3_000,
+        schemaVersions: { "core-stats-ref": 2 },
+      },
+      namespaces: { "core-stats-ref": { hp: 70, gold: 50 } },
+    };
+
+    // Direct persistFloorToStMessage check with targetSwipeIndex = 2 (ensures swipe_info[2] created safely)
+    const directRes = persistFloorToStMessage(
+      msg,
+      {
+        turnUid: "turn-nonactive-1",
+        role: "assistant",
+        status: "committed",
+        content: "Background swipe 2",
+        state: recoveredEnv,
+        activeSwipeUid: "swipe-bg-2",
+        sendDate: "2026-12-16T11:00:10Z",
+      },
+      codec,
+      2,
+    );
+    expect(directRes.ok).toBe(true);
+    expect(msg.extra?.mvu_swipe_uid).toBe("swipe-active-0");
+    expect(msg.extra?.mvu_state_payload).toBe(encodedActive.payload);
+    expect(msg.swipe_info?.[0]?.extra?.mvu_swipe_uid).toBe("swipe-active-0");
+    expect(msg.swipe_info?.[0]?.extra?.mvu_state_payload).toBe(encodedActive.payload);
+    expect(msg.swipe_info?.[2]?.extra?.mvu_swipe_uid).toBe("swipe-bg-2");
+    expect(typeof msg.swipe_info?.[2]?.extra?.mvu_state_payload).toBe("string");
+
+    // End-to-end recoverChatWal check on non-active swipe index 1
+    const harness = createMockStHarness([msg]);
+    const runtime = createHostStRuntime(harness.getContext, { debounceMs: 0 });
+    await runtime.walStore.append(
+      createWalEntry(
+        "st-chat-1",
+        "2026-12-16T11:00:05Z",
+        "Background swipe 1",
+        recoveredEnv,
+        3_000,
+      ),
+    );
+    const plan = await runtime.recoverChatWal("st-chat-1", [
+      {
+        messageIndex: 0,
+        role: "assistant",
+        sendDate: "2026-12-16T11:00:00Z",
+        content: "Active swipe 0",
+        activeSwipeIndex: 0,
+        swipes: [
+          {
+            sendDate: "2026-12-16T11:00:00Z",
+            content: "Active swipe 0",
+            existingEnvelope: activeEnv,
+          },
+          {
+            sendDate: "2026-12-16T11:00:05Z",
+            content: "Background swipe 1",
+            existingEnvelope: null,
+          },
+        ],
+        existingEnvelope: activeEnv,
+      },
+    ]);
+    expect(plan.recoveries).toHaveLength(1);
+    expect(plan.recoveries[0]?.matchedSwipeIndex).toBe(1);
+    expect(msg.extra?.mvu_swipe_uid).toBe("swipe-active-0");
+    expect(msg.extra?.mvu_state_payload).toBe(encodedActive.payload);
+    expect(msg.swipe_info?.[0]?.extra?.mvu_swipe_uid).toBe("swipe-active-0");
+    expect(msg.swipe_info?.[1]?.extra?.mvu_swipe_uid).toBe("swipe-bg-1");
+    expect(typeof msg.swipe_info?.[1]?.extra?.mvu_state_payload).toBe("string");
+
+    runtime.dispose();
+  });
+
+  it("P1-1: prunes recovered WAL entries only after saveStChat succeeds", async () => {
+    const chat: StRawMessage[] = [
+      {
+        is_user: false,
+        mes: "Recovered turn text",
+        send_date: "2026-12-16T11:10:00Z",
+        extra: {},
+      },
+    ];
+    let shouldFailSave = true;
+    const extensionSettings: Record<string, unknown> = {};
+    const getContext = (): StContext => ({
+      chatId: "chat-prune-save",
+      characterId: 0,
+      characters: [{ spec: "chara_card_v2", data: { name: "Seraphina" } }],
+      chat,
+      extensionSettings,
+      setExtensionPrompt() {
+        // noop
+      },
+      async saveChat() {
+        if (shouldFailSave) {
+          throw new Error("Simulated saveChat failure");
+        }
+      },
+      saveSettingsDebounced() {
+        // noop
+      },
+    });
+
+    const runtime = createHostStRuntime(getContext, { debounceMs: 0 });
+    const walEnv: SessionStateEnvelope = {
+      meta: {
+        turnUid: "turn-prune-1",
+        swipeUid: "swipe-prune-1",
+        contentFingerprint: computeContentFingerprint("Recovered turn text"),
+        status: "committed",
+        updatedAtMs: 5_000,
+        schemaVersions: { "core-stats-ref": 2 },
+      },
+      namespaces: { "core-stats-ref": { hp: 85 } },
+    };
+    await runtime.walStore.append(
+      createWalEntry(
+        "chat-prune-save",
+        "2026-12-16T11:10:00Z",
+        "Recovered turn text",
+        walEnv,
+        5_000,
+      ),
+    );
+
+    const hostSnapshots = [
+      {
+        messageIndex: 0,
+        role: "assistant" as const,
+        sendDate: "2026-12-16T11:10:00Z",
+        content: "Recovered turn text",
+        activeSwipeIndex: 0,
+        existingEnvelope: null,
+      },
+    ];
+
+    // 1. saveChat fails -> WAL entries must NOT be pruned
+    const firstPlan = await runtime.recoverChatWal("chat-prune-save", hostSnapshots);
+    expect(firstPlan.recoveries).toHaveLength(1);
+    expect(await runtime.walStore.listForChat("chat-prune-save")).toHaveLength(1);
+
+    // Clear extra so second recovery attempt can match again, then let saveChat succeed
+    chat[0] = {
+      is_user: false,
+      mes: "Recovered turn text",
+      send_date: "2026-12-16T11:10:00Z",
+      extra: {},
+    };
+    shouldFailSave = false;
+
+    const secondPlan = await runtime.recoverChatWal("chat-prune-save", hostSnapshots);
+    expect(secondPlan.recoveries).toHaveLength(1);
+    expect(await runtime.walStore.listForChat("chat-prune-save")).toEqual([]);
+
+    // 3. Subsequent reload sees empty WAL and does not replay
+    const thirdPlan = await runtime.recoverChatWal("chat-prune-save", hostSnapshots);
+    expect(thirdPlan.recoveries).toHaveLength(0);
+    expect(thirdPlan.discards).toHaveLength(0);
+
+    runtime.dispose();
+  });
+
+  it("P1-2: serializes rapid MESSAGE_RECEIVED + MESSAGE_SWIPED per floor and handles rejections via .catch", async () => {
+    const chat: StRawMessage[] = [
+      {
+        is_user: false,
+        mes: "Swipe 0 text",
+        send_date: "2026-12-16T11:20:00Z",
+        swipe_id: 0,
+        swipes: ["Swipe 0 text"],
+        swipe_info: [{ send_date: "2026-12-16T11:20:00Z", extra: {} }],
+        extra: {},
+      },
+    ];
+    let activeRequests = 0;
+    let maxConcurrentRequests = 0;
+    let failFirstSave = true;
+    const handlers = new Map<string, Array<(...args: unknown[]) => void>>();
+    const extensionSettings: Record<string, unknown> = {};
+
+    const emit = (event: string, ...args: unknown[]) => {
+      for (const fn of handlers.get(event) ?? []) {
+        fn(...args);
+      }
+    };
+
+    const getContext = (): StContext => ({
+      chatId: "chat-serialize",
+      characterId: 0,
+      characters: [{ spec: "chara_card_v2", data: { name: "Seraphina" } }],
+      chat,
+      extensionSettings,
+      eventTypes: {
+        GENERATION_STARTED: "generation_started",
+        MESSAGE_RECEIVED: "message_received",
+        MESSAGE_SWIPED: "message_swiped",
+        MESSAGE_DELETED: "message_deleted",
+        MESSAGE_EDITED: "message_edited",
+        CHAT_CHANGED: "chat_id_changed",
+      },
+      eventSource: {
+        on(event, listener) {
+          const list = handlers.get(event) ?? [];
+          list.push(listener);
+          handlers.set(event, list);
+        },
+        removeListener(event, listener) {
+          const list = handlers.get(event) ?? [];
+          handlers.set(
+            event,
+            list.filter((fn) => fn !== listener),
+          );
+        },
+      },
+      setExtensionPrompt() {
+        // noop
+      },
+      async saveChat() {
+        if (failFirstSave) {
+          failFirstSave = false;
+          throw new Error("Simulated save failure");
+        }
+      },
+      saveSettingsDebounced() {
+        // noop
+      },
+      ConnectionManagerRequestService: {
+        async sendRequest() {
+          activeRequests += 1;
+          maxConcurrentRequests = Math.max(maxConcurrentRequests, activeRequests);
+          await new Promise((resolve) => setTimeout(resolve, 15));
+          activeRequests -= 1;
+          return {
+            content: JSON.stringify({
+              deltas: { "core-stats-ref": { hpDelta: -5, goldDelta: 10 } },
+            }),
+          };
+        },
+      },
+    });
+
+    const runtime = createHostStRuntime(getContext, { debounceMs: 0 });
+    runtime.updateSettings({ subApiProfileId: "prof-serial" });
+
+    // Rapidly fire MESSAGE_RECEIVED then MESSAGE_SWIPED on floor 0 without awaiting
+    emit("message_received", 0);
+    if (chat[0]) {
+      chat[0].swipes?.push("Swipe 1 text");
+      chat[0].swipe_info?.push({ send_date: "2026-12-16T11:20:05Z", extra: {} });
+      chat[0].swipe_id = 1;
+      chat[0].mes = "Swipe 1 text";
+    }
+    emit("message_swiped", 0);
+
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    expect(maxConcurrentRequests).toBe(1);
+    expect(runtime.getFloors()[0]?.status).toBe("committed");
+
+    // Verify .catch handles unexpected rejection inside syncAssistantFloor path cleanly
+    let shouldRejectSend = true;
+    const errCtx = getContext();
+    const errRuntime = createHostStRuntime(
+      () => ({
+        ...errCtx,
+        ConnectionManagerRequestService: {
+          async sendRequest() {
+            if (shouldRejectSend) {
+              throw new Error("Transport crashed");
+            }
+            return {
+              content: JSON.stringify({
+                deltas: { "core-stats-ref": { hpDelta: -1, goldDelta: 1 } },
+              }),
+            };
+          },
+        },
+      }),
+      { debounceMs: 0 },
+    );
+    // Trigger via errRuntime where sendRequest rejects (orchestrator catches it cleanly)
+    shouldRejectSend = true;
+    emit("message_received", 0);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(errRuntime.getFloors()[0]?.status).toBe("sync_failed");
+    errRuntime.dispose();
+    runtime.dispose();
+  });
+
+  it("P2-1: createStPainterFetcher short-circuits aborted signals and forwards signal to ConnectionManager", async () => {
+    const forwardedSignals: Array<unknown> = [];
+    let sendCalls = 0;
+    let quietCalls = 0;
+    const settings = {
+      subApiProfileId: "sub-prof",
+      paintApiProfileId: "paint-prof",
+      expandedByCharacter: {},
+      externalKeyboardEnterSend: false,
+      theme: "default" as const,
+      includePluginGmPrompts: false,
+      subApiExtraNote: "",
+      subApiPromptOverrides: {},
+      subApiCustomPrompts: [],
+    };
+    const fetcher = createStPainterFetcher({
+      getFreshContext: () => ({
+        ConnectionManagerRequestService: {
+          async sendRequest(_profileId, _prompt, _maxTokens, custom) {
+            sendCalls += 1;
+            forwardedSignals.push(custom?.signal);
+            return { content: '{"ok":true}' };
+          },
+        },
+        async generateQuietPrompt() {
+          quietCalls += 1;
+          return "quiet";
+        },
+      }),
+      getSettings: () => settings,
+      runWithQuietReentrancyGuard: async (task) => task(),
+    });
+
+    const controller = new AbortController();
+    controller.abort("cancelled");
+    await expect(
+      fetcher.callLlm({ maxTokens: 256, signal: controller.signal }, [
+        { role: "user", content: "draw" },
+      ]),
+    ).rejects.toThrow("aborted");
+    expect(sendCalls).toBe(0);
+    expect(quietCalls).toBe(0);
+
+    const activeController = new AbortController();
+    const res = await fetcher.callLlm({ maxTokens: 256, signal: activeController.signal }, [
+      { role: "user", content: "draw" },
+    ]);
+    expect(res).toBe('{"ok":true}');
+    expect(sendCalls).toBe(1);
+    expect(forwardedSignals[0]).toBe(activeController.signal);
   });
 });

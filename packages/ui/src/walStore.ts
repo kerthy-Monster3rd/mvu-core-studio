@@ -22,6 +22,7 @@ export interface BrowserWalStore {
   readonly append: (entry: WalEntry) => Promise<void>;
   readonly listForChat: (chatId: string) => Promise<readonly WalEntry[]>;
   readonly clearChat: (chatId: string) => Promise<void>;
+  readonly pruneEntries?: (chatId: string, entriesToPrune: readonly WalEntry[]) => Promise<void>;
   readonly recoverForChat: (
     chatId: string,
     hostMessages: readonly HostMessageSnapshot[],
@@ -244,6 +245,50 @@ export function createBrowserWalStore(options: BrowserWalStoreOptions = {}): Bro
     memoryBuckets.delete(chatId);
   }
 
+  function walEntryKey(entry: WalEntry): string {
+    return `${entry.chatId}|${entry.envelope.meta.turnUid}|${entry.envelope.meta.swipeUid}|${entry.normalizedContentFingerprint}|${entry.savedAtMs}`;
+  }
+
+  async function pruneEntries(chatId: string, entriesToPrune: readonly WalEntry[]): Promise<void> {
+    if (entriesToPrune.length === 0) return;
+    const pruneKeys = new Set(entriesToPrune.map(walEntryKey));
+
+    const db = await tryGetDb();
+    if (db) {
+      try {
+        const existing = await idbGetBucket(db, chatId);
+        const remaining = existing.filter((e) => !pruneKeys.has(walEntryKey(e)));
+        if (remaining.length === existing.length) {
+          return;
+        }
+        if (remaining.length === 0) {
+          await idbDeleteBucket(db, chatId);
+        } else {
+          await idbPutBucket(db, { chatId, entries: remaining });
+        }
+        return;
+      } catch {
+        backend = typeof globalThis.localStorage !== "undefined" ? "localstorage" : "memory";
+      }
+    }
+
+    if (backend === "localstorage") {
+      const all = safeReadLocalStorageAll(lsKey);
+      const remaining = all.filter((e) => e.chatId !== chatId || !pruneKeys.has(walEntryKey(e)));
+      const ok = safeWriteLocalStorageAll(lsKey, remaining);
+      if (ok) return;
+      backend = "memory";
+    }
+
+    const memExisting = memoryBuckets.get(chatId) ?? [];
+    const remaining = memExisting.filter((e) => !pruneKeys.has(walEntryKey(e)));
+    if (remaining.length === 0) {
+      memoryBuckets.delete(chatId);
+    } else {
+      memoryBuckets.set(chatId, remaining);
+    }
+  }
+
   async function recoverForChat(
     chatId: string,
     hostMessages: readonly HostMessageSnapshot[],
@@ -271,6 +316,7 @@ export function createBrowserWalStore(options: BrowserWalStoreOptions = {}): Bro
     append,
     listForChat,
     clearChat,
+    pruneEntries,
     recoverForChat,
     dispose,
   };

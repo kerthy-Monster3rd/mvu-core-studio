@@ -30,6 +30,20 @@ import type { StageCanvasKernel } from "./types.js";
 
 export const NONCOMBAT_PARSER_VER = "1.0.0-noncombat-atomic";
 
+/**
+ * @deprecated Legacy O-05 fallback for callers that omit `projectionAdapter`
+ * (`host-mock/src/visualLazyLoader.ts`, presets without `createStageProjectionAdapter`).
+ * Prefer injecting an explicit `StageDomainProjectionAdapter`.
+ */
+function resolveNoncombatProjectionAdapter(explicitAdapter?: StageDomainProjectionAdapter): {
+  readonly adapter: StageDomainProjectionAdapter;
+  readonly isExplicit: boolean;
+} {
+  return explicitAdapter
+    ? { adapter: explicitAdapter, isExplicit: true }
+    : { adapter: createLegacyStatProjectionAdapter(), isExplicit: false };
+}
+
 export interface NoncombatBaseContext {
   readonly floorId: number;
   readonly kind: string;
@@ -515,7 +529,7 @@ export function detectVignetteDiff(
   };
   if (isBaselineLost || !isRecord(curStat) || !isRecord(prevStat)) return empty;
 
-  const adapter = opts.projectionAdapter ?? createLegacyStatProjectionAdapter();
+  const { adapter } = resolveNoncombatProjectionAdapter(opts.projectionAdapter);
   const signal = adapter.detectVignetteSignal(curStat, prevStat, {
     isBaselineLost,
     hasMainTheater,
@@ -561,7 +575,7 @@ function buildBaseContext(
         : {};
   const explicitAdapter =
     scene?.projectionAdapter ?? floorCtx?.projectionAdapter ?? projectionAdapter;
-  const adapter = explicitAdapter ?? createLegacyStatProjectionAdapter();
+  const { adapter, isExplicit } = resolveNoncombatProjectionAdapter(explicitAdapter);
   const envProj: StageEnvironmentProjection = adapter.projectEnvironment(stat);
   const loc = String(envProj.location || floorCtx?.loc || scene?.loc || "").trim();
   const locSummary = String(envProj.locationSummary || floorCtx?.locSummary || "").trim();
@@ -596,7 +610,7 @@ function buildBaseContext(
         ? Number(scene.geneSeed) >>> 0
         : seed,
     worldDomain,
-    loc: loc || (explicitAdapter ? "Unknown Area" : "未知区域"),
+    loc: loc || (isExplicit ? "Unknown Area" : "未知区域"),
     locSummary,
     time,
     weather,
@@ -614,8 +628,8 @@ function extractHeroUnit(
   kernel: StageCanvasKernel,
   projectionAdapter?: StageDomainProjectionAdapter,
 ): NoncombatHeroUnit {
-  const adapter = projectionAdapter ?? createLegacyStatProjectionAdapter();
-  const defaultName = projectionAdapter ? "Hero" : "主角";
+  const { adapter, isExplicit } = resolveNoncombatProjectionAdapter(projectionAdapter);
+  const defaultName = isExplicit ? "Hero" : "主角";
   const actors = adapter.projectActors(stat);
   const heroActor =
     actors.find((a) => a.isHero) ?? actors.find((a) => a.side === "ally") ?? actors[0] ?? null;
@@ -950,7 +964,7 @@ export function normalizeVignetteScene(
 
   let adapterSignal: StageVignetteSignal | null = null;
   if (!rawVType && stat && prevStat && !floorCtx?.isBaselineLost) {
-    const effectiveAdapter = adapter ?? createLegacyStatProjectionAdapter();
+    const { adapter: effectiveAdapter } = resolveNoncombatProjectionAdapter(adapter);
     adapterSignal = effectiveAdapter.detectVignetteSignal(stat, prevStat, {
       isBaselineLost: Boolean(floorCtx?.isBaselineLost),
       hasMainTheater: Boolean(floorCtx?.hasMainTheater),

@@ -498,7 +498,12 @@ export function createFloorSyncController(deps: FloorSyncDeps): FloorSyncControl
           activeSwipeUid: rec.entry.envelope.meta.swipeUid,
           sendDate: rec.entry.sendDate,
         };
-        const persisted = persistFloorToStMessage(msg, recoveredFloor, codec);
+        const persisted = persistFloorToStMessage(
+          msg,
+          recoveredFloor,
+          codec,
+          rec.matchedSwipeIndex,
+        );
         if (persisted.ok) {
           patchedAny = true;
         }
@@ -518,6 +523,19 @@ export function createFloorSyncController(deps: FloorSyncDeps): FloorSyncControl
           (postSaveCtx.chatId !== undefined && postSaveCtx.chatId !== chatId)
         ) {
           return { recoveries: [], discards: [] };
+        }
+        if (recoverSaveError === null) {
+          const processedEntries = [
+            ...plan.recoveries.map((r) => r.entry),
+            ...plan.discards.map((d) => d.entry),
+          ];
+          if (processedEntries.length > 0) {
+            if (typeof walStore.pruneEntries === "function") {
+              await walStore.pruneEntries(chatId, processedEntries);
+            } else {
+              await walStore.clearChat(chatId);
+            }
+          }
         }
         hydrateFromFreshChat();
       }

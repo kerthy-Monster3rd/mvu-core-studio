@@ -29,6 +29,20 @@ import type { PerfTier, StageCanvasKernel } from "./types.js";
 
 export const CHARACTER_PARSER_VER = "4.0.0-pure-universal-dna";
 
+/**
+ * @deprecated Legacy O-05 fallback for callers that omit `projectionAdapter`
+ * (`host-mock/src/visualLazyLoader.ts`, presets without `createStageProjectionAdapter`).
+ * Prefer injecting an explicit `StageDomainProjectionAdapter`.
+ */
+function resolveCharacterProjectionAdapter(explicitAdapter?: StageDomainProjectionAdapter): {
+  readonly adapter: StageDomainProjectionAdapter;
+  readonly isExplicit: boolean;
+} {
+  return explicitAdapter
+    ? { adapter: explicitAdapter, isExplicit: true }
+    : { adapter: createLegacyStatProjectionAdapter(), isExplicit: false };
+}
+
 export interface CharacterPanelMetrics {
   readonly hp: number;
   readonly ac: number;
@@ -607,13 +621,13 @@ export function computeCharacterDiff(
   if (kernel.isObj(opts.prevParsed)) {
     prevProfile = normalizeCharacterProfile(opts.prevParsed, opts.scene || {});
   } else if (kernel.isObj(opts.prevStat)) {
-    const adapter = opts.projectionAdapter ?? createLegacyStatProjectionAdapter();
+    const { adapter, isExplicit } = resolveCharacterProjectionAdapter(opts.projectionAdapter);
     const prevActors = adapter.projectActors(opts.prevStat);
     prevProjectedActor = pickProjectedActor(
       prevActors,
       { target: curProfile.target, coreName: curProfile.coreName },
       opts.scene || {},
-      !opts.projectionAdapter,
+      !isExplicit,
     );
     if (prevProjectedActor) {
       prevProfile = buildProfileFromActorProjection(prevProjectedActor, {}, opts.scene || {});
@@ -809,10 +823,10 @@ export function normalizeCharacterScene(
     scene.projectionAdapter ??
     floorCtx.projectionAdapter ??
     projectionAdapter;
-  const adapter = explicitAdapter ?? createLegacyStatProjectionAdapter();
+  const { adapter, isExplicit } = resolveCharacterProjectionAdapter(explicitAdapter);
 
   const projectedActors =
-    explicitAdapter && kernel.isObj(statData) ? explicitAdapter.projectActors(statData) : [];
+    isExplicit && kernel.isObj(statData) ? adapter.projectActors(statData) : [];
   const matchedActor = pickProjectedActor(projectedActors, parsed, scene);
 
   const profile = matchedActor
@@ -846,10 +860,7 @@ export function normalizeCharacterScene(
     ? adapter.projectEnvironment(statData)
     : null;
   const loc = String(
-    envProj?.location ||
-      timebar.loc ||
-      scene.loc ||
-      (explicitAdapter ? "Unknown Area" : "旧城区石街"),
+    envProj?.location || timebar.loc || scene.loc || (isExplicit ? "Unknown Area" : "旧城区石街"),
   ).trim();
   const locSummary = String(envProj?.locationSummary || "").trim();
   const time = String(envProj?.time || timebar.time || "").trim();

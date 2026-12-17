@@ -567,6 +567,7 @@ export function persistFloorToStMessage(
   msg: StRawMessage,
   floor: FloorRecord,
   codec: SnapshotStorageCodec,
+  targetSwipeIndex?: number,
 ): { readonly ok: true; readonly bytes: number } | { readonly ok: false; readonly reason: string } {
   let encodedPayload: string | undefined;
   let bytes = 0;
@@ -582,20 +583,6 @@ export function persistFloorToStMessage(
   const activeSwipeUid = floor.activeSwipeUid ?? `${floor.turnUid}_s0`;
   const mirror = createSwipeExtraMirror(floor.turnUid, activeSwipeUid, encodedPayload);
 
-  if (!asMutableRecord(msg.extra)) {
-    msg.extra = {};
-  }
-  const topExtra = asMutableRecord(msg.extra);
-  if (topExtra) {
-    topExtra.mvu_turn_uid = mirror.mvu_turn_uid;
-    topExtra.mvu_swipe_uid = mirror.mvu_swipe_uid;
-    if (mirror.mvu_state_payload !== undefined) {
-      topExtra.mvu_state_payload = mirror.mvu_state_payload;
-    } else {
-      delete topExtra.mvu_state_payload;
-    }
-  }
-
   const rawSwipesCount = Array.isArray(msg.swipes) ? msg.swipes.length : 0;
   const activeIdx =
     typeof msg.swipe_id === "number" &&
@@ -605,8 +592,33 @@ export function persistFloorToStMessage(
       ? msg.swipe_id
       : 0;
 
-  if (rawSwipesCount > 0 || Array.isArray(msg.swipe_info)) {
-    const count = Math.max(rawSwipesCount, msg.swipe_info?.length ?? 0, activeIdx + 1);
+  const isNonActiveTarget =
+    targetSwipeIndex !== undefined &&
+    Number.isInteger(targetSwipeIndex) &&
+    targetSwipeIndex >= 0 &&
+    targetSwipeIndex <= 10_000 &&
+    targetSwipeIndex !== activeIdx;
+
+  if (!isNonActiveTarget) {
+    if (!asMutableRecord(msg.extra)) {
+      msg.extra = {};
+    }
+    const topExtra = asMutableRecord(msg.extra);
+    if (topExtra) {
+      topExtra.mvu_turn_uid = mirror.mvu_turn_uid;
+      topExtra.mvu_swipe_uid = mirror.mvu_swipe_uid;
+      if (mirror.mvu_state_payload !== undefined) {
+        topExtra.mvu_state_payload = mirror.mvu_state_payload;
+      } else {
+        delete topExtra.mvu_state_payload;
+      }
+    }
+  }
+
+  const writeSwipeIdx = isNonActiveTarget ? targetSwipeIndex : activeIdx;
+
+  if (isNonActiveTarget || rawSwipesCount > 0 || Array.isArray(msg.swipe_info)) {
+    const count = Math.max(rawSwipesCount, msg.swipe_info?.length ?? 0, writeSwipeIdx + 1);
     if (!Array.isArray(msg.swipe_info)) {
       msg.swipe_info = [];
     }
@@ -622,7 +634,7 @@ export function persistFloorToStMessage(
       const slotExtra = asMutableRecord(slotInfo.extra);
       if (!slotExtra) continue;
       slotExtra.mvu_turn_uid = floor.turnUid;
-      if (i === activeIdx) {
+      if (i === writeSwipeIdx) {
         slotExtra.mvu_swipe_uid = mirror.mvu_swipe_uid;
         if (mirror.mvu_state_payload !== undefined) {
           slotExtra.mvu_state_payload = mirror.mvu_state_payload;
@@ -719,12 +731,18 @@ export function createStPainterFetcher(options: {
   readonly runWithQuietReentrancyGuard: <T>(task: () => Promise<T>) => Promise<T>;
 }): {
   readonly callLlm: (
-    cfg: { readonly maxTokens?: number },
+    cfg: { readonly maxTokens?: number; readonly signal?: AbortSignal },
     messages: readonly { readonly role: string; readonly content: string }[],
+    signal?: AbortSignal,
   ) => Promise<string>;
 } {
   return {
-    async callLlm(cfg, messages) {
+    async callLlm(cfg, messages, signal) {
+      const effectiveSignal = signal ?? cfg.signal;
+      if (effectiveSignal?.aborted) {
+        throw new Error("Paint AI request aborted before dispatch");
+      }
+
       const freshCtx = options.getFreshContext();
       const settings = options.getSettings();
       const profileId = settings.paintApiProfileId || settings.subApiProfileId;
@@ -738,11 +756,17 @@ export function createStPainterFetcher(options: {
         freshCtx.ConnectionManagerRequestService &&
         typeof freshCtx.ConnectionManagerRequestService.sendRequest === "function"
       ) {
+        const custom: Record<string, unknown> = {
+          stream: false,
+          extractData: true,
+          includePreset: false,
+          ...(effectiveSignal ? { signal: effectiveSignal } : {}),
+        };
         const raw = await freshCtx.ConnectionManagerRequestService.sendRequest(
           profileId,
           messages.map((m) => ({ role: m.role, content: m.content })),
           maxTokens,
-          { stream: false, extractData: true, includePreset: false },
+          custom,
         );
         return extractTextFromConnectionManagerResponse(raw);
       }
