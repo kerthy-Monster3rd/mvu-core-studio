@@ -34,7 +34,28 @@ from PIL import Image, ImageDraw, ImageFont
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_DIST_DIR = REPO_ROOT / "packages" / "host-mock" / "dist"
 DEFAULT_OUT_DIR = Path("/tmp/mvu-visual")
-CHROMIUM_BIN = "/usr/bin/chromium"
+def resolve_chromium_bin() -> str:
+    env_bin = os.environ.get("CHROMIUM_BIN", "").strip()
+    if env_bin:
+        found = shutil.which(env_bin) or (env_bin if Path(env_bin).is_file() else None)
+        if found:
+            return found
+    for candidate in (
+        "google-chrome",
+        "google-chrome-stable",
+        "chromium",
+        "chromium-browser",
+        "/usr/bin/google-chrome",
+        "/usr/bin/chromium",
+        "/usr/bin/chromium-browser",
+    ):
+        found = shutil.which(candidate) or (candidate if Path(candidate).is_file() else None)
+        if found:
+            return found
+    return "/usr/bin/chromium"
+
+
+CHROMIUM_BIN = resolve_chromium_bin()
 
 OPEN_SHELL_CANDIDATES: list[dict[str, str]] = [
     {"selector": '[data-mvu-open-shell="true"]'},
@@ -222,13 +243,26 @@ def start_http_server(
     return server, host, port, thread
 
 
-def wait_for_cdp_ws_url(cdp_port: int, timeout_sec: float = 15.0) -> str:
+def wait_for_cdp_ws_url(
+    cdp_port: int,
+    timeout_sec: float = 20.0,
+    proc: subprocess.Popen[bytes] | None = None,
+    stderr_path: Path | None = None,
+) -> str:
     deadline = time.monotonic() + timeout_sec
     url = f"http://127.0.0.1:{cdp_port}/json/list"
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     last_err: Exception | None = None
     while time.monotonic() < deadline:
+        if proc is not None and proc.poll() is not None:
+            err_tail = ""
+            if stderr_path and stderr_path.exists():
+                err_tail = stderr_path.read_text(encoding="utf-8", errors="replace")[-1000:]
+            raise RuntimeError(
+                f"Chromium ({CHROMIUM_BIN}) exited early with code {proc.returncode}: {err_tail}"
+            )
         try:
-            with urllib.request.urlopen(url, timeout=1.5) as resp:
+            with opener.open(url, timeout=1.5) as resp:
                 targets = json.loads(resp.read().decode("utf-8"))
             for target in targets:
                 if target.get("type") == "page" and target.get("webSocketDebuggerUrl"):
@@ -236,7 +270,13 @@ def wait_for_cdp_ws_url(cdp_port: int, timeout_sec: float = 15.0) -> str:
         except Exception as exc:  # noqa: BLE001
             last_err = exc
         time.sleep(0.15)
-    raise RuntimeError(f"Timed out waiting for Chromium CDP endpoint on port {cdp_port}: {last_err}")
+    err_tail = ""
+    if stderr_path and stderr_path.exists():
+        err_tail = stderr_path.read_text(encoding="utf-8", errors="replace")[-1000:]
+    raise RuntimeError(
+        f"Timed out waiting for Chromium ({CHROMIUM_BIN}) CDP endpoint on port {cdp_port}: "
+        f"{last_err} | stderr={err_tail}"
+    )
 
 
 class CDPClient:
@@ -589,19 +629,28 @@ async def run_verification(args: argparse.Namespace) -> dict[str, Any]:
             "--headless=new",
             "--disable-gpu",
             "--no-sandbox",
+            "--disable-setuid-sandbox",
             "--disable-dev-shm-usage",
+            "--no-first-run",
+            "--no-default-browser-check",
+            "--remote-debugging-address=127.0.0.1",
             f"--remote-debugging-port={cdp_port}",
             "--window-size=1280,800",
             f"--user-data-dir={user_data_dir}",
             "about:blank",
         ]
-        chromium_proc = subprocess.Popen(
-            chromium_cmd,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
+        chromium_stderr_path = user_data_dir / "chromium-stderr.log"
+        chromium_stderr_fp = chromium_stderr_path.open("wb")
+        try:
+            chromium_proc = subprocess.Popen(
+                chromium_cmd,
+                stdout=subprocess.DEVNULL,
+                stderr=chromium_stderr_fp,
+            )
+        finally:
+            chromium_stderr_fp.close()
 
-        ws_url = wait_for_cdp_ws_url(cdp_port)
+        ws_url = wait_for_cdp_ws_url(cdp_port, proc=chromium_proc, stderr_path=chromium_stderr_path)
         client = CDPClient(ws_url, local_origin=local_origin)
         await client.connect()
 
