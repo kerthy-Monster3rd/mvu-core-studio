@@ -286,3 +286,41 @@ ST `1.19.1` 实测事件签名：`eventSource.emit("generation_started", type, {
 - **零污染外部世界书模式（`@mvu/kernel`）**：`ContextAssemblerInput.includePluginGmPrompts = false` 时 Layer A 严格贡献 0 字节，确保与用户 SillyTavern 原生世界书/预设零冲突。
 - **双轨副 API 解析（`@mvu/subapi`）**：`cleanAndValidateSubApiReply` 与 `dslBridge.ts`（零 `eval`、引号感知括号配对词法扫描）同时支持 JSON Delta 与原生 `<UpdateVariable>` DSL（`_.set`/`_.add`/`_.unset`/`_.dmg`/`_.heal`/`_.rest`/`_.lore`）。
 
+
+
+## 附录：单仓 23 包目录拓扑与核心运行时算法细则（自 GEMINI.md 下沉）
+
+### A.1 Monorepo 23 包完整目录树
+```text
+mvu-core-studio/
+├── GEMINI.md                        # 单仓工程宪法（硬上限 ≤ 15 KB）
+├── CONTRACTS.md                     # 跨包接口契约、5 模式祖先查找、M0 真机实录与本附录
+├── ART_DIRECTION.md                 # 全仓像素美术与剧场演出总纲（HD-2D × CQ）
+├── .nvmrc                           # Node 22 单一真相源（22）
+├── .ai-ops.json                     # 统一 L1-L4 门禁与受保护路径契约
+├── package.json                     # 根工作区与统一校验入口（engines.node >= 22.12.0）
+├── tsconfig.{base,,test}.json       # Project References + 根级测试类型校验
+├── scripts/                         # check-boundaries / check-public-api / create-module / verify-host-st / verify-visual
+├── .github/workflows/               # pr-check / sync-drive-audit / deploy-preview / publish-st-ext (全量 SHA 锁定)
+└── packages/
+    ├── protocol/                    # @mvu/protocol             L0 纯类型/插座/编解码与基础抽象（零 DOM）
+    ├── kernel/                      # @mvu/kernel               L1 纯 TS 确定性微内核 + Golden Replay（零 DOM）
+    ├── subapi/                      # @mvu/subapi               L1.5 副 API 5 槽位裁剪/清洗/自愈/重试（零 DOM）
+    ├── plugins/                     # L2 零 DOM 规则插件（core-stats-ref / mvu-base / d20-combat / items-economy / atlas / memory-codex / masic-prompt-pack / stress-{anomalies,crafting,pawnshop}）
+    ├── importers/st/                # @mvu/importer-st          ST 原生世界书/角色卡纯数据导入器
+    ├── presets/{masic,coc-ref}/     # @mvu/preset-*             可插拔规则包与阶段投影预设
+    ├── views/atlas-canvas/          # @mvu/view-atlas           L3 拓扑地图 Canvas 重度自定义视图
+    ├── visual/{pixel-core,stage-hd2d,studio-paint}/ # 像素内核 + 懒加载 HD-2D 剧场 + 1D 绘画工坊
+    ├── ui/                          # @mvu/ui                   L3 Shadow DOM 展开式控制台 + 楼层卡片
+    ├── host-mock/                   # @mvu/host-mock            宿主 A：模拟酒馆测试外壳（Pages 预览）
+    └── host-st/                     # @mvu/host-st              宿主 B：ST 极薄单文件扩展桥接壳（含 public/manifest.json）
+```
+
+### A.2 跨包 `tsconfig` 与条件导出细则
+- `tsconfig.base.json` 统一 `"moduleResolution": "Bundler"`、`"composite": true`、`"emitDeclarationOnly": true`、`"outDir": "${configDir}/.tsc-out"`；`.tsc-out/` 与 `*.tsbuildinfo` 入 `.gitignore`。
+- 各包生产 `tsconfig.json` 锁死 `"rootDir": "./src"`、排除 `**/*.test.{ts,tsx}` 且 `"types": []`；`@mvu/ui` 与宿主包通过 `src/css-inline.d.ts` 支持 `?inline` 而不引入 `@types/node`。
+- 各包 `package.json` 的 `exports["."]` 统一 `{ "types": "./.tsc-out/index.d.ts", "default": "./src/index.ts" }`；禁止跨包相对路径导入及 workspace 深层子路径导入。
+
+### A.3 副 API 四段清洗管道与 IndexedDB WAL 恢复细则
+- **四段清洗管道**：① 大小写不敏感非贪婪剥离成对 `<think>...</think>`，残留孤立 `</think>` 截断其前，残留未闭合 `<think>` 截断其后 → ② 提取所有 JSON 围栏块并自后向前尝试 Parse + Schema 校验；若无有效围栏，降级执行从左向右单趟词法状态机收集顶层平衡 `{...}` 切片 `[start, end]` 并倒序逐个尝试 Parse + Schema 校验（强制 `.finite()`、上下界与长度上限）；每次副 API 绑定 `chatEpoch + generationToken + AbortControllerLike` 三级作废令牌，经 `SchedulerLike` 防抖与 35s 硬超时。
+- **IndexedDB WAL 恢复**：每次 `committed` 立即调 `saveChatConditional()`，并配套异步 IndexedDB WAL（按聊天保留最近 3 笔；降级 `localStorage` 时全站 LRU ≤ 6 笔且全链路 `try/catch` 隔离配额异常）。重开聊仅在**同一 `chatId` + `.jsonl` 非用户楼层 `send_date` 与规范化正文指纹一致（优先激活 Swipe，必要时遍历 `swipes[]`）+ 目标槽位为空或时间戳严格更旧**全匹配时自动补写，否则丢弃。

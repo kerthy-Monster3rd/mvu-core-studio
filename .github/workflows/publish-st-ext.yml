@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: publish-st-release
@@ -17,9 +17,11 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -27,6 +29,10 @@ jobs:
         run: |
           npm ci
           npm run check
+      - name: Verify Non-Empty Extension Artifacts
+        run: |
+          test -s packages/host-st/dist/manifest.json || { echo "::error::Missing or empty packages/host-st/dist/manifest.json"; exit 1; }
+          test -s packages/host-st/dist/index.js || { echo "::error::Missing or empty packages/host-st/dist/index.js"; exit 1; }
       - name: Publish Linear Commit to st-release
         env:
           RELEASE_BRANCH: st-release
