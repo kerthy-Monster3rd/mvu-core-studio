@@ -299,7 +299,7 @@ mvu-core-studio/
 ├── .nvmrc                           # Node 22 单一真相源（22）
 ├── .ai-ops.json                     # 统一 L1-L4 门禁与受保护路径契约
 ├── package.json                     # 根工作区与统一校验入口（engines.node >= 22.12.0）
-├── tsconfig.{base,,test}.json       # Project References + 根级测试类型校验
+├── tsconfig.{,base.,test.}json       # Project References + 根级测试类型校验
 ├── scripts/                         # check-boundaries / check-public-api / create-module / verify-host-st / verify-visual
 ├── .github/workflows/               # pr-check / sync-drive-audit / deploy-preview / publish-st-ext (全量 SHA 锁定)
 └── packages/

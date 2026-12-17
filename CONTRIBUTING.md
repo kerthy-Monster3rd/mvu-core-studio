@@ -21,11 +21,8 @@ Every pull request must pass the full `npm run check` gate:
 ## Creating New Modules
 Use the built-in module scaffold:
 ```bash
-npm run create:module -- --id my-module --name "My Module"
+npm run create:module -- my-module
 ```
 
 ## Versioning & Releases
-Record user-facing changes with Changesets:
-```bash
-npm run changeset
-```
+Record user-facing changes by adding a `.changeset/<slug>.md` release note entry with frontmatter listing the bumped `@mvu/*` packages and semver bump type (`patch` / `minor` / `major`).

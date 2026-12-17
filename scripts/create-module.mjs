@@ -491,7 +491,7 @@ export const ${pascal.toUpperCase()}_TAG_SPEC: ${pascal}TagSpec = {
   title: "${pascal} Card",
   parseLines: raw =>
     raw
-      .split(/\r?\n/)
+      .split(/\\r?\\n/)
       .map(line => line.trim())
       .filter(line => line.length > 0)
 };

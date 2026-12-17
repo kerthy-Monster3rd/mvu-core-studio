@@ -21,5 +21,9 @@
     "@mvu/ui": "*",
     "@mvu/importer-st": "*",
     "@mvu/preset-masic": "*"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
   }
 }
