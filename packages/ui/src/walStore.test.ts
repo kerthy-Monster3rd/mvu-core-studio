@@ -529,4 +529,55 @@ describe("@mvu/ui walStore", () => {
     expect(await storeA.listForChat("chat-dyn")).toHaveLength(1);
     storeA.dispose();
   });
+
+  it("prunes specific recovered/discarded entries across IDB, localStorage, and memory without disturbing newer entries", async () => {
+    // 1. IndexedDB backend
+    const mockIdb = new MockIdbFactory();
+    const mockLs = new MockStorage();
+    installGlobals(mockIdb, mockLs);
+
+    const idbStore = createBrowserWalStore({ dbName: "db_prune_test" });
+    const e1 = makeWalEntry("chat-p", 1);
+    const e2 = makeWalEntry("chat-p", 2);
+    const e3 = makeWalEntry("chat-p", 3);
+    await idbStore.append(e1);
+    await idbStore.append(e2);
+    await idbStore.append(e3);
+
+    await idbStore.pruneEntries?.("chat-p", [e1, e2]);
+    expect((await idbStore.listForChat("chat-p")).map((e) => e.envelope.meta.turnUid)).toEqual([
+      "turn_chat-p_3",
+    ]);
+    await idbStore.pruneEntries?.("chat-p", [e3]);
+    expect(await idbStore.listForChat("chat-p")).toEqual([]);
+    idbStore.dispose();
+
+    // 2. localStorage backend
+    installGlobals(undefined, mockLs);
+    const lsStore = createBrowserWalStore({ forceLocalStorageFallback: true });
+    const l1 = makeWalEntry("chat-ls", 1);
+    const l2 = makeWalEntry("chat-ls", 2);
+    const other = makeWalEntry("chat-other", 1);
+    await lsStore.append(l1);
+    await lsStore.append(l2);
+    await lsStore.append(other);
+
+    await lsStore.pruneEntries?.("chat-ls", [l1]);
+    expect((await lsStore.listForChat("chat-ls")).map((e) => e.envelope.meta.turnUid)).toEqual([
+      "turn_chat-ls_2",
+    ]);
+    expect(await lsStore.listForChat("chat-other")).toHaveLength(1);
+    lsStore.dispose();
+
+    // 3. Memory backend
+    installGlobals(undefined, undefined);
+    const memStore = createBrowserWalStore();
+    const m1 = makeWalEntry("chat-mem", 1);
+    const m2 = makeWalEntry("chat-mem", 2);
+    await memStore.append(m1);
+    await memStore.append(m2);
+    await memStore.pruneEntries?.("chat-mem", [m1, m2]);
+    expect(await memStore.listForChat("chat-mem")).toEqual([]);
+    memStore.dispose();
+  });
 });

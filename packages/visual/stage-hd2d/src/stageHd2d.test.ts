@@ -708,4 +708,64 @@ describe("kernel/portraitAndWidgets, combat tokenPainter/hudAndLayout, and O-05 
 
     renderer.dispose?.();
   });
+
+  it("renders HD-2D character mood atmosphere and CQ shatter on frameBreak without #000000", () => {
+    const { doc, canvas, stats } = createMockDomEnv();
+    const usedFillStyles: string[] = [];
+    const origGetContext = canvas.getContext.bind(canvas);
+    const wrappedCtx = origGetContext("2d");
+    expect(wrappedCtx).not.toBeNull();
+    if (!wrappedCtx) return;
+
+    const origFillRect = wrappedCtx.fillRect;
+    wrappedCtx.fillRect = (x: number, y: number, w: number, h: number): void => {
+      if (typeof wrappedCtx.fillStyle === "string") {
+        usedFillStyles.push(wrappedCtx.fillStyle.toLowerCase());
+      }
+      origFillRect.call(wrappedCtx, x, y, w, h);
+    };
+
+    const suite = createHd2dTheaterSuite({ doc });
+    const stageData = suite.characterParser.normalizeCharacterScene({
+      parsed: {
+        target: "夜刃",
+        camp: "敌对",
+        role: "暗影刺客",
+        panel: "HP 12/80 | AC 15",
+        details: "情绪：狂躁｜状态：濒死",
+      },
+      prevParsed: {
+        target: "夜刃",
+        camp: "中立",
+        role: "情报贩子",
+        panel: "HP 80/80 | AC 13",
+        details: "情绪：冷静｜状态：正常",
+      },
+      scene: {
+        loc: "灰烬港口",
+        atmo: "night",
+        controlOverrides: { enableFrameBreak: true },
+      },
+    });
+
+    expect(stageData.timeline.mode).toBe("change");
+    const breakEv = stageData.timeline.events.find((e) => e.frameBreak);
+    expect(breakEv).toBeDefined();
+
+    const simMs = (breakEv?.startMs ?? 420) + 120;
+    const durMs = suite.characterRenderer.getDurationMs(stageData);
+    const ok = renderCompiledSceneToCanvas(
+      suite,
+      { kind: "character", title: "夜刃", durationMs: durMs, data: stageData },
+      canvas,
+      simMs,
+    );
+
+    expect(ok).toBe(true);
+    expect(stats.fillRectCalls).toBeGreaterThan(20);
+    expect(stats.drawImageCalls).toBeGreaterThan(0);
+    expect(usedFillStyles.some((c) => c === "#000000")).toBe(false);
+
+    suite.dispose();
+  });
 });

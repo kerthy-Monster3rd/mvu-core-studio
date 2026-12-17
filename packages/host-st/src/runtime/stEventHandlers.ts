@@ -148,12 +148,43 @@ export function createStEventHandlers(deps: StEventHandlersDeps): StEventBinding
     }
   };
 
+  const floorSyncQueues = new Map<number, Promise<void>>();
+
+  const enqueueFloorSync = (
+    msgIdx: number,
+    syncOptions: { readonly debounced?: boolean; readonly overrideHint?: string },
+  ): void => {
+    const capturedEpoch = tokens.getChatEpoch();
+    const prev = floorSyncQueues.get(msgIdx) ?? Promise.resolve();
+    const next = prev
+      .then(async () => {
+        if (state.disposed || tokens.getChatEpoch() !== capturedEpoch) {
+          return;
+        }
+        await syncAssistantFloor(msgIdx, syncOptions);
+      })
+      .catch((err) => {
+        if (state.disposed || tokens.getChatEpoch() !== capturedEpoch) {
+          return;
+        }
+        state.syncStatus = "sync_failed";
+        state.walNotice = `状态同步异常：${err instanceof Error ? err.message : String(err)}`;
+        refreshShellAndStage();
+      })
+      .finally(() => {
+        if (floorSyncQueues.get(msgIdx) === next) {
+          floorSyncQueues.delete(msgIdx);
+        }
+      });
+    floorSyncQueues.set(msgIdx, next);
+  };
+
   const onMessageReceived = (...args: unknown[]): void => {
     const freshCtx = getFreshContext();
     const rawChat = Array.isArray(freshCtx.chat) ? freshCtx.chat : [];
     const msgIdx = parseNumericMessageIndex(args[0]) ?? rawChat.length - 1;
     if (msgIdx < 0 || msgIdx >= rawChat.length) return;
-    void syncAssistantFloor(msgIdx, { debounced: false });
+    enqueueFloorSync(msgIdx, { debounced: false });
   };
 
   const onMessageSwiped = (...args: unknown[]): void => {
@@ -175,7 +206,7 @@ export function createStEventHandlers(deps: StEventHandlersDeps): StEventBinding
       return;
     }
 
-    void syncAssistantFloor(msgIdx, { debounced: true });
+    enqueueFloorSync(msgIdx, { debounced: true });
   };
 
   const onMessageDeleted = (...args: unknown[]): void => {
@@ -238,6 +269,7 @@ export function createStEventHandlers(deps: StEventHandlersDeps): StEventBinding
   };
 
   const onChatChanged = (): void => {
+    floorSyncQueues.clear();
     setPromptContext("");
     tokens.advanceChatEpoch("chat_changed");
     orchestrator.cancelPending();
@@ -313,6 +345,7 @@ export function createStEventHandlers(deps: StEventHandlersDeps): StEventBinding
     remove(boundEventNames.chatChangedEvent, onChatChanged);
     boundEventSource = undefined;
     boundEventNames = undefined;
+    floorSyncQueues.clear();
   };
 
   return { attach, detach };

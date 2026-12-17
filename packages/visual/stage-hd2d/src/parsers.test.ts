@@ -1480,4 +1480,37 @@ describe("StageDomainProjectionAdapter (domain-neutral English CoC SAN projector
     expect(explicitLoot.delta.goldDelta).toBe(25);
     expect(explicitLoot.delta.headlineMetrics).toBeUndefined();
   });
+
+  it("preserves legacy O-05 fallback for adapterless callers while prioritizing explicit projectionAdapter", () => {
+    const { kernel, worldAdapters } = createTestDeps(["fantasy"]);
+    const adapter = createMockCocSanAdapter();
+
+    const adaptedChar = createCharacterParser(kernel, worldAdapters, adapter);
+    const legacyChar = createCharacterParser(kernel, worldAdapters);
+
+    const charWithAdapter = adaptedChar.normalizeCharacterScene({
+      parsed: { target: "Dr. Henry Armitage" },
+      statData: { world: { location: "" } },
+    });
+    expect(charWithAdapter.context.loc).toBe("Unknown Area");
+
+    const charLegacy = legacyChar.normalizeCharacterScene({
+      parsed: { target: "林雪薇" },
+      statData: {},
+    });
+    expect(charLegacy.context.loc).toBe("旧城区石街");
+
+    const legacyNoncombat = createNoncombatParser(kernel, worldAdapters);
+    const legacyVignette = legacyNoncombat.normalizeVignetteScene("vignette", {}, { statData: {} });
+    expect(legacyVignette.context.loc).toBe("未知区域");
+    expect(legacyVignette.roster.allies[0]?.name).toBe("主角");
+
+    const adaptedNoncombat = createNoncombatParser(kernel, worldAdapters, adapter);
+    const adaptedVignette = adaptedNoncombat.normalizeVignetteScene(
+      "vignette",
+      {},
+      { statData: { world: { location: "" } } },
+    );
+    expect(adaptedVignette.context.loc).toBe("Unknown Area");
+  });
 });
