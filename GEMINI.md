@@ -97,6 +97,7 @@ mvu-core-studio/
 
 ## 3. 统一校验入口与打包/发布硬契约
 
+- **运行时版本契约（单一真相源）**：`.nvmrc`（`22`）+ `package.json` `engines.node`（`>=22.12.0`）；4 条 GitHub Actions 工作流统一读取 `node-version-file: .nvmrc`，云端沙盒冷启动通过 `bootstrap.py --repo mvu-core-studio --ensure-tools` 自动安装用户态 Node 22（`$HOME/.local/node/bin`），杜绝三端版本漂移。
 - **安装命令（`INSTALL_CMD`）**：`npm ci`
 - **唯一本地/CI 校验命令（`CI_CMD`）**：`npm run check`
   - 串联执行：`tsc --build && tsc --noEmit -p tsconfig.test.json && biome lint --error-on-warnings . && biome format . && vitest run --coverage && node scripts/check-boundaries.mjs && node scripts/check-public-api.mjs && npm run build && node scripts/verify-host-st.mjs`
